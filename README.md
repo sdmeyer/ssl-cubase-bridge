@@ -1,5 +1,7 @@
 # SSL Cubase Bridge
 
+DEMO Video: https://www.youtube.com/watch?v=wp7SDDcUdGU
+
 **SSL's UF8, UF1 and UC1 integrated with Cubase (macOS), with no MCU and no SSL 360°.**
 
 The bridge talks to the controllers over USB and to Cubase through three MIDI Remote
