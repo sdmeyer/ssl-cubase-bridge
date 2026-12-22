@@ -1,0 +1,4 @@
+commands: Transport / Locate Previous Marker | Transport / Locate Next Marker | Transport / Locate Previous Marker | Transport / Locate Next Marker | Zoom / Zoom In Vertically | Zoom / Zoom Out Vertically | Zoom / Zoom Out | Zoom / Zoom In | Window Zones / Show/Hide Channel Left Zone | Window Zones / Show/Hide Left Zone | Transport / Nudge Cursor Left | Transport / Nudge Cursor Right | Transport / Locate Previous Marker | Transport / Locate Next Marker | Nudge / Left | Nudge / Right | Zoom / Zoom Out | Zoom / Zoom In
+lamps: 20 1, 27 1, 21 1, 23 1, 24 1, 26 1, 30 1, 31 1, 32 3 @ 0 7f 7f 7f 7f, 33 3 7f P 0 7f 7f 7f, 34 1 7f P 0 7f 7f 7f, 35 1 7f P 0 7f 7f 7f, 36 1, 39 1, 3a 3, 3b 3, 3c 3, 3d 3 0 7f 0, 3e 3 7f 0 0, 28 1, 29 1, 2a 1, 2b 1, 2c 1, 2a 2, 19 0, 1a 0, 1b 0, 1c 0, 22 1, 18 0 7f 7f 7f, 19 2 0 7f 0
+Master mode -> sx c 2a 1
+Selected mode -> sx c 2a 2

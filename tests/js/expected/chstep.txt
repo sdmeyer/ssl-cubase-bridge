@@ -1,0 +1,20 @@
+UF8 encoder: next from strip 7 (Track A)
+strip 7 selected, turn right -> sel8 []
+UF8 encoder: next from strip 8 (Track A)
+strip 8 selected, turn right -> cmd | call-back [ '7e' ]
+  bank moved, call-back -> sel8
+UF8 encoder: next from strip 8 (Track A)
+UF8 encoder: next from strip 8 (Track A)
+last channel, turn right ->  cmd | call-backs asked 3 | then turn again -> cmd
+UF8 encoder: next from strip 0 (Track A)
+selection off the UF8, turn right -> sel1
+LATCH on Drums -> cmd
+  call-back 1 (Drums not on the UF8) -> cmd
+  call-back 2 (selection back on Drums) -> -
+  call-back 3 -> -
+LATCH enables Synth (instrument) -> cmd
+log: [
+  'UF8 LATCH: disabling Drums',
+  'UF8 LATCH: enabling Synth',
+  'UF8 LATCH: opening Serum'
+]

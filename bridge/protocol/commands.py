@@ -1,0 +1,169 @@
+"""
+The private SysEx between the bridge and the three Cubase scripts, in one place.
+
+Every message is  F0 7D 55 <unit> <cmd> <data...> F7  (7D = non-commercial manufacturer id,
+55 = this project). The unit byte says which script: UF8 0x38, UF1 0x46, UC1 0x43.
+UF8 messages carry a strip byte (0-7, or 0) right after <cmd>.
+
+Direction:
+  to_bridge   the Cubase script sends it, the bridge acts on it
+  to_script   the bridge sends it (the bridge also relays some between units)
+
+Plain MIDI (pitch bend for faders, notes for keys and lamps, CCs for encoders) is described in
+each surface module's docstring; this table is only the SysEx.
+
+tests/py/test_commands.py checks both sides' code against this table: a new command must be
+added here, and docs/cubase-protocol.md is written from it (tools/gen_protocol_doc.py).
+"""
+
+UNITS = {"UF8": 0x38, "UF1": 0x46, "UC1": 0x43}
+
+TO_BRIDGE, TO_SCRIPT = "to_bridge", "to_script"
+
+# (unit, direction, cmd, name, data, what it does)
+COMMANDS = [
+    # ------------------------------------------------------------------ UF8
+    ("UF8", TO_BRIDGE, 0x01, "name", "<text>", "strip name (top line)"),
+    ("UF8", TO_BRIDGE, 0x02, "colour", "r g b active", "strip colour"),
+    ("UF8", TO_BRIDGE, 0x03, "lower", "<text>", "lower line or the parameter value line"),
+    ("UF8", TO_BRIDGE, 0x04, "fader_text", "<text>", "fader readout (dB as Cubase prints it)"),
+    ("UF8", TO_BRIDGE, 0x05, "meter", "level", "meter, 0-127 = -60..0 dB"),
+    ("UF8", TO_BRIDGE, 0x06, "ring", "pos mode", "V-Pot ring / readout bar, 0-127"),
+    ("UF8", TO_BRIDGE, 0x07, "key_lamp", "key state [r g b]",
+     "a global key's lamp: 0 off, 1 dim, 2 on, 3 dim and lit by Cubase's note; keys 18-1F are the "
+     "soft keys above strips 1-8"),
+    ("UF8", TO_BRIDGE, 0x20, "scan_begin", "<track>", "plug-in parameter scan: begin"),
+    ("UF8", TO_BRIDGE, 0x21, "scan_line", "<text>", "plug-in parameter scan: a line"),
+    ("UF8", TO_BRIDGE, 0x22, "scan_end", "", "plug-in parameter scan: end (written to scans/)"),
+    ("UF8", TO_BRIDGE, 0x23, "scan_more", "<text>", "plug-in parameter scan: continues the last line"),
+    ("UF8", TO_BRIDGE, 0x24, "top_zone", "<text>", "the label over the strip's soft key (LAYER 2: its switch)"),
+    ("UF8", TO_BRIDGE, 0x28, "imap_please", "<cid>", "LAYER 2: the instrument map for this plug-in"),
+    ("UF8", TO_BRIDGE, 0x1A, "script_log", "<text>", "a line for the bridge's log (push CHANNEL: select in project)"),
+    ("UF8", TO_BRIDGE, 0x2E, "instrument_shown", "<cid>|<name>",
+     "LAYER 2 shows this instrument (empty: none); a MIDI-CC-only one switches the UF8 to LAYER 3"),
+    ("UF8", TO_BRIDGE, 0x30, "fx_view", "0|1", "effects on the V-Pots: turns go as SysEx 10"),
+    ("UF8", TO_BRIDGE, 0x31, "plugin_opened", "slot", "an insert's window opened: the UC1 follows it (relayed as UC1 12)"),
+    ("UF8", TO_BRIDGE, 0x32, "encoder_mode", "mode", "CHANNEL encoder: 0 track, 1 nav, 2 nudge, 3 focus"),
+    ("UF8", TO_BRIDGE, 0x33, "scroll", "0|1", "scroll the timeline under the mouse left / right"),
+    ("UF8", TO_BRIDGE, 0x34, "sel_rec", "0|1", "SEL keys arm recording (fader-touch select off)"),
+    ("UF8", TO_BRIDGE, 0x35, "screens_one_colour", "0|1", "all screens in the selected track's colour"),
+    ("UF8", TO_BRIDGE, 0x36, "selected_colour", "r g b", "the selected track's colour"),
+    ("UF8", TO_BRIDGE, 0x37, "call_back", "token", "call the script back in ~150 ms (it has no timer)"),
+    ("UF8", TO_BRIDGE, 0x38, "flip", "on send", "FLIP state: the UF1's fader flips too (relayed as UF1 14)"),
+    ("UF8", TO_BRIDGE, 0x39, "track_name", "<text>", "the strip's track name, whatever the screen shows"),
+    ("UF8", TO_BRIDGE, 0x3A, "synth_fader", "lo hi <text>", "LAYER 2: the fader's parameter value (motor + readout)"),
+    ("UF8", TO_BRIDGE, 0x3B, "script_pans", "mask", "strips whose PAN V-Pot the script drives (combined panner)"),
+    ("UF8", TO_BRIDGE, 0x3C, "layer2", "on live sx", "LAYER 2 state: the mixer stays off the strips; live = faders "
+     "hold instrument controls, sx = by Direct Access (SysEx 18 / 3A), else Quick Controls (pitch bend)"),
+    ("UF8", TO_BRIDGE, 0x3D, "width_mode", "0|1", "selected strip's pan width mode (relayed as UF1 19)"),
+    ("UF8", TO_BRIDGE, 0x3E, "track_number", "<text>", "the strip's track number"),
+    ("UF8", TO_BRIDGE, 0x3F, "track_type", "<text>", "AUDIO, INST, BUS, FX ... on the colour bar"),
+    ("UF8", TO_BRIDGE, 0x40, "map_learn", "cid name surface control tag title", "learned map: learn (tag -1 forgets)"),
+    ("UF8", TO_BRIDGE, 0x42, "map_forget", "cid", "learned map: forget the plug-in"),
+    ("UF8", TO_BRIDGE, 0x45, "learn_mode", "0|1", "learn mode on / off (relayed to the UC1)"),
+    ("UF8", TO_BRIDGE, 0x46, "maps_please", "", "send me the learned maps"),
+    ("UF8", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UF8", TO_SCRIPT, 0x10, "vpot_turn", "pot d+64", "a V-Pot turn while the effects view is on"),
+    ("UF8", TO_SCRIPT, 0x13, "uf1_shift", "0|1", "SHIFT on the UF1"),
+    ("UF8", TO_SCRIPT, 0x14, "slot_poll", "", "poll (~3 a second): re-read the slot keys' bypass"),
+    ("UF8", TO_SCRIPT, 0x15, "channel_step", "d+64", "CHANNEL encoder in track mode: step the strips"),
+    ("UF8", TO_SCRIPT, 0x17, "uf1_width", "0|1", "the UF1 pot's push: width mode of the selected track"),
+    ("UF8", TO_SCRIPT, 0x18, "synth_fader_move", "strip lo hi", "LAYER 2: a fader moved"),
+    ("UF8", TO_SCRIPT, 0x28, "imap_begin", "qc <cid>", "an instrument map follows (strip byte 1: faders on Quick Controls)"),
+    ("UF8", TO_SCRIPT, 0x29, "imap_control", "page kind idx tag TAB label TAB title",
+     "one control: kind 0 fader, 1 V-Pot, 2 soft key"),
+    ("UF8", TO_SCRIPT, 0x2A, "imap_end", "<cid>", "the map is complete"),
+    ("UF8", TO_SCRIPT, 0x2B, "imap_none", "<cid>", "no map: the script works the pages out itself"),
+    ("UF8", TO_SCRIPT, 0x2C, "imap_changed", "<cid>", "the map was changed in the app: ask again"),
+    ("UF8", TO_SCRIPT, 0x2D, "imap_page", "page <name>", "a page's name"),
+    ("UF8", TO_SCRIPT, 0x37, "call_back", "token", "the call back asked for with 37"),
+    ("UF8", TO_SCRIPT, 0x41, "map", "cid surface control tag title", "a learned map entry"),
+    ("UF8", TO_SCRIPT, 0x43, "maps_begin", "", "learned maps follow"),
+    ("UF8", TO_SCRIPT, 0x44, "maps_end", "", "learned maps done"),
+    ("UF8", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+    # ------------------------------------------------------------------ UF1
+    ("UF1", TO_BRIDGE, 0x01, "name", "<text>", "track name"),
+    ("UF1", TO_BRIDGE, 0x02, "colour", "r g b active", "track colour"),
+    ("UF1", TO_BRIDGE, 0x03, "value_line", "<text>", "value line"),
+    ("UF1", TO_BRIDGE, 0x04, "fader_text", "<text>", "dB text"),
+    ("UF1", TO_BRIDGE, 0x05, "bar", "pos", "readout bar, bipolar"),
+    ("UF1", TO_BRIDGE, 0x06, "number", "<text>", "channel number"),
+    ("UF1", TO_BRIDGE, 0x07, "type", "<text>", "colour-bar text (track type)"),
+    ("UF1", TO_BRIDGE, 0x08, "time", "<text>", "time display"),
+    ("UF1", TO_BRIDGE, 0x09, "vpot_text", "i <label> 09 <value>", "large display V-Pot i"),
+    ("UF1", TO_BRIDGE, 0x0A, "vpot_bar", "i pos bipolar empty", "large display V-Pot i's bar"),
+    ("UF1", TO_BRIDGE, 0x0B, "header", "<text>", "large display header"),
+    ("UF1", TO_BRIDGE, 0x0C, "key_lamp", "key state [r g b [r g b]]", "a key's lamp: 0 dark, 1 dim, 2 lit, 3 dim and lit by Cubase's note"),
+    ("UF1", TO_BRIDGE, 0x0D, "scroll", "0|1", "scroll the timeline under the mouse left / right"),
+    ("UF1", TO_BRIDGE, 0x0E, "vpots_sysex", "0|1", "V-Pots 1-4 as SysEx 10 (synth) or as CCs (Quick Controls)"),
+    ("UF1", TO_BRIDGE, 0x0F, "soft_label", "i <text>", "label under display soft key i"),
+    ("UF1", TO_BRIDGE, 0x11, "eq", "on <8 bytes a band>", "EQ graph of the selected track (eq_curve.py)"),
+    ("UF1", TO_BRIDGE, 0x16, "eq_key", "slot", "an EQ key was pressed: the UC1 follows insert <slot>"),
+    ("UF1", TO_BRIDGE, 0x17, "level", "level", "the shown strip's meter, 0-127 = -60..0 dB"),
+    ("UF1", TO_BRIDGE, 0x18, "pot_sysex", "0|1", "the pot's turns as SysEx 18 (combined panner)"),
+    ("UF1", TO_BRIDGE, 0x1A, "pot_push", "0|1", "pot push: width mode (relayed as UF8 17)"),
+    ("UF1", TO_BRIDGE, 0x1B, "ch_soft", "<text>", "label of the SOFT key above the channel display"),
+    ("UF1", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UF1", TO_SCRIPT, 0x10, "vpot_turn", "i d+64", "V-Pot i turned, while 0E is on"),
+    ("UF1", TO_SCRIPT, 0x12, "poll", "", "poll (~7 a second): re-read the EQ, panner, master"),
+    ("UF1", TO_SCRIPT, 0x14, "flip", "on send", "the UF8's FLIP, relayed"),
+    ("UF1", TO_SCRIPT, 0x15, "mode", "mode", "MODE chosen: 0 none, 1 EQ, 4 USER"),
+    ("UF1", TO_SCRIPT, 0x18, "pot_turn", "d+64", "the pot turned, while it sets the width"),
+    ("UF1", TO_SCRIPT, 0x19, "width_mode", "0|1", "the selected UF8 strip's width mode, relayed"),
+    ("UF1", TO_SCRIPT, 0x41, "map", "cid surface control tag title", "a learned map entry"),
+    ("UF1", TO_SCRIPT, 0x43, "maps_begin", "", "learned maps follow"),
+    ("UF1", TO_SCRIPT, 0x44, "maps_end", "", "learned maps done"),
+    ("UF1", TO_SCRIPT, 0x41, "map", "cid surface control tag title", "a plug-in map entry (the EQ graph uses \"eq\")"),
+    ("UF1", TO_SCRIPT, 0x43, "maps_begin", "", "plug-in maps follow"),
+    ("UF1", TO_SCRIPT, 0x44, "maps_end", "", "plug-in maps done"),
+    ("UF1", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+    # ------------------------------------------------------------------ UC1
+    ("UC1", TO_BRIDGE, 0x01, "cs_track", "<text>", "channel-strip track name (small carousel)"),
+    ("UC1", TO_BRIDGE, 0x02, "colour", "r g b active", "track colour"),
+    ("UC1", TO_BRIDGE, 0x03, "ring", "knob hi lo dim", "a knob's ring, 14-bit"),
+    ("UC1", TO_BRIDGE, 0x04, "readout", "sec <label> 09 <value>", "readout: sec 0 channel strip, 1 bus comp"),
+    ("UC1", TO_BRIDGE, 0x05, "label", "<text>", "central label (plug-in name)"),
+    ("UC1", TO_BRIDGE, 0x06, "io_meters", "in out", "I/O meters, 0-127 = -60..0 dB"),
+    ("UC1", TO_BRIDGE, 0x07, "bc_gr", "hi lo", "bus-comp GR needle, tenths of a dB"),
+    ("UC1", TO_BRIDGE, 0x08, "key_led", "key state", "a key's LED: 0 off, 1 on, 2 dim"),
+    ("UC1", TO_BRIDGE, 0x09, "number", "hi lo", "seven-segment number (0 = blank)"),
+    ("UC1", TO_BRIDGE, 0x0A, "bc_track", "<text>", "bus-comp track name (large carousel), empty = none"),
+    ("UC1", TO_BRIDGE, 0x0B, "ring_off", "knob", "a knob's ring off"),
+    ("UC1", TO_BRIDGE, 0x0C, "cs_plugin", "<name>", "channel-strip plug-in name (presets)"),
+    ("UC1", TO_BRIDGE, 0x0D, "bc_plugin", "<name>", "bus-comp plug-in name (presets)"),
+    ("UC1", TO_BRIDGE, 0x30, "ext_list", "n {kind slen short llen long}", "EXT FUNCS list"),
+    ("UC1", TO_BRIDGE, 0x31, "ext_value", "idx hi lo <text>", "EXT FUNCS value of item idx"),
+    ("UC1", TO_BRIDGE, 0x32, "routing", "kind hi lo <text>", "ROUTING order"),
+    ("UC1", TO_BRIDGE, 0x40, "map_learn", "cid name surface control tag title", "learned map: learn"),
+    ("UC1", TO_BRIDGE, 0x46, "maps_please", "", "send me the learned maps"),
+    ("UC1", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UC1", TO_SCRIPT, 0x10, "knob_turn", "knob d+64", "a knob turned (raw detents)"),
+    ("UC1", TO_SCRIPT, 0x11, "key", "key 0|1", "a key pressed / released"),
+    ("UC1", TO_SCRIPT, 0x12, "follow_slot", "slot", "the UF8 or UF1 opened insert <slot>: follow it"),
+    ("UC1", TO_SCRIPT, 0x13, "uf1_shift", "0|1", "SHIFT on the UF1"),
+    ("UC1", TO_SCRIPT, 0x21, "ext_please", "", "EXT FUNCS: send the list (-> 30)"),
+    ("UC1", TO_SCRIPT, 0x22, "ext_move", "idx d+64 fine", "EXT FUNCS: move item idx (-> 31)"),
+    ("UC1", TO_SCRIPT, 0x23, "ext_value_please", "idx", "EXT FUNCS: value of item idx (-> 31)"),
+    ("UC1", TO_SCRIPT, 0x24, "routing_step", "d+64", "ROUTING: step d orders, 64 = report (-> 32)"),
+    ("UC1", TO_SCRIPT, 0x25, "window", "0 cs|1 bc", "open / close that plug-in's window"),
+    ("UC1", TO_SCRIPT, 0x26, "bc_lock", "on hi lo <name>", "BUS COMP encoder: stay on this bus compressor"),
+    ("UC1", TO_SCRIPT, 0x27, "bc_poll", "", "poll while a bus compressor is chosen: step toward it"),
+    ("UC1", TO_SCRIPT, 0x41, "map", "cid surface control tag title", "a learned map entry"),
+    ("UC1", TO_SCRIPT, 0x43, "maps_begin", "", "learned maps follow"),
+    ("UC1", TO_SCRIPT, 0x44, "maps_end", "", "learned maps done"),
+    ("UC1", TO_SCRIPT, 0x45, "learn_mode", "0|1", "learn mode on / off, relayed from the UF8"),
+    ("UC1", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+]
+
+
+def table():
+    """{(unit, direction, cmd): (name, data, note)}"""
+    return {(u, d, c): (n, a, t) for u, d, c, n, a, t in COMMANDS}
+
+
+def cmd(unit, direction, name):
+    """the number of a command by name: cmd('UF8', TO_SCRIPT, 'call_back') -> 0x37"""
+    for u, d, c, n, _, _ in COMMANDS:
+        if (u, d, n) == (unit, direction, name):
+            return c
+    raise KeyError((unit, direction, name))

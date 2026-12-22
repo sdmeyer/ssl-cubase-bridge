@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Bridge</title>
+<link rel="stylesheet" href="mirror.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header id="bar">
+  <span class="brand">SSL Bridge</span>
+  <nav id="sections" class="sections" aria-label="Sections" hidden>
+    <a class="on" aria-current="page" href="index.html">Controllers</a><a href="mapping.html#instruments">Instruments</a><a href="mapping.html#plugins">Plugins</a><a href="mapping.html#midicc">MIDI CC</a>
+  </nav>
+  <span class="sep"></span>
+  <span id="orderLabel">Order</span>
+  <span id="order"></span>
+  <span class="sep"></span>
+  <label class="chk"><input type="checkbox" id="hideBar"> Hide this bar (H)</label>
+  <span id="version"></span>
+  <span id="appControls" hidden>
+    <button id="startBtn" type="button">Start bridge</button>
+    <button id="stopBtn" type="button">Stop bridge</button>
+  </span>
+  <span id="status" class="pill"><i id="dot"></i><b id="statusText">Connecting…</b></span>
+</header>
+<main id="rig"></main>
+<div id="offline" hidden>
+  <p id="offlineText">The bridge isn't running.</p>
+</div>
+<script src="mirror.js"></script>
+<script src="autofill.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+  'sx 3f 0 B U S',
+  'sx 3f 1 O U T P U T',
+  'sx 3f 2',
+  'sx 3f 3',
+  'sx 3f 4',
+  'sx 3f 5',
+  'sx 3f 6',
+  'sx 3f 7'
+]

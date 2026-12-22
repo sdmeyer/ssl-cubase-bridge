@@ -1,0 +1,5 @@
+full width -> [ 'sx 3e04', 'sx60@1', 'sx30Pan                                ' ]
+narrower, off centre -> [ 'sx6031', 'sx30Pan                  -60  +20' ]
+push on the selected strip -> [ 'sx 3d01', 'sx30Width                      40%' ] []
+UF1 pot push (width off) -> [ 'sx30Pan                  -60  +20' ]
+select the other strip -> [ 'sx 3d00' ]

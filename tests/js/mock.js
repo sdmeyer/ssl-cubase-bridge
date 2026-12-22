@@ -1,0 +1,53 @@
+// Mock midiremote_api_v1 + direct access, plug-ins taken from the real scans.
+// usage: node mock.js <script.js> <case> <tracks: plug-in names, comma-separated; tracks separated by ;>
+const Module=require('module'), fs=require('fs');
+const sent=[], handlers=[]; let onSysex=null, LOADING=true;
+const cmds=[];
+function proxy(path){
+  const fn=function(){};
+  return new Proxy(fn,{
+    get(t,k){ if(typeof k==='string' && /^mOn[A-Z]/.test(k) && k!=='mOnSysex' && !(k in t)) throw new Error('DukValue is uninitialized (read back '+k+')');
+      if(k==='sendMidi') return (ad,msg)=>sent.push(msg.slice());
+      if(k==='setProcessValue') return (ad,v)=>spv.push([t,v]);
+      if(k==='makeCommandBinding') return (sv,c,n)=>{cmds.push(c+' / '+n); return proxy('cmd')};
+      if(k===Symbol.toPrimitive) return ()=>path; if(k in t) return t[k];
+      if(k==='makeDirectAccess') return ()=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return DA };
+      return t[k]=proxy(path+'.'+String(k)); },
+    set(t,k,v){ if(k==='mOnSysex') onSysex=v; else if(typeof v==='function' && /^mOn/.test(k)) handlers.push([path+'.'+k,v]); t[k]=v; return true; },
+    apply(){ return proxy(path+'()'); }
+  });
+}
+const SC=JSON.parse(fs.readFileSync(require('path').join(__dirname,'..','fixtures','plugins.json'),'utf8'));
+const O={}; let nid=1;
+function obj(title,params,kids){ const id=nid++; O[id]={title,params,kids:kids||[]}; return id; }
+function mkp(title,tag,v,disp,stepped){ return {title,tag:+tag,v:+v||0,disp0:disp,stepped}; }
+const tracks=process.argv[4].split(';').map(t=>t.split(',').filter(x=>x));
+function mkTrack(title,names){
+  const slots=names.map((n,i)=>{ if(n==='-') return obj(String(i+1),[mkp('On',4098,1),mkp('Edit',4101,0),mkp('Bypass',4102,0),mkp('Effect Type',4125,0,'No Effect')]);
+    const sc=SC[n]; const ps=sc.params.map(p=>mkp(p.title,p.tag,parseFloat(p.pv),p.disp,false));
+    return obj(String(i+1),[mkp('On',4098,1),mkp('Edit',4101,0),mkp('Bypass',4102,0),mkp('Effect Type',4125,0,n)],[obj(n,ps)]); });
+  for(let i=names.length;i<16;i++) slots.push(obj(String(i+1),[mkp('On',4098,1),mkp('Edit',4101,0),mkp('Bypass',4102,0),mkp('Effect Type',4125,0,'No Effect')]));
+  return obj(title,[mkp('Volume',1025,0.7)],[obj('Inserts',[],slots)]);
+}
+const bases=tracks.map((t,i)=>mkTrack('Track '+String.fromCharCode(65+i),t)); let cur=0; const base=bases[0];
+const log=[]; var spv=[];
+function P(id,tag){ const p=O[id].params.find(p=>p.tag===tag); if(!p) throw new Error('no tag '+tag+' on '+O[id].title); return p; }
+function disp(p){ if(p.disp0!==undefined && p.tag===4125) return p.disp0;
+  if(p.stepped) return 'step'+Math.round(p.v*4); if([4098,4101,4102].includes(p.tag)) return p.v>0.5?'On':'Off';
+  return (p.v*100).toFixed(1); }
+const DA={activate(){}, getBaseObjectID:()=>bases[cur], getNumberOfChildObjects:(am,id)=>O[id].kids.length,
+ getChildObjectID:(am,id,i)=>O[id].kids[i], getObjectTitle:(am,id)=>O[id].title,
+ getNumberOfParameters:(am,id)=>O[id].params.length, getParameterTagByIndex:(am,id,i)=>O[id].params[i].tag,
+ getParameterTitle:(am,id,tag)=>P(id,tag).title, getParameterProcessValue:(am,id,tag)=>P(id,tag).v,
+ setParameterProcessValue:(am,id,tag,v)=>{const p=P(id,tag); p.v=p.stepped?Math.round(v*4)/4:v; log.push([O[id].title,p.title,+p.v.toFixed(3)]);
+   if(DA.mOnParameterChange) DA.mOnParameterChange(ad,am,id,tag)},
+ getParameterDisplayValue:(am,id,tag)=>disp(P(id,tag)), getParameterDisplayUnits:()=>'',
+ getMixerChannelIndex:()=>4, getObjectUniqueName:(am,id)=>O[id].uid||('CID'+O[id].title.replace(/\W/g,'')+'-0')};
+Module._load=(orig=>function(req,...r){ return req==='midiremote_api_v1'?proxy('api'):orig.call(this,req,...r); })(Module._load);
+const state={}; const ad={getState:k=>state[k]===undefined?'':state[k], setState:(k,v)=>state[k]=v}; const am={};
+require(process.argv[2]); LOADING=false;
+for (const [p,h] of handlers) if(/mOnActivate$/.test(p) && /makePage\(\)\.mOnActivate$/.test(p)) h(ad,am);
+for (const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track A');
+const dec=m=>m[0]===0xF0?('sx '+m.slice(4,-1).map((x,i)=>i>1&&x>=32&&x<127?String.fromCharCode(x):x.toString(16)).join(' ')):m.map(x=>x.toString(16)).join(' ');
+module.exports={spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
+const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

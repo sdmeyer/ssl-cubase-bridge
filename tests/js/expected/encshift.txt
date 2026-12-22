@@ -1,0 +1,3 @@
+SHIFT + turn right -> presses 1 0
+UF8 encoder: next from strip 0 (Track A)
+turn right (no SHIFT) -> strip select presses 0

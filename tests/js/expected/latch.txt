@@ -1,0 +1,2 @@
+Audio command bound: [ 'Audio / Disable/Enable Track' ]
+lamps: [ 'sx 7 5b 1 0 8 7f', 'sx 7 5c 1 @ 0 7f' ]

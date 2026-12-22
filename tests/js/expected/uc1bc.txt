@@ -1,0 +1,7 @@
+bank title handlers: 1
+UC1 bus comp: looking for Track B
+lock to Track B -> [] presses 2
+UC1 bus comp: on Track B
+bank reached Track B -> []
+UC1 bus comp: follows the selected track
+follow selection -> []

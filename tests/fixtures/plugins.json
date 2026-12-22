@@ -1,0 +1,1438 @@
+{
+"SSL Native Channel Strip 2": {
+"name": "SSL Native Channel Strip 2",
+"track": "Audio 07",
+"slot": "2",
+"uid": "5653544E43533273736C206E61746976-0",
+"params": [
+{
+"i": 0,
+"tag": "2004707697",
+"title": "Bypass",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 1,
+"tag": "1262812950",
+"title": "External S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 2,
+"tag": "1563458389",
+"title": "Input Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 3,
+"tag": "2131723642",
+"title": "Polarity",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 4,
+"tag": "1473948134",
+"title": "Low Pass Filter",
+"disp": "OUT",
+"units": "kHz",
+"pv": "1.0000"
+},
+{
+"i": 5,
+"tag": "225141364",
+"title": "High Pass Filter",
+"disp": "OUT",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 6,
+"tag": "2170746",
+"title": "EQ In",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 7,
+"tag": "74082",
+"title": "EQ Type",
+"disp": "G",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 8,
+"tag": "571429004",
+"title": "LF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 9,
+"tag": "571560449",
+"title": "LF Frequency",
+"disp": "185.0",
+"units": "Hz",
+"pv": "0.5053"
+},
+{
+"i": 10,
+"tag": "571574024",
+"title": "LF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 11,
+"tag": "1073904961",
+"title": "LMF Frequency",
+"disp": "0.80",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 12,
+"tag": "1073918536",
+"title": "LMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 13,
+"tag": "794056314",
+"title": "LMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 14,
+"tag": "1015600755",
+"title": "HMF Freq",
+"disp": "2.50",
+"units": "kHz",
+"pv": "0.5075"
+},
+{
+"i": 15,
+"tag": "1015614330",
+"title": "HMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 16,
+"tag": "1463147144",
+"title": "HMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 17,
+"tag": "1240519834",
+"title": "HF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 18,
+"tag": "1240651279",
+"title": "HF Freq",
+"disp": "7.50",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 19,
+"tag": "1240664854",
+"title": "HF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 20,
+"tag": "1708058850",
+"title": "Dynamics In",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 21,
+"tag": "1611852055",
+"title": "Compressor Peak",
+"disp": "RMS",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 22,
+"tag": "76422844",
+"title": "Compressor Fast Attack",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 23,
+"tag": "576909957",
+"title": "Compressor Ratio",
+"disp": "6.0",
+"units": ":1",
+"pv": "0.4219"
+},
+{
+"i": 24,
+"tag": "589764197",
+"title": "Compressor Threshold",
+"disp": "10.0",
+"units": "dB",
+"pv": "1.0000"
+},
+{
+"i": 25,
+"tag": "462654017",
+"title": "Compressor Release",
+"disp": "0.10",
+"units": "s",
+"pv": "0.0000"
+},
+{
+"i": 26,
+"tag": "467638550",
+"title": "Compressor Mix",
+"disp": "100.0",
+"units": "%",
+"pv": "1.0000"
+},
+{
+"i": 27,
+"tag": "1299826491",
+"title": "Gate Expander",
+"disp": "Gate",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 28,
+"tag": "1357037944",
+"title": "Gate Attack",
+"disp": "Regular",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 29,
+"tag": "643026099",
+"title": "Gate Hold",
+"disp": "0.25",
+"units": "s",
+"pv": "0.0625"
+},
+{
+"i": 30,
+"tag": "76885033",
+"title": "Gate Threshold",
+"disp": "10.0",
+"units": "dB",
+"pv": "1.0000"
+},
+{
+"i": 31,
+"tag": "615150459",
+"title": "Gate Range",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 32,
+"tag": "710164741",
+"title": "Gate Release",
+"disp": "0.10",
+"units": "s",
+"pv": "0.0000"
+},
+{
+"i": 33,
+"tag": "2076024349",
+"title": "Filters to Input",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 34,
+"tag": "37696324",
+"title": "Dynamics Pre-EQ",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 35,
+"tag": "1317468445",
+"title": "Filters to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 36,
+"tag": "2132106124",
+"title": "EQ to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 37,
+"tag": "1485568634",
+"title": "S/C Listen",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 38,
+"tag": "867506231",
+"title": "Fader Level",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.7778"
+},
+{
+"i": 39,
+"tag": "719619404",
+"title": "Output Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 40,
+"tag": "83578383",
+"title": "Width",
+"disp": "100.0",
+"units": "%",
+"pv": "0.5000"
+},
+{
+"i": 41,
+"tag": "84198",
+"title": "Pan",
+"disp": "C",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 42,
+"tag": "72331",
+"title": "Legacy Cut",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 43,
+"tag": "2586984",
+"title": "Legacy Solo",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 44,
+"tag": "1550062997",
+"title": "Legacy Solo Safe",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 45,
+"tag": "1116954872",
+"title": "GroupSense",
+"disp": "0",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 46,
+"tag": "1122618057",
+"title": "Filters In",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 47,
+"tag": "1952233682",
+"title": "Width Mode",
+"disp": "Full",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 48,
+"tag": "1952028071",
+"title": "Width Frequency",
+"disp": "20.0",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 49,
+"tag": "1195636912",
+"title": "Compressor Auto Make-up",
+"disp": "On",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 50,
+"tag": "1399520938",
+"title": "Compressor Auto Make-up Offset",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+}
+],
+"file": "130574f0-2026-12-18_003850_Audio_07.txt"
+},
+"SSL Native Bus Compressor 2": {
+"name": "SSL Native Bus Compressor 2",
+"track": "13",
+"slot": "1",
+"uid": "5653544E42433273736C206E61746976-0",
+"params": [
+{
+"i": 0,
+"tag": "1262812950",
+"title": "External S/C",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 1,
+"tag": "1584422212",
+"title": "Oversampling",
+"disp": "OFF",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 2,
+"tag": "458495156",
+"title": "Threshold",
+"disp": "20.0",
+"units": "dB",
+"pv": "1.0000"
+},
+{
+"i": 3,
+"tag": "1072386225",
+"title": "Makeup Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.2500"
+},
+{
+"i": 4,
+"tag": "1971579601",
+"title": "Attack",
+"disp": "10",
+"units": "ms",
+"pv": "0.6667"
+},
+{
+"i": 5,
+"tag": "607768656",
+"title": "Release",
+"disp": "AUTO",
+"units": "s",
+"pv": "1.0000"
+},
+{
+"i": 6,
+"tag": "78737492",
+"title": "Ratio",
+"disp": "2:1",
+"units": "",
+"pv": "0.1667"
+},
+{
+"i": 7,
+"tag": "1362311357",
+"title": "Sidechain HPF",
+"disp": "OFF",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 8,
+"tag": "1065375466",
+"title": "Dry/Wet Mix",
+"disp": "100.0",
+"units": "%",
+"pv": "1.0000"
+},
+{
+"i": 9,
+"tag": "590084592",
+"title": "Mix Lock",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 10,
+"tag": "268184928",
+"title": "Comp Bypass",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 11,
+"tag": "1116954872",
+"title": "GroupSense",
+"disp": "0",
+"units": "",
+"pv": "0.0000"
+}
+],
+"file": "5fef6ebc-2026-12-15_231254_13.txt"
+},
+"SSL 4K G": {
+"name": "SSL 4K G",
+"track": "Audio 07",
+"slot": "1",
+"uid": "56535453344B4773736C20346B206700-6",
+"params": [
+{
+"i": 0,
+"tag": "2004707697",
+"title": "Bypass",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 1,
+"tag": "1262812950",
+"title": "External S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 2,
+"tag": "2076024349",
+"title": "Filters to Input",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 3,
+"tag": "1317468445",
+"title": "Filters to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 4,
+"tag": "2132106124",
+"title": "EQ to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 5,
+"tag": "37696324",
+"title": "Dynamics Pre-EQ",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 6,
+"tag": "1563458389",
+"title": "Input Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 7,
+"tag": "670388296",
+"title": "Impedance In",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 8,
+"tag": "1495672195",
+"title": "Impedance",
+"disp": "6200",
+"units": "Ohms",
+"pv": "1.0000"
+},
+{
+"i": 9,
+"tag": "2000600352",
+"title": "Pre",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 10,
+"tag": "479913811",
+"title": "Mic",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 11,
+"tag": "2131723642",
+"title": "Polarity",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 12,
+"tag": "867506231",
+"title": "Fader Level",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.7778"
+},
+{
+"i": 13,
+"tag": "1824775165",
+"title": "Analogue VCA",
+"disp": "On",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 14,
+"tag": "719619404",
+"title": "Output Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 15,
+"tag": "83578383",
+"title": "Width",
+"disp": "100.0",
+"units": "%",
+"pv": "0.5000"
+},
+{
+"i": 16,
+"tag": "1952233682",
+"title": "Width Mode",
+"disp": "Full",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 17,
+"tag": "1952028071",
+"title": "Width Frequency",
+"disp": "20.0",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 18,
+"tag": "84198",
+"title": "Pan",
+"disp": "C",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 19,
+"tag": "1122618057",
+"title": "Filters In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 20,
+"tag": "225141364",
+"title": "High Pass Filter",
+"disp": "20.0",
+"units": "Hz",
+"pv": "0.2000"
+},
+{
+"i": 21,
+"tag": "1473948134",
+"title": "Low Pass Filter",
+"disp": "OUT",
+"units": "kHz",
+"pv": "0.0000"
+},
+{
+"i": 22,
+"tag": "2170746",
+"title": "EQ In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 23,
+"tag": "2082395791",
+"title": "EQ Colour",
+"disp": "Pink",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 24,
+"tag": "571560449",
+"title": "LF Frequency",
+"disp": "200.0",
+"units": "Hz",
+"pv": "0.5000"
+},
+{
+"i": 25,
+"tag": "571574024",
+"title": "LF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 26,
+"tag": "571429004",
+"title": "LF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 27,
+"tag": "1073837195",
+"title": "LMF div3",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 28,
+"tag": "1073904961",
+"title": "LMF Frequency",
+"disp": "1.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 29,
+"tag": "1073918536",
+"title": "LMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 30,
+"tag": "794056314",
+"title": "LMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 31,
+"tag": "1425287194",
+"title": "HMF x3",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 32,
+"tag": "1015600755",
+"title": "HMF Frequency",
+"disp": "3.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 33,
+"tag": "1015614330",
+"title": "HMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 34,
+"tag": "1463147144",
+"title": "HMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 35,
+"tag": "1240651279",
+"title": "HF Frequency",
+"disp": "8.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 36,
+"tag": "1240664854",
+"title": "HF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 37,
+"tag": "1240519834",
+"title": "HF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 38,
+"tag": "1708058850",
+"title": "Dynamics In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 39,
+"tag": "576909957",
+"title": "Compressor Ratio",
+"disp": "1.0",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 40,
+"tag": "589764197",
+"title": "Compressor Threshold",
+"disp": "10.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 41,
+"tag": "462654017",
+"title": "Compressor Release",
+"disp": "0.40",
+"units": "s",
+"pv": "0.5000"
+},
+{
+"i": 42,
+"tag": "467638550",
+"title": "Compressor Mix",
+"disp": "100.0",
+"units": "%",
+"pv": "1.0000"
+},
+{
+"i": 43,
+"tag": "76422844",
+"title": "Compressor Fast Attack",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 44,
+"tag": "1195636912",
+"title": "Compressor Auto Make-up",
+"disp": "On",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 45,
+"tag": "1399520938",
+"title": "Compressor Auto Make-up Offset",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 46,
+"tag": "615150459",
+"title": "Gate Range",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 47,
+"tag": "76885033",
+"title": "Gate Threshold",
+"disp": "-30.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 48,
+"tag": "710164741",
+"title": "Gate Release",
+"disp": "0.40",
+"units": "s",
+"pv": "0.5000"
+},
+{
+"i": 49,
+"tag": "1357037944",
+"title": "Gate Fast Attack",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 50,
+"tag": "1299826491",
+"title": "Gate Expander",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 51,
+"tag": "1485568634",
+"title": "S/C Listen",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 52,
+"tag": "1116954872",
+"title": "GroupSense",
+"disp": "0",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 53,
+"tag": "1555104910",
+"title": "Lock Routing",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 54,
+"tag": "1462388675",
+"title": "Lock Filters",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 55,
+"tag": "1354869334",
+"title": "Lock EQ",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 56,
+"tag": "650248313",
+"title": "Lock Compressor",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 57,
+"tag": "650354229",
+"title": "Lock Gate",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+}
+],
+"file": "130574f0-2026-12-18_003850_Audio_07.txt"
+},
+"SSL 4K E": {
+"name": "SSL 4K E",
+"track": "12",
+"slot": "2",
+"uid": "56535453344B4573736C20346B206500-0",
+"params": [
+{
+"i": 0,
+"tag": "2004707697",
+"title": "Bypass",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 1,
+"tag": "1262812950",
+"title": "External S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 2,
+"tag": "1563458389",
+"title": "Input Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 3,
+"tag": "2000600352",
+"title": "Pre",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 4,
+"tag": "479913811",
+"title": "Mic",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 5,
+"tag": "2131723642",
+"title": "Polarity",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 6,
+"tag": "867506231",
+"title": "Fader Level",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.7778"
+},
+{
+"i": 7,
+"tag": "1824775165",
+"title": "Analogue VCA",
+"disp": "On",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 8,
+"tag": "719619404",
+"title": "Output Trim",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 9,
+"tag": "83578383",
+"title": "Width",
+"disp": "100.0",
+"units": "%",
+"pv": "0.5000"
+},
+{
+"i": 10,
+"tag": "1952233682",
+"title": "Width Mode",
+"disp": "Full",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 11,
+"tag": "1952028071",
+"title": "Width Frequency",
+"disp": "20.0",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 12,
+"tag": "84198",
+"title": "Pan",
+"disp": "C",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 13,
+"tag": "1122618057",
+"title": "Filters In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 14,
+"tag": "225141364",
+"title": "High Pass Filter",
+"disp": "OUT",
+"units": "Hz",
+"pv": "0.0000"
+},
+{
+"i": 15,
+"tag": "1473948134",
+"title": "Low Pass Filter",
+"disp": "OUT",
+"units": "kHz",
+"pv": "0.0000"
+},
+{
+"i": 16,
+"tag": "2076024349",
+"title": "Filters to Input",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 17,
+"tag": "1317468445",
+"title": "Filters to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 18,
+"tag": "2170746",
+"title": "EQ In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 19,
+"tag": "1375009313",
+"title": "EQ Colour",
+"disp": "Black",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 20,
+"tag": "2132106124",
+"title": "EQ to S/C",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 21,
+"tag": "571560449",
+"title": "LF Frequency",
+"disp": "200.0",
+"units": "Hz",
+"pv": "0.5000"
+},
+{
+"i": 22,
+"tag": "571574024",
+"title": "LF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 23,
+"tag": "571429004",
+"title": "LF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 24,
+"tag": "1073904961",
+"title": "LMF Frequency",
+"disp": "1.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 25,
+"tag": "1073918536",
+"title": "LMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 26,
+"tag": "794056314",
+"title": "LMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 27,
+"tag": "1015600755",
+"title": "HMF Frequency",
+"disp": "3.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 28,
+"tag": "1015614330",
+"title": "HMF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 29,
+"tag": "1463147144",
+"title": "HMF Q",
+"disp": "1.50",
+"units": "",
+"pv": "0.5000"
+},
+{
+"i": 30,
+"tag": "1240651279",
+"title": "HF Frequency",
+"disp": "8.00",
+"units": "kHz",
+"pv": "0.5000"
+},
+{
+"i": 31,
+"tag": "1240664854",
+"title": "HF Gain",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 32,
+"tag": "1240519834",
+"title": "HF Type",
+"disp": "Shelf",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 33,
+"tag": "1708058850",
+"title": "Dynamics In",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 34,
+"tag": "37696324",
+"title": "Dynamics Pre-EQ",
+"disp": "In",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 35,
+"tag": "576909957",
+"title": "Compressor Ratio",
+"disp": "1.0",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 36,
+"tag": "589764197",
+"title": "Compressor Threshold",
+"disp": "10.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 37,
+"tag": "462654017",
+"title": "Compressor Release",
+"disp": "0.40",
+"units": "s",
+"pv": "0.5000"
+},
+{
+"i": 38,
+"tag": "467638550",
+"title": "Compressor Mix",
+"disp": "100.0",
+"units": "%",
+"pv": "1.0000"
+},
+{
+"i": 39,
+"tag": "76422844",
+"title": "Compressor Fast Attack",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 40,
+"tag": "1195636912",
+"title": "Compressor Auto Make-up",
+"disp": "On",
+"units": "",
+"pv": "1.0000"
+},
+{
+"i": 41,
+"tag": "1399520938",
+"title": "Compressor Auto Make-up Offset",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.5000"
+},
+{
+"i": 42,
+"tag": "615150459",
+"title": "Gate Range",
+"disp": "0.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 43,
+"tag": "76885033",
+"title": "Gate Threshold",
+"disp": "-30.0",
+"units": "dB",
+"pv": "0.0000"
+},
+{
+"i": 44,
+"tag": "710164741",
+"title": "Gate Release",
+"disp": "0.40",
+"units": "s",
+"pv": "0.5000"
+},
+{
+"i": 45,
+"tag": "1357037944",
+"title": "Gate Fast Attack",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 46,
+"tag": "1299826491",
+"title": "Gate Expander",
+"disp": "Out",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 47,
+"tag": "1485568634",
+"title": "S/C Listen",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 48,
+"tag": "1116954872",
+"title": "GroupSense",
+"disp": "0",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 49,
+"tag": "1555104910",
+"title": "Lock Routing",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 50,
+"tag": "1462388675",
+"title": "Lock Filters",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 51,
+"tag": "1354869334",
+"title": "Lock EQ",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 52,
+"tag": "650248313",
+"title": "Lock Compressor",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+},
+{
+"i": 53,
+"tag": "650354229",
+"title": "Lock Gate",
+"disp": "Off",
+"units": "",
+"pv": "0.0000"
+}
+],
+"file": "d170a4b6-2026-12-15_231252_12.txt"
+}
+}

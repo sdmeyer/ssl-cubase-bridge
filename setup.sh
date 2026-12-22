@@ -1,0 +1,136 @@
+#!/bin/bash
+# One-time setup (safe to re-run after updating): Python environment for the
+# bridge + install the three Cubase MIDI Remote scripts.
+set -e
+cd "$(dirname "$0")"
+
+PY=$(command -v python3 || true)
+if [ -z "$PY" ]; then
+  echo "python3 not found. Run:  xcode-select --install   (or install Python from python.org), then re-run."
+  exit 1
+fi
+echo "Using $PY ($($PY --version))"
+
+[ -d .venv ] || $PY -m venv .venv
+
+# ./setup.sh demo: only the extras for turning recorded sessions into videos
+# (tools/session_video.py, tools/demo_compose.py): Playwright + its Chromium, and ffmpeg
+if [ "$1" = "demo" ]; then
+  ./.venv/bin/pip install --quiet --upgrade pip
+  ./.venv/bin/pip install --quiet playwright imageio-ffmpeg
+  # Exports draw with Google Chrome (or Microsoft Edge) when it's installed: nothing to download.
+  # Otherwise Playwright downloads its own Chromium (~150 MB). Its downloader can fail with
+  # "connect EBADF ::ffff:…" on some networks (it tries IPv6 first): retry with IPv4 first.
+  if [ -d "/Applications/Google Chrome.app" ] || [ -d "$HOME/Applications/Google Chrome.app" ] || \
+     [ -d "/Applications/Microsoft Edge.app" ]; then
+    echo "Using your installed Chrome / Edge for exports (no Chromium download needed)."
+  elif ! ./.venv/bin/python -m playwright install chromium; then
+    echo "Retrying the Chromium download over IPv4 ..."
+    if ! NODE_OPTIONS="--dns-result-order=ipv4first" ./.venv/bin/python -m playwright install chromium; then
+      echo
+      echo "Couldn't download Chromium (the network refused it: a VPN, proxy or firewall?)."
+      echo "Easiest fix: install Google Chrome (google.com/chrome); exports then use it."
+      exit 1
+    fi
+  fi
+  echo "Demo video tools ready: sessions can be exported from the Controllers page (Sessions > Export video),"
+  echo "and  .venv/bin/python tools/demo_compose.py <screen recording> <session>  makes a demo clip."
+  exit 0
+fi
+./.venv/bin/pip install --quiet --upgrade pip
+./.venv/bin/pip install --quiet pyusb python-rtmidi
+./.venv/bin/pip install --quiet pywebview || echo "pywebview did not install: the SSL Bridge app will open its mirror in your browser instead."
+if ! ./.venv/bin/pip install --quiet libusb-package; then
+  echo "libusb-package did not install; falling back to Homebrew's libusb."
+  command -v brew >/dev/null && brew install libusb || { echo "Install Homebrew libusb:  brew install libusb"; exit 1; }
+fi
+
+# v0.14 moved the bridge's modules into folders (core, protocol, surfaces, services, ui).
+# Unzipping over an older version leaves the old copies beside them: remove those.
+for f in common settings uf8_protocol uf1_protocol uc1_protocol uf8_global_leds uf8_init_data \
+         init_data_uc1_uf1 uf8 uf1 uc1 lights keys scroll maps sslcore ssl_presets eq_curve mirror; do
+  rm -f "bridge/$f.py"
+done
+rm -rf bridge/mirror_ui bridge/__pycache__
+rm -f tools/inline_shared.py         # replaced by tools/build_scripts.py (v0.14.1)
+rm -f bridge/ui/web/instruments.html bridge/ui/web/instruments.css bridge/ui/web/instruments.js   # now mapping.* (v0.16)
+rm -f tools/synth_pages.js tools/plugin_defaults.js   # now tools/auto_defaults.js + run_engine.js (v0.17.1)
+
+BASE="$HOME/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community"
+for d in UF8_Bridge UC1_Bridge UF1_Bridge; do
+  mkdir -p "$BASE/$d"
+  cp "cubase/Community/$d/Community_$d.js" "$BASE/$d/"
+done
+echo "Cubase scripts installed to: $BASE"
+
+# the SSL Bridge app (Start / Stop + on-screen mirror of the controllers)
+case "$(pwd)/" in
+  "$HOME/Downloads/"*|"$HOME/Documents/"*|"$HOME/Desktop/"*)
+    echo
+    echo "NOTE: this folder is inside Downloads, Documents or Desktop. macOS doesn't let apps"
+    echo "opened from Finder read those folders, so the SSL Bridge app can't start from here."
+    echo "Move the folder, e.g.:  mv \"$(pwd)\" ~/ssl-cubase-bridge"
+    echo "then in its new place:  rm -rf .venv && ./setup.sh   (and ./agent.sh install if you use it)"
+    echo ;;
+esac
+APP="$HOME/Applications/SSL Bridge.app"
+mkdir -p "$APP/Contents/MacOS"
+cat > "$APP/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>SSL Bridge</string>
+  <key>CFBundleDisplayName</key><string>SSL Bridge</string>
+  <key>CFBundleIdentifier</key><string>com.community.ssl-bridge-app</string>
+  <key>CFBundleExecutable</key><string>SSL Bridge</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PL
+cat > "$APP/Contents/MacOS/SSL Bridge" <<'SH'
+#!/bin/bash
+# SSL Bridge app launcher: runs bridge/app.py; on failure shows why (and logs it).
+HERE="__HERE__"
+LOG="$HOME/Library/Logs/SSL-Bridge-App.log"
+mkdir -p "$HOME/Library/Logs"
+echo "--- $(date) starting" >>"$LOG"
+case "$HERE/" in
+  "$HOME/Downloads/"*|"$HOME/Documents/"*|"$HOME/Desktop/"*)
+    osascript -e "display alert \"Move the bridge folder first\" message \"macOS doesn't let apps opened from Finder read Downloads, Documents or Desktop, and the bridge is in $HERE.
+
+In Terminal:
+mv \\\"$HERE\\\" ~/ssl-cubase-bridge
+cd ~/ssl-cubase-bridge && rm -rf .venv && ./setup.sh
+
+(and ./agent.sh install again if you use the background agent)\""
+    exit 1 ;;
+esac
+if [ ! -x "$HERE/.venv/bin/python" ]; then
+  osascript -e "display alert \"SSL Bridge can't start\" message \"No Python environment in $HERE. Run ./setup.sh in that folder.\""
+  exit 1
+fi
+cd "$HERE/bridge" && "$HERE/.venv/bin/python" "$HERE/bridge/app.py" >>"$LOG" 2>&1
+rc=$?
+if [ $rc -ne 0 ]; then
+  msg=$(tail -n 8 "$LOG" | tr '"\\' "''" )
+  osascript -e "display alert \"SSL Bridge stopped with an error\" message \"$msg
+
+Full log: $LOG\""
+fi
+exit $rc
+SH
+sed -i '' "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge" 2>/dev/null || sed -i "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge"
+chmod +x "$APP/Contents/MacOS/SSL Bridge"
+xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+echo "App installed: $APP (open it from Finder > Applications or Spotlight: SSL Bridge)"
+if ! ./.venv/bin/python -c "import webview" 2>/dev/null; then
+  echo "Note: pywebview isn't importable, so the app will open its mirror in your browser."
+fi
+echo
+echo "Done. Next:  quit SSL 360° and SSL360Core, then  ./run.sh --test"

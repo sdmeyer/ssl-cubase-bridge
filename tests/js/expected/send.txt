@@ -1,0 +1,7 @@
+handlers: on 8 pre 8 dest 64 vpot disp 8 mode subs 18
+SEND 1 mode (no dest yet) -> sx 1 0 K i c k
+dest title -> sx 1 0 F X   1 - V e r b   L o n g
+level -6 -> sx 1 0 F X   1 - V e r b   L o n g ; sx 3 0 - 6 . 0
+send off (host echo) -> sx 1 0 F X   1 - V e r b   L o n g ; sx 3 0 O F F
+on + pre -> sx 1 0 F X   1 - V e r b   L o n g ; sx 3 0 - 6 . 0 ; sx 1 0 F X   1 - V e r b   L o n g ; sx 3 0 P - 6 . 0
+back to PAN -> sx 1 0 K i c k

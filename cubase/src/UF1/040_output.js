@@ -1,0 +1,65 @@
+// ------------------------------------------------------------ output + resync
+
+var cache = {}, cacheKeys = []
+function remember(key, msg) {
+    if (!(key in cache)) cacheKeys.push(key)
+    cache[key] = msg
+}
+function send(activeDevice, key, msg) {
+    var s = msg.join(',')
+    if (cache[key] && cache[key].join(',') === s) return
+    remember(key, msg)
+    midiOutput.sendMidi(activeDevice, msg)
+}
+function sysex(cmd, data) {
+    var m = [0xF0, 0x7D, 0x55, DEV, cmd]
+    for (var i = 0; i < data.length; i++) m.push(data[i] & 0x7F)
+    m.push(0xF7)
+    return m
+}
+function ascii(text, max) {
+    var out = [], s = text ? String(text) : ''
+    for (var i = 0; i < s.length && out.length < max; i++) {
+        var c = s.charCodeAt(i)
+        out.push(c >= 32 && c < 127 ? c : 63)
+    }
+    return out
+}
+midiInput.mOnSysex = function (activeDevice, message) {
+    if (message.length >= 6 && message[1] === 0x7D && message[2] === 0x55 &&
+        message[3] === DEV && message[4] === 0x7F) {
+        for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
+        midiOutput.sendMidi(activeDevice, sysex(0x0E, [synthOn ? 1 : 0]))
+    } else if (message.length >= 6 && message[3] === DEV && (message[4] === 0x41 || message[4] === 0x43 || message[4] === 0x44)) {
+        // plug-in maps from the bridge (maps.json): the EQ graph's custom maps
+        if (PluginRoles.learnedMessage(message[4], message.slice(5, message.length - 1))) {
+            eqCls = {}
+            if (gMapping) eqCheck(activeDevice)
+        }
+    } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x10) {
+        synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
+    } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
+        eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
+                                                     // 4 = USER: the bridge draws those keys itself)
+        paintSoftKeys(activeDevice)
+    } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {
+        potWidth = message[5] === 1                  // the selected track's UF8 strip: width mode
+        if (widthActive()) paintWidth(activeDevice)
+    } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x18) {
+        widthTurn(activeDevice, message[5] - 64)     // the pot, while it sets the width
+    } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x14) {
+        flipOn = message[5] === 1                    // the UF8's FLIP, relayed by the bridge
+        flipIdx = Math.min(8, message[6])
+        if (!masterMode) showStrip()
+        widthRoute(activeDevice)
+    } else if (message.length >= 6 && message[3] === DEV && message[4] === 0x12) {
+        // the bridge's poll (~7 a second): re-read the EQ, send only if it moved.
+        // Cubase didn't report knob moves on the EQ to this script.
+        if (++panPolls % 7 === 0) { selPanCheck(); widthRoute(activeDevice); selTypeCheck(activeDevice) }   // panner type / mouse moves
+        if (customTarget) customSeek(activeDevice)       // the assigned MASTER channel: find it, follow it
+        if (eqKeysStale()) eqCheck(activeDevice)         // an EQ bypassed / deactivated with the mouse
+        else if (eqSrc && gMapping) eqSend(activeDevice)
+        else if (eqPending && gMapping) eqCheck(activeDevice)
+    }
+}
+

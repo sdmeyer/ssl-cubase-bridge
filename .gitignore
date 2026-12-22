@@ -1,0 +1,26 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Created in the bridge folder when it runs (your settings, maps and scans)
+/settings.json
+/maps.json
+/instrument_maps.json
+/plugin_names.json
+/plugin_kinds.json
+/plugin_links.json
+/plugin_auto.json
+/vst3_inventory.json
+/cc_scan.json
+/scans/
+/sessions/
+
+# Raw plug-in scans: they list your project's tracks; share the rebuilt library instead
+library/scans/*.txt
+
+# Video exports in progress
+*.part.mp4
+*.frames/

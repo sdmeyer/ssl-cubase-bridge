@@ -1,0 +1,1 @@
+at start: PLUG-IN sx 7 50 1 0 7f 0 | CHANNEL sx 7 51 1 | slot keys painted as slots

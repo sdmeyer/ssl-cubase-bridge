@@ -1,0 +1,9 @@
+LAYER 1, nothing open, select B -> during selection: [-] then (no follow)
+UF8 instrument follow: opened by hand: following
+instrument opened by hand on B
+UF8 instrument follow: track changed to Track C
+UF8 instrument follow: step 1: Close All Plug-in Windows
+UF8 instrument follow: step 2: Edit VST Instrument (Track C)
+select C -> during selection: [-] then step1: cmd=1 cmd=0 | step2: cmd=1 cmd=0
+UF8 instrument follow: closed by hand: stopped
+closed by hand; select A -> during selection: [-] then (no follow)

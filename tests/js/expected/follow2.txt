@@ -1,0 +1,2 @@
+mouse opens A slot 1 -> [["1","Edit",1]]
+select B -> []

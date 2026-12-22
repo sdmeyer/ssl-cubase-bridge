@@ -1,0 +1,2 @@
+UF8 encoder: next from strip 5 (E)
+no strip flagged, selected track E (strip 5), turn right -> selects strip [ 6 ]

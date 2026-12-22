@@ -1,0 +1,3118 @@
+// Community_UF8_Bridge.js  v0.10.24
+// Cubase MIDI Remote script for the SSL UF8, through ssl_bridge.py.
+// Not affiliated with Solid State Logic or Steinberg.
+//
+// PLUG-IN key: the eight SEND keys become the selected track's insert slots
+// 1-8 (lit = active, dim = bypassed, off = empty). A press opens that slot's
+// plug-in window and closes the one opened before; pressing it again closes
+// it. Hold SHIFT (on the UF1) and press to bypass. Channel strips go on the
+// UC1 only; EQs and compressors on the UC1 and the V-Pots; reverbs, delays and
+// other effects on the V-Pots, with names and values on the scribble strips.
+// PAN or PLUG-IN returns the V-Pots to the mixer. While a plug-in is open (and
+// on LAYER 2 / 3) every screen takes the selected track's colour; the mixer
+// view shows each track's own.
+// CHANNEL (lit): the open plug-in window follows the selected track, like
+// Logic's linked plug-in window. Press to turn that off.
+// TOUCH opens / closes the MixConsole. OFF turns the selected track's
+// automation Read and Write off.
+//
+// LAYER 1 mixer. LAYER 2 synth: the V-Pots drive the selected track's
+// instrument on five fixed pages (soft keys 1-5: filter, osc, env, mod,
+// voice), or its Quick Controls 1-8 when no instrument plug-in is found.
+// Zoom pad: centre key lit = zoom; unlit = up / down select tracks, left /
+// right scroll the timeline under the mouse. LAYER 3 orchestral: the bridge itself turns the faders into
+// MIDI CC faders (settings.json); this script just waits for LAYER 1 or 2.
+// NORM / REC: the SEL keys select tracks, or record-enable them.
+// CHANNEL encoder: track select; NAV moves the cursor; NUDGE moves the
+// selected events; FOCUS scrolls whatever is under the mouse. Press the
+// encoder to go back to track select.
+// FS1 / FS2 footswitches: Play / Record.
+// FLIP: the faders take what the V-Pots had (pan or send level), the V-Pots
+// take the volume.
+// Top soft keys 1-8 (above the strips): open / close that track's instrument
+// (nothing on tracks without one). SHIFT (UF1) + key: Channel Settings, any
+// track. Dim in the track's colour, lit while a window is open.
+// QUICK 2: Undo (SHIFT: Redo). QUICK 3: Save (SHIFT: Save New Version).
+// QUICK 1: learn mode (lit red). Touch a control in the plug-in window, then
+// turn the V-Pot (or UC1 knob) it should go on. SHIFT (UF1) + turn: that
+// control back to automatic. SHIFT + QUICK 1: the whole plug-in back to
+// automatic. Learned maps are kept by the bridge (maps.json).
+//
+// Install: ~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/UF8_Bridge/
+// Built from cubase/src/UF8/ by tools/build_scripts.py: edit the parts there, not this file.
+// Wire protocol: bridge/protocol/commands.py (SysEx), bridge/surfaces/uf8.py (plain MIDI)
+
+// ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
+// Finds what each plug-in parameter means from its name, so any compressor, EQ,
+// channel strip, reverb or delay lands on the same knobs without setup.
+// Role patterns were built from parameter scans of real plug-ins (UADx, Slate,
+// SSL, Plugin Alliance, Pulsar, Valhalla, Relab, Soundtoys and others).
+
+var PluginRoles = (function () {
+
+    // UC1 knob ids. EQ/strip ("cs") and bus compressor ("bc") sections.
+    // Each entry: [knob, patterns...]; a pattern is a RegExp tested on the
+    // lower-case parameter title. Earlier patterns and earlier params win.
+    var CS = [
+        [2, /^(550 |eq )?(hf|high|treble) gain$/, /^high shelf gain$/, /^hf boost$/, /^high boost amount$/, 'B:HF:gain'],
+        [3, /^(550 |eq )?(hf|high) freq(uency)?$/, /^high shelf freq(uency)?$/, /^high boost freq(uency)?$/, 'B:HF:freq'],
+        [4, /^(550 |eq )?(hmf|high ?mid) (gain|peak)$/, /^hm peak$/, /^mf2 gain$/, /^bell 2 gain$/, /^hf atten$/, /^high atten amount$/, 'B:HMF:gain'],
+        [5, /^(550 |eq )?(hmf|high ?mid) freq(uency)?$/, /^hm freq$/, /^mf2 freq(uency)?$/, /^bell 2 freq(uency)?$/, /^hf atten freq$/, /^high atten freq(uency)?$/, 'B:HMF:freq'],
+        [6, /^(eq )?(hmf|high ?mid) q$/, /^hf q$/, /^high boost bandwidth$/, 'B:HMF:q'],
+        [11, /^(550 |eq )?(lf|low|bass) gain$/, /^low shelf gain$/, /^lf boost$/, /^low boost amount$/, /^lm peak$/, 'B:LF:gain'],
+        [10, /^(550 |eq )?(lf|low|bass) freq(uency)?$/, /^low shelf freq(uency)?$/, /^lm freq$/, 'B:LF:freq'],
+        [7, /^(550 |eq )?(lmf|low ?mid) (gain|peak)$/, /^mid (dip|peak|gain)$/, /^mf1 gain$/, /^bell 1 gain$/, /^lf atten$/, /^low atten amount$/, 'B:LMF:gain'],
+        [8, /^(550 |eq )?(lmf|low ?mid) freq(uency)?$/, /^mid freq(uency)?$/, /^mf1 freq(uency)?$/, /^bell 1 freq(uency)?$/, 'B:LMF:freq'],
+        [9, /^(eq )?(lmf|low ?mid) q$/, /^mid (high )?q$/, 'B:LMF:q'],
+        [1, /^(high[- ]?pass( filter)?|hpf)( freq(uency)?)?( a)?$/, /^215 hp filter$/, /^low ?cut( freq(uency)?)?$/],
+        [0, /^(low[- ]?pass( filter)?|lpf)( freq(uency)?)?( a)?$/, /^215 lp filter$/, /^high ?cut( freq(uency)?)?$/],
+        [12, /^input trim$/, /^in(put)? gain$/, /^line gain$/, /^input( level)?$/, /^(in|input) trim$/, /^trim$/],
+        [22, /^output( trim| gain| level)?$/, /^out gain$/, /^fader level$/, /^level$/, /^(out|output) trim$/],
+        [28, /^(lc |comp(ressor)? |225 )thresh(old)?$/],
+        [29, /^(lc |comp(ressor)? |225 )ratio$/],
+        [27, /^(lc |comp(ressor)? |225 )release$/],
+        [25, /^(ge |gate |235 )thresh(old)?$/],
+        [26, /^(ge |gate )range$/, /^235 depth$/],
+        [23, /^(ge |gate |235 )release$/]
+    ]
+    var BC = [
+        [18, /^(comp(ressor)? )?thresh(old)?( a| l(eft)?)?$/, /^peak reduct(ion)?$/, /^input$/],
+        [19, /^make-?up( gain)?( a| l(eft)?)?$/, /^output( a| l(eft)?)?$/, /^gain$/, /^output (gain|level|trim)$/, /^comp(ressor)? gain$/],
+        [16, /^(comp(ressor)? )?attack( a| l(eft)?)?$/],
+        [17, /^(comp(ressor)? )?release( a| l(eft)?)?$/],
+        [14, /^(comp(ressor)? )?ratio$/, /^comp\/limit$/, { re: /^mode$/, disp: /comp|limit/ }],
+        [15, /^(side ?chain|sc|s\/c) ?(hpf|hp|filter|low cut)$/, /^sidechain (hpf|hp|low cut)$/, /^hpf$/, /^detector hp$/],
+        [20, /^(dry\/wet )?mix$/, /^dry\/wet( mix)?$/]
+    ]
+    // a gate or expander on its own (SSL X-Gate, VM Gate Drums): the UC1's gate section
+    var GATE = [
+        [25, /^(gate |ge |expander )?thresh(old)?$/, /^upper threshold$/],
+        [26, /^(gate |ge )?range$/, /^max(imum)? gain reduction$/, /^depth$/],
+        [23, /^(gate |ge )?release$/],
+        [24, /^(gate |ge )?hold$/],
+        [12, /^input trim$/, /^in(put)? gain$/, /^input( level)?$/, /^(in|input) trim$/],
+        [22, /^output( trim| gain| level)?$/, /^out gain$/, /^(out|output) trim$/]
+    ]
+    // anything else: its input, output and polarity, so the UC1 still does something
+    var IO = [
+        [12, /^input trim$/, /^in(put)? gain$/, /^input( level)?$/, /^(in|input) trim$/, /^line gain$/, /^rec(ord)? level$/, /^drive$/],
+        [22, /^output( trim| gain| level)?$/, /^out gain$/, /^(out|output) trim$/, /^repro(duction)? level$/, /^level$/]
+    ]
+    var POLARITY = /^(polarity|phase( reverse| invert)?|invert phase|phase( flip)?|ø)$/
+    var EQ_KNOBS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    var DYN_KNOBS = { 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1 }   // a channel strip's compressor / gate
+
+    // UF8 V-Pot order for EQs and compressors (UC1 knob ids), low to high /
+    // the order you'd set a compressor; gaps filled with the plug-in's next controls
+    var EQ_POTS = [11, 10, 7, 8, 4, 5, 2, 3, 1, 0, 9, 6]
+    var COMP_POTS = [18, 14, 16, 17, 19, 20, 15]
+
+    // UF8 V-Pots for effects (UF8 only; the UC1 leaves effects alone)
+    var REVERB = [
+        ['Mix', /^(dry[:\/ ]?wet|mix|wet)$/, /^(?!input ).*mix$/, /dry[:\/]wet/, /^reverblevel$/],
+        ['PreDelay', /pre-?delay/],
+        ['Decay', /^(reverb ?)?(decay|time)$/, /^(reverb|rev) time$/, /^decay time$/, /^mid$/, /decay$/],
+        ['Size', /^(reverb ?)?size$/, /size/],
+        ['HPF', /^(low ?cut|hpf|hp)( freq(uency)?)?$/, /low ?cut/, /^hpf/],
+        ['LPF', /^(high ?cut|lpf|lp)( freq(uency)?)?$/, /high ?cut/, /^lpf/, /^treble/],
+        ['Mod', /mod(ulation)? ?depth/, /^depth$/, /diffusion/, /chorus/],
+        ['Width', /width/, /^(output|out)( gain| level)?$/]
+    ]
+    var DELAY = [
+        ['Mix', /^(dry[:\/ ]?wet|mix|wet)$/, /mix( left)?$/],
+        ['Time', /^delay ?l(eft)?[ _]?(time|ms)$/, /delayl_ms/, /tap 1 time/, /^(delay )?time( l(eft)?)?$/, /repeat rate unsynced/, /time/],
+        ['Feedback', /^feedback( l(eft)?)?$/, /feedback/],
+        ['HPF', /^(low ?cut|hpf|hp)( freq(uency)?)?$/, /low ?cut/, /hp isolator/, /^hpf/],
+        ['LPF', /^(high ?cut|lpf|lp)( freq(uency)?)?$/, /high ?cut/, /lp isolator/, /^lpf/],
+        ['Mod', /^mod(ulation)?( depth)?$/, /moddepth/, /^wow/, /flutter/],
+        ['Width', /width/, /spread/],
+        ['Out Gain', /^output( gain| level| volume)?$/, /^drive/, /level$/]
+    ]
+    // LAYER 2: an instrument's main sound controls. Names vary a lot between
+    // synths, so these are broad; anything unmatched is filled with the
+    // instrument's first controls.
+    var SYNTH = [
+        ['Cutoff', /cut ?off/, /^(vcf|filter|flt|fil)\s*\d?\s*[:\-]?\s*freq(uency)?$/, /filter.*freq/],
+        ['Reso', /reso(nance)?/, /emphasis/, /^(vcf|filter|flt|fil)\s*\d?\s*[:\-]?\s*q$/],
+        ['Env Amt', /(filter|vcf|flt|fil).*(env|eg).*(amt|amount|depth|mod)/, /(env|eg) ?\d? ?(amt|amount|depth)/, /env.*cut ?off/],
+        ['Attack', /(amp|vca|aeg|env ?1|env a|volume).*(attack|atk)/, /attack|atk/],
+        ['Decay', /(amp|vca|aeg|env ?1|env a|volume).*(decay|dec)$/, /decay|^dec$/],
+        ['Sustain', /(amp|vca|aeg|env ?1|env a|volume).*(sustain|sus)$/, /sustain|^sus$/],
+        ['Release', /(amp|vca|aeg|env ?1|env a|volume).*(release|rel)$/, /release|^rel$/],
+        ['Volume', /^(master |main |output |patch )?(volume|vol|level|gain)$/, /^(master|main|output)/]
+    ]
+
+    var NOISE = /^(midi cc|reserved|power$|meter|groupsense|legacy )|bypass|solo|\bmute\b|^enable$/
+
+    function low(s) { return String(s || '').toLowerCase() }
+
+    // ---- standard names for common controls, shown on the scribble strips,
+    // the UC1 readout and the UF1. At most 8 characters (a UF8 scribble strip).
+    // A name nothing here recognises is shown as the plug-in has it.
+    var SLOT_LABELS = {
+        0: 'LPF', 1: 'HPF', 2: 'HF Gain', 3: 'HF Freq', 4: 'HMF Gain', 5: 'HMF Freq', 6: 'HMF Q',
+        7: 'LMF Gain', 8: 'LMF Freq', 9: 'LMF Q', 10: 'LF Freq', 11: 'LF Gain',
+        12: 'In Gain', 22: 'Out Gain', 14: 'Ratio', 15: 'SC HPF', 16: 'Attack', 17: 'Release',
+        18: 'Thresh', 19: 'Makeup', 20: 'Mix', 23: 'Gate Rel', 24: 'Hold', 25: 'Gate Thr',
+        26: 'Range', 27: 'Release', 28: 'Thresh', 29: 'Ratio'
+    }
+    // EQ bands named in the parameter: "High Shelf Gain", "EQ Low Mid Frequency", "Low Freq"
+    var BAND = [[/\b(hmf|hm|high[ -]?mid|mid[ -]?high|upper mid|presence)\b/, 'HMF'],
+                [/\b(lmf|lm|low[ -]?mid|mid[ -]?low|lower mid)\b/, 'LMF'],
+                [/\b(hf|high|hi|treble|top|air)\b/, 'HF'],
+                [/\b(lf|low|lo|bass|bottom)\b/, 'LF'],
+                [/\b(mf|mid|mids)\b/, 'MF']]
+    var EQPART = [[/\b(gain|level|amount|amt)\b/, 'Gain'], [/\b(freq|frequency|fq|hz)\b/, 'Freq'],
+                [/\b(q|bw|bandwidth)\b/, 'Q']]
+    // [pattern, label]; first match wins
+    var NAMES = [
+        [/^(master |group ?)?bypass$/, 'Bypass'],
+        [/(side ?chain|^sc\b|s\/c|detector|key).*(high ?cut|lpf|low ?pass)/, 'SC LPF'],
+        [/(side ?chain|^sc\b|s\/c|detector|key).*(hp|hpf|high ?pass|filter|low ?cut)/, 'SC HPF'],
+        [/(gate|^ge|expander|^235)\b.*thresh/, 'Gate Thr'], [/(gate|^ge)\b.*range|^235 depth/, 'Range'],
+        [/(gate|^ge)\b.*release/, 'Gate Rel'], [/(gate|^ge)\b.*attack/, 'Gate Att'], [/\bhold\b/, 'Hold'],
+        [/peak ?reduc/, 'Pk Reduc'], [/thresh/, 'Thresh'], [/make-?up/, 'Makeup'],
+        [/comp ?\/ ?limit/, 'Comp/Lim'], [/\bratio\b/, 'Ratio'], [/\bknee\b/, 'Knee'], [/look-?ahead/, 'Lookahd'],
+        [/\battack\b|\batk\b/, 'Attack'], [/\brelease\b|\brel\b/, 'Release'],
+        [/^((dry ?[\/:]? ?wet|wet ?[\/:]? ?dry|mix|blend|parallel)( mix| [a-z])?|wet|dry\/wet mix|output mix)$/, 'Mix'],
+        [/high[- ]?pass|^hpf|low ?cut|^215 hp|hp isolator/, 'HPF'], [/low[- ]?pass|^lpf|high ?cut|^215 lp|lp isolator/, 'LPF'],
+        [/^(stereo )?width( nf| in)?$|stereo ?width|^(stereo )?spread$|stereo ?image|imager/, 'Width'],
+        [/saturat|harmonic|warmth|\bheat\b/, 'Saturate'], [/^drive\b|\bdrive$/, 'Drive'],
+        [/pre-?delay/, 'PreDelay'],
+        [/^(reverb ?|chamber )?decay( time)?$|^reverb ?time$|^rt ?60$/, 'Decay'],
+        [/^(reverb |room )?size$/, 'Size'], [/^diffusion$/, 'Diffuse'], [/^damp(ing)?$/, 'Damping'],
+        [/^early ?[:\/]? ?late$|reverbearlylate/, 'Er/Late'],
+        [/feedback/, 'Feedback'],
+        [/(delay|tap 1|repeat).*(time|ms|rate)|^time( l(eft)?)?$|^delayl_ms$|^delay ?l(eft)?$/, 'Time'],
+        [/\bsync\b/, 'Sync'], [/ping ?pong/, 'PingPong'],
+        [/mod(ulation)? ?rate|^rate$|lfo ?\d? ?rate|\bspeed\b/, 'Rate'], [/mod(ulation)? ?depth|^depth$|\bintensity\b/, 'Depth'],
+        [/^(input|in gain|line|mic)( gain| trim| level)?( [a-z])?$/, 'In Gain'],
+        [/^(output|out gain|out level)( gain| trim| level| volume)?( [a-z])?$/, 'Out Gain'],
+        [/^(master |main |patch )?(volume|vol)$/, 'Volume'], [/^pan$|panning/, 'Pan'],
+        [/de-?ess/, 'DeEss'], [/\bceiling\b/, 'Ceiling']
+    ]
+    var SYNTH_NAMES = [
+        [/cut ?off|vcf ?\d?:? ?freq|filter.*freq/, 'Cutoff'], [/reso|emphasis|filter.*\bq$|vcf ?\d?:? ?q$/, 'Reso'],
+        [/(filter|vcf|flt|fil).*(env|eg).*(amt|amount|depth|mod)|(env|eg) ?\d? ?(amt|amount|depth)|freqmoddepth/, 'Env Amt'],
+        [/(filter|vcf|flt|fil|env ?2|feg|env b).*(attack|atk)/, 'F Attack'], [/(filter|vcf|flt|fil|env ?2|feg|env b).*(decay|dec)$/, 'F Decay'],
+        [/(filter|vcf|flt|fil|env ?2|feg|env b).*(sustain|sus)$/, 'F Sust'], [/(filter|vcf|flt|fil|env ?2|feg|env b).*(release|rel)$/, 'F Rel'],
+        [/attack|atk/, 'Attack'], [/decay|dec$/, 'Decay'], [/sustain|sus$/, 'Sustain'], [/release|rel$/, 'Release'],
+        [/glide|portamento|porta\b/, 'Glide'], [/lfo ?\d? ?(rate|speed|freq)/, 'LFO Rate'],
+        [/lfo ?\d? ?(amt|amount|depth)/, 'LFO Amt'], [/detune/, 'Detune'], [/unison/, 'Unison'],
+        [/(master|main|patch|output).*vol|^vol(ume)?$|^level$/, 'Volume']
+    ]
+
+    var KEEP = /bypass|on\/off|\bmode\b|\btype\b|power|\bactive\b|\benable|\bauto\b|free\/sync|x3|\/3|^band \d|decay filter|(gate|comp).*(high|low) ?pass|resonant|crossover|width freq|\bin$|\bopt$/
+
+    // Pultec-style program EQs, named as on the front panel
+    var PULTEC = [[/^(low|lf) boost( amount| gain)?$/, 'LF Boost'], [/^(low|lf) atten(uation)?( amount)?$/, 'LF Atten'],
+                  [/^(high|hf) boost( amount| gain)?$/, 'HF Boost'], [/^(high|hf) atten(uation)?( amount)?$/, 'HF Atten'],
+                  [/^(high|hf) atten(uation)? (freq|frequency|sel)/, 'Atten Sel'],
+                  [/^(high|hf) boost (freq|frequency)$/, 'HF Freq'], [/^(high|hf) boost (bandwidth|bw|q)$/, 'HF Q']]
+
+    // ctx: { knob: UC1 knob id the parameter is mapped to, synth: true }
+    function label(title, ctx) {
+        ctx = ctx || {}
+        var t = low(title).replace(/^\s+|\s+$/g, '').replace(/^(550|225|235|215) /, '')
+        var i
+        for (i = 0; i < PULTEC.length; i++) if (PULTEC[i][0].test(t)) return PULTEC[i][1]
+        // EQ band named in the parameter itself ("High Shelf Gain", "HF Q")
+        if (!/boost|atten|dip|peak|\bcut\b|bypass|on\/off/.test(t)) {
+            var band = null, part = null
+            for (i = 0; i < BAND.length && !band; i++) if (BAND[i][0].test(t)) band = BAND[i][1]
+            for (i = 0; i < EQPART.length && !part; i++) if (EQPART[i][0].test(t)) part = EQPART[i][1]
+            if (band && part && !/pass|thresh|release|attack|ratio|decay|^band \d/.test(t)) return band + ' ' + part
+            // ... or placed by the role engine without a band word (Bell 1 -> LMF, Band 4 -> HF)
+            if (ctx.knob >= 2 && ctx.knob <= 11) return SLOT_LABELS[ctx.knob]
+        }
+        // switches, modes and per-band multiband controls keep their own names
+        if (KEEP.test(t) && !/^(master |group ?)?bypass$|^(tempo |delay )?sync$/.test(t)) return String(title)
+        if (ctx.synth) for (i = 0; i < SYNTH_NAMES.length; i++) if (SYNTH_NAMES[i][0].test(t)) return SYNTH_NAMES[i][1]
+        for (i = 0; i < NAMES.length; i++) if (NAMES[i][0].test(t))
+            return ctx.knob === 15 && NAMES[i][1] === 'HPF' ? 'SC HPF' : NAMES[i][1]   // a compressor's filter is its sidechain's
+        if (/^gain( [a-z])?$/.test(t)) return ctx.knob === 19 ? 'Makeup' : 'Gain'
+        return String(title)
+    }
+
+    var PART = { gain: 'gain', freq: 'freq(uency)?', q: '(q|width|bandwidth)' }
+
+    // 'B:<band>:<part>' patterns: numbered-band EQs (Pulsar, X-DynEQ ...). The
+    // first two bands go to LF / LMF and the top two to HMF / HF.
+    function matches(p, param, ctx, tidied) {
+        var t = tidied ? param.ln : param.lt
+        if (!t || (tidied && t === param.lt)) return false
+        if (typeof p === 'string') {
+            var a = p.split(':'), b = ctx.bands[a[1]]
+            if (!b) return false
+            return new RegExp('^band ' + b + ' (a )?' + PART[a[2]] + '( a)?$').test(t)
+        }
+        if (p instanceof RegExp) return p.test(t)
+        return !tidied && p.re.test(t) && p.disp.test(low(param.disp ? param.disp() : ''))
+    }
+
+    // A parameter's name the way the role patterns are written, for plug-ins that name
+    // things differently (as Rea-Sixty's FX Learn does: synonyms, not just spellings).
+    // "HiMidGain" -> "high mid gain", "Band1Q1" -> "band 1 q", "L Thresh" -> "thresh",
+    // "Main Input Gain" -> "input gain", "EQ Band LF 1 Gain" -> "lf gain",
+    // "Comp Recovery" -> "comp release", "GainP1L" -> "lmf gain". The right side of a
+    // left/right pair is left alone, so the left one is taken. Tried after the name as is.
+    function tidy(title) {
+        var t = String(title || '')
+        t = t.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+             .replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2')
+        t = low(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').replace(/^\s|\s$/g, '')
+        t = t.replace(/^main /, '').replace(/^(left|l) (?=\w)/, '').replace(/ (left|l)$/, '')
+        t = t.replace(/^eq band (lf|lmf|hmf|hf) \d+ /, '$1 ')                     // bx_digital
+        t = t.replace(/^(freq|gain|q) (lf|hf|p ?1|p ?2) ?l?$/, function (m, part, b) {  // StudioEQ
+            return ({ lf: 'lf', hf: 'hf' }[b] || (/1/.test(b) ? 'lmf' : 'hmf')) + ' ' + part
+        })
+        t = t.replace(/^eq (\d+) (gain|freq|frequency|q|type|on)$/, 'band $1 $2')    // "EQ1Gain"
+        t = t.replace(/^band (\d+) q ?1$/, 'band $1 q')                            // Inf EQ "Band1Q1"
+        t = t.replace(/\bhi\b/g, 'high').replace(/\blo\b/g, 'low')
+        t = t.replace(/\brecovery\b|\btime ?cnst\b|\btime constant\b/g, 'release')
+        t = t.replace(/\bthresh\b/g, 'threshold')
+        return t
+    }
+
+    function bandLayout(params) {
+        var has = {}, unused = {}, n = 0, total = 0, told = false
+        for (var i = 0; i < params.length; i++) {
+            var t = params[i].ln || params[i].lt
+            var m = /^band (\d+) (a )?gain( a)?$/.exec(params[i].lt) || /^band (\d+) (a )?gain( a)?$/.exec(t)
+            if (m && !has[+m[1]]) { has[+m[1]] = true; total++ }
+            var u = /^band (\d+) (used|on|on\/off|state|active|enabled?|bypass)$/.exec(t)
+            if (u) {
+                told = true
+                var sw = low(params[i].disp ? params[i].disp() : (u[2] === 'bypass' ? 'off' : 'on'))
+                if (u[2] === 'bypass' ? /^(on|1|bypass)/.test(sw) : !/on|active|enabled|^1/.test(sw)) unused[+u[1]] = true
+            }
+        }
+        // a big multiband EQ (Pro-Q, Inf EQ) with nothing telling which bands are in use:
+        // bands 1-4, read as LF / LMF / HMF / HF (as Rea-Sixty's AutoLearn does)
+        if (total > 8 && !told) return { LF: 1, LMF: 2, HMF: 3, HF: 4 }
+        for (var b = 1; b <= 32; b++) if (has[b] && !unused[b]) n = b
+        if (!n && total >= 2) n = Math.min(total, 4)      // none switched on yet: the first ones, in order
+        if (n >= 4) return { LF: 1, LMF: 2, HMF: n - 1, HF: n }
+        if (n === 3) return { LF: 1, LMF: 2, HF: 3 }
+        if (n === 2) return { LF: 1, HF: 2 }
+        return {}
+    }
+
+    // spec: [[id, patterns...]]; params: [{title, lt, disp()}] -> { id: param }
+    function pick(spec, params, ctx) {
+        ctx = ctx || { bands: {} }
+        var used = {}, out = {}
+        // the names as the plug-in has them first; then, for what's still free, the tidied names
+        for (var pass = 0; pass < 2; pass++)
+            for (var s = 0; s < spec.length; s++) {
+                var id = spec[s][0]
+                for (var p = 1; p < spec[s].length && !(id in out); p++)
+                    for (var i = 0; i < params.length; i++)
+                        if (!used[i] && matches(spec[s][p], params[i], ctx, pass === 1)) { out[id] = params[i]; used[i] = true; break }
+            }
+        return out
+    }
+
+    function count(obj, ids) {
+        var n = 0
+        for (var i = 0; i < ids.length; i++) if (ids[i] in obj) n++
+        return n
+    }
+
+    // effect type by which kinds of control it has; a tie goes to reverb
+    function fxScore(params) {
+        var rv = {}, dl = {}
+        for (var i = 0; i < params.length; i++) {
+            var t = params[i].lt
+            if (/^band /.test(t)) continue
+            if (/pre-?delay/.test(t)) rv.pre = 1
+            if (/decay|reverb ?time|^rt$/.test(t)) rv.decay = 1
+            if (/^(reverb ?|room ?|early )?size$/.test(t)) rv.size = 1
+            if (/diffusion|density/.test(t)) rv.diff = 1
+            if (/feedback/.test(t)) dl.fb = 1
+            if (/(delay|tap \d|head \d|repeat|echo).*(time|ms|rate|position)|^delay ?(l|r|left|right)?[ _]?(ms|time)?$|^echo_ms$/.test(t)) dl.time = 1
+        }
+        var r = 0, d = 0, k
+        for (k in rv) r++
+        for (k in dl) d++
+        if (d >= 2 && d > r) return 'delay'
+        if (r >= 2) return 'reverb'
+        return null
+    }
+
+    function fxPots(spec, params, ctx) {
+        var picked = pick(spec.map(function (r, i) { return [i].concat(r.slice(1)) }), params)
+        var pots = [], used = {}
+        for (var i = 0; i < 8; i++) {
+            pots.push(picked[i] && spec[i] ? { param: picked[i], label: spec[i][0] } : null)
+            if (picked[i]) used[picked[i].tag] = true
+        }
+        for (var j = 0, k = 0; j < 8; j++) {
+            if (!spec.length && j === 0) k = 0      // fill gaps with the plug-in's next controls
+            if (pots[j]) continue
+            while (k < params.length && (used[params[k].tag] || NOISE.test(params[k].lt))) k++
+            if (k < params.length) { pots[j] = { param: params[k], label: label(params[k].title, ctx) }; used[params[k].tag] = true }
+        }
+        return pots
+    }
+
+    // name: plug-in name; params: [{title, tag, disp: function}]
+    // -> { kind: 'cs'|'bc'|'reverb'|'delay'|null, knob: {k: param}, invert: {k:1}, pots: [...] }
+    function classify(name, params) {
+        for (var i = 0; i < params.length; i++) {
+            params[i].lt = low(params[i].title)
+            params[i].ln = /^(r|right) /i.test(String(params[i].title || '')) ? params[i].lt : tidy(params[i].title)
+        }
+        var ln = low(name)
+        var scEq = false
+        for (var si = 0; si < params.length; si++) if (/^(sidechain|side-chain|sc) eq\b/.test(params[si].lt)) scEq = true
+        if (scEq) for (var sj = 0; sj < params.length; sj++) if (/^eq ?\d/.test(params[sj].lt)) params[sj].ln = params[sj].lt
+        var fx = fxScore(params)
+        if (fx) return { kind: fx, pots: fxPots(fx === 'delay' ? DELAY : REVERB, params) }
+        var pol = null
+        for (var pi = 0; pi < params.length && !pol; pi++) if (POLARITY.test(params[pi].ln)) pol = params[pi]
+        var cs = pick(CS, params, { bands: bandLayout(params) })
+        if (count(cs, EQ_KNOBS) >= 2 || (0 in cs && 1 in cs)) {
+            var strip = false
+            for (var dk in cs) if (DYN_KNOBS[dk]) strip = true
+            return { kind: 'cs', strip: strip, eq: true, knob: cs, invert: {}, polarity: pol, pots: rolePots(EQ_POTS, cs, params) }
+        }
+        var gt = pick(GATE, params)
+        var gate = 25 in gt && (26 in gt || 23 in gt || 24 in gt) && (/gate|expander/.test(ln) || (26 in gt && 24 in gt))
+        if (gate)
+            return { kind: 'cs', strip: true, gate: true, knob: gt, invert: {}, polarity: pol, pots: rolePots([25, 26, 23, 24, 12, 22], gt, params) }
+        var bc = pick(BC, params)
+        var thr = bc[18] ? bc[18].lt : ''
+        // a compressor: threshold with attack, ratio or make-up; a limiter: threshold and release
+        if (thr && (16 in bc || 14 in bc || (!/^input$/.test(thr) && 19 in bc) || (17 in bc && /limit/.test(ln)))) {
+            var inv = {}
+            if (/1176|fg-116/.test(ln)) { inv[16] = 1; inv[17] = 1 }   // 1176 attack/release: higher = faster
+            return { kind: 'bc', knob: bc, invert: inv, pots: rolePots(COMP_POTS, bc, params, inv) }
+        }
+        // nothing else fits: input / output (and any filter or EQ control found) on the UC1
+        var io = pick(IO, params)
+        for (var ck in cs) if (!(ck in io) && ck !== '12' && ck !== '22') io[ck] = cs[ck]
+        if (12 in io || 22 in io || pol)
+            return { kind: 'cs', io: true, knob: io, invert: {}, polarity: pol, pots: fxPots([], params) }
+        return { kind: 'other', pots: fxPots([], params) }   // UF8 V-Pots: its first eight controls
+    }
+
+    // V-Pots from a UC1 mapping: the mapped controls in `order`, labelled with
+    // the plug-in's own names, then the plug-in's next controls
+    function rolePots(order, knob, params, invert) {
+        var pots = [], used = {}
+        for (var i = 0; i < order.length && pots.length < 8; i++) {
+            var p = knob[order[i]]
+            if (p && !used[p.tag]) {
+                pots.push({ param: p, label: label(p.title, { knob: order[i] }), invert: !!(invert && invert[order[i]]) })
+                used[p.tag] = true
+            }
+        }
+        for (var k = 0; pots.length < 8 && k < params.length; k++)
+            if (!used[params[k].tag] && !NOISE.test(params[k].lt)) {
+                pots.push({ param: params[k], label: label(params[k].title) }); used[params[k].tag] = true
+            }
+        while (pots.length < 8) pots.push(null)
+        return pots
+    }
+
+    function synthPots(params) {
+        for (var i = 0; i < params.length; i++) params[i].lt = low(params[i].title)
+        return fxPots(SYNTH, params, { synth: true })
+    }
+
+    // ---- LAYER 2 synth pages. The same control sits on the same V-Pot on every
+    // synth; soft keys 1-5 pick the page. A synth without a control leaves its
+    // V-Pot dark rather than putting something else there.
+    var SYNTH_PAGES = [
+        ['Filter', [['cutoff', 'Cutoff'], ['reso', 'Reso'], ['envamt', 'Env Amt'], ['drive', 'Drive'],
+                    ['keytrk', 'Key Trk'], ['flttype', 'Flt Type'], ['hpf', 'HPF'], ['volume', 'Volume']]],
+        ['Osc', [['o1wave', 'O1 Wave'], ['o1lvl', 'O1 Level'], ['o2wave', 'O2 Wave'], ['o2lvl', 'O2 Level'],
+                 ['o2tune', 'O2 Tune'], ['detune', 'Detune'], ['sub', 'Sub Lvl'], ['noise', 'Noise']]],
+        ['Env', [['attack', 'Attack'], ['decay', 'Decay'], ['sustain', 'Sustain'], ['release', 'Release'],
+                 ['fattack', 'F Attack'], ['fdecay', 'F Decay'], ['fsustain', 'F Sust'], ['frelease', 'F Rel']]],
+        ['Mod', [['lforate', 'LFO Rate'], ['lfoamt', 'LFO Amt'], ['lfowave', 'LFO Wave'], ['lfo2rate', 'LFO2 Rt'],
+                 ['lfo2amt', 'LFO2 Amt'], ['vibrato', 'Vibrato'], ['modwheel', 'ModWheel'], ['velocity', 'Velocity']]],
+        ['Voice', [['glide', 'Glide'], ['unison', 'Unison'], ['unidet', 'Uni Det'], ['width', 'Width'],
+                   ['pan', 'Pan'], ['fxmix', 'FX Mix'], ['fx2mix', 'FX2 Mix'], ['volume', 'Volume']]]
+    ]
+
+    // Name rules for synths without a profile below; first pattern that finds
+    // an unused control wins.
+    var AMP = '(amp|vca|aeg|amplifier|env ?1|envelope ?1|env amp|volume)'
+    var FLT = '(filter|vcf|flt|feg|fil|env ?2|envelope ?2|f)'
+    function envRe(who, part) { return new RegExp('^' + who + '( env(elope)?)? ?' + part + '$') }
+    var A_ = '(attack|atk|att)', D_ = '(decay|dcy|dec)', S_ = '(sustain|sus)', R_ = '(release|rls|rel)'
+    var GENERIC = {
+        cutoff: [/^(vcf|filter|flt|fil|f)? ?1? ?cut ?off( freq(uency)?)?$/, /^(vcf|filter|flt) ?1? ?freq(uency)?$/,
+                 /^(?!.*(hp|high ?pass|mono|comb|lfo|eq|reverb|delay|chorus|vocal)).*cut ?off/],
+        reso: [/^(vcf|filter|flt|fil|f)? ?1? ?(reso(nance)?|res|emphasis)$/,
+               /^(?!.*(hp|comb|vocal|eq|reverb|delay)).*(resonance|\breso\b|emphasis)/, /^(vcf|filter|flt) ?1? ?q$/],
+        envamt: [/(vcf|filter|flt|fil).*(env|eg|contour).*(amt|amount|depth|mod(ulation)?)$/, /^(vcf|filter|flt) ?1? ?env$/,
+                 /^(contour )?amount$/],
+        drive: [/^(vcf |filter |flt |f)?1? ?drive$/, /^mixer drive$/, /(filter|vcf).*drive/],
+        keytrk: [/(vcf|filter|flt).*(key ?(board)? ?(track|follow|mod)|kbd|ktrk)/, /^key ?(follow|track)$/, /keyb.*follow ?1?$/],
+        flttype: [/^(vcf |filter |flt |f)?1? ?(type|mode)$/],
+        hpf: [/^(hpf|hp filter|high ?pass)( cut ?off)?( freq(uency)?)?$/],
+        volume: [/^(master |main |general |output |patch )?(volume|vol|level)$/, /^(master|main|general|output) (volume|vol|level|gain)/],
+        o1wave: [/^(osc|oscillator|dco|vco) ?1 ?(wave(form)?|shape|wt pos(ition)?|position)$/, /^wave(form)? osc ?1$/],
+        o1lvl: [/^(osc|oscillator|vco|dco) ?1 ?(level|vol(ume)?|lvl|mix)$/, /^(level|mixer|vol(ume)?) osc ?1$/],
+        o2wave: [/^(osc|oscillator|dco|vco) ?2 ?(wave(form)?|shape|wt pos(ition)?|position)$/, /^wave(form)? osc ?2$/],
+        o2lvl: [/^(osc|oscillator|vco|dco) ?2 ?(level|vol(ume)?|lvl|mix)$/, /^(level|mixer|vol(ume)?) osc ?2$/],
+        o2tune: [/^(osc|oscillator|vco|dco) ?2 ?(fine|detune|fine tune)$/, /^fine osc ?2$/, /^(osc|oscillator|vco) ?2 ?(tune|semi|coarse)$/],
+        detune: [/^(unison|voice|osc|uni|voices\/osc) ?detune$/, /detune/],
+        sub: [/sub ?(osc)? ?(level|volume|vol|lvl)$/, /^sub$/],
+        noise: [/noise ?(level|volume|vol|lvl)$/, /^(level|mixer) noise$/, /^noise$/],
+        attack: [envRe(AMP, A_), /^(attack|atk)$/], decay: [envRe(AMP, D_), /^(decay|dec)$/],
+        sustain: [envRe(AMP, S_), /^(sustain|sus)$/], release: [envRe(AMP, R_), /^(release|rel)$/],
+        fattack: [envRe(FLT, A_)], fdecay: [envRe(FLT, D_)], fsustain: [envRe(FLT, S_)], frelease: [envRe(FLT, R_)],
+        lforate: [/^lfo ?1? ?(rate|speed|freq(uency)?)( \(?unsync(ed)?\)?)?$/],
+        lfoamt: [/^(vcf|filter) lfo ?(mod|amt|amount|depth)?$/, /^lfo ?1? ?(amt|amount|depth)$/],
+        lfowave: [/^lfo ?1? ?(wave(form)?|shape)$/, /^wave(form)? lfo ?1?$/],
+        lfo2rate: [/^lfo ?2 ?(rate|speed|freq(uency)?)( \(?unsync(ed)?\)?)?$/],
+        lfo2amt: [/^lfo ?2 ?(amt|amount|depth)$/],
+        vibrato: [/^vib(rato)? ?(depth|amt|amount)?$/, /^(dco|vco|osc|pitch) lfo ?(mod|amt|amount|depth)?$/],
+        modwheel: [/mod ?wheel.*(amt|amount|depth)/],
+        velocity: [/^(vcf |filter )?velo(city)?( mod)?( sens(itivity)?| amount| amt)?$/],
+        glide: [/^(glide|portamento|porta)( time| amount)?$/],
+        unison: [/^(unison|unisono)( voices| amount)?$/],
+        unidet: [/^(unison|unisono|uni) ?detune$/],
+        width: [/^(unison|unisono|uni) ?(spread|width)$/, /^(stereo )?(width|spread)$/],
+        pan: [/^(voice )?pan$/],
+        fxmix: [/^(fx )?delay ?(dry ?[\/:]? ?wet|wet|mix|level|amount)$/, /^chorus ?(dry ?\/ ?wet|mix)$/],
+        fx2mix: [/^(fx )?reverb ?(dry ?[\/:]? ?wet|wet|mix|level|amount)$/]
+    }
+
+    // Synths matched by exact control names (from your scans). A role missing
+    // from a profile stays dark. 'Name#2' = the second control with that name.
+    // A function gets a finder and returns { role: control }.
+    function adsr(p, a, d, s, r) { var o = {}; o[p[0]] = a; o[p[1]] = d; o[p[2]] = s; o[p[3]] = r; return o }
+    function tones(pre, post) { return ['A', 'B', 'C', 'D'].map(function (t) { return pre + t + post }) }
+    var AMPR = ['attack', 'decay', 'sustain', 'release'], FLTR = ['fattack', 'fdecay', 'fsustain', 'frelease']
+    function merge() {
+        var o = {}
+        for (var i = 0; i < arguments.length; i++) for (var k in arguments[i]) o[k] = arguments[i][k]
+        return o
+    }
+    var PROFILES = [
+        { name: 'Juno V', cid: /^41727475415649534A756E31/, map: merge({
+            cutoff: 'VCF Cutoff', reso: 'VCF Resonance', envamt: 'VCF Envelope Modulation',
+            keytrk: 'VCF Keyboard Modulation', hpf: 'HPF Cutoff', volume: 'Volume',
+            o1wave: 'DCO Saw', o2wave: 'DCO Square', detune: 'Voice Detune', sub: 'DCO Sub Volume', noise: 'DCO Noise Volume',
+            lforate: 'LFO 1 Rate (Unsync)', lfoamt: 'VCF LFO Modulation', lfo2rate: 'LFO 2 Rate (Unsync)',
+            lfo2amt: 'LFO 2 Modulation Amount 1', vibrato: 'DCO LFO Modulation', modwheel: 'Mod Wheel Mod Amount',
+            velocity: 'Velocity Mod Amount', glide: 'Portamento', unison: 'Unison', unidet: 'Unison Detune',
+            fxmix: 'Delay Dry/Wet', fx2mix: 'Reverb Dry/Wet' },
+            adsr(AMPR, 'Envelope 1 Attack', 'Envelope 1 Decay', 'Envelope 1 Sustain', 'Envelope 1 Release')) },
+        { name: 'Mini V', cid: /^41727475415649534D494E33/, map: merge({
+            cutoff: 'CutOff', reso: 'Emphasis', envamt: 'Amount', keytrk: 'Keyb. Follow1', volume: 'General Level',
+            o1wave: 'Wave Osc1', o1lvl: 'Level Osc1', o2wave: 'Wave Osc2', o2lvl: 'Level Osc2', o2tune: 'Fine Osc2',
+            detune: 'Voices/Osc detune', noise: 'Level Noise', lforate: 'Lfo Rate', lfowave: 'Wave Lfo',
+            glide: 'Glide#1', unison: 'Unison', unidet: 'Voices/Osc detune', fxmix: 'Delay Wet' },
+            adsr(AMPR, 'VCA Attack', 'VCA Decay', 'VCA Sustain', null),
+            adsr(FLTR, 'VCF Attack', 'VCF Decay', 'VCF Sustain', null)) },
+        { name: 'Juno-106', cid: /^056ED4B7D65D4CABB336A22DDD285025/, map: merge({
+            cutoff: 'VCF CUTOFF FREQ', reso: 'VCF RESONANCE', envamt: 'VCF ENV MOD', keytrk: 'VCF KEY FOLLOW',
+            hpf: 'HPF CUTOFF FREQ', volume: 'VCA LEVEL', o1lvl: 'DCO SAW LEVEL', o2lvl: 'DCO PWM LEVEL',
+            sub: 'DCO SUB LEVEL', noise: 'DCO NOISE LEVEL', lforate: 'LFO RATE', lfoamt: 'VCF LFO MOD',
+            vibrato: 'DCO LFO MOD', velocity: 'VCF VELOCITY SENS', glide: 'PORTAMENTO',
+            fxmix: 'DELAY LEVEL', fx2mix: 'REVERB LEVEL' },
+            adsr(AMPR, 'ENV2 ATTACK', 'ENV2 DECAY', 'ENV2 SUSTAIN', 'ENV2 RELEASE'),
+            adsr(FLTR, 'ENV1 ATTACK', 'ENV1 DECAY', 'ENV1 SUSTAIN', 'ENV1 RELEASE')) },
+        { name: 'TAL-U-NO', cid: /^565354756E6F3474616C20752D6E6F2D/, map: merge({
+            cutoff: 'filter cutoff', reso: 'filter resonance', envamt: 'filter env', keytrk: 'filter keyboard',
+            volume: 'master volume', o1wave: 'dco saw enabled', o2wave: 'dco pulse enabled',
+            sub: 'dco sub osc volume', noise: 'dco noise volume', lforate: 'lfo rate', lfoamt: 'filter modulation',
+            lfowave: 'lfo waveform', vibrato: 'dco lfo value', modwheel: 'Mod Wheel LFO',
+            velocity: 'control velocity envelope', glide: 'portamento intensity', unison: 'Unisono Voices',
+            unidet: 'Unisono Detune', width: 'Unisono Spread', fxmix: 'FX Delay Dry / Wet', fx2mix: 'FX Reverb Dry / Wet' },
+            adsr(AMPR, 'attack', 'decay', 'sustain', 'release')) },
+        { name: 'Legend HZ', cid: /^255BF0CB0F9A419992C1A715E3C58F48/, map: merge({
+            cutoff: 'Filter Cutoff', reso: 'Filter Resonance', envamt: 'Filter Env Amount', drive: 'Mixer Drive',
+            keytrk: 'Filter Keytrack 1', flttype: 'Filter Type', volume: 'Output Volume',
+            o1wave: 'Osc 1 Waveform', o1lvl: 'Mixer Osc 1', o2wave: 'Osc 2 Waveform', o2lvl: 'Mixer Osc 2',
+            o2tune: 'Osc 2 Fine', detune: 'Unison Detune', noise: 'Mixer Noise', modwheel: 'ModWheel',
+            glide: 'Glide', unison: 'Polyphony', unidet: 'Unison Detune', width: 'Unison Spread',
+            fxmix: 'Delay Dry/Wet', fx2mix: 'Reverb Dry/Wet' },
+            adsr(AMPR, 'Amplifier Env Attack', 'Amplifier Env Decay', 'Amplifier Env Sustain', 'Amplifier Env Release'),
+            adsr(FLTR, 'Filter Env Attack', 'Filter Env Decay', 'Filter Env Sustain', 'Filter Env Release')) },
+        { name: 'Serum 2', cid: /^56534558667350736572756D20320000/, map: merge({
+            cutoff: 'Filter 1 Freq', reso: 'Filter 1 Res', drive: 'Filter 1 Drive', flttype: 'Filter 1 Type',
+            volume: 'Main Vol', o1wave: 'A WT Pos', o1lvl: 'A Level', o2wave: 'B WT Pos', o2lvl: 'B Level',
+            o2tune: 'B Fine', detune: 'A Uni Detune', sub: 'Sub Level', noise: 'Noise Level',
+            lforate: 'LFO 1 Rate', lfo2rate: 'LFO 2 Rate', glide: 'Porta Time', unison: 'A Unison',
+            unidet: 'A Uni Detune', width: 'A Uni Width' },
+            adsr(AMPR, 'Env 1 Attack', 'Env 1 Decay', 'Env 1 Sustain', 'Env 1 Release'),
+            adsr(FLTR, 'Env 2 Attack', 'Env 2 Decay', 'Env 2 Sustain', 'Env 2 Release')) },
+        { name: 'Pigments', cid: /^41727475415649534B617431/, map: merge({
+            cutoff: 'F1 Cutoff', reso: 'F1 Resonance', drive: 'F1 Drive', volume: 'Master Volume',
+            o1lvl: 'Engine 1 Volume', o2lvl: 'Engine 2 Volume', lforate: 'LFO 1 Frequency',
+            lfowave: 'LFO 1 Waveform', lfo2rate: 'LFO 2 Frequency', glide: 'Glide', pan: 'Voice Pan' },
+            adsr(AMPR, 'Env Amp Attack', 'Env Amp Decay', 'Env Amp Sustain', 'Env Amp Release'),
+            adsr(FLTR, 'Env 2 Attack', 'Env 2 Decay', 'Env 2 Sustain', 'Env 2 Release')) },
+        { name: 'Zebra 3', cid: /^D39D5B69D6AF42FA123456785A334D44/, map: zebra },
+
+        // ---- v0.9.0: big-template scans
+        { name: 'ARP 2600', cid: /^41727475415649534152503350726F63/, map: merge({
+            cutoff: 'Coarse Tune Filter', reso: 'Resonance Filter', flttype: 'Type Filter', volume: 'General Volume',
+            o2tune: 'Fine Tune Osc2', detune: 'Voice Detune', noise: 'Level Noise',
+            lforate: 'Lfo Speed', vibrato: 'Vibrato Depth', glide: 'Portamento Time', unidet: 'Voice Detune',
+            fxmix: 'Delay Dry/Wet' },
+            adsr(AMPR, 'Attack Envelope1', 'Decay Envelope1', 'Sustain Envelope1', 'Release Envelope1')) },
+        { name: 'SQ80', cid: /^41727475415649535351383050726F63/, map: merge({
+            cutoff: 'Filter Cutoff Frequency', reso: 'Filter Resonance', envamt: 'VCF Cutoff Mod Amount 1',
+            keytrk: 'Filter Keyboard Tracking', volume: 'Master Volume',
+            o1wave: 'DCO1 Wave', o1lvl: 'DCA1 Level', o2wave: 'DCO2 Wave', o2lvl: 'DCA2 Level', o2tune: 'DCO2 Fine',
+            lforate: 'LFO1 Rate Unsync', lfowave: 'LFO1 Waveform', lfo2rate: 'LFO2 Rate Unsync',
+            glide: 'Glide Time', unison: 'Unison_On', unidet: 'Unison Detune' },
+            adsr(AMPR, 'Envelope4 DADSR Attack', 'Envelope4 DADSR Decay', 'Envelope4 DADSR Sustain', 'Envelope4 DADSR Release'),
+            adsr(FLTR, 'Envelope1 DADSR Attack', 'Envelope1 DADSR Decay', 'Envelope1 DADSR Sustain', 'Envelope1 DADSR Release')) },
+        { name: 'MS-20', cid: /^41727475415649534B4D535650726F63/, map: merge({
+            cutoff: 'LPF Cutoff Frequency', reso: 'LPF Peak', envamt: 'LPF Modulation Amount',
+            hpf: 'HPF Cutoff Frequency', volume: 'Master Volume',
+            o1wave: 'VCO 1 Waveform', o1lvl: 'VCO 1 Level', o2wave: 'VCO 2 Waveform', o2lvl: 'VCO 2 Level',
+            o2tune: 'VCO 2 Pitch', detune: 'Unison Detune', lforate: 'MG Frequency', lfowave: 'MG Waveform',
+            velocity: 'Velocity', glide: 'Portamento Time', unidet: 'Unison Detune' },
+            adsr(AMPR, 'EG2 Attack Time', 'EG2 Decay Time', 'EG2 Sustain Level', 'EG2 Release Time'),
+            { fattack: 'EG1 Attack Time', frelease: 'EG1 Release Time' }) },
+        { name: 'OB-Xa', cid: /^41727475415649534F42586150726F63/, map: merge({
+            cutoff: 'Filter Frequency', reso: 'Filter Resonance', envamt: 'Filter Modulation', keytrk: 'Filter Keytrack',
+            flttype: 'Filter 4 P / 2 P', volume: 'Master Volume',
+            o1wave: 'Osc 1 Saw', o1lvl: 'Osc 1 Level', o2wave: 'Osc 2 Saw', o2lvl: 'Osc 2 Level', o2tune: 'Osc 2 Detune',
+            detune: 'Voices Detune', noise: 'Noise Level', lforate: 'LFO Rate Unsynced', lfowave: 'LFO Waveform',
+            vibrato: 'Vibrato Depth', glide: 'Portamento Time', unison: 'Unison On/Off', unidet: 'Voices Detune',
+            width: 'Spread Amount' },
+            adsr(AMPR, 'Loudness Attack', 'Loudness Decay', 'Loudness Sustain', 'Loudness Release'),
+            adsr(FLTR, 'Filter Attack', 'Filter Decay', 'Filter Sustain', 'Filter Release')) },
+        { name: 'SEM', cid: /^41727475415649534F42533250726F63/, map: merge({
+            cutoff: 'VCF Freq', reso: 'VCF Res', envamt: 'VCF Modulation Amount', flttype: 'VCF Mode',
+            drive: 'Overdrive drive', volume: 'Master Volume', o1lvl: 'VCO1 Mix', o2lvl: 'VCO2 Mix',
+            o2tune: 'VCO2 Freq (fine)', sub: 'SubOsc/Noise Mix', lforate: 'LFO1 Freq', lfo2rate: 'LFO2 Freq',
+            modwheel: 'Mod Wheel', glide: 'Portamento Time', fxmix: 'Delay dry/wet', fx2mix: 'Chorus dry/wet' },
+            adsr(AMPR, 'ENV1 Attack', 'ENV1 Decay', 'ENV1 Sustain', null),
+            adsr(FLTR, 'ENV2 Attack', 'ENV2 Decay', 'ENV2 Sustain', null)) },
+        { name: 'Oberhausen', cid: /^56535462784F5362785F6F6265726861/, map: merge({
+            cutoff: 'Flt Cutoff Frequency', reso: 'Flt Resonance', envamt: 'Flt Mod Amount', volume: 'Level',
+            o1lvl: 'VCO1 Level', o2lvl: 'VCO2 Level', o2tune: 'VCO2 Detune', detune: 'VCO 1 Spread',
+            lforate: 'LFO 1 Frequency', lfo2rate: 'LFO 2 Frequency', glide: 'Glide Time', unison: 'Unison',
+            unidet: 'VCO 1 Spread', fxmix: 'Digital Delay FX Mix', fx2mix: 'Reverb FX Mix' },
+            adsr(AMPR, 'Env2 Attack', 'Env2 Decay', 'Env2 Sustain', null),
+            adsr(FLTR, 'Env1 Attack', 'Env1 Decay', 'Env1 Sustain', null)) },
+        { name: 'Knifonium', cid: /^5653544B6E69666B6E69662061756469/, map: merge({
+            cutoff: 'VCF Frequency', reso: 'VCF Resonance', envamt: 'VCF Mod Amount', keytrk: 'VCF KB Tracking',
+            volume: 'Master Volume', o1wave: 'VCO1 Type', o1lvl: 'VCO1 Level', o2wave: 'VCO2 Type', o2lvl: 'VCO2 Level',
+            o2tune: 'VCO2 Fine Tune', noise: 'Noise Level', lforate: 'LFO Fine Speed', lfoamt: 'LFO Amplitude',
+            lfowave: 'LFO Type', glide: 'Glide Amount', unison: 'Unison', unidet: 'VCO1 Spread',
+            fxmix: 'Digital Delay FX Mix', fx2mix: 'Reverb FX Mix' },
+            adsr(AMPR, 'Env2 Attack', 'Env2 Decay', 'Env2 Sustain', 'Env2 Release'),
+            adsr(FLTR, 'Env1 Attack', 'Env1 Decay', 'Env1 Sustain', 'Env1 Release')) },
+        { name: 'Prophet 5', cid: /^417274754156495350524F3550726F63/, map: merge({
+            cutoff: 'Filter Frequency', reso: 'Filter Resonance', envamt: 'Filter Envelope Modulation',
+            keytrk: 'Filter Key Follow', volume: 'Master Volume', o1lvl: 'VCO 1 Level', o2lvl: 'VCO 2 Level',
+            o2tune: 'VCO 2 Fine Tune', detune: 'Detune', noise: 'Noise Level', lforate: 'LFO Rate Unsynced',
+            lfo2rate: 'LFO 2 Rate Unsynced', modwheel: 'Mod Wheel', glide: 'Glide', unison: 'Unison', unidet: 'Detune' },
+            adsr(AMPR, 'VCA Attack', 'VCA Decay', 'VCA Sustain', 'VCA Release'),
+            adsr(FLTR, 'VCF Attack', 'VCF Decay', 'VCF Sustain', 'VCF Release')) },
+        { name: 'CS-80', cid: /^41727475415649534353563450726F63/, map: merge({   // layer I
+            cutoff: 'VCF1 LPF Cutoff', reso: 'VCF1 LPF Resonance', hpf: 'VCF1 HPF Cutoff', volume: 'Master Volume',
+            o1lvl: 'VCA1 Level', o2lvl: 'VCA2 Level', detune: 'Detune', noise: 'VCO1 Noise Level',
+            lforate: 'Sub Oscillator Rate Unsynced', lfowave: 'Sub Oscillator Waveform', lfoamt: 'Sub Oscillator VCF',
+            vibrato: 'Sub Oscillator VCO', modwheel: 'Mod Wheel', glide: 'Portamento Time', unison: 'Unison' },
+            adsr(AMPR, 'VCA Envelope1 Attack Classic', 'VCA Envelope1 Decay Classic', 'VCA Envelope1 Sustain Level', 'VCA Envelope1 Release Classic'),
+            adsr(FLTR, 'VCF Envelope1 Attack Classic', 'VCF Envelope1 Decay Classic', null, 'VCF Envelope1 Release Classic')) },
+        { name: 'Ana 2', cid: /^565354414E4132616E61203200000000/, map: merge({
+            cutoff: 'Filter Master Freq', reso: 'Filter Master Res', envamt: 'Filter 1 Env', drive: 'Filter 1 Drive',
+            keytrk: 'Filter 1 Key Track', flttype: 'Filter 1 Type', volume: 'Output Gain',
+            o1wave: 'Osc 1 Morph', o1lvl: 'Osc 1 Volume', o2wave: 'Osc 2 Morph', o2lvl: 'Osc 2 Volume',
+            o2tune: 'Osc 2 Fine', detune: 'Osc 1 Detune', sub: 'Osc 1 Sub',
+            lforate: 'LFO 1 Rate', lfoamt: 'LFO 1 Depth', lfowave: 'LFO 1 Type', lfo2rate: 'LFO 2 Rate', lfo2amt: 'LFO 2 Depth',
+            modwheel: 'Mod Wheel', velocity: 'Amp Env Velocity', glide: 'Portamento', unison: 'Osc 1 Num Voices',
+            unidet: 'Osc 1 Detune', width: 'Osc 1 Width' },
+            adsr(AMPR, 'Amp Env Attack', 'Amp Env Decay', 'Amp Env Sustain', 'Amp Env Release'),
+            adsr(FLTR, 'Filter Env Attack', 'Filter Env Decay', 'Filter Env Sustain', 'Filter Env Release')) },
+        { name: 'Jupiter-8', cid: /^41727475415649534A55503450726F63/, map: merge({
+            cutoff: 'VCF Cutoff', reso: 'VCF Resonance', envamt: 'VCF Envelope Modulation', keytrk: 'VCF KYBD Follow Amount',
+            flttype: 'VCF slope', hpf: 'HPF Cutoff', volume: 'Volume',
+            o1wave: 'VCO 1 Waveform', o1lvl: 'Source Mix', o2wave: 'VCO 2 Waveform', o2tune: 'VCO 2 Fine tune',
+            detune: 'Unison Detune', lforate: 'LFO Rate (Unsync)', lfoamt: 'VCF LFO 1 Modulation Amount',
+            lfowave: 'LFO Wave Shape', lfo2rate: 'LFO 2 Rate (Unsync)', vibrato: 'LFO MOD VCO Amount',
+            modwheel: 'Mod Wheel', glide: 'Portamento', unidet: 'Unison Detune', width: 'Pan Spread' },
+            adsr(AMPR, 'Envelope 2 Attack', 'Envelope 2 Decay', 'Envelope 2 Sustain', 'Envelope 2 Release'),
+            adsr(FLTR, 'Envelope 1 Attack', 'Envelope 1 Decay', 'Envelope 1 Sustain', 'Envelope 1 Release')) },
+        { name: 'Memorymode', cid: /^ABCDEF019182FAEB436872794D654D6F/, map: merge({
+            cutoff: 'Filter - Cutoff', reso: 'Filter - Emphasis', envamt: 'Filter - Contour Amount',
+            keytrk: 'Filter - Keyboard Track', flttype: 'Filter - Slope', volume: 'Outputs - Master Volume',
+            o1lvl: 'Mixer - Osc 1 Level', o2lvl: 'Mixer - Osc 2 Level', o2tune: 'Oscillator 2 - Frequency',
+            detune: 'Unison Detune', noise: 'Mixer - Noise Level', lforate: 'LFO Modulation - Rate',
+            lfoamt: 'LFO Modulation - Initial Amount', velocity: 'VCA - Velocity Amount', glide: 'Glide',
+            unidet: 'Unison Detune' },
+            adsr(AMPR, 'VCA - Attack Time', 'VCA - Decay Time', 'VCA - Sustain Level', 'VCA - Release Time'),
+            adsr(FLTR, 'Filter - Attack Time', 'Filter - Decay Time', 'Filter - Sustain Level', 'Filter - Release Time')) },
+        { name: 'NodalRed2x', cid: /^ABCDEF019182FAEB54757350546E3278/, map: merge({   // slot A
+            cutoff: 'A Cutoff', reso: 'A Resonance', envamt: 'A FilterEnvAmount', keytrk: 'A FilterKeytrack',
+            flttype: 'A FilterType', volume: 'A Gain', o1wave: 'A O1Waveform', o1lvl: 'A Mix', o2wave: 'A O2Waveform',
+            o2tune: 'A O2PitchFine', lforate: 'A Lfo1Rate', lfoamt: 'A Lfo1Level', lfowave: 'A Lfo1Waveform',
+            lfo2rate: 'A Lfo2Rate', velocity: 'A FilterVelocity', glide: 'A Portamento', unison: 'A Unison' },
+            adsr(AMPR, 'A AmpEnvA', 'A AmpEnvD', 'A AmpEnvS', 'A AmpEnvR'),
+            adsr(FLTR, 'A FilterEnvA', 'A FilterEnvD', 'A FilterEnvS', 'A FilterEnvR')) },
+        { name: 'JE8086', cid: /^ABCDEF019182FAEB54757350546A7076/, map: merge({   // part A
+            cutoff: 'A FLT CUTOFF FREQ', reso: 'A FLT RESONANCE', envamt: 'A FLT ENV DEPTH', keytrk: 'A FLT KEY FOLLOW',
+            flttype: 'A CUTOFF SLOPE', volume: 'A AMP LEVEL', o1wave: 'A OSC WAVEFORM', o1lvl: 'A OSC BALANCE',
+            o2wave: 'A OSC2 WAVEFORM', o2tune: 'A OSC2 FINE', lforate: 'A LFO1 RATE', lfoamt: 'A FLT LFO1 DEPTH',
+            lfowave: 'A LFO1 Waveform', lfo2rate: 'A LFO2 RATE', lfo2amt: 'A FLT LFO2 DEPTH', vibrato: 'A OSC LFO1 DEPTH',
+            glide: 'A PORTAMENTO TIME', fxmix: 'A DELAY LEVEL', fx2mix: 'A CHORUS LEVEL' },
+            adsr(AMPR, 'A AMP ENV ATTACK', 'A AMP ENV DECAY', 'A AMP ENV SUSTAIN', 'A AMP ENV RELEASE'),
+            adsr(FLTR, 'A FLT ENV ATTACK', 'A FLT ENV DECAY', 'A FLT ENV SUSTAIN', 'A FLT ENV RELEASE')) },
+        { name: 'Jupiter-4', cid: /^95924319FDD54992B0C1B372074284F4/, map: merge({
+            cutoff: 'VCF LPF CUTOFF', reso: 'VCF LPF RES', hpf: 'VCF HPF CUTOFF', envamt: 'VCF ENV MOD', keytrk: 'VCF KYBD',
+            volume: 'VCA LEVEL', o1wave: 'VCO WAVE', sub: 'SUB LEVEL', noise: 'NOISE LEVEL',
+            lforate: 'LFO RATE', lfowave: 'LFO WAVE', lfoamt: 'VCF LFO MOD', vibrato: 'VCO LFO MOD',
+            velocity: 'VCF VELO SENS', glide: 'PORTAMENTO', fxmix: 'DELAY LEVEL', fx2mix: 'REVERB LEVEL' },
+            adsr(AMPR, 'VCA ENVELOPE A', 'VCA ENVELOPE D', 'VCA ENVELOPE S', 'VCA ENVELOPE R'),
+            adsr(FLTR, 'VCF ENVELOPE A', 'VCF ENVELOPE D', 'VCF ENVELOPE S', 'VCF ENVELOPE R')) },
+        { name: 'JX-3P', cid: /^6EB0CD5791484C3F84AA3C2318A5589B/, map: merge({
+            cutoff: 'VCF CUTOFF', reso: 'VCF RESONANCE', envamt: 'VCF ENV1 MOD', keytrk: 'VCF PITCH FOLLOW',
+            hpf: 'HPF CUTOFF', volume: 'VCA LEVEL', o1wave: 'DCO1 WAVEFORM', o1lvl: 'DCO1 LEVEL',
+            o2wave: 'DCO2 WAVEFORM', o2lvl: 'DCO2 LEVEL', o2tune: 'DCO2 FINE TUNE',
+            lforate: 'LFO RATE', lfowave: 'LFO WAVEFORM', lfoamt: 'VCF LFO MOD', vibrato: 'DCO LFO MOD',
+            velocity: 'VCF VELOCITY SENS', glide: 'PORTAMENTO', fxmix: 'DELAY LEVEL', fx2mix: 'REVERB LEVEL' },
+            adsr(AMPR, 'ENV2 ATTACK', 'ENV2 DECAY', 'ENV2 SUSTAIN', 'ENV2 RELEASE'),
+            adsr(FLTR, 'ENV1 ATTACK', 'ENV1 DECAY', 'ENV1 SUSTAIN', 'ENV1 RELEASE')) },
+        { name: 'Promars', cid: /^D5C8752FB5F94451B88CE1EF3876E36D/, map: merge({
+            cutoff: 'LPF CUTOFF FREQ', reso: 'VCF RESONANCE', hpf: 'HPF CUTOFF FREQ', envamt: 'VCF ENV MOD',
+            keytrk: 'VCF KYBD FOLLOW', volume: 'PATCH LEVEL', o1wave: 'VCO WAVEFORM', o1lvl: 'MIXER VCO-1',
+            o2lvl: 'MIXER VCO-2', o2tune: 'VCO-2 B-TUNE', sub: '(MIX SUB OSC)', noise: 'MIXER NOISE',
+            lforate: 'LFO RATE', lfowave: 'LFO WAVEFORM', lfoamt: 'VCF MOD', vibrato: 'VCO MOD',
+            glide: 'PORTAMENTO', fxmix: 'EFX DELAY LEVEL', fx2mix: 'EFX REVERB LEVEL' },
+            adsr(AMPR, 'VCA ENV ATTACK', 'VCA ENV DECAY', 'VCA ENV SUSTAIN', 'VCA ENV RELEASE'),
+            adsr(FLTR, 'VCF ENV ATTACK', 'VCF ENV DECAY', 'VCF ENV SUSTAIN', 'VCF ENV RELEASE')) },
+        { name: 'SH-101', cid: /^A0E6F5EB6FC504317EC06C08BAD903DB/, map: merge({
+            cutoff: 'VCF FREQ', reso: 'VCF RESONANCE', envamt: 'VCF ENV', keytrk: 'VCF KEY FOLLOW', volume: 'PATCH LEVEL',
+            o1lvl: 'MIXER SAW', o2lvl: 'MIXER SQR', sub: 'MIXER SUB OSC', noise: 'MIXER NOISE',
+            lforate: 'MODULATOR RATE', lfowave: 'MODULATOR WAVEFORM', lfoamt: 'MODULATOR VCF DEPTH',
+            vibrato: 'MODULATOR VCO DEPTH', glide: 'PORTAMENTO TIME', fxmix: 'EFX DELAY LEVEL', fx2mix: 'EFX REVERB LEVEL' },
+            adsr(AMPR, 'VCA ATTACK', 'VCA DECAY', 'VCA SUSTAIN', 'VCA RELEASE'),
+            adsr(FLTR, 'VCF ATTACK', 'VCF DECAY', 'VCF SUSTAIN', 'VCF RELEASE')) },
+        { name: 'SH-2', cid: /^C9E6E9950466482DA9A1B6DC6F1F9C73/, map: merge({
+            cutoff: 'VCF CUTOFF FREQ', reso: 'VCF RESONANCE', envamt: 'VCF ENV', keytrk: 'VCF KYBD', volume: 'PATCH LEVEL',
+            o1wave: 'VCO-1 WAVEFORM', o1lvl: 'AUDIO MIXER VCO-1', o2wave: 'VCO-2 WAVEFORM', o2lvl: 'AUDIO MIXER VCO-2',
+            o2tune: 'VCO-2 FINE TUNE', sub: 'AUDIO MIXER VCO-1 SUB', lforate: 'MODULATOR RATE',
+            lfowave: 'MODULATOR WAVEFORM', lfoamt: 'VCF MOD', vibrato: 'VCO MOD', glide: 'PORTAMENTO',
+            fxmix: 'EFX DELAY LEVEL', fx2mix: 'EFX REVERB LEVEL' },
+            adsr(AMPR, 'VCA ENV ATTACK', 'VCA ENV DECAY', 'VCA ENV SUSTAIN', 'VCA ENV RELEASE'),
+            adsr(FLTR, 'VCF ENV ATTACK', 'VCF ENV DECAY', 'VCF ENV SUSTAIN', 'VCF ENV RELEASE')) },
+        { name: 'System-100', cid: /^495780F41A484EE4B0A18774F8A79C33/, map: merge({
+            cutoff: 'VCF CUTOFF FREQUENCY', reso: 'VCF RESONANCE', hpf: 'HPF CUTOFF FREQUENCY', envamt: 'VCF ADSR',
+            keytrk: 'VCF KYBD CV', volume: 'PATCH LEVEL', o1wave: 'VCO-1 WAVEFORM', o1lvl: 'AUDIO MIXER VCO-1',
+            o2wave: 'VCO-2 WAVEFORM', o2lvl: 'AUDIO MIXER VCO-2', o2tune: 'VCO-2 FINE TUNING', noise: 'AUDIO MIXER NOISE',
+            lforate: 'LFO-1 FREQUENCY', lfowave: 'LFO-1 WAVEFORM', lfoamt: 'VCF LFO', vibrato: 'VCO LFO',
+            lfo2rate: 'LFO-2 FREQUENCY', glide: 'PORTAMENTO', fxmix: 'EFX DELAY LEVEL', fx2mix: 'EFX REVERB LEVEL' },
+            adsr(AMPR, 'VCA ADSR ATTACK', 'VCA ADSR DECAY', 'VCA ADSR SUSTAIN', 'VCA ADSR RELEASE'),
+            adsr(FLTR, 'VCF ADSR ATTACK', 'VCF ADSR DECAY', 'VCF ADSR SUSTAIN', 'VCF ADSR RELEASE')) },
+        { name: 'TB-303', cid: /^4F135685BEAB45E7AFB99D2A7A9B56A7/, map: {
+            cutoff: 'VCF CUTOFF', reso: 'VCF RESONANCE', envamt: 'VCF ENV MOD', drive: 'DRIVE DEPTH', volume: 'VCA VOLUME',
+            o1wave: 'VCO WAVEFORM', fdecay: 'VCF DECAY', velocity: 'VCF ACCENT', fxmix: 'DELAY LEVEL' } },
+        { name: 'Surge XT', cid: /^ABCDEF019182FAEB566D624153675854/, map: merge({   // scene A
+            cutoff: 'A Filter 1 Cutoff', reso: 'A Filter 1 Resonance', envamt: 'A Filter 1 FEG Mod Amount',
+            drive: 'A Waveshaper Drive', keytrk: 'A Filter 1 Keytrack', flttype: 'A Filter 1 Type', hpf: 'A Highpass',
+            volume: 'Global Volume', o1wave: 'A Osc 1 Shape', o1lvl: 'A Osc 1 Volume', o2wave: 'A Osc 2 Shape',
+            o2lvl: 'A Osc 2 Volume', o2tune: 'A Osc 2 Pitch', detune: 'A Osc 1 Unison Detune', sub: 'A Osc 1 Sub Mix',
+            noise: 'A Noise Volume', lforate: 'A LFO 1 Rate', lfoamt: 'A LFO 1 Amplitude', lfowave: 'A LFO 1 Type',
+            lfo2rate: 'A LFO 2 Rate', lfo2amt: 'A LFO 2 Amplitude', velocity: 'A Velocity > VCA Gain',
+            glide: 'A Portamento', unison: 'A Osc 1 Unison Voices', unidet: 'A Osc 1 Unison Detune',
+            width: 'A Width', pan: 'A Pan' },
+            adsr(AMPR, 'A Amp EG Attack', 'A Amp EG Decay', 'A Amp EG Sustain', 'A Amp EG Release'),
+            adsr(FLTR, 'A Filter EG Attack', 'A Filter EG Decay', 'A Filter EG Sustain', 'A Filter EG Release')) },
+        { name: 'Serum', cid: /^56535458667358736572756D00000000/, map: merge({
+            cutoff: 'Fil Cutoff', reso: 'Fil Reso', flttype: 'Fil Type', volume: 'MasterVol',
+            o1wave: 'A WTPos', o1lvl: 'A Vol', o2wave: 'B WTPos', o2lvl: 'B Vol', o2tune: 'B Fine',
+            detune: 'A UniDet', sub: 'Sub Osc Level', noise: 'Noise Level', lforate: 'LFO1 Rate', lfo2rate: 'LFO2 Rate',
+            unison: 'A Unison', unidet: 'A UniDet', width: 'A Uni LR' },
+            adsr(AMPR, 'Env1 Atk', 'Env1 Dec', 'Env1 Sus', 'Env1 Rel'),
+            adsr(FLTR, 'Env2 Atk', 'Env2 Dec', 'Env2 Sus', 'Env2 Rel')) },
+        { name: 'Massive', cid: /^5653544E694D616D6173736976650000/, map: merge({
+            cutoff: 'FILTER1-CUT/PRM.1', reso: 'FILTER1-RES/PRM.3', volume: 'MASTER-VOLUME',
+            o1wave: 'OSC1-POSITION', o1lvl: 'OSC1-AMP', o2wave: 'OSC2-POSITION', o2lvl: 'OSC2-AMP', o2tune: 'OSC2-PITCH',
+            noise: 'NOISE-AMP', lforate: 'MOD5-RATE', lfo2rate: 'MOD6-RATE', glide: 'GLIDE-TIME', unison: 'UNISONO',
+            pan: 'PAN (Fltr-Path)', fxmix: 'MASTER FX1-DRY WET', fx2mix: 'MASTER FX2-DRY WET' },
+            adsr(AMPR, 'ENVELOPE4-ATT.TME', 'ENVELOPE4-DEC.TME', 'ENVELOPE4-SUST.LEV', 'ENVELOPE4-REL. TME')) },
+        { name: 'PS-3300', cid: /^ABCDEF019182FAEB4B4F524750533333/, map: merge({   // panel 1
+            cutoff: 'Panel 1 Filter Cut Off', reso: 'Panel 1 Filter Peak', flttype: 'Panel 1 Filter Type',
+            volume: 'Mixer Ch 1 Volume', o1wave: 'Panel 1 Sig Gen Wave Form', lforate: 'Panel 1 MG 1 Freq',
+            lfoamt: 'Panel 1 Filter MG1 Intensity', lfowave: 'Panel 1 MG 1 Wave Form', lfo2rate: 'Panel 1 MG 2 Freq',
+            velocity: 'Panel 1 Filter Velocity' },
+            adsr(AMPR, 'Panel 1 Amp Env Attack Time', 'Panel 1 Amp Env Decay Time', 'Panel 1 Amp Env Sustain Level', 'Panel 1 Amp Env Release Time'),
+            adsr(FLTR, 'Panel 1 Env Mod Attack Time', 'Panel 1 Env Mod Decay Time', 'Panel 1 Env Mod Sustain Level', 'Panel 1 Env Mod Release Time')) },
+
+        { name: 'Supernova II', cid: /^ABCDEF019182FAEB5475735054733273/, map: merge({   // part A
+            cutoff: 'A FilterCutoffFreq', reso: 'A FilterResonance', envamt: 'A FilterFreqEnv2', drive: 'A FilterOverdrive',
+            keytrk: 'A FilterTracking', flttype: 'A FilterType', volume: 'A PartProgramVolume',
+            o1wave: 'A Osc1Type', o1lvl: 'A Osc1MixLevel', o2wave: 'A Osc2Type', o2lvl: 'A Osc2MixLevel',
+            o2tune: 'A Osc2FineTune', detune: 'A UnisonDetune', noise: 'A NoiseMixLevel',
+            lforate: 'A LFO1Speed', lfoamt: 'A FilterFreqLFO1', lfowave: 'A LFO1Type', lfo2rate: 'A LFO2Speed',
+            lfo2amt: 'A FilterFreqLFO2', vibrato: 'A Osc1PitchLFO1', velocity: 'A Env1Velocity',
+            glide: 'A PortamentoTime', unison: 'A UnisonVoices', unidet: 'A UnisonDetune', pan: 'A Pan',
+            fxmix: 'A DelaySendLevel', fx2mix: 'A ReverbSendLevel' },
+            adsr(AMPR, 'A Env1Attack', 'A Env1Decay', 'A Env1Sustain', 'A Env1Release'),
+            adsr(FLTR, 'A Env2Attack', 'A Env2Decay', 'A Env2Sustain', 'A Env2Release')) },
+        // JD-800 / JD-990: a patch is four tones (A-D). Each V-Pot moves the same
+        // control on all four by the same amount; the display shows tone A.
+        { name: 'JD-800', cid: /^18BF670B296243D192C11BF79A1639FD/, map: merge({
+            cutoff: tones('TVF CUTOFF ', ''), reso: tones('TVF RESONANCE ', ''), envamt: tones('TVF ENV DEPTH ', ''),
+            volume: 'VOLUME', lforate: tones('LFO 1 RATE ', ''), lfoamt: tones('TVF LFO DEPTH ', ''),
+            lfo2rate: tones('LFO 2 RATE ', ''), vibrato: tones('LFO 1 DEPTH ', ''), glide: 'PORTAMENTO TIME',
+            unison: 'UNISON', fxmix: 'CHORUS LEVEL', fx2mix: 'REVERB LEVEL' },
+            { attack: tones('TVA ENV T1 ', ''), release: tones('TVA ENV T4 ', ''),
+              fattack: tones('TVF ENV T1 ', ''), frelease: tones('TVF ENV T4 ', '') }) },
+        // v0.20.1: Omnisphere 3's Global controls, part 1 (each part has its own set, "2 Global
+        // Filt Cut" ...). An instance whose automation slots read "Param 8" ... has none of them:
+        // it falls back to Quick Controls (see synthPages).
+        { name: 'Omnisphere', cid: /^84E8DE5F9255222296FAE4133C935A18/, map: merge({
+            cutoff: '1 Global Filt Cut', reso: '1 Global Filt Res', envamt: '1 Global Filt Env', volume: 'Level (p1)',
+            detune: '1 Global Uni Detune', lforate: '1 Global Vib Rate', vibrato: '1 Global Vib Depth',
+            velocity: '1 Global Amp Env Vel', unison: '1 Global Uni Amount', unidet: '1 Global Uni Detune',
+            fxmix: '1 Global Ambi Amount' },
+            adsr(AMPR, '1 Global Amp Env Atk', '1 Global Amp Env Dcy', '1 Global Amp Env Sus', '1 Global Amp Env Rls'),
+            adsr(FLTR, '1 Global Flt Env Atk', '1 Global Flt Env Dcy', '1 Global Flt Env Sus', '1 Global Flt Env Rls')) },
+        { name: 'JD-990', cid: /^ABCDEF019182FAEB54757350546A6164/, map: merge({   // channel 1
+            cutoff: tones('Ch 1 Tone', 'TvfCutoff'), reso: tones('Ch 1 Tone', 'TvfResonance'),
+            envamt: tones('Ch 1 Tone', 'TvfEnvDepth'), volume: 'Ch 1 PatchLevel',
+            lforate: tones('Ch 1 Tone', 'Lfo1Rate'), lfoamt: tones('Ch 1 Tone', 'Lfo1DepthTvf'),
+            lfo2rate: tones('Ch 1 Tone', 'Lfo2Rate'), lfo2amt: tones('Ch 1 Tone', 'Lfo2DepthTvf'),
+            vibrato: tones('Ch 1 Tone', 'Lfo1DepthPitch'), glide: 'Ch 1 PatchPortamentoTime', pan: 'Ch 1 PatchPan',
+            fxmix: 'Ch 1 PatchChorusLevel', fx2mix: 'Ch 1 PatchReverbLevel' },
+            adsr(AMPR, tones('Ch 1 Tone', 'TvaEnvTime1'), tones('Ch 1 Tone', 'TvaEnvTime2'), tones('Ch 1 Tone', 'TvaEnvSustain'), tones('Ch 1 Tone', 'TvaEnvTime4')),
+            adsr(FLTR, tones('Ch 1 Tone', 'TvfEnvTime1'), tones('Ch 1 Tone', 'TvfEnvTime2'), tones('Ch 1 Tone', 'TvfEnvSustain'), tones('Ch 1 Tone', 'TvfEnvTime4'))) },
+
+        // ---- Quick Controls instead of pages: ROMplers, samplers, keys, organs,
+        // FM / wavetable workstations and anything without one obvious filter.
+        { name: 'QC', qc: true, cid: new RegExp('^(' + [
+            '8070628D8A894713A7FF69E89507DAEA',          // HALion Sonic
+            '565354517A716F6F726967696E616C73',          // SF Cinematic Pads
+            '41727475415649534D4C544E',                  // Mellotron
+            '41727475415649535069613350726F63',          // Piano V
+            '41727475415649535374673250726F63',          // Stage 73
+            '4172747541564953536F6C3250726F63',          // Solina
+            '41727475415649534233',                      // B-3 V
+            '41727475415649534275456150726F63',          // Buchla Easel
+            '56535443756265637562650000000000',          // Cube
+            'ABCDEF019182FAEB4B4F52474E544D57',          // modwave
+            'ABCDEF019182FAEB4B4F52474E545753',          // wavestate
+            'ABCDEF019182FAEB4B4F52474B4C544E',          // TRINITY
+            'ABCDEF019182FAEB4B4F52474B4C5445',          // TRITON Extreme
+            'ABCDEF019182FAEB45736D6153443141',          // Ensoniq SD-1
+            '4E1062F4AD32432D86C4E247C2DA4295',          // JV-1080
+            '3547820646F044D8A693C4C098CBA5DD'           // XV-5080
+        ].join('|') + ')'), map: {} }
+    ]
+
+    // Zebra 3 names its controls without the module ("Cutoff", "Attack"), so
+    // they are found by block: the first low-pass filter, the oscillator
+    // blocks around "Renderer", the envelope the filter's first mod slot uses.
+    function zebra(f) {
+        var o = {}, P = f.params, i, k
+        function at(i, title) { return P[i] && P[i].lt === low(title) ? P[i] : null }
+        var lp = -1, hp = -1, first = -1
+        for (i = 0; i < P.length - 1; i++) {
+            if (P[i].lt !== 'mode' || P[i + 1].lt !== 'cutoff') continue
+            var d = low(P[i].disp ? P[i].disp() : '')
+            if (first < 0) first = i
+            if (lp < 0 && /\blp\b|low ?pass/.test(d)) lp = i
+            if (hp < 0 && /\bhp\b|high ?pass/.test(d)) hp = i
+        }
+        if (lp < 0) lp = first                     // no low-pass in this patch: VCF 1
+        if (lp >= 0) {
+            o.flttype = P[lp]; o.cutoff = at(lp + 1, 'Cutoff'); o.reso = at(lp + 2, 'Resonance')
+            o.drive = at(lp + 3, 'Drive'); o.keytrk = at(lp + 9, 'Key Follow')
+            var src = at(lp + 5, 'Mod Source 1'), m = /envelope (\d)/.exec(low(src && src.disp ? src.disp() : ''))
+            if (m) { o.envamt = at(lp + 4, 'Mod Depth 1'); k = f.nth('Attack', +m[1]) }
+            if (m && k >= 0) { o.fattack = P[k]; o.fdecay = at(k + 1, 'Decay'); o.fsustain = at(k + 2, 'Sustain'); o.frelease = at(k + 3, 'Release') }
+        }
+        if (hp >= 0) o.hpf = at(hp + 1, 'Cutoff')
+        k = f.nth('Attack', 1)
+        if (k >= 0) { o.attack = P[k]; o.decay = at(k + 1, 'Decay'); o.sustain = at(k + 2, 'Sustain'); o.release = at(k + 3, 'Release'); o.velocity = at(k + 4, 'Velocity') }
+        for (var n = 1; n <= 2; n++) {
+            k = f.nth('Renderer', n)
+            if (k < 0) continue
+            o['o' + n + 'wave'] = at(k - 7, 'Curve Morph'); o['o' + n + 'lvl'] = at(k - 4, 'Volume')
+            if (n === 2) o.o2tune = at(k - 10, 'Tune')
+            if (n === 1) { o.unison = at(k + 2, 'Unison'); o.unidet = o.detune = at(k + 3, 'Detune'); o.width = at(k - 2, 'Width') }
+        }
+        k = f.nth('Waveform', 1)
+        if (k >= 0) { o.lfowave = P[k]; o.lforate = at(k + 3, 'Rate') }
+        k = f.nth('Waveform', 2)
+        if (k >= 0) o.lfo2rate = at(k + 3, 'Rate')
+        o.vibrato = f.get('Vibrato Depth#1'); o.glide = f.get('Glide Amount#1'); o.volume = f.get('Main Volume')
+        return o
+    }
+
+    function profileFor(name, c) {
+        for (var i = 0; i < PROFILES.length; i++) if (c && PROFILES[i].cid.test(c)) return PROFILES[i]
+        return null
+    }
+
+    // name, class ID, params [{title, tag, disp}] -> { profile, pages: [ [8 x {param,label}|null] x 5 ] }
+    function synthPages(name, c, params) {
+        for (var i = 0; i < params.length; i++) params[i].lt = low(params[i].title)
+        var prof = profileFor(name, c), roles = {}
+        var finder = {
+            params: params,
+            nth: function (title, n) {
+                var t = low(title), seen = 0
+                for (var j = 0; j < params.length; j++) if (params[j].lt === t && ++seen === n) return j
+                return -1
+            },
+            get: function (spec) {
+                if (!spec) return null
+                if (spec instanceof Array) {            // ganged: the first moves, the rest follow
+                    var lead = finder.get(spec[0]), rest = []
+                    for (var g = 1; g < spec.length; g++) { var o = finder.get(spec[g]); if (o) rest.push(o) }
+                    if (lead && rest.length) lead.gang = rest
+                    return lead
+                }
+                var m = /^(.*)#(\d+)$/.exec(spec), j = m ? finder.nth(m[1], +m[2]) : finder.nth(spec, 1)
+                return j >= 0 ? params[j] : null
+            }
+        }
+        if (prof && prof.qc) return { profile: prof.name, qc: true, pages: null }
+        if (prof && typeof prof.map === 'function') roles = prof.map(finder)
+        else if (prof) for (var r in prof.map) roles[r] = finder.get(prof.map[r])
+        var pages = []
+        for (var pg = 0; pg < SYNTH_PAGES.length; pg++) {
+            var defs = SYNTH_PAGES[pg][1], pots = [], used = {}
+            for (var s = 0; s < 8; s++) {
+                var role = defs[s][0], p = null
+                if (prof) p = roles[role] || null
+                else {
+                    var pats = GENERIC[role] || []
+                    for (var q = 0; q < pats.length && !p; q++)
+                        for (var j = 0; j < params.length; j++)
+                            if (!used[params[j].tag] && pats[q].test(params[j].lt)) { p = params[j]; break }
+                }
+                if (p) used[p.tag] = true
+                pots.push(p ? { param: p, label: defs[s][1] } : null)
+            }
+            pages.push(pots)
+        }
+        // An unknown synth with no recognisable cutoff isn't subtractive enough
+        // for fixed pages: use its Quick Controls instead.
+        if (!prof && !pages[0][0]) return { profile: null, qc: true, pages: null }
+        // a profile whose controls this instance (nearly) lacks (Omnisphere with unnamed
+        // automation slots): Quick Controls rather than five dark pages
+        var found = 0
+        for (var a = 0; a < pages.length; a++) for (var b = 0; b < 8; b++) if (pages[a][b]) found++
+        if (prof && found < 3) return { profile: prof.name, qc: true, pages: null }
+        return { profile: prof ? prof.name : null, qc: false, pages: pages }
+    }
+
+    // ---- reading a track's inserts through direct access
+    var TAG_SLOT_EDIT = 4101, TAG_SLOT_BYPASS = 4102, TAG_SLOT_TYPE = 4125
+
+    function childByTitle(da, am, id, title) {
+        var n = da.getNumberOfChildObjects(am, id)
+        for (var i = 0; i < n; i++) {
+            var c = da.getChildObjectID(am, id, i)
+            if (da.getObjectTitle(am, c) === title) return c
+        }
+        return -1
+    }
+
+    // -> [{ slot: 1..16, slotObj, obj, name }], occupied slots only
+    function inserts(da, am) {
+        var out = []
+        var ins = childByTitle(da, am, da.getBaseObjectID(am), 'Inserts')
+        if (ins < 0) return out
+        var n = da.getNumberOfChildObjects(am, ins)
+        for (var i = 0; i < n; i++) {
+            var slotObj = da.getChildObjectID(am, ins, i)
+            var slot = parseInt(da.getObjectTitle(am, slotObj), 10)
+            if (!(slot > 0)) continue
+            var type = ''
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            if (!type || type === 'No Effect') continue
+            if (da.getNumberOfChildObjects(am, slotObj) < 1) continue
+            var obj = da.getChildObjectID(am, slotObj, 0)
+            out.push({ slot: slot, slotObj: slotObj, obj: obj, name: da.getObjectTitle(am, obj) || type,
+                       cid: cid(da, am, obj) })
+        }
+        return out
+    }
+
+    // The track's instrument: a plug-in object anywhere in the channel's tree
+    // except under the inserts and the channel's own sections.
+    var CONTAINERS = /^(inserts|sends|cue sends|strip|input filter|standard panner|quick controls|modulators|direct routing)$/i
+    function instrument(da, am) {
+        var found = null
+        function walk(id, depth) {
+            if (found || depth > 4) return
+            var title = String(da.getObjectTitle(am, id) || '')
+            if (depth > 0 && CONTAINERS.test(title)) return
+            if (depth > 0) {
+                var un = ''
+                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { }
+                if (/^[0-9A-F]{32}-\d+$/i.test(un) && da.getNumberOfParameters(am, id) > 0) {
+                    found = { obj: id, name: title, slotObj: -1, slot: 0, cid: un.replace(/-\d+$/, '') }
+                    return
+                }
+            }
+            var n = da.getNumberOfChildObjects(am, id)
+            for (var i = 0; i < n; i++) walk(da.getChildObjectID(am, id, i), depth + 1)
+        }
+        try { walk(da.getBaseObjectID(am), 0) } catch (e) { }
+        return found
+    }
+
+    // The mixer channel's type for the strip's top row: AUDIO, INST, BUS (group), FX, INPUT,
+    // OUTPUT ... from the type name Direct Access gives its base object ("AudioChannel").
+    // An unknown name shows as itself, so a new kind still says what it is.
+    var CHANNEL_TYPES = [[/input/i, 'INPUT'], [/output|master/i, 'OUTPUT'], [/instr|vsti|synth/i, 'INST'],
+                         [/group|bus/i, 'BUS'], [/fx|effect/i, 'FX'], [/vca/i, 'VCA'], [/midi/i, 'MIDI'],
+                         [/sampler/i, 'SAMPLER'], [/audio/i, 'AUDIO']]
+    function channelType(da, am, obj) {
+        var tn = ''
+        try { tn = String(da.getObjectTypeName(am, obj === undefined ? da.getBaseObjectID(am) : obj) || '') } catch (e) { return '' }
+        for (var i = 0; i < CHANNEL_TYPES.length; i++) {
+            if (!CHANNEL_TYPES[i][0].test(tn)) continue
+            var t = CHANNEL_TYPES[i][1]
+            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { }
+            return t
+        }
+        return tn.replace(/channel$/i, '').toUpperCase().slice(0, 7)
+    }
+
+    // The plug-in's VST3 class ID (its unique name without the instance number):
+    // the key for learned maps, the same in every project.
+    function cid(da, am, obj) {
+        try { return String(da.getObjectUniqueName(am, obj) || '').replace(/-\d+$/, '') } catch (e) { return '' }
+    }
+
+    // Learned maps, as the bridge sends them (bridge/maps.py):
+    // 43 begin, 41 "<cid> TAB <uc1|uf8> TAB <control> TAB <tag> TAB <title>", 44 end.
+    var learned = {}, incoming = null
+    function learnedMessage(cmd, bytes) {
+        var t = ''
+        for (var i = 0; i < bytes.length; i++) t += String.fromCharCode(bytes[i])
+        if (cmd === 0x43) { incoming = {}; return false }
+        if (cmd === 0x41 && incoming) {
+            var f = t.split('\t')
+            if (f.length >= 5) {
+                var e = incoming[f[0]] || (incoming[f[0]] = { uc1: {}, uf8: {}, eq: {} })
+                ;(e[f[1]] || (e[f[1]] = {}))[f[2]] = { tag: parseInt(f[3], 10), title: f[4] }
+            }
+            return false
+        }
+        if (cmd === 0x44 && incoming) { learned = incoming; incoming = null; return true }
+        return false
+    }
+    function learnedFor(c, surface) { return (learned[c] && learned[c][surface]) || {} }
+
+    // the text of a learn message for the bridge (TAB-separated, ASCII)
+    function learnText(fields) {
+        var out = [], t = fields.join('\t')
+        for (var i = 0; i < t.length; i++) {
+            var c = t.charCodeAt(i)
+            out.push(c === 9 || (c >= 32 && c < 127) ? c : 63)
+        }
+        return out
+    }
+
+    // a plug-in's controls, without the MIDI placeholders some synths list
+    // first (Arturia: ~2,000 "MIDI CC helper" entries before the real controls)
+    var PLACEHOLDER = /^(MIDI CC|MPE_|VST3_|VST_ProgramChange|HardwareDisplayControl|Pitch Bend Chan|Aftertouch Chan|Param \d+$|CC ?\d+( Chan \d+)?$|M\d{3}$|MIDI PC \d+$)/
+    function params(da, am, obj) {
+        var n = da.getNumberOfParameters(am, obj), out = []
+        for (var i = 0; i < n; i++) {
+            var tag = da.getParameterTagByIndex(am, obj, i)
+            var t = String(da.getParameterTitle(am, obj, tag, 64))
+            if (PLACEHOLDER.test(t)) continue
+            out.push({ title: t, tag: tag, disp: (function (tg) {
+                return function () { try { return da.getParameterDisplayValue(am, obj, tg) } catch (e) { return '' } }
+            })(tag) })
+        }
+        return out
+    }
+
+    // Move one parameter by one click. Stepped controls (ratio buttons, Pultec
+    // frequencies) jump to their next position; continuous ones move by `step`.
+    function nudge(da, am, obj, tag, step, search) {
+        var v = da.getParameterProcessValue(am, obj, tag)
+        var before = String(da.getParameterDisplayValue(am, obj, tag))
+        var target = v
+        for (var n = 1; n <= (search ? 25 : 1); n++) {
+            target = Math.max(0, Math.min(1, v + step * n))
+            da.setParameterProcessValue(am, obj, tag, target)
+            if (target <= 0 || target >= 1) break
+            if (String(da.getParameterDisplayValue(am, obj, tag)) !== before) break
+        }
+        return da.getParameterProcessValue(am, obj, tag)
+    }
+
+    // a V-Pot's control and any controls ganged to it (JD-800 tones B-D)
+    function nudgeParam(da, am, obj, param, step, search) {
+        var v = nudge(da, am, obj, param.tag, step, search)
+        if (param.gang) for (var i = 0; i < param.gang.length; i++)
+            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { }
+        return v
+    }
+
+    function shown(da, am, obj, tag) {
+        var v = '', u = ''
+        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { }
+        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { }
+        return u && v.indexOf(u) < 0 ? v + ' ' + u : v
+    }
+
+    // ---- EQ graph on the UF1: a plug-in's EQ as a list of bands
+    // { kind: BELL|LSH|HSH|HP|LP, freq Hz, gain dB, q, order }; the bridge draws them.
+    var BELL = 0, LSH = 1, HSH = 2, HP = 3, LP = 4
+    var PROGRAM_EQ = /pultec|eqp-?1|meq-?5|hlf-?3|sd-pe1|prometheus/i   // boost/atten curves we can't draw honestly
+    var NOT_EQ = /360 link|drumstrip|module8|verb|delay|echo|sound city/i         // EQ-ish names, but nothing the graph can show
+    function num(s) {                                    // "1.00 kHz" -> 1000; "OUT" -> NaN
+        var m = /([-+]?\d*\.?\d+)\s*(k(?!n))?/i.exec(String(s || '').replace(',', '.'))
+        if (!m) return NaN
+        return parseFloat(m[1]) * (m[2] ? 1000 : 1)
+    }
+    function offText(s) { return /^(off|out|inactive|disabled|bypass(ed)?|-)$/i.test(String(s || '').replace(/^\s+|\s+$/g, '')) }
+    function kindOf(text, fallback) {
+        var t = low(text)
+        if (/low ?shelf|lo ?shelf|ls\b/.test(t)) return LSH
+        if (/high ?shelf|hi ?shelf|hs\b/.test(t)) return HSH
+        if (/low ?cut|high ?pass|hp\b|hpf/.test(t)) return HP
+        if (/high ?cut|low ?pass|lp\b|lpf/.test(t)) return LP
+        if (/shelf/.test(t)) return fallback === HSH ? HSH : LSH
+        if (/bell|peak|param|notch|band/.test(t)) return BELL
+        return fallback
+    }
+    function band(kind, f, g, q, order) {
+        if (!(f > 0)) return null
+        if ((kind === BELL || kind === LSH || kind === HSH) && !(Math.abs(g) > 0.01)) return null
+        return { kind: kind, freq: f, gain: g || 0, q: q > 0 ? q : (kind === BELL ? 1 : 0.7), order: order || 2 }
+    }
+
+    // params: [{title, tag}] with .lt; txt(param) -> shown text ("200.0 Hz").
+    // -> { on: bool, bands: [...] } or null when this isn't an EQ we can draw
+    function eqModel(name, params, txt) {
+        if (PROGRAM_EQ.test(name || '') || NOT_EQ.test(name || '')) return null
+        for (var i = 0; i < params.length; i++) params[i].lt = low(params[i].title)
+        function find(re) { for (var j = 0; j < params.length; j++) if (re.test(params[j].lt)) return params[j]; return null }
+        function val(p) { return p ? txt(p) : '' }
+        var out = { on: true, bands: [] }, b, n
+
+        // a compressor's sidechain EQ (Pulsar VM-Comp: "Sidechain EQ Enabled", then
+        // "EQ 1 Type / Gain ...") is not the track's EQ
+        if (find(/^(sidechain|side-chain|sc) eq\b/)) return null
+        // Cubase's channel EQ: "EQ 1 On / Type / Gain / Freq / Q"
+        if (find(/^eq 1 gain$/) && find(/^eq 1 type$/)) {
+            for (n = 1; n <= 4; n++) {
+                if (offText(val(find(new RegExp('^eq ' + n + ' on$'))))) continue
+                var ty = val(find(new RegExp('^eq ' + n + ' type$')))
+                var k = kindOf(ty, BELL), g = num(val(find(new RegExp('^eq ' + n + ' gain$'))))
+                if (/notch/i.test(ty)) g = -30
+                b = band(k, num(val(find(new RegExp('^eq ' + n + ' freq$')))), g, num(val(find(new RegExp('^eq ' + n + ' q$')))))
+                if (b) out.bands.push(b)
+            }
+            return out
+        }
+
+        var sp = specialEq(name, params, find, val)
+        if (sp) return sp
+        var gen = namedBands(params, val)
+        if (gen) return gen
+
+        // numbered bands: "Band 3 Frequency", "Band 1 Gain A", "Band 2 A Width"
+        var nb = {}
+        for (i = 0; i < params.length; i++) {
+            var m = /^band (\d+) (?:a )?(gain|freq|frequency|q|bandwidth|width|type|shape|active|used|bypass)(?: a)?$/.exec(params[i].lt)
+            if (m) { var e = nb[m[1]] || (nb[m[1]] = {}); var key = m[2] === 'frequency' ? 'freq' : m[2]; if (!e[key]) e[key] = params[i] }
+        }
+        var nums = []
+        for (var key2 in nb) if (nb[key2].freq) nums.push(+key2)
+        nums.sort(function (a, c) { return a - c })
+        if (nums.length >= 2) {
+            for (i = 0; i < nums.length; i++) {
+                var e2 = nb[nums[i]]
+                if (e2.used && offText(val(e2.used))) continue
+                if (e2.active && offText(val(e2.active))) continue
+                if (e2.bypass && /^on$/i.test(val(e2.bypass))) continue
+                var edge = i === 0 ? LSH : i === nums.length - 1 ? HSH : BELL
+                var shape = val(e2.type || e2.shape || e2.width)
+                var kd = kindOf(shape, /shelf/i.test(shape) ? edge : BELL)
+                b = band(kd, num(val(e2.freq)), num(val(e2.gain)), e2.q ? num(val(e2.q)) : 0)
+                if (b) out.bands.push(b)
+            }
+            return out
+        }
+
+        // named bands, as the UC1 knobs find them (4K, bx_console, API, VM ...)
+        var c = classify(name, params)
+        if (c.kind !== 'cs' || !c.eq) return null
+        var K = c.knob
+        function q(lbl) { for (var j = 0; j < params.length; j++) if (label(params[j].title) === lbl) return num(val(params[j])); return 0 }
+        function shapeOf(re, edge) { var p = find(re); return p ? kindOf(val(p), /bell|peak/i.test(val(p)) ? BELL : edge) : edge }
+        var eqIn = find(/^eq ?(in|on|active)$/)
+        if (!(eqIn && offText(val(eqIn)))) {
+            var lfK = shapeOf(/^(550 )?(lf|low|eq low).*(type|bell|shape|filter)$/, LSH), hfK = shapeOf(/^(550 )?(hf|high|eq high).*(type|bell|shape|filter)$/, HSH)
+            var specs = [[lfK, 10, 11, q('LF Q')], [BELL, 8, 7, K[9] ? num(val(K[9])) : 0],
+                         [BELL, 5, 4, K[6] ? num(val(K[6])) : 0], [hfK, 3, 2, q('HF Q')]]
+            for (i = 0; i < specs.length; i++) {
+                var s = specs[i]
+                if (!K[s[1]] || !K[s[2]]) continue
+                b = band(s[0], num(val(K[s[1]])), num(val(K[s[2]])), s[3])
+                if (b) out.bands.push(b)
+            }
+        }
+        var filtIn = find(/^filters? ?(in|on|active)$/), filtOff = filtIn && offText(val(filtIn))
+        var hpSw = find(/^(hpf|hp|high ?pass)( filter)? ?(on\/off|in|on|active)$/), lpSw = find(/^(lpf|lp|low ?pass)( filter)? ?(on\/off|in|on|active)$/)
+        if (K[1] && !filtOff && !(hpSw && offText(val(hpSw)))) { b = band(HP, num(val(K[1])), 0, 0, 3); if (b && b.freq > 9) out.bands.push(b) }
+        if (K[0] && !filtOff && !(lpSw && offText(val(lpSw)))) { b = band(LP, num(val(K[0])), 0, 0, 2); if (b && b.freq < 19000) out.bands.push(b) }
+        return out
+    }
+
+    // An EQ map set in the app (Plugins, maps.json "eq"): "use" custom | none, then per band
+    // n "n.freq / n.gain / n.q / n.on / n.type" parameters and "n.shape". Without one, eqModel.
+    var SHAPES = { bell: BELL, lshelf: LSH, hshelf: HSH, hp: HP, lp: LP }
+    function eqModelFor(name, c, params, txt) {
+        var L = learnedFor(c, 'eq'), use = L.use ? L.use.title : ''
+        if (use === 'none') return null
+        if (use !== 'custom') return eqModel(name, params, txt)
+        var byTag = {}
+        for (var i = 0; i < params.length; i++) byTag[params[i].tag] = params[i]
+        function v(n, f) { var e = L[n + '.' + f]; return e && byTag[e.tag] ? txt(byTag[e.tag]) : null }
+        var out = { on: true, bands: [] }
+        for (var n = 1; n <= 8; n++) {
+            var f = v(n, 'freq')
+            if (f === null) continue
+            var on = v(n, 'on')
+            if (on !== null && offText(on)) continue
+            var shape = L[n + '.shape'] ? SHAPES[L[n + '.shape'].title] : BELL
+            if (shape === undefined) shape = BELL
+            var ty = v(n, 'type'), kind = ty !== null ? kindOf(ty, shape) : shape
+            var g = v(n, 'gain'), q = v(n, 'q')
+            var b = band(kind, num(f), g !== null ? num(g) : 0, q !== null ? num(q) : 0, kind === HP || kind === LP ? 2 : 2)
+            if (b) out.bands.push(b)
+        }
+        return out
+    }
+
+    // ---- EQs with their own layout (from the scans of 2026-12-18)
+    function specialEq(name, params, find, val) {
+        var out = { on: true, bands: [] }, b, i, n, m
+        // Cubase Frequency: "EQ1On / EQ1Type / EQ1Gain / EQ1Freq / EQ1Q" (+ "...Ch2", ignored)
+        if (find(/^eq1gain$/) && find(/^eq1freq$/)) {
+            for (n = 1; n <= 8; n++) {
+                if (offText(val(find(new RegExp('^eq' + n + 'on$'))))) continue
+                var ty = val(find(new RegExp('^eq' + n + 'type$')))
+                var g = num(val(find(new RegExp('^eq' + n + 'gain$'))))
+                if (/notch/i.test(ty)) g = -30
+                b = band(kindOf(ty, BELL), num(val(find(new RegExp('^eq' + n + 'freq$')))), g, num(val(find(new RegExp('^eq' + n + 'q$')))))
+                if (b) out.bands.push(b)
+            }
+            return out
+        }
+        // Cubase StudioEQ: On1L-On4L, FreqLFL / GainP1L / QP2L / HFTypeL ...
+        if (find(/^freqlfl$/) && find(/^gainp1l$/)) {
+            var SB = ['lf', 'p1', 'p2', 'hf']
+            for (n = 0; n < 4; n++) {
+                if (offText(val(find(new RegExp('^on' + (n + 1) + 'l$'))))) continue
+                var tp = n === 0 ? val(find(/^lftypel$/)) : n === 3 ? val(find(/^hftypel$/)) : 'peak'
+                var ed = n === 0 ? LSH : n === 3 ? HSH : BELL
+                b = band(kindOf(tp, /shelv|shelf/i.test(tp) ? ed : (/cut/i.test(tp) ? ed : BELL)),
+                         num(val(find(new RegExp('^freq' + SB[n] + 'l$')))), num(val(find(new RegExp('^gain' + SB[n] + 'l$')))),
+                         num(val(find(new RegExp('^q' + SB[n] + 'l$')))))
+                if (b) out.bands.push(b)
+            }
+            return out
+        }
+        // graphic EQ (Harrison Mastering EQ): "20Hz Band" ... "20kHz Band", gain each
+        var gfx = []
+        for (i = 0; i < params.length; i++)
+            if ((m = /^([\d.]+) ?(k?)hz band$/.exec(params[i].lt))) gfx.push([params[i], parseFloat(m[1]) * (m[2] || parseFloat(m[1]) < 10 ? 1000 : 1)])
+        if (gfx.length >= 10) {
+            for (i = 0; i < gfx.length; i++) { b = band(BELL, gfx[i][1], num(val(gfx[i][0])), 4.3); if (b) out.bands.push(b) }
+            return out
+        }
+        // tilt EQ (elysia niveau): + gain tips the top up and the bottom down around the frequency
+        if (/niveau/i.test(name || '') && find(/^eq gain$/) && find(/^eq freq$/)) {
+            var tg = num(val(find(/^eq gain$/))), tf = num(val(find(/^eq freq$/)))
+            if (/^on$/i.test(val(find(/^eq freq x10$/)))) tf *= 10
+            if (offText(val(find(/^active$/)))) return out
+            b = band(LSH, tf, -tg / 2, 0.5); if (b) out.bands.push(b)
+            b = band(HSH, tf, tg / 2, 0.5); if (b) out.bands.push(b)
+            return out
+        }
+        return null
+    }
+
+    // ---- any EQ whose bands are named: "LF Gain", "HMF Q", "Band1Frequency",
+    // "Equalizer Band 3 In", "EQ Band LMF 1 Type", "LowShelfFreq", "High Pass Filter"...
+    // A band needs a gain control, or this isn't taken for an EQ.
+    var BAND_NAME = '(band ?\\d+|bell ?\\d|filter [ab]|mf\\d|lmf|hmf|lf|mf|hf|low ?shelf|lo ?shelf|high ?shelf|hi ?shelf|' +
+        'notch filter|notch|earth|air|low ?cut|locut|hi ?cut|high ?cut|hi ?pass|high[- ]?pass(?: filter)?|' +
+        'low[- ]?pass(?: filter)?|hpf|lpf|low[- ]?mid|hi(?:gh)?[- ]?mid|mid|low band|high band|low|hi|high)'
+    var BAND_FIELD = '(on\\/off|on|in|active|state|used|bypass|slope|type|shape|shelf|bell mode|bell|mode|frequency|freq|cut-off|gain|q1|q|bandwidth|width)'
+    var BAND_RX = new RegExp('^(?:eq band |eq |equalizer )?' + BAND_NAME + '(?: ([12]))? ?' + BAND_FIELD + '?$')
+    var HP_NAME = /^(hpf|hi ?pass|high[- ]?pass|low ?cut|locut)/, LP_NAME = /^(lpf|low[- ]?pass|hi ?cut|high ?cut)/
+    var LOW_EDGE = /^(lf|low|low ?shelf|lo ?shelf|earth)$/, HIGH_EDGE = /^(hf|hi|high|high ?shelf|hi ?shelf|air)$/
+    function namedBands(params, val) {
+        var bands = {}, order = [], eqOff = false, filtOff = false, i, m
+        for (i = 0; i < params.length; i++) {
+            var lt = params[i].lt
+            if (/^(eq|eq in|eq on|eq active|all eq on|equalizer|equalizer in|equalisation on|eq bands in)$/.test(lt)) { if (offText(val(params[i]))) eqOff = true; continue }
+            if (/^(filters?|filters? in|eq filters in)$/.test(lt)) { if (offText(val(params[i]))) filtOff = true; continue }
+            if (!(m = BAND_RX.exec(lt))) continue
+            if (m[2] === '2') continue                     // a second channel (bx_digital's L/R or M/S): channel 1 only
+            var nm = m[1].replace(/^high ?pass filter$/, 'high pass').replace(/ band$/, '').replace(/^high[- ]?mid$/, 'hi mid').replace(/\s+/g, ' '), field = m[3] || ''
+            var hpLp = HP_NAME.test(nm.replace(/ /g, '')) || LP_NAME.test(nm.replace(/ /g, ''))
+            if (!field && /^(filter [ab]|band ?\d+)$/.test(nm)) field = 'on'   // "Equalizer Filter A": its on switch
+            else if (!field && !hpLp) continue
+            var e = bands[nm] || (bands[nm] = { name: nm }, order.push(nm), bands[nm])
+            if (!field || field === 'frequency' || field === 'freq' || field === 'cut-off') field = 'freq'
+            else if (/^(on\/off|on|in|active|state|used|slope)$/.test(field)) field = 'on'
+            else if (/^(type|shape|shelf|bell)$/.test(field)) field = 'type'
+            else if (/mode$/.test(field)) field = 'mode'
+            else if (/^(q1|bandwidth|width)$/.test(field)) field = 'q'
+            if (!e[field]) e[field] = params[i]
+        }
+        var gainBands = 0
+        for (i = 0; i < order.length; i++) if (bands[order[i]].gain) gainBands++
+        if (!gainBands) return null
+        var out = { on: true, bands: [] }
+        for (i = 0; i < order.length; i++) {
+            var x = bands[order[i]], nm2 = x.name.replace(/ /g, ''), b
+            if (x.on && offText(val(x.on))) continue
+            if (x.bypass && /^on$/i.test(val(x.bypass))) continue
+            var tt = x.type ? val(x.type) : '', isHP = HP_NAME.test(nm2), isLP = LP_NAME.test(nm2)
+            var kd = isHP ? HP : isLP ? LP : LOW_EDGE.test(x.name) ? LSH : HIGH_EDGE.test(x.name) ? HSH : BELL
+            if (tt) kd = kindOf(tt, /shelf|shelv/i.test(tt) ? (kd === HSH || /high|hi/i.test(tt) ? HSH : LSH) : (/bell|peak|param/i.test(tt) ? BELL : kd))
+            if (x.mode && /^on$/i.test(val(x.mode))) kd = BELL     // "Hi Bell Mode", "LF Mode": bell instead of shelf
+            var f = x.freq ? num(val(x.freq)) : (kd === LSH ? (x.name === 'earth' ? 80 : 100) : kd === HSH ? 12000 : NaN)
+            if (kd === HP || kd === LP) {
+                if (filtOff) continue
+                var od = /(\d+) ?db/i.exec(tt)
+                b = band(kd, f, 0, 0, od ? Math.max(1, Math.min(8, Math.round(parseInt(od[1], 10) / 6))) : (kd === HP ? 3 : 2))
+                if (b && (kd === HP ? b.freq > 9 : b.freq < 19000)) out.bands.push(b)
+                continue
+            }
+            if (eqOff) continue
+            var g = x.gain ? num(val(x.gain)) : NaN
+            if (/notch/i.test(tt) && isNaN(g)) g = -30
+            b = band(kd, f, g, x.q ? num(val(x.q)) : 0)
+            if (b) out.bands.push(b)
+        }
+        return out
+    }
+
+    // the channel's own EQ (Strip section), when it is switched on
+    function stripEq(da, am) {
+        var st = childByTitle(da, am, da.getBaseObjectID(am), 'Strip')
+        if (st < 0) return null
+        var n = da.getNumberOfChildObjects(am, st)
+        for (var i = 0; i < n; i++) {
+            var slotObj = da.getChildObjectID(am, st, i), type = '', on = ''
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            if (type !== 'EQ') continue
+            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { }
+            if (/off/i.test(on) || da.getNumberOfChildObjects(am, slotObj) < 1) return null
+            var obj = da.getChildObjectID(am, slotObj, 0)
+            return { slot: 0, slotObj: slotObj, obj: obj, name: 'Channel EQ', cid: cid(da, am, obj) }
+        }
+        return null
+    }
+
+    // 8 bytes a band for SysEx 11: kind, order, freq/gain/q as 14-bit
+    function eqBytes(model) {
+        var out = [model && model.on ? 1 : 0]
+        if (!model) return out
+        function w14(v) { v = Math.max(0, Math.min(16383, Math.round(v))); return [(v >> 7) & 0x7F, v & 0x7F] }
+        for (var i = 0; i < model.bands.length && i < 16; i++) {
+            var b = model.bands[i]
+            out.push(b.kind, Math.max(1, Math.min(8, b.order)))
+            out = out.concat(w14((Math.log(Math.max(10, Math.min(30000, b.freq))) / Math.LN10 - 1) / 3.5 * 16383),
+                             w14((Math.max(-48, Math.min(48, b.gain)) + 48) / 96 * 16383),
+                             w14((Math.log(Math.max(0.05, Math.min(50, b.q))) / Math.LN10 + 1.5) / 3.5 * 16383))
+        }
+        return out
+    }
+
+    return {
+        eqModel: eqModel, stripEq: stripEq, eqBytes: eqBytes, PROGRAM_EQ: PROGRAM_EQ,
+        classify: classify, inserts: inserts, params: params, nudge: nudge, nudgeParam: nudgeParam, shown: shown, label: label,
+        synthPots: synthPots, synthPages: synthPages, SYNTH_PAGES: SYNTH_PAGES, instrument: instrument, channelType: channelType,
+        eqModelFor: eqModelFor, cid: cid, learnedMessage: learnedMessage, learnedFor: learnedFor, learnText: learnText,
+        TAG_SLOT_EDIT: TAG_SLOT_EDIT, TAG_SLOT_BYPASS: TAG_SLOT_BYPASS, TAG_SLOT_TYPE: TAG_SLOT_TYPE
+    }
+})()
+// ==== END plugin_roles
+
+var midiremote_api = require('midiremote_api_v1')
+
+var deviceDriver = midiremote_api.makeDeviceDriver('Community', 'UF8 Bridge', 'PoC')
+var midiInput = deviceDriver.mPorts.makeMidiInput('UF8 Bridge')
+var midiOutput = deviceDriver.mPorts.makeMidiOutput('UF8 Bridge')
+deviceDriver.makeDetectionUnit().detectPortPair(midiInput, midiOutput)
+    .expectInputNameEquals('UF8 Bridge')
+    .expectOutputNameEquals('UF8 Bridge')
+
+var surface = deviceDriver.mSurface
+var CH_STRIP = 0, CH_BUTTON = 1, CH_PULSE = 2
+var DEV = 0x38
+
+// ------------------------------------------------------------ output + resync
+// Everything we send is remembered, so a restarted bridge can be repainted.
+
+var cache = {}
+var cacheKeys = []
+var fxView = null                   // effect on the V-Pots, or null
+var PROTECTED = /^(name|low|ring)\d$/   // strip text the effects view paints over
+var qcView = false                  // LAYER 2: Quick Control names on the top line
+function hidden(key) { return (fxView && PROTECTED.test(key)) || (qcView && /^name\d$/.test(key)) }
+
+function remember(key, msg) {
+    if (!(key in cache)) cacheKeys.push(key)
+    cache[key] = msg
+}
+
+function send(activeDevice, key, msg) {
+    var s = msg.join(',')
+    if (cache[key] && cache[key].join(',') === s) return
+    remember(key, msg)
+    if (hidden(key)) return                         // shown again when that view closes
+    midiOutput.sendMidi(activeDevice, msg)
+}
+
+function sysex(cmd, strip, data) {
+    var m = [0xF0, 0x7D, 0x55, DEV, cmd, strip & 0x7F]
+    for (var i = 0; i < data.length; i++) m.push(data[i] & 0x7F)
+    m.push(0xF7)
+    return m
+}
+
+function ascii(text, max) {
+    var out = [], s = text ? String(text) : ''
+    for (var i = 0; i < s.length && out.length < max; i++) {
+        var c = s.charCodeAt(i)
+        out.push(c >= 32 && c < 127 ? c : 63)
+    }
+    return out
+}
+
+midiInput.mOnSysex = function (activeDevice, message) {
+    if (message.length < 6 || message[1] !== 0x7D || message[2] !== 0x55 || message[3] !== DEV) return
+    var cmd = message[4]
+    if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
+        for (var i = 0; i < cacheKeys.length; i++)
+            if (!hidden(cacheKeys[i]))
+                midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
+        midiOutput.sendMidi(activeDevice, sysex(0x30, 0, [fxView ? 1 : 0]))
+        midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
+        midiOutput.sendMidi(activeDevice, sysex(0x45, 0, [learnOn ? 1 : 0]))
+        midiOutput.sendMidi(activeDevice, sysex(0x46, 0, []))      // send me the learned maps
+        uniformSent = -1
+        imaps = {}                                    // the maps may have changed meanwhile
+        updateColours(activeDevice)
+        if (fxView) paintFx(activeDevice)
+        if (qcView) paintQcNames(activeDevice)
+    } else if (cmd === 0x15 && message.length >= 8) {   // CHANNEL encoder, Track mode: step the strips
+        if (encMode === 0) {
+            var steps = message[6] - 64
+            // SHIFT (UF1): the project window's track list instead, disabled / hidden tracks too
+            if (shiftHeld) pressCommand(activeDevice, steps > 0 ? nextTrackVar : prevTrackVar)
+            else stepChannel(activeDevice, steps > 0 ? 1 : -1)
+        }
+    } else if (cmd === 0x18 && message.length >= 9) {   // LAYER 2 + FLIP: a fader moved
+        fxFader(activeDevice, message[5], (message[6] | (message[7] << 7)) / 16383)
+    } else if (cmd === 0x10 && message.length >= 8) {   // V-Pot turn while effects are on the V-Pots
+        if (fxView) fxTurn(activeDevice, message[5], message[6] - 64)
+        else if (message[5] < 8 && combinedHere(message[5])) panTurn(activeDevice, message[5], message[6] - 64)
+    } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: open the new instrument
+        if (message[6] < SOFT_TOKEN) instCallback(activeDevice, message[6])
+        else if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
+        else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
+        else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
+    } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
+        if (pluginMode && da && gMapping) paintSlots(activeDevice)
+        if (gMapping) panPoll(activeDevice)
+    } else if (cmd === 0x17 && message.length >= 8) {   // the UF1's pot push: width mode of the selected track
+        var ws = selectedStrip()
+        if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
+    } else if (cmd === 0x13 && message.length >= 8) {   // SHIFT on the UF1, relayed by the bridge
+        shiftHeld = message[6] === 1
+    } else if (cmd >= 0x28 && cmd <= 0x2D) {             // LAYER 2 instrument maps (see imapMessage)
+        imapMessage(activeDevice, cmd, message)
+    } else if (cmd === 0x41 || cmd === 0x43 || cmd === 0x44) {   // learned maps from the bridge
+        if (PluginRoles.learnedMessage(cmd, message.slice(6, message.length - 1)) && fxView) {
+            fxView.pots = mergeLearned(fxView.cid, fxView.autoPots, fxView.off)
+            paintFx(activeDevice)
+        }
+    }
+}
+
+// ------------------------------------------------------------ surface
+
+var onKey = {}                       // key id -> function (activeDevice) on press
+
+function makeButton(x, y, w, h, id) {
+    var b = surface.makeButton(x, y, w, h)
+    b.mSurfaceValue.mMidiBinding
+        .setInputPort(midiInput).setOutputPort(midiOutput)
+        .bindToNote(CH_BUTTON, id)
+    b.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        // remember LED feedback Cubase sends through the binding
+        remember('n' + id, [0x90 | CH_BUTTON, id, value > 0.5 ? 127 : 0])
+        if (value > 0.5 && onKey[id]) onKey[id](activeDevice)
+    }
+    return b
+}
+
+function makePulse(x, y, note) {
+    var b = surface.makeButton(x, y, 1, 1)
+    b.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_PULSE, note)
+    return b
+}
+
+var strips = [], chTitle = []
+for (var i = 0; i < 8; i++) {
+    var x = i * 3, s = {}
+    s.topSoft = makeButton(x, 0, 2, 1, 0x18 + i)
+    s.vpot = surface.makeKnob(x, 1, 2, 2)
+    s.vpot.mSurfaceValue.mMidiBinding.setInputPort(midiInput)
+        .bindToControlChange(CH_STRIP, 16 + i).setTypeRelativeSignedBit()
+    s.vpotPush = makeButton(x, 3, 2, 1, 0x08 + i)
+    s.solo = makeButton(x, 4, 2, 1, 0x20 + 3 * i)
+    s.cut = makeButton(x, 5, 2, 1, 0x21 + 3 * i)
+    s.sel = makeButton(x, 6, 2, 1, 0x22 + 3 * i)
+    s.fader = surface.makeFader(x, 7, 2, 8)
+    s.fader.mSurfaceValue.mMidiBinding.setInputPort(midiInput).setOutputPort(midiOutput)
+        .bindToPitchBend(i)
+    if (s.fader.mSurfaceValue.mTouchState) {
+        var touch = surface.makeCustomValueVariable('faderTouch' + i)
+        touch.mMidiBinding.setInputPort(midiInput).bindToNote(CH_STRIP, 104 + i)
+        s.fader.mSurfaceValue.mTouchState.bindTo(touch)
+    }
+    s.meter = surface.makeCustomValueVariable('meter' + i)
+    strips.push(s)
+}
+
+var globalKeys = [
+    ['Layer 1', 0x40], ['Layer 2', 0x41], ['Layer 3', 0x42],
+    ['Quick 1', 0x43], ['Quick 2', 0x44], ['Quick 3', 0x45], ['360', 0x46],
+    ['Send 1', 0x48], ['Send 2', 0x49], ['Send 3', 0x4A], ['Send 4', 0x4B],
+    ['Send 5', 0x4C], ['Send 6', 0x4D], ['Send 7', 0x4E], ['Send 8', 0x4F],
+    ['Plugin', 0x50], ['Channel', 0x51], ['Page Left', 0x52], ['Page Right', 0x53],
+    ['Flip', 0x54], ['Auto Off', 0x58], ['Read', 0x59], ['Write', 0x5A],
+    ['Trim', 0x5B], ['Latch', 0x5C], ['Touch', 0x5D],
+    ['V-Pot', 0x68], ['Soft 1', 0x69], ['Soft 2', 0x6A], ['Soft 3', 0x6B],
+    ['Soft 4', 0x6C], ['Soft 5', 0x6D], ['Pan', 0x6E], ['Fine', 0x6F],
+    ['Norm', 0x70], ['Rec', 0x71], ['Auto', 0x72], ['Nav', 0x73],
+    ['Nudge', 0x74], ['Focus', 0x75], ['Encoder Push', 0x76],
+    ['Bank Left', 0x78], ['Bank Right', 0x79],
+    ['Zoom Up', 0x7A], ['Zoom Left', 0x7B], ['Zoom Center', 0x7C],
+    ['Zoom Right', 0x7D], ['Zoom Down', 0x7E],
+    ['Foot 1', 0x00], ['Foot 2', 0x01]
+]
+var keys = {}, keyIds = {}
+for (var k = 0; k < globalKeys.length; k++) {
+    var col = k % 10, row = Math.floor(k / 10)
+    keys[globalKeys[k][0]] = makeButton(25 + col * 2, row, 2, 1, globalKeys[k][1])
+    keyIds[globalKeys[k][0]] = globalKeys[k][1]
+}
+var encoder = surface.makeKnob(25, 6, 2, 2)
+encoder.mSurfaceValue.mMidiBinding.setInputPort(midiInput)
+    .bindToControlChange(CH_STRIP, 60).setTypeRelativeSignedBit()
+var encLeft = makePulse(27, 6, 0)
+var encRight = makePulse(28, 6, 1)
+
+// ------------------------------------------------------------ mapping
+
+var page = deviceDriver.mMapping.makePage('Mixer')
+var host = page.mHostAccess
+// the track channels the MixConsole shows: not the input channels (Cubase hands them over
+// among the tracks, not first) nor the outputs (handed over first; MASTER on the UF1 has them)
+var bank = host.mMixConsole.makeMixerBankZone().excludeInputChannels().excludeOutputChannels()
+// Bank over the channels the MixConsole shows, so hiding folders (Stream Deck,
+// visibility agents) also takes them off the UF8. Older Cubase: no-op.
+try { bank.setFollowVisibility(true) } catch (e) { }
+
+page.makeActionBinding(keys['Bank Left'].mSurfaceValue, bank.mAction.mPrevBank)
+page.makeActionBinding(keys['Bank Right'].mSurfaceValue, bank.mAction.mNextBank)
+page.makeActionBinding(keys['Page Left'].mSurfaceValue, bank.mAction.mShiftLeft)
+page.makeActionBinding(keys['Page Right'].mSurfaceValue, bank.mAction.mShiftRight)
+
+// channel encoder modes (subpages): track select, NAV, NUDGE, FOCUS
+var encArea = page.makeSubPageArea('Encoder')
+var ENC_MODES = [['Track', 0x76], ['Nav', 0x73], ['Nudge', 0x74], ['Focus', 0x75]]
+var encSubs = []
+for (var em = 0; em < ENC_MODES.length; em++) encSubs.push(encArea.makeSubPage(ENC_MODES[em][0]))
+var encMode = 0
+// Track mode: the encoder steps through the mixer channels the UF8 shows (not Cubase's
+// project-window track list, which counts tracks the MixConsole hides): see stepChannel
+// (the bridge sends Track-mode turns as SysEx 15 <steps+64>: see the SysEx handler)
+// Cubase skips a subpage with no bindings (the encoder then fell through to NAV and moved
+// the transport cursor), so Track mode gets two placeholder host values of its own
+var encDummyL = page.mCustom.makeHostValueVariable('encTrackLeft')
+var encDummyR = page.mCustom.makeHostValueVariable('encTrackRight')
+page.makeValueBinding(encLeft.mSurfaceValue, encDummyL).setSubPage(encSubs[0])
+page.makeValueBinding(encRight.mSurfaceValue, encDummyR).setSubPage(encSubs[0])
+var shiftLeftVar = surface.makeCustomValueVariable('bankShiftLeft')
+var shiftRightVar = surface.makeCustomValueVariable('bankShiftRight')
+page.makeActionBinding(shiftLeftVar, bank.mAction.mShiftLeft)
+page.makeActionBinding(shiftRightVar, bank.mAction.mShiftRight)
+var prevTrackVar = surface.makeCustomValueVariable('prevTrack')
+var nextTrackVar = surface.makeCustomValueVariable('nextTrack')
+page.makeActionBinding(prevTrackVar, host.mTrackSelection.mAction.mPrevTrack)
+page.makeActionBinding(nextTrackVar, host.mTrackSelection.mAction.mNextTrack)
+try {
+    page.makeCommandBinding(encLeft.mSurfaceValue, 'Transport', 'Nudge Cursor Left').setSubPage(encSubs[1])
+    page.makeCommandBinding(encRight.mSurfaceValue, 'Transport', 'Nudge Cursor Right').setSubPage(encSubs[1])
+    page.makeCommandBinding(encLeft.mSurfaceValue, 'Nudge', 'Left').setSubPage(encSubs[2])
+    page.makeCommandBinding(encRight.mSurfaceValue, 'Nudge', 'Right').setSubPage(encSubs[2])
+} catch (e) { }
+function lightEncKeys(activeDevice) {
+    for (var i = 1; i < ENC_MODES.length; i++)
+        send(activeDevice, 'g' + ENC_MODES[i][1], sysex(0x07, ENC_MODES[i][1], encMode === i ? [1].concat(PURPLE) : [1]))
+}
+for (var em2 = 0; em2 < ENC_MODES.length; em2++) {
+    (function (i) {
+        encSubs[i].mOnActivate = function (activeDevice) {
+            encMode = i
+            midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [i]))      // FOCUS is done by the bridge
+            lightEncKeys(activeDevice)
+        }
+        onKey[ENC_MODES[i][1]] = function (activeDevice) {
+            var target = (i === encMode) ? 0 : i                    // press again: back to track select
+            if (gMapping) encSubs[target].mAction.mActivate.trigger(gMapping)
+        }
+    })(em2)
+}
+
+// footswitches
+page.makeValueBinding(keys['Foot 1'].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
+page.makeValueBinding(keys['Foot 2'].mSurfaceValue, host.mTransport.mValue.mRecord).setTypeToggle()
+
+// soft keys 1-5: LAYER 2 synth pages (see below); dark on the other layers.
+// The transport is on the UF1.
+
+// automation Read / Write of the selected track
+var selValues = host.mTrackSelection.mMixerChannel.mValue
+if (selValues.mAutomationRead)
+    page.makeValueBinding(keys['Read'].mSurfaceValue, selValues.mAutomationRead).setTypeToggle()
+if (selValues.mAutomationWrite)
+    page.makeValueBinding(keys['Write'].mSurfaceValue, selValues.mAutomationWrite).setTypeToggle()
+
+function command(key, category, name, sub) {
+    try {
+        var b = page.makeCommandBinding(keys[key].mSurfaceValue, category, name)
+        if (sub) b.setSubPage(sub)
+    } catch (e) { }
+}
+command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
+
+// zoom pad, as in SSL 360: centre key lit = zoom; unlit = up / down select the
+// previous / next track and left / right scroll the timeline under the mouse
+var padArea = page.makeSubPageArea('Cursor keys')
+var padZoom = padArea.makeSubPage('Zoom')
+var padNav = padArea.makeSubPage('Navigate')
+var padZoomMode = true
+command('Zoom Up', 'Zoom', 'Zoom In Vertically', padZoom)
+command('Zoom Down', 'Zoom', 'Zoom Out Vertically', padZoom)
+command('Zoom Left', 'Zoom', 'Zoom Out', padZoom)
+command('Zoom Right', 'Zoom', 'Zoom In', padZoom)
+page.makeActionBinding(keys['Zoom Up'].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack).setSubPage(padNav)
+page.makeActionBinding(keys['Zoom Down'].mSurfaceValue, host.mTrackSelection.mAction.mNextTrack).setSubPage(padNav)
+onKey[keyIds['Zoom Left']] = function (activeDevice) { if (!padZoomMode) bridgeMsg(activeDevice, 0x33, [0]) }
+onKey[keyIds['Zoom Right']] = function (activeDevice) { if (!padZoomMode) bridgeMsg(activeDevice, 0x33, [1]) }
+onKey[keyIds['Zoom Center']] = function (activeDevice) {
+    if (gMapping) (padZoomMode ? padNav : padZoom).mAction.mActivate.trigger(gMapping)
+}
+padZoom.mOnActivate = function (activeDevice) { padZoomMode = true; lightPad(activeDevice) }
+padNav.mOnActivate = function (activeDevice) { padZoomMode = false; lightPad(activeDevice) }
+function lightPad(activeDevice) {
+    var c = keyIds['Zoom Center']
+    send(activeDevice, 'g' + c, sysex(0x07, c, [padZoomMode ? 2 : 1]))
+}
+
+// Key lamps: every key with a job here is dim white unless it says otherwise;
+// keys without one stay dark. [key, state, colour]; state 3 = Cubase lights it.
+var WHITE = [127, 127, 127], GREEN = [0, 127, 0], PURPLE = [64, 0, 127]
+var MID_BLUE = [0, 56, 127], WRITE_RED = [127, 0, 0]
+var STATIC_LAMPS = [
+    ['360', 1], ['Page Left', 1], ['Page Right', 1], ['Auto Off', 1], ['Trim', 1, MID_BLUE], ['Latch', 1, PURPLE],
+    ['Quick 2', 1], ['Quick 3', 1], ['Touch', 1, MID_BLUE], ['Read', 3, GREEN], ['Write', 3, WRITE_RED], ['Flip', 1],
+    ['Bank Left', 1], ['Bank Right', 1],
+    ['Zoom Up', 1], ['Zoom Down', 1], ['Zoom Left', 1], ['Zoom Right', 1]
+]
+function paintStaticLamps(activeDevice) {
+    for (var i = 0; i < STATIC_LAMPS.length; i++) {
+        var L = STATIC_LAMPS[i], id = keyIds[L[0]]
+        send(activeDevice, 'g' + id, sysex(0x07, id, [L[1]].concat(L[2] || WHITE)))
+    }
+    for (var t = 0; t < 8; t++) paintTopSoft(activeDevice, t)
+    lightPad(activeDevice)
+    lightSoftKeys(activeDevice)
+    lightLearn(activeDevice)
+    lightFlip(activeDevice)
+}
+
+// ---- V-Pot modes: PAN, or SEND 1-8 (the Send/Plugin keys)
+var vpotArea = page.makeSubPageArea('V-Pot')
+var modes = [{ name: 'Pan', key: 'Pan' }]
+for (var n = 1; n <= 8; n++) modes.push({ name: 'Send ' + n, key: 'Send ' + n, send: n - 1 })
+var vpotMode = 'Pan'
+var flipOn = false
+// Cubase starts a subpage area on the first page made in it: Pan must be first
+for (var m = 0; m < modes.length; m++) modes[m].sub = vpotArea.makeSubPage(modes[m].name)
+
+// LAYER 2: Quick Controls of the selected track on the V-Pots
+var qcSub = vpotArea.makeSubPage('Synth')
+var qcFlipSub = vpotArea.makeSubPage('Synth Flip')     // LAYER 2 + FLIP with Quick Controls: QCs on the faders too
+var qcNames = ['', '', '', '', '', '', '', '']
+var selQc = host.mTrackSelection.mMixerChannel.mQuickControls
+function paintQcNames(activeDevice) {
+    for (var i = 0; i < 8; i++)
+        midiOutput.sendMidi(activeDevice, sysex(0x01, i, ascii(qcNames[i] || ('QC ' + (i + 1)), 24)))
+}
+function setQcView(activeDevice, on) {
+    if (on === qcView) return
+    qcView = on
+    updateColours(activeDevice)
+    if (on) paintQcNames(activeDevice)
+    else for (var i = 0; i < 8; i++)
+        midiOutput.sendMidi(activeDevice, cache['name' + i] || sysex(0x01, i, []))
+}
+qcSub.mOnActivate = function (activeDevice) {
+    vpotMode = 'Synth'
+    flipOn = false
+    tellFlip(activeDevice, null)
+    lightFlip(activeDevice)
+    setQcView(activeDevice, true)
+    lightModeKeys(activeDevice, 'Synth')
+}
+qcSub.mOnDeactivate = function (activeDevice) { setQcView(activeDevice, false) }
+qcFlipSub.mOnActivate = function (activeDevice) {
+    vpotMode = 'Synth'
+    setQcView(activeDevice, true)
+    lightModeKeys(activeDevice, 'Synth')
+    lightFlip(activeDevice)
+}
+qcFlipSub.mOnDeactivate = function (activeDevice) { setQcView(activeDevice, false) }
+
+// LAYER 2: each page of an instrument puts parameters on the faders, the V-Pots and the soft
+// keys above the screens (switches). Faders go by Direct Access: the bridge sends fader moves
+// as SysEx 18 and moves the motors to SysEx 3A. Instruments that keep Quick Controls have the
+// QCs on the faders ('Synth Faders'), or on faders and V-Pots when the page maps no V-Pot.
+// FLIP does nothing on LAYER 2.
+var qcFaderSub = vpotArea.makeSubPage('Synth Faders')
+qcFaderSub.mOnActivate = function (activeDevice) {
+    vpotMode = 'Synth'
+    setQcView(activeDevice, true)
+    lightModeKeys(activeDevice, 'Synth')
+    lightFlip(activeDevice)
+}
+qcFaderSub.mOnDeactivate = function (activeDevice) { setQcView(activeDevice, false) }
+function synthFlipApply(activeDevice) {
+    var sx = layer2 && !!fxView && !!fxView.synth && !fxView.qcFaders
+    send(activeDevice, 'l2', sysex(0x3C, 0, [layer2 ? 1 : 0, layer2 ? 1 : 0, sx ? 1 : 0]))
+    if (sx) for (var i = 0; i < 8; i++) paintFxFader(activeDevice, i)
+    lightFlip(activeDevice)
+}
+function paintFxFader(activeDevice, i) {
+    if (!fxView || !fxView.synth || fxView.qcFaders) return
+    var p = fxView.faders[i], v = 0, t = ''
+    if (p) {
+        v = getParam(fxView.obj, p.param.tag)
+        t = PluginRoles.shown(da, gMapping, fxView.obj, p.param.tag)
+    }
+    var n = Math.max(0, Math.min(16383, Math.round(v * 16383)))
+    send(activeDevice, 'ff' + i, sysex(0x3A, i, [n & 0x7F, n >> 7].concat(ascii(t, 6))))
+}
+function fxFader(activeDevice, i, v) {
+    if (!fxView || !fxView.synth || !fxView.faders[i] || !gMapping) return
+    lastOwnWrite = new Date().getTime()
+    setParam(fxView.obj, fxView.faders[i].param.tag, v)
+    paintFxFader(activeDevice, i)
+}
+var SYNTH_KEY_ON = [127, 64, 0]      // amber
+function paintSynthKey(activeDevice, i) {
+    var k = fxView && fxView.synth ? fxView.keys[i] : null
+    send(activeDevice, 'tz' + i, sysex(0x24, i, ascii(k ? k.label : '', 12)))
+    var on = k && getParam(fxView.obj, k.param.tag) >= 0.5
+    send(activeDevice, 'g' + (0x18 + i), sysex(0x07, 0x18 + i, !k ? [0] : on ? [2].concat(SYNTH_KEY_ON) : [1].concat(WHITE)))
+}
+function synthKeyPress(activeDevice, i) {
+    var k = fxView.keys[i]
+    if (!k || !gMapping) return
+    lastOwnWrite = new Date().getTime()
+    setParam(fxView.obj, k.param.tag, getParam(fxView.obj, k.param.tag) >= 0.5 ? 0 : 1)
+    paintSynthKey(activeDevice, i)
+}
+function clearSynthKeys(activeDevice) {          // LAYER 2: dark; LAYER 1: the instrument-window keys
+    for (var i = 0; i < 8; i++) {
+        send(activeDevice, 'tz' + i, sysex(0x24, i, []))
+        if (layer2) send(activeDevice, 'g' + (0x18 + i), sysex(0x07, 0x18 + i, [0]))
+        else paintTopSoft(activeDevice, i)
+    }
+}
+
+// LAYER 2 looks for the track's instrument plug-in and shows it on five pages, picked with
+// soft keys 1-5. What goes where comes from the bridge: your map from the app
+// (instrument_maps.json) or the library's default (library/instrument_defaults.json). For an
+// instrument the bridge doesn't know, the pages are worked out here (FILTER, OSC, ENV, MOD,
+// VOICE on the faders: the same control on the same fader for every synth). With no
+// instrument, or one kept on Quick Controls, the faders hold the track's QCs.
+var layer2 = false, synthBase = -1, pendingSynth = false
+var instShown = null                              // the instrument last told to the bridge (2E)
+var synthPage = 0                    // 0-4, kept when you change tracks
+var synthView = null                 // { inst, pages: [{name, faders, vpots, keys}], qc } on the strips
+var synthCache = {}                  // instrument object -> pages (big synths are slow to read)
+var imaps = {}                       // cid -> map from the bridge, or false: none
+var imapIn = null                    // the map being received
+var SOFT_KEYS = [0x69, 0x6A, 0x6B, 0x6C, 0x6D]
+var MAGENTA = [127, 0, 127]
+
+function lightSoftKeys(activeDevice) {
+    for (var i = 0; i < SOFT_KEYS.length; i++) {
+        var id = SOFT_KEYS[i], on = layer2 && synthView
+        send(activeDevice, 'g' + id, sysex(0x07, id, !on ? [0] : i === synthPage ? [2].concat(MAGENTA) : [1].concat(WHITE)))
+    }
+}
+
+function synthPagesFor(inst) {
+    var key = inst.obj + ':' + inst.cid
+    if (!synthCache[key]) {
+        var r = { pages: [[], [], [], [], []] }
+        try { r = PluginRoles.synthPages(inst.name, inst.cid, PluginRoles.params(da, gMapping, inst.obj)) } catch (e) { }
+        synthCache[key] = r
+    }
+    return synthCache[key]
+}
+
+// v0.20.1: does this instance have the controls the map names? Omnisphere names its automation
+// slots ("1 Global Filt Cut") only when they're set up; an instance whose slots read "Param 10"
+// gets Quick Controls instead of faders that move nothing.
+var fitCache = {}
+function mapFits(inst, m) {
+    var key = inst.obj + ':' + inst.cid
+    if (key in fitCache) return fitCache[key]
+    var checked = 0, same = 0
+    for (var p = 0; p < m.pages.length && checked < 6; p++)
+        for (var i = 0; i < 8 && checked < 6; i++) {
+            var e = m.pages[p].faders[i]
+            if (!e || !e.param.title) continue
+            var t = ''
+            try { t = String(da.getParameterTitle(gMapping, inst.obj, e.param.tag, 64)) } catch (x) { t = e.param.title }
+            checked++
+            if (t === e.param.title) same++
+        }
+    return (fitCache[key] = checked === 0 || same * 2 >= checked)
+}
+
+function emptyRow() { return [null, null, null, null, null, null, null, null] }
+// the map from the bridge, as pages; else the worked-out pages on the faders
+function viewPages(inst) {
+    var m = imaps[inst.cid]
+    if (m) return mapFits(inst, m) ? { qc: m.qc, pages: m.pages } : { qc: true, pages: m.pages.map(function (pg) {
+        return { name: pg.name, faders: emptyRow(), vpots: emptyRow(), keys: emptyRow() } }) }
+    var sp = synthPagesFor(inst), pages = []
+    for (var p = 0; p < 5; p++)
+        pages.push({ name: PluginRoles.SYNTH_PAGES[p][0], faders: sp.pages ? (sp.pages[p] || emptyRow()) : emptyRow(),
+                     vpots: emptyRow(), keys: emptyRow() })
+    return { qc: !!sp.qc, pages: pages }
+}
+
+// bridge -> script: 28 begin <cid> (strip byte 1 = faders on QCs), 2D page name, 29 control
+// <page> <kind 0 fader 1 V-Pot 2 key> <idx> "tag TAB label TAB title", 2A end, 2B none, 2C changed
+function imapMessage(activeDevice, cmd, message) {
+    var b = message.slice(6, message.length - 1), t = ''
+    var from = cmd === 0x29 ? 2 : 0
+    for (var i = from; i < b.length; i++) t += String.fromCharCode(b[i])
+    if (cmd === 0x28) {
+        var pages = []
+        for (var p = 0; p < 5; p++) pages.push({ name: '', faders: emptyRow(), vpots: emptyRow(), keys: emptyRow() })
+        imapIn = { cid: t, qc: message[5] === 1, pages: pages }
+    } else if (cmd === 0x2D && imapIn && message[5] < 5) {
+        imapIn.pages[message[5]].name = t
+    } else if (cmd === 0x29 && imapIn && message[5] < 5 && b.length >= 2 && b[0] < 3 && b[1] < 8) {
+        var f = t.split('\t'), tag = parseInt(f[0], 10)
+        if (!isNaN(tag)) imapIn.pages[message[5]][['faders', 'vpots', 'keys'][b[0]]][b[1]] =
+            { param: { tag: tag, title: f[2] || '' }, label: f[1] || '' }
+    } else if (cmd === 0x2A && imapIn) {
+        imaps[imapIn.cid] = { qc: imapIn.qc, pages: imapIn.pages }
+        for (var fk in fitCache) if (fk.slice(fk.indexOf(':') + 1) === imapIn.cid) delete fitCache[fk]
+        var c = imapIn.cid
+        imapIn = null
+        if (synthView && synthView.inst.cid === c) synthRefresh(activeDevice)
+    } else if (cmd === 0x2B) {
+        imaps[t] = false
+        if (synthView && synthView.inst.cid === t) synthRefresh(activeDevice)
+    } else if (cmd === 0x2C) {                            // changed in the app: ask again
+        delete imaps[t]
+        if (layer2 && synthView && synthView.inst.cid === t) synthRefresh(activeDevice)
+    }
+}
+
+function showSynthPage(activeDevice) {
+    if (!synthView) return
+    var pg = synthView.pages[synthPage] || { faders: emptyRow(), vpots: emptyRow(), keys: emptyRow() }
+    var anyPot = false
+    for (var i = 0; i < 8; i++) if (pg.vpots[i]) anyPot = true
+    if (synthView.qc && !anyPot) {                       // Quick Controls on faders and V-Pots
+        if (fxView) closeFx(activeDevice)
+        clearSynthKeys(activeDevice)
+        qcFlipSub.mAction.mActivate.trigger(gMapping)
+    } else {
+        if (synthView.qc) qcFaderSub.mAction.mActivate.trigger(gMapping)
+        else if (vpotMode === 'Synth') modes[0].sub.mAction.mActivate.trigger(gMapping)
+        openFx(activeDevice, synthView.inst, pg.vpots, synthPage * 8,
+               { synth: true, faders: pg.faders, keys: pg.keys, qcFaders: !!synthView.qc })
+        for (var k = 0; k < 8; k++) paintSynthKey(activeDevice, k)
+    }
+    lightSoftKeys(activeDevice)
+    synthFlipApply(activeDevice)
+}
+
+function synthRefresh(activeDevice) {
+    if (!layer2 || !ensureDirectAccess() || !gMapping) return
+    var base = -1
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    pendingSynth = false
+    var inst = PluginRoles.instrument(da, gMapping)
+    synthBase = base
+    var shown = inst ? inst.cid + '|' + inst.name : ''
+    if (shown !== instShown) {                        // the bridge picks LAYER 3 for CC-only instruments
+        instShown = shown
+        bridgeMsg(activeDevice, 0x2E, ascii(shown, 72))
+    }
+    if (inst) {
+        if (imaps[inst.cid] === undefined) {
+            imaps[inst.cid] = null                        // asked; the answer calls back here
+            bridgeMsg(activeDevice, 0x28, ascii(inst.cid, 40))
+        }
+        var vp = viewPages(inst)
+        synthView = { inst: inst, pages: vp.pages, qc: vp.qc }
+        showSynthPage(activeDevice)
+    } else {
+        synthView = null
+        closeFx(activeDevice)
+        clearSynthKeys(activeDevice)
+        lightSoftKeys(activeDevice)
+        qcFlipSub.mAction.mActivate.trigger(gMapping)    // no instrument: the track's QCs
+    }
+    synthFlipApply(activeDevice)
+}
+onKey[0x41] = function (activeDevice) {          // LAYER 2
+    layer2 = true
+    updateColours(activeDevice)
+    synthRefresh(activeDevice)
+}
+onKey[0x40] = function (activeDevice) {          // LAYER 1: back to the mixer V-Pots
+    layer2 = false
+    instShown = null
+    synthView = null
+    updateColours(activeDevice)
+    closeFx(activeDevice)
+    clearSynthKeys(activeDevice)
+    lightSoftKeys(activeDevice)
+    if (vpotMode === 'Synth' && gMapping) modes[0].sub.mAction.mActivate.trigger(gMapping)
+    synthFlipApply(activeDevice)
+}
+// SOFT 1-5: synth page. From another layer this also switches to LAYER 2.
+for (var sk = 0; sk < SOFT_KEYS.length; sk++) {
+    (function (n) {
+        onKey[SOFT_KEYS[n]] = function (activeDevice) {
+            synthPage = n
+            if (!layer2) { onKey[0x41](activeDevice); return }
+            if (synthView) showSynthPage(activeDevice)
+        }
+    })(sk)
+}
+
+var pluginMode = true               // SEND keys = insert slots (on at start)
+var shiftHeld = false
+// FLIP pages come after the normal ones (see above)
+for (var fm = 0; fm < modes.length; fm++) modes[fm].flip = vpotArea.makeSubPage(modes[fm].name + ' Flip')
+
+function lightModeKeys(activeDevice, active) {
+    for (var i = 0; i < modes.length; i++) {
+        var id = keyIds[modes[i].key]
+        if (pluginMode && modes[i].send !== undefined) continue    // slot lamps instead
+        send(activeDevice, 'g' + id, sysex(0x07, id, [modes[i].name === active && !fxView ? 2 : 1]))
+    }
+}
+// SEND modes: V-Pot push = send on / off, SHIFT (UF1) + push = pre / post.
+// The top line shows the send's destination, the lower line its level (OFF when off).
+var sendOn = [], sendPre = [], sendLevel = [], sendDest = {}
+function sendMode() {
+    var m = currentMode()
+    return m && m.send !== undefined && !fxView && !layer2 && !qcView ? m : null
+}
+function paintSendStrip(activeDevice, i) {
+    var m = sendMode()
+    if (!m) return
+    var dest = (sendDest[m.send] || [])[i]
+    midiOutput.sendMidi(activeDevice, dest ? sysex(0x01, i, ascii(dest, 24)) : (cache['name' + i] || sysex(0x01, i, [])))
+    send(activeDevice, 'low' + i, sysex(0x03, i, ascii(sendOn[i] === false ? 'OFF' : (sendPre[i] && !flipOn ? 'P' : '') + (sendLevel[i] || ''), 7)))
+}
+function sendView(activeDevice) {
+    for (var i = 0; i < 8; i++) {
+        if (sendMode()) paintSendStrip(activeDevice, i)
+        else if (!qcView && !fxView && cache['name' + i]) midiOutput.sendMidi(activeDevice, cache['name' + i])
+    }
+}
+for (var m2 = 0; m2 < modes.length; m2++) {
+    (function (mode) {
+        mode.sub.mOnActivate = function (activeDevice) {
+            vpotMode = mode.name
+            flipOn = false
+            tellFlip(activeDevice, mode)
+            lightModeKeys(activeDevice, mode.name)
+            lightFlip(activeDevice)
+            sendView(activeDevice)
+            panRoute(activeDevice, true)
+        }
+        mode.flip.mOnActivate = function (activeDevice) {
+            vpotMode = mode.name
+            flipOn = true
+            tellFlip(activeDevice, mode)
+            lightModeKeys(activeDevice, mode.name)
+            lightFlip(activeDevice)
+            sendView(activeDevice)
+            panRoute(activeDevice, true)
+        }
+        onKey[keyIds[mode.key]] = function (activeDevice) {
+            if (pluginMode && mode.send !== undefined) { slotPressed(activeDevice, mode.send + 1); return }
+            layer2 = false
+            synthView = null
+            closeFx(activeDevice)
+            synthFlipApply(activeDevice)
+            lightSoftKeys(activeDevice)
+            if (gMapping) (flipOn ? mode.flip : mode.sub).mAction.mActivate.trigger(gMapping)
+            lightModeKeys(activeDevice, mode.name)
+        }
+    })(modes[m2])
+}
+
+// FLIP: faders <-> V-Pots for PAN and the sends
+var KEY_FLIP = 0x54
+function currentMode() {
+    for (var i = 0; i < modes.length; i++) if (modes[i].name === vpotMode) return modes[i]
+    return null
+}
+// the UF1's fader flips with the UF8 (bridge 38 <flip> <0 pan | 1-8 send>)
+function tellFlip(activeDevice, mode) {
+    bridgeMsg(activeDevice, 0x38, [flipOn ? 1 : 0, mode && mode.send !== undefined ? mode.send + 1 : 0])
+}
+function lightFlip(activeDevice) {
+    send(activeDevice, 'g' + KEY_FLIP, sysex(0x07, KEY_FLIP, [layer2 ? 0 : flipOn ? 2 : 1]))
+}
+onKey[KEY_FLIP] = function (activeDevice) {
+    if (layer2) return                                // LAYER 2: faders, V-Pots and keys are mapped
+    var mode = currentMode()
+    if (!mode || fxView || !gMapping) return          // not with effects, synth or no mode
+    ;(flipOn ? mode.sub : mode.flip).mAction.mActivate.trigger(gMapping)
+}
+
+// ---- SEL keys: NORM selects, REC record-enables
+var selArea = page.makeSubPageArea('SEL')
+var selSubs = [selArea.makeSubPage('Norm'), selArea.makeSubPage('Rec')]
+var KEY_NORM = 0x70, KEY_REC = 0x71
+function lightSelKeys(activeDevice, rec) {
+    send(activeDevice, 'g' + KEY_NORM, sysex(0x07, KEY_NORM, [rec ? 1 : 2]))
+    send(activeDevice, 'g' + KEY_REC, sysex(0x07, KEY_REC, [rec ? 2 : 1]))
+}
+selSubs[0].mOnActivate = function (activeDevice) { lightSelKeys(activeDevice, false); bridgeMsg(activeDevice, 0x34, [0]) }
+selSubs[1].mOnActivate = function (activeDevice) { lightSelKeys(activeDevice, true); bridgeMsg(activeDevice, 0x34, [1]) }
+page.makeActionBinding(keys['Norm'].mSurfaceValue, selSubs[0].mAction.mActivate)
+page.makeActionBinding(keys['Rec'].mSurfaceValue, selSubs[1].mAction.mActivate)
+
+// ---- strips
+function wireStrip(i) {
+    var s = strips[i]
+    var ch = bank.makeMixerBankChannel()
+    s.ch = ch
+
+    // fader = volume, except under FLIP where it takes the V-Pot's job
+    for (var fv = 0; fv < modes.length; fv++)
+        page.makeValueBinding(s.fader.mSurfaceValue, ch.mValue.mVolume).setValueTakeOverModeJump().setSubPage(modes[fv].sub)
+    page.makeValueBinding(s.fader.mSurfaceValue, ch.mValue.mVolume).setValueTakeOverModeJump().setSubPage(qcSub)
+    page.makeValueBinding(s.fader.mSurfaceValue, ch.mValue.mPan).setValueTakeOverModeJump().setSubPage(modes[0].flip)
+    page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[0].flip)
+    page.makeValueBinding(s.solo.mSurfaceValue, ch.mValue.mSolo).setTypeToggle()
+    page.makeValueBinding(s.cut.mSurfaceValue, ch.mValue.mMute).setTypeToggle()
+    page.makeValueBinding(s.sel.mSurfaceValue, ch.mValue.mSelected).setTypeToggle().setSubPage(selSubs[0])
+    s.selVar = surface.makeCustomValueVariable('stripSelected' + i)      // which strip is selected; selects it
+    page.makeValueBinding(s.selVar, ch.mValue.mSelected)
+    s.selVar.mOnProcessValueChange = function (activeDevice, v) { stripSel[i] = v > 0.5 }
+    page.makeValueBinding(s.sel.mSurfaceValue, ch.mValue.mRecordEnable).setTypeToggle().setSubPage(selSubs[1])
+    if (ch.mValue.mVUMeter) page.makeValueBinding(s.meter, ch.mValue.mVUMeter)
+
+    page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mPan).setSubPage(modes[0].sub)
+    for (var m = 1; m < modes.length; m++) {
+        var slot = ch.mSends.getByIndex(modes[m].send)
+        page.makeValueBinding(s.vpot.mSurfaceValue, slot.mLevel).setSubPage(modes[m].sub)
+        page.makeValueBinding(s.fader.mSurfaceValue, slot.mLevel).setValueTakeOverModeJump().setSubPage(modes[m].flip)
+        page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[m].flip)
+    }
+    s.sendOnVar = surface.makeCustomValueVariable('sendOn' + i)
+    s.sendPreVar = surface.makeCustomValueVariable('sendPre' + i)
+    for (var m3 = 1; m3 < modes.length; m3++) {
+        var sl = ch.mSends.getByIndex(modes[m3].send), subs3 = [modes[m3].sub, modes[m3].flip]
+        for (var k3 = 0; k3 < 2; k3++) {
+            page.makeValueBinding(s.sendOnVar, sl.mOn).setSubPage(subs3[k3])
+            if (sl.mPrePost) page.makeValueBinding(s.sendPreVar, sl.mPrePost).setSubPage(subs3[k3])
+        }
+        sl.mLevel.mOnTitleChange = (function (sn) {
+            return function (activeDevice, am, objectTitle, valueTitle) {
+                // Cubase names the destination here; ignore it when it is just our own track or "Send n"
+                var t = String(objectTitle || ''), v = String(valueTitle || '')
+                var dest = t && !/^send ?\d*$/i.test(t) && t !== chTitle[i] ? t : (v && !/level|^send ?\d*$/i.test(v) ? v : '')
+                ;(sendDest[sn] || (sendDest[sn] = []))[i] = dest
+                var m = sendMode()
+                if (m && m.send === sn) paintSendStrip(activeDevice, i)
+            }
+        })(modes[m3].send)
+    }
+    s.sendOnVar.mOnProcessValueChange = function (activeDevice, v) { sendOn[i] = v > 0.5; paintSendStrip(activeDevice, i) }
+    s.sendPreVar.mOnProcessValueChange = function (activeDevice, v) { sendPre[i] = v > 0.5; paintSendStrip(activeDevice, i) }
+    s.vpotPush.mSurfaceValue.mOnProcessValueChange = function (activeDevice, v) {
+        if (v > 0.5 && combinedHere(i)) {                 // combined panner: position <-> width
+            if (shiftHeld) panReset(activeDevice, i)      // SHIFT + push: centre, full width
+            else setWidthMode(activeDevice, i, !widthMode[i], false)
+            paintPan(activeDevice, i)
+            return
+        }
+        if (v < 0.5 || !sendMode()) return
+        if (shiftHeld) s.sendPreVar.setProcessValue(activeDevice, sendPre[i] ? 0 : 1)
+        else s.sendOnVar.setProcessValue(activeDevice, sendOn[i] === false ? 1 : 0)
+    }
+    // top soft key above the strip: that track's instrument or Channel Settings
+    s.instWinVar = surface.makeCustomValueVariable('instWin' + i)
+    s.editWinVar = surface.makeCustomValueVariable('editWin' + i)
+    try { page.makeValueBinding(s.instWinVar, ch.mValue.mInstrumentOpen) } catch (e) { }
+    try { page.makeValueBinding(s.editWinVar, ch.mValue.mEditorOpen) } catch (e) { }
+    s.instWinVar.mOnProcessValueChange = function (activeDevice, v) { instWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
+    s.editWinVar.mOnProcessValueChange = function (activeDevice, v) { editWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
+    onKey[0x18 + i] = function (activeDevice) { topSoftPress(activeDevice, i) }
+    var q = selQc.getByIndex(i)
+    page.makeValueBinding(s.vpot.mSurfaceValue, q).setSubPage(qcSub)
+    page.makeValueBinding(s.vpot.mSurfaceValue, q).setSubPage(qcFlipSub)
+    page.makeValueBinding(s.fader.mSurfaceValue, q).setValueTakeOverModeJump().setSubPage(qcFlipSub)
+    page.makeValueBinding(s.fader.mSurfaceValue, q).setValueTakeOverModeJump().setSubPage(qcFaderSub)
+    q.mOnTitleChange = function (activeDevice, am, objectTitle, valueTitle) {
+        qcNames[i] = valueTitle ? PluginRoles.label(valueTitle, { synth: true }) : ''
+        if (qcView) midiOutput.sendMidi(activeDevice, sysex(0x01, i, ascii(qcNames[i] || ('QC ' + (i + 1)), 24)))
+        if (fxView && fxView.synth && fxView.qcFaders) paintSynthStrip(activeDevice, i)
+    }
+
+    ch.mOnTitleChange = function (activeDevice, activeMapping, title) {
+        if (chTitle[i] !== String(title || '')) { panStale[i] = true; widthMode[i] = false }
+        chTitle[i] = String(title || '')
+        send(activeDevice, 'name' + i, sysex(0x01, i, ascii(title, 24)))
+        send(activeDevice, 'tn' + i, sysex(0x39, i, ascii(title, 24)))   // the track, for the SSL plug-in meters
+        paintSendStrip(activeDevice, i)
+    }
+    ch.mOnColorChange = function (activeDevice, activeMapping, r, g, b, a, isActive) {
+        chRgb[i] = [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]
+        chActive[i] = !!isActive
+        paintTopSoft(activeDevice, i)
+        sendColour(activeDevice, i)
+        if (!isActive && !isInput(i)) {
+            send(activeDevice, 'name' + i, sysex(0x01, i, []))
+            send(activeDevice, 'low' + i, sysex(0x03, i, []))
+            send(activeDevice, 'db' + i, sysex(0x04, i, []))
+        }
+    }
+    s.fader.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+        send(activeDevice, 'db' + i, sysex(0x04, i, ascii(String(value).replace(/\s*dB\s*$/i, ''), 6)))
+    }
+    s.fader.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        var v = Math.round(value * 16383)
+        remember('pb' + i, [0xE0 | i, v & 0x7F, (v >> 7) & 0x7F])
+    }
+    s.vpot.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+        if (sendMode()) { sendLevel[i] = String(value); paintSendStrip(activeDevice, i); return }
+        if (combinedHere(i)) return                       // the combined panner draws itself
+        send(activeDevice, 'low' + i, sysex(0x03, i, ascii(value, 7)))
+    }
+    s.vpot.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        if (combinedHere(i)) return
+        send(activeDevice, 'ring' + i, sysex(0x06, i, [Math.round(value * 127)]))
+    }
+    // Cubase's meter value is linear amplitude (1.0 = 0 dBFS), as on the UC1.
+    // Sent as 0-127 = -60..0 dB; the bridge puts it on SSL's -55..0 dB scale.
+    s.meter.mOnProcessValueChange = function (activeDevice, value) {
+        var db = value > 0 ? 20 * Math.log(value) / Math.LN10 : -120
+        var v = Math.max(0, Math.min(127, Math.round((db + 60) / 60 * 127)))
+        if (activeDevice.getState('m' + i) === String(v)) return
+        activeDevice.setState('m' + i, String(v))
+        midiOutput.sendMidi(activeDevice, sysex(0x05, i, [v]))
+    }
+}
+for (var j = 0; j < 8; j++) wireStrip(j)
+
+// ------------------------------------------------------------ plug-in parameter scan
+// Press the 360 key: every plug-in on the selected track is listed, with each
+// parameter's name, value text, units and raw value, and the bridge saves it
+// to a text file in the "scans" folder. Read-only: nothing is changed.
+
+var da = null          // created on activation, never at load (load-time makeDirectAccess errors)
+var gMapping = null
+var selName = ''
+var KEY_360 = 0x46
+
+function ensureDirectAccess() {
+    if (!da) {
+        try { da = host.makeDirectAccess(host.mTrackSelection.mMixerChannel) } catch (e) { da = null }
+        if (da) wireDirectAccess()
+    }
+    return da
+}
+
+host.mTrackSelection.mMixerChannel.mOnTitleChange = function (activeDevice, am, title) {
+    gMapping = am
+    var changed = title !== selName
+    selName = title
+    if (changed) {                                      // the UF1 mirrors this track's width mode
+        var wsel = -1
+        for (var wi = 0; wi < 8; wi++) if (chTitle[wi] && chTitle[wi] === title) { wsel = wi; break }
+        bridgeMsg(activeDevice, 0x3D, [wsel >= 0 && widthMode[wsel] ? 1 : 0])
+    }
+    if (changed) followChanged(activeDevice)        // window follow: later, never in here
+    if (changed && layer2) {
+        var b = -1
+        try { b = da.getBaseObjectID(am) } catch (e) { }
+        if (b === synthBase) pendingSynth = true        // Cubase hasn't switched yet
+        else synthRefresh(activeDevice)
+    }
+    if (pluginMode) paintSlots(activeDevice)
+}
+
+function esc(text) {                 // keep non-ASCII readable as \uXXXX
+    var s = String(text), out = ''
+    for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i)
+        if (c >= 32 && c < 127) out += s.charAt(i)
+        else out += '\\u' + ('0000' + c.toString(16)).slice(-4)
+    }
+    return out
+}
+
+function scanLine(activeDevice, cmd, text) {
+    var t = esc(text)
+    // long lines go in pieces; the bridge joins 0x21 continuations
+    for (var at = 0; at === 0 || at < t.length; at += 200) {
+        var part = t.substring(at, at + 200), m = [0xF0, 0x7D, 0x55, DEV, at === 0 ? cmd : 0x23, 0]
+        for (var i = 0; i < part.length; i++) m.push(part.charCodeAt(i) & 0x7F)
+        m.push(0xF7)
+        midiOutput.sendMidi(activeDevice, m)
+        if (part.length < 200) break
+    }
+}
+
+function tryCall(name, args) {       // optional API methods: use them only if present
+    try {
+        if (typeof da[name] !== 'function') return undefined
+        return da[name].apply(da, args)
+    } catch (e) { return undefined }
+}
+
+function scan(activeDevice) {
+    send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [2]))
+    if (!ensureDirectAccess() || !gMapping) {
+        scanLine(activeDevice, 0x20, selName || 'unknown track')
+        scanLine(activeDevice, 0x21, 'SCAN FAILED: direct access not ready. Select a track first, then press 360 again.')
+        scanLine(activeDevice, 0x22, '')
+        send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [1]))
+        return
+    }
+    var am = gMapping
+    scanLine(activeDevice, 0x20, selName)
+    var methods = []
+    try { for (var k in da) methods.push(k) } catch (e) { }
+    scanLine(activeDevice, 0x21, 'API ' + methods.join(' '))
+    var count = { objects: 0, params: 0 }
+
+    function walk(id, depth, path) {
+        if (depth > 5 || count.objects > 400) return
+        count.objects++
+        var title = '', n = 0
+        try { title = da.getObjectTitle(am, id) } catch (e) { }
+        try { n = da.getNumberOfParameters(am, id) } catch (e) { n = 0 }
+        var extra = []
+        var tn = tryCall('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
+        var un = tryCall('getObjectUniqueName', [am, id]); if (un !== undefined) extra.push('unique=' + un)
+        var uid = tryCall('getObjectUniqueID', [am, id]); if (uid !== undefined) extra.push('uid=' + uid)
+        var p = path ? path + ' > ' + title : title
+        scanLine(activeDevice, 0x21, 'OBJECT depth=' + depth + ' id=' + id + ' params=' + n +
+            ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
+        for (var i = 0; i < n; i++) {
+            var tag = -1, t = '', dv = '', u = '', pv = ''
+            try { tag = da.getParameterTagByIndex(am, id, i) } catch (e) { }
+            try { t = da.getParameterTitle(am, id, tag, 128) } catch (e) { }
+            try { dv = da.getParameterDisplayValue(am, id, tag) } catch (e) { }
+            try { u = da.getParameterDisplayUnits(am, id, tag) } catch (e) { }
+            try { pv = Number(da.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
+            var steps = tryCall('getParameterStepCount', [am, id, tag])
+            var flags = tryCall('getParameterFlags', [am, id, tag])
+            scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
+                ' | ' + u + ' | ' + pv + (steps !== undefined ? ' | steps=' + steps : '') +
+                (flags !== undefined ? ' | flags=' + flags : ''))
+            count.params++
+        }
+        var c = 0
+        try { c = da.getNumberOfChildObjects(am, id) } catch (e) { c = 0 }
+        for (var j = 0; j < c; j++) {
+            var cid = -1
+            try { cid = da.getChildObjectID(am, id, j) } catch (e) { continue }
+            walk(cid, depth + 1, p)
+        }
+    }
+    var base = -1
+    try { base = da.getBaseObjectID(am) } catch (e) { }
+    if (base < 0) scanLine(activeDevice, 0x21, 'SCAN FAILED: no base object for the selected track')
+    else walk(base, 0, '')
+    scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters')
+    send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [1]))
+}
+
+keys['360'].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+    if (value > 0.5) scan(activeDevice)
+}
+
+page.mOnActivate = function (activeDevice, am) {
+    gMapping = am
+    instQuietUntil = new Date().getTime() + 1500     // states arriving at start-up
+    ensureDirectAccess()
+    lightModeKeys(activeDevice, vpotMode)
+    send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(pluginMode)))
+    if (pluginMode) paintSlots(activeDevice)
+    lightEncKeys(activeDevice)
+    lightFollowKey(activeDevice)
+    paintStaticLamps(activeDevice)
+    midiOutput.sendMidi(activeDevice, sysex(0x46, 0, []))          // learned maps, please
+    uniformSent = -1
+    updateColours(activeDevice)
+    midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
+    try { encSubs[encMode].mAction.mActivate.trigger(am) } catch (e) { }   // Track mode really on
+}
+
+// ------------------------------------------------------------ plug-in mode
+// Insert slots through direct access on the selected track. Each slot has
+// Edit (window open), Bypass and Effect Type parameters; see PluginRoles.
+
+var KEY_PLUGIN = 0x50, KEY_AUTO_OFF = 0x58
+var openSlot = null                  // { slotObj, obj, slot }: the window we opened
+
+function bridgeMsg(activeDevice, cmd, data) { midiOutput.sendMidi(activeDevice, sysex(cmd, 0, data)) }
+
+function slotList() {
+    if (!ensureDirectAccess() || !gMapping) return []
+    try { return PluginRoles.inserts(da, gMapping) } catch (e) { return [] }
+}
+
+// Slot key colours by plug-in type; anything else white.
+var SLOT_COLOURS = {          // light shades
+    strip: [50, 120, 120],    // channel strip: light teal (it is EQ + compressor)
+    eq: [60, 95, 127],        // EQ: light blue
+    comp: [60, 127, 70],      // compressor: light green
+    fx: [100, 70, 127]        // reverb, delay, modulation: light purple
+}
+// PLUGIN and CHANNEL when on: the dim green READ shows when it is off
+function onOffLamp(on) { return on ? [1, 0, 127, 0] : [1] }
+var MODULATION = /chorus|flang|phas|trem|vibrato|rotary|ensemble|dimension|leslie|doubler|spacemod|ubermod|wobble|modulat/i
+var slotKinds = {}            // obj id -> { name, kind }
+
+function slotKind(ins) {
+    var c = slotKinds[ins.obj]
+    if (c && c.name === ins.name) return c.kind
+    var kind = 'other'
+    try {
+        var params = PluginRoles.params(da, gMapping, ins.obj)
+        var r = PluginRoles.classify(ins.name, params)
+        if (r.kind === 'cs') {
+            kind = 'eq'
+            for (var k in r.knob) if (/^(23|25|26|27|28|29)$/.test(k)) kind = 'strip'   // also has dynamics
+        } else if (r.kind === 'bc') kind = 'comp'
+        else if (r.kind === 'reverb' || r.kind === 'delay') kind = 'fx'
+        else {
+            var rate = false, depth = false
+            for (var i = 0; i < params.length; i++) {
+                if (/rate|speed/i.test(params[i].title)) rate = true
+                if (/depth|intensity/i.test(params[i].title)) depth = true
+            }
+            if (MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
+        }
+    } catch (e) { }
+    slotKinds[ins.obj] = { name: ins.name, kind: kind }
+    return kind
+}
+
+// lit = active, dim = bypassed, dark = empty; in the plug-in's type colour
+function paintSlots(activeDevice) {
+    var list = slotList(), state = [0, 0, 0, 0, 0, 0, 0, 0], colour = []
+    for (var i = 0; i < list.length; i++) {
+        if (list[i].slot > 8) continue
+        var off = false
+        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { }
+        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { }   // deactivated
+        state[list[i].slot - 1] = off ? 1 : 2
+        colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
+    }
+    for (var n = 0; n < 8; n++) {
+        var id = keyIds['Send ' + (n + 1)]
+        send(activeDevice, 'g' + id, sysex(0x07, id, [state[n]].concat(colour[n] || [127, 127, 127])))
+    }
+}
+
+function setPluginMode(activeDevice, on) {
+    pluginMode = on
+    send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(on)))
+    if (on) paintSlots(activeDevice)
+    else { closeFx(activeDevice); lightModeKeys(activeDevice, vpotMode) }
+}
+onKey[KEY_PLUGIN] = function (activeDevice) { setPluginMode(activeDevice, !pluginMode) }
+
+function setParam(obj, tag, v) {
+    try { da.setParameterProcessValue(gMapping, obj, tag, v); return true } catch (e) { return false }
+}
+function getParam(obj, tag) {
+    try { return da.getParameterProcessValue(gMapping, obj, tag) } catch (e) { return 0 }
+}
+
+function slotPressed(activeDevice, n) {
+    var list = slotList(), ins = null
+    for (var i = 0; i < list.length; i++) if (list[i].slot === n) ins = list[i]
+    if (!ins) return                                       // empty slot
+    var am = gMapping
+    if (shiftHeld) {                                       // SHIFT + slot: bypass on / off
+        setParam(ins.slotObj, PluginRoles.TAG_SLOT_BYPASS, getParam(ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 ? 0 : 1)
+        paintSlots(activeDevice)
+        return
+    }
+    var isOpen = getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
+    if (isOpen) {                                          // open already: close it
+        if (openSlot && openSlot.slotObj === ins.slotObj) { openSlot = null; followSlot = 0 }
+        setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+        if (fxView && fxView.obj === ins.obj) closeFx(activeDevice)
+        updateColours(activeDevice)
+        return
+    }
+    focusInsert(activeDevice, ins, false)
+}
+
+// Make `ins` the one open plug-in window: close the one before, open this
+// one (unless it already is), point the UC1 or the V-Pots at it.
+function focusInsert(activeDevice, ins, alreadyOpen) {
+    var am = gMapping, prev = openSlot
+    openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
+    followSlot = ins.slot
+    try { followBase = da.getBaseObjectID(am) } catch (e) { }
+    if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
+        setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+    if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+
+    var r = { kind: null }
+    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
+    if (r.kind === 'cs' || r.kind === 'bc')
+        bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
+    if (layer2) {
+        // LAYER 2 keeps the instrument on the V-Pots
+    } else if (r.kind === 'cs' && r.strip) {
+        closeFx(activeDevice)                              // channel strips: UC1 only
+    } else if (r.pots) {
+        openFx(activeDevice, ins, r.pots)                  // EQs and compressors also on the V-Pots
+    } else closeFx(activeDevice)
+    updateColours(activeDevice)
+}
+
+// ---- the plug-in window follows the selected track (CHANNEL key, lit = on)
+// Like Logic's linked plug-in window: with insert 2 open, selecting another
+// track closes it and opens that track's insert 2. A track with nothing in
+// that slot shows no window; the next track that has one opens it again.
+
+var KEY_CHANNEL = 0x51
+var followSel = false                // CHANNEL: windows follow the selection (off at start)
+var followSlot = 0                   // slot number being followed, 0 = none
+var followBase = -1                  // the track it was opened on
+var pendingFollow = false
+
+function lightFollowKey(activeDevice) {
+    send(activeDevice, 'g' + KEY_CHANNEL, sysex(0x07, KEY_CHANNEL, followSel ? [1].concat(PURPLE) : [1]))   // on: LATCH's purple
+}
+onKey[KEY_CHANNEL] = function (activeDevice) {
+    followSel = !followSel
+    lightFollowKey(activeDevice)
+}
+
+function followSelection(activeDevice) {
+    if (!followSel || !followSlot || !ensureDirectAccess() || !gMapping) { pendingFollow = false; return }
+    var base = -1
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    if (base === followBase) { pendingFollow = true; return }   // Cubase hasn't switched yet
+    pendingFollow = false
+    var list = slotList(), ins = null
+    for (var i = 0; i < list.length; i++) if (list[i].slot === followSlot) ins = list[i]
+    var keep = followSlot
+    if (ins) focusInsert(activeDevice, ins, getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5)
+    else {                                                 // nothing in that slot here
+        var prev = openSlot
+        openSlot = null
+        if (prev) setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+        closeFx(activeDevice)
+        followBase = base
+    }
+    followSlot = keep
+}
+
+// ---- windows follow the selection (CHANNEL lit): the followed insert and the
+// instrument window, independently. Open the selected track's instrument
+// window (its "e" button, Edit Instrument) and it follows; close it by hand and
+// it stops. (v0.10.7 limited this to LAYER 2 while chasing a selection bug that
+// turned out to be a Cubase link group.)
+//
+// A track change runs in two steps, called back by the bridge (SysEx 37):
+//   step 1 (~150 ms): close: Close All Plug-in Windows when an instrument
+//                     follows, else just the followed insert
+//   step 2 (~300 ms): open the new track's insert and / or instrument (the
+//                     instrument with Cubase's "Edit VST Instrument" command)
+var closeAllVar = surface.makeCustomValueVariable('closeAllPlugins')
+var editInstVar = surface.makeCustomValueVariable('editInstrument')
+var instVar = surface.makeCustomValueVariable('instOpenSel')        // read only: is it open?
+page.makeCommandBinding(closeAllVar, 'Windows', 'Close All Plug-in Windows')
+page.makeCommandBinding(editInstVar, 'Edit', 'Edit VST Instrument')
+try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { }
+var instToken = 0, followStep = 0, instFollowing = false, instIsOpen = false, instQuietUntil = 0
+function nowMs() { return new Date().getTime() }
+function instFollows() { return followSel && instFollowing }
+function pressCommand(activeDevice, v) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
+instVar.mOnProcessValueChange = function (activeDevice, v) {
+    var open = v > 0.5, was = instIsOpen
+    instIsOpen = open
+    if (nowMs() < instQuietUntil) return            // the new track's state, or our own open / close
+    if (open && !was && followSel) { instLog('opened by hand: following'); instFollowing = true }
+    else if (!open && was && instFollowing) { instLog('closed by hand: stopped'); instFollowing = false }
+}
+function followChanged(activeDevice) {
+    if (projSelBusy()) return                         // our own reselect for the Project window (push CHANNEL)
+    instQuietUntil = nowMs() + 1200
+    if (!(followSel && followSlot) && !layer2) closeFx(activeDevice)   // V-Pots back to the mixer
+    if (!followSel || (!followSlot && !instFollows())) return
+    instLog('track changed to ' + selName)
+    followStep = 1
+    instToken = (instToken + 1) % SOFT_TOKEN               // fast SEL presses: only the last one counts
+    bridgeMsg(activeDevice, 0x37, [instToken])
+}
+function instCallback(activeDevice, token) {
+    if (token !== instToken || !followSel) return
+    if (followStep === 1) {                          // step 1: close
+        instQuietUntil = nowMs() + 1200
+        if (instFollows()) {
+            instLog('step 1: Close All Plug-in Windows')
+            pressCommand(activeDevice, closeAllVar)
+            openSlot = null                          // the insert window went with it
+        } else if (openSlot) {
+            instLog('step 1: close insert ' + openSlot.slot)
+            var was = openSlot
+            openSlot = null                          // first, so our close isn't taken for yours
+            setParam(was.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+        }
+        followStep = 2
+        instToken = (instToken + 1) % SOFT_TOKEN
+        bridgeMsg(activeDevice, 0x37, [instToken])
+        return
+    }
+    if (followStep !== 2) return
+    followStep = 0                                   // step 2: open
+    instQuietUntil = nowMs() + 900
+    if (followSlot) { instLog('step 2: insert ' + followSlot + ' on ' + selName); followSelection(activeDevice) }
+    if (instFollows()) {                             // closed in step 1, so the toggle opens it
+        instLog('step 2: Edit VST Instrument (' + selName + ')')
+        pressCommand(activeDevice, editInstVar)
+    }
+}
+
+// ---- top soft keys: the strip's instrument; SHIFT: its Channel Settings
+var SOFT_TOKEN = 0x70                // call-back tokens 70-7F: kept free for the soft keys
+var instWin = [], editWin = [], chRgb = [], chActive = []
+function paintTopSoft(activeDevice, i) {
+    if (layer2 && fxView && fxView.synth) return          // LAYER 2: the key shows its switch
+    var rgb = chRgb[i] || WHITE
+    if (rgb[0] + rgb[1] + rgb[2] < 20) rgb = WHITE         // a black track still shows
+    var st = chActive[i] === false ? 0 : (instWin[i] || editWin[i]) ? 2 : 1
+    send(activeDevice, 'g' + (0x18 + i), sysex(0x07, 0x18 + i, st ? [st].concat(rgb) : [0]))
+}
+function topSoftPress(activeDevice, i) {
+    if (layer2) {                                          // LAYER 2: the page's switch, if any
+        if (fxView && fxView.synth) synthKeyPress(activeDevice, i)
+        return
+    }
+    if (chActive[i] === false) return
+    var s = strips[i]
+    if (shiftHeld) s.editWinVar.setProcessValue(activeDevice, editWin[i] ? 0 : 1)
+    else s.instWinVar.setProcessValue(activeDevice, instWin[i] ? 0 : 1)
+}
+
+// ---- push the CHANNEL encoder (Track mode): select the selected mixer channel's track in
+// the Project window. With Cubase's "Sync Selection in Project Window and MixConsole" off,
+// the two keep separate selections; this turns the sync on for a moment, selects the
+// channel again (the Project window follows, and scrolls to it if "Scroll to Selected
+// Track" is on), then turns it back. Windows don't follow these selection changes.
+// (v0.18.1 did this on the top soft keys; opening the instrument window at the same time
+// stopped it from following the selection.)
+// The preference's key command is a toggle, so it is pressed twice: whatever it was, it is
+// again. Steps 150 ms apart (bridge call-backs), so Cubase has taken each before the next.
+var TOKEN_PROJSEL_1 = SOFT_TOKEN, TOKEN_PROJSEL_2 = SOFT_TOKEN + 1, TOKEN_PROJSEL_3 = SOFT_TOKEN + 2
+var syncSelToggle = surface.makeCustomValueVariable('syncSelToggle')
+var syncSelBound = false
+try { page.makeCommandBinding(syncSelToggle, 'Preferences', 'Project & MixConsole - Sync Selection in Project Window and MixConsole'); syncSelBound = true } catch (e) { }
+var projSel = -1, projSelAt = 0
+function projSelBusy() { return projSel >= 0 && nowMs() - projSelAt < 2500 }
+// each step goes to the bridge's log (~/Library/Logs/SSL-Cubase-Bridge.log), to see where it stops
+function projLog(activeDevice, t) {
+    try { bridgeMsg(activeDevice, 0x1A, ascii('select in project: ' + t, 110)) } catch (e) { }
+}
+// AUTO (under SELECTION MODE): select the selected mixer channel's track in the Project window.
+// The key lights while it runs.
+var KEY_SELECT_IN_PROJECT = 0x72
+function projLamp(activeDevice, on) { send(activeDevice, 'g' + KEY_SELECT_IN_PROJECT, sysex(0x07, KEY_SELECT_IN_PROJECT, [on ? 2 : 1])) }
+onKey[KEY_SELECT_IN_PROJECT] = function (activeDevice) { selectInProject(activeDevice, selectedStrip()) }
+function selectInProject(activeDevice, i) {
+    if (i < 0) { projLog(activeDevice, 'no selected channel on the strips'); return }
+    if (projSel >= 0) {
+        if (projSelBusy()) return                          // one at a time
+        projLog(activeDevice, 'a call-back was lost: sync toggled back')
+        pressCommand(activeDevice, syncSelToggle)
+    }
+    projSel = i
+    projSelAt = nowMs()
+    projLamp(activeDevice, true)
+    projLog(activeDevice, 'AUTO: strip ' + (i + 1) + ' "' + (chTitle[i] || '') + '", track selection "' + selName +
+                          '", command bound ' + syncSelBound + '; sync toggled on')
+    pressCommand(activeDevice, syncSelToggle)              // sync on
+    bridgeMsg(activeDevice, 0x37, [TOKEN_PROJSEL_1])
+}
+// steps 150 ms apart: deselect, select, sync back off (one per call-back, so Cubase sees
+// each change on its own)
+function projSelCallback(activeDevice, token) {
+    if (projSel < 0) return
+    var s = strips[projSel]
+    if (token === TOKEN_PROJSEL_1) {
+        // Cubase ignores deselecting the only selected channel, so the selection never changes and
+        // the Project window has nothing to follow: select a neighbouring channel first, then back
+        var nb = projSel + 1 < strips.length && chTitle[projSel + 1] ? projSel + 1 : projSel > 0 && chTitle[projSel - 1] ? projSel - 1 : -1
+        if (nb >= 0) {
+            projLog(activeDevice, 'step to strip ' + (nb + 1) + ' "' + chTitle[nb] + '" (track selection "' + selName + '")')
+            strips[nb].selVar.setProcessValue(activeDevice, 1)
+        } else {
+            projLog(activeDevice, 'no neighbour: deselect strip ' + (projSel + 1) + ' (track selection "' + selName + '")')
+            s.selVar.setProcessValue(activeDevice, 0)
+        }
+        bridgeMsg(activeDevice, 0x37, [TOKEN_PROJSEL_2])
+    } else if (token === TOKEN_PROJSEL_2) {
+        projLog(activeDevice, 'select strip ' + (projSel + 1) + ' (selected now ' + !!stripSel[projSel] + ', track selection "' + selName + '")')
+        s.selVar.setProcessValue(activeDevice, 1)
+        bridgeMsg(activeDevice, 0x37, [TOKEN_PROJSEL_3])
+    } else {
+        projLog(activeDevice, 'sync toggled off (strip selected ' + !!stripSel[projSel] + ', track selection "' + selName + '")')
+        pressCommand(activeDevice, syncSelToggle)
+        projSel = -1
+    }
+}
+
+// ---- QUICK 2 / 3: Undo / Redo, Save / Save New Version
+var quickCmds = [[0x44, 'Edit', 'Undo', 'Edit', 'Redo'], [0x45, 'File', 'Save', 'File', 'Save New Version']]
+for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
+    var plain = surface.makeCustomValueVariable('quick' + Q[0]), shifted = surface.makeCustomValueVariable('quickShift' + Q[0])
+    try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { }
+    try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { }
+    onKey[Q[0]] = function (activeDevice) { pressCommand(activeDevice, shiftHeld ? shifted : plain) }
+})(quickCmds[qk])
+
+// ---- CHANNEL encoder (Track mode): step through the channels on the UF8's strips.
+// Next / previous strip; at the right or left edge the bank shifts by one channel and
+// the new edge strip is selected once Cubase has moved the bank (a bridge call-back).
+var TOKEN_STEP = 0x7E, TOKEN_LATCH = 0x7D
+var stripSel = [], stepPending = null
+function selectedStrip() {
+    for (var i = 0; i < 8; i++) if (stripSel[i]) return i
+    for (var j = 0; j < 8; j++) if (chTitle[j] && chTitle[j] === selName) return j   // by the selected track's name
+    return -1
+}
+var encLogs = 0
+function encLog(t) { if (encLogs++ < 30) try { console.log('UF8 encoder: ' + t) } catch (e) { } }
+function selectStrip(activeDevice, i) { strips[i].selVar.setProcessValue(activeDevice, 1) }
+function stepChannel(activeDevice, dir) {
+    if (stepPending) return                                   // a bank shift is under way
+    var cur = selectedStrip()
+    encLog((dir > 0 ? 'next' : 'previous') + ' from strip ' + (cur + 1) + ' (' + selName + ')')
+    if (cur < 0) {                                            // the selection isn't on the UF8: start at its edge
+        var first = dir > 0 ? 0 : 7
+        while (first >= 0 && first < 8 && !chTitle[first]) first -= dir
+        if (first >= 0 && first < 8) selectStrip(activeDevice, first)
+        return
+    }
+    var next = cur + dir
+    if (next >= 0 && next < 8) {
+        if (chTitle[next]) selectStrip(activeDevice, next)    // past the last channel: stay
+        return
+    }
+    var edge = dir > 0 ? 7 : 0                                // shift the bank by one, then select the new edge
+    stepPending = { edge: edge, title: chTitle[edge], tries: 0 }
+    pressCommand(activeDevice, dir > 0 ? shiftRightVar : shiftLeftVar)
+    bridgeMsg(activeDevice, 0x37, [TOKEN_STEP])
+}
+function stepCallback(activeDevice) {
+    var p = stepPending
+    if (!p) return
+    if (chTitle[p.edge] !== p.title && chTitle[p.edge]) {     // the bank moved: select the new channel
+        stepPending = null
+        selectStrip(activeDevice, p.edge)
+        return
+    }
+    if (++p.tries < 3) { bridgeMsg(activeDevice, 0x37, [TOKEN_STEP]); return }
+    stepPending = null                                        // the end of the mixer: nothing to shift to
+}
+
+// ---- LATCH: disable / enable the selected track(s), and keep it selected.
+// Cubase moves the selection off a track it disables (and the MixConsole may hide it),
+// so afterwards the script puts the selection back: on its strip if the UF8 shows it,
+// else by stepping the project selection one track either way until the name matches.
+// Enabling an instrument track also opens its instrument window once it has loaded.
+// TRIM: the bridge sends the \ key (open / close instrument), so nothing is bound here.
+var latchVar = surface.makeCustomValueVariable('latchDisableTrack')
+try { page.makeCommandBinding(latchVar, 'Audio', 'Disable/Enable Track') } catch (e) { }
+var TAG_CHANNEL_ON = 4119            // the channel's "On" parameter: enabled
+var SEEK = [-1, 1, 1, -1]            // look one track up, then one down, then go back
+var latch = null
+function latchLog(t) { try { console.log('UF8 LATCH: ' + t) } catch (e) { } }
+function channelOn(am) {
+    try { return da.getParameterProcessValue(am, da.getBaseObjectID(am), TAG_CHANNEL_ON) > 0.5 } catch (e) { return null }
+}
+// TRIM: open / close the selected track's instrument window (Cubase's own value, so it needs
+// no keystroke and no macOS Accessibility permission)
+onKey[keyIds['Trim']] = function (activeDevice) { instVar.setProcessValue(activeDevice, instIsOpen ? 0 : 1) }
+onKey[keyIds['Latch']] = function (activeDevice) {
+    var am = gMapping
+    latch = { title: selName, step: 0, seek: 0, waits: 0, wasOn: am && ensureDirectAccess() ? channelOn(am) : null,
+              hadInst: false, done: false }
+    if (am && da) try { latch.hadInst = !!PluginRoles.instrument(da, am) } catch (e) { }
+    latchLog((latch.wasOn === false ? 'enabling ' : latch.wasOn ? 'disabling ' : 'toggling ') + latch.title)
+    pressCommand(activeDevice, latchVar)
+    bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH])
+}
+function latchCallback(activeDevice) {
+    var L = latch
+    if (!L) return
+    var again = function () { bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH]) }
+    if (!L.done) {                                            // 1: the selection back on the track
+        if (selName === L.title) L.done = true
+        else {
+            for (var i = 0; i < 8; i++) if (chTitle[i] === L.title) {
+                latchLog('reselecting strip ' + (i + 1)); selectStrip(activeDevice, i); L.done = true; break
+            }
+            if (!L.done && L.seek < SEEK.length) {
+                pressCommand(activeDevice, SEEK[L.seek++] < 0 ? prevTrackVar : nextTrackVar)
+                return again()
+            }
+            if (!L.done) { latchLog('could not find ' + L.title + ' again'); latch = null; return }
+        }
+        return again()
+    }
+    // 2: just enabled with an instrument: open its window once the plug-in is there (up to ~2 s)
+    var am = gMapping
+    if (!am || !da || L.wasOn !== false) { latch = null; return }
+    var inst = null
+    try { inst = PluginRoles.instrument(da, am) } catch (e) { }
+    if (inst && channelOn(am) !== false) {
+        latch = null
+        if (!instIsOpen) {
+            latchLog('opening ' + inst.name)
+            instQuietUntil = nowMs() + 900
+            pressCommand(activeDevice, editInstVar)
+        }
+        return
+    }
+    if (++L.waits < 12) return again()
+    latch = null
+}
+
+
+// ---- PAN on stereo tracks with Cubase's Stereo Combined Panner
+// Cubase's pan value only moves the combined panner's left edge, so on those strips the
+// script takes the V-Pot over (the bridge sends its turns as SysEx 10, see SysEx 3B):
+// turning moves the whole stereo image left / right, keeping its width; a push switches
+// the V-Pot to the width (and back). The strip shows both edges ("L50 R50"); in width
+// mode "W 60%". Each strip reads its panner through its own direct access.
+var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
+var stripDa = [], panObj = [], combined = [], widthMode = [], panStale = [], panMask = -1, panPolls = 0
+function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 }
+function combinedHere(i) { return !!combined[i] && panActive() }
+function stripAccess(i) {
+    if (stripDa[i] === undefined) {
+        try { stripDa[i] = host.makeDirectAccess(strips[i].ch) } catch (e) { stripDa[i] = null }
+        try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { }
+    }
+    return stripDa[i]
+}
+function findPanner(i) {
+    var d = stripAccess(i), am = gMapping
+    if (!d || !am) return -1
+    try {
+        var base = d.getBaseObjectID(am), n = d.getNumberOfChildObjects(am, base)
+        for (var k = 0; k < n; k++) {
+            var id = d.getChildObjectID(am, base, k)
+            if (!/panner/i.test(String(d.getObjectTitle(am, id) || ''))) continue
+            try { d.getParameterProcessValue(am, id, TAG_PAN_R); return id } catch (e) { }
+        }
+    } catch (e) { }
+    return -1
+}
+function checkPanner(i) {
+    panStale[i] = false
+    panObj[i] = chTitle[i] ? findPanner(i) : -1
+    var was = combined[i], mode = ''
+    if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { }
+    combined[i] = panObj[i] >= 0 && /combined/i.test(mode)
+    if (!combined[i]) widthMode[i] = false
+    return combined[i] !== was
+}
+function panEdges(i) {
+    var d = stripDa[i], am = gMapping
+    return { l: d.getParameterProcessValue(am, panObj[i], TAG_PAN_L), r: d.getParameterProcessValue(am, panObj[i], TAG_PAN_R),
+             lt: String(d.getParameterDisplayValue(am, panObj[i], TAG_PAN_L)), rt: String(d.getParameterDisplayValue(am, panObj[i], TAG_PAN_R)) }
+}
+// one edge: a signed amount, -100 (hard left) .. +100 (hard right), C at the centre
+function edgeText(v) {
+    var n = Math.round((v - 0.5) * 200)
+    return n < 0 ? String(n) : n > 0 ? '+' + n : 'C'
+}
+function fullWidth(e) { return Math.min(e.l, e.r) < 0.005 && Math.max(e.l, e.r) > 0.995 }
+// laid out like the UF1: "Pan          -30 +50" ("-30 C", "C +20"; just "Pan" at full
+// width), width mode "Width            60%". 19 characters, drawn as is on the value line.
+function lineOf(label, val) { return label + new Array(Math.max(1, 19 - label.length - val.length) + 1).join(' ') + val }
+function panText(e, i) {
+    if (widthMode[i]) return lineOf('Width', Math.round(Math.abs(e.r - e.l) * 100) + '%')
+    return lineOf('Pan', fullWidth(e) ? '' : edgeText(e.l) + ' ' + edgeText(e.r))
+}
+function paintPan(activeDevice, i) {
+    if (!combinedHere(i)) return
+    var e
+    try { e = panEdges(i) } catch (err) { panStale[i] = true; return }
+    // one segment: the image's centre, or in width mode the width, 0% hard left .. 100% hard right
+    var ring = widthMode[i] ? Math.abs(e.r - e.l) : (e.l + e.r) / 2
+    send(activeDevice, 'ring' + i, sysex(0x06, i, [Math.round(ring * 127), 1]))
+    send(activeDevice, 'low' + i, sysex(0x03, i, ascii(panText(e, i), 19)))
+}
+function panTurn(activeDevice, i, d) {
+    var e
+    try { e = panEdges(i) } catch (err) { return }
+    var step = (shiftHeld ? 0.002 : 0.01) * d, l = e.l, r = e.r
+    if (widthMode[i]) {                       // width about the centre, kept inside the field
+        var c = (l + r) / 2, w = Math.max(0, Math.min(1, Math.abs(r - l) + 2 * step))
+        w = Math.min(w, 2 * Math.min(c, 1 - c))
+        var flip = r < l
+        l = c - (flip ? -w : w) / 2; r = c + (flip ? -w : w) / 2
+    } else {                                  // move the image, keeping its width
+        step = Math.max(-Math.min(l, r), Math.min(1 - Math.max(l, r), step))
+        l += step; r += step
+    }
+    try {
+        stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, l)
+        stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, r)
+    } catch (err) { }
+    paintPan(activeDevice, i)
+}
+// width mode of the selected track's strip is shared with the UF1's pot (they mirror)
+function setWidthMode(activeDevice, i, on, fromUF1) {
+    widthMode[i] = !!on
+    if (!fromUF1 && i === selectedStrip()) bridgeMsg(activeDevice, 0x3D, [on ? 1 : 0])
+    paintPan(activeDevice, i)
+}
+function panReset(activeDevice, i) {
+    try {
+        stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, 0)
+        stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, 1)
+    } catch (e) { }
+}
+// tell the bridge which strips' V-Pot turns come here (SysEx 3B <mask lo> <mask hi>)
+function panRoute(activeDevice, repaint) {
+    var mask = 0
+    for (var i = 0; i < 8; i++) if (combinedHere(i)) mask |= 1 << i
+    if (mask !== panMask) {
+        panMask = mask
+        bridgeMsg(activeDevice, 0x3B, [mask & 0x7F, mask >> 7])
+        repaint = true
+    }
+    if (repaint) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+}
+// the bridge's poll (~3 a second): new tracks on the strips, the panner type changed,
+// or the panner moved with the mouse
+// the mixer channel number of each strip, top left of its colour bar (as the UF1's), and the
+// channel's type (AUDIO, INST, BUS, FX, INPUT, OUTPUT) for the colour bar's text
+var typeOf = []                              // strip -> { obj, type }
+function isInput(i) { return !!(typeOf[i] && typeOf[i].title === chTitle[i] && typeOf[i].type === 'INPUT') }
+// the strip's colour; input channels have none in Cubase: grey (SSL's "White" cell)
+function sendColour(activeDevice, i) {
+    var c = chRgb[i] || [0, 0, 0], on = chActive[i] ? 1 : 0
+    if (isInput(i) && c[0] + c[1] + c[2] < 20) { c = [64, 64, 64]; on = 1 }
+    send(activeDevice, 'col' + i, sysex(0x02, i, c.concat([on])))
+}
+function stripNumbers(activeDevice) {
+    for (var i = 0; i < 8; i++) {
+        var n = '', t = '', d = chTitle[i] ? stripAccess(i) : null
+        if (d && gMapping) {
+            try {
+                var obj = d.getBaseObjectID(gMapping)
+                if (!typeOf[i] || typeOf[i].obj !== obj || typeOf[i].title !== chTitle[i])
+                    typeOf[i] = { obj: obj, title: chTitle[i], type: PluginRoles.channelType(d, gMapping) }
+                t = typeOf[i].type
+                // Cubase's own track number (its index already counts from 1: the first track = 1;
+                // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
+                var idx = d.getMixerChannelIndex(gMapping, obj)
+                if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
+            } catch (e) { }
+        }
+        send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(n, 3)))
+        send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(t, 7)))
+        sendColour(activeDevice, i)
+    }
+}
+function panPoll(activeDevice) {
+    panPolls++
+    stripNumbers(activeDevice)
+    var changed = false
+    for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
+    panRoute(activeDevice, changed)
+    if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+}
+
+function instLog(t) { try { console.log('UF8 instrument follow: ' + t) } catch (e) { } }
+
+// ---- effects on the V-Pots
+
+// learned controls are numbered by V-Pot, plus 8 per synth page (page 2 = 8-15)
+function mergeLearned(c, autoPots, off) {
+    var out = autoPots.slice(), L = PluginRoles.learnedFor(c, 'uf8')
+    off = off || 0
+    for (var k in L) {
+        var i = parseInt(k, 10) - off
+        if (i >= 0 && i < 8) out[i] = { param: { tag: L[k].tag, title: L[k].title },
+                                        label: PluginRoles.label(L[k].title, { synth: off > 0 || !!synthView }) }
+    }
+    return out
+}
+
+function openFx(activeDevice, ins, pots, off, extra) {
+    var was = !!fxView
+    var c = ins.cid || PluginRoles.cid(da, gMapping, ins.obj)
+    off = off || 0
+    fxView = { obj: ins.obj, name: ins.name, cid: c, off: off, autoPots: pots, pots: mergeLearned(c, pots, off) }
+    if (extra) for (var k in extra) fxView[k] = extra[k]     // LAYER 2: synth, faders, keys, qcFaders
+    if (!was) bridgeMsg(activeDevice, 0x30, [1])          // bridge: V-Pot turns come as SysEx
+    paintFx(activeDevice)
+    panRoute(activeDevice, false)
+    lightModeKeys(activeDevice, vpotMode)
+    updateColours(activeDevice)
+}
+
+function closeFx(activeDevice) {
+    if (!fxView) return
+    fxView = null
+    bridgeMsg(activeDevice, 0x30, [0])
+    for (var i = 0; i < 8; i++) {                          // mixer text and rings back
+        midiOutput.sendMidi(activeDevice, cache['name' + i] || sysex(0x01, i, []))
+        midiOutput.sendMidi(activeDevice, cache['low' + i] || sysex(0x03, i, []))
+        if (cache['ring' + i]) midiOutput.sendMidi(activeDevice, cache['ring' + i])
+    }
+    lightModeKeys(activeDevice, vpotMode)
+    updateColours(activeDevice)
+    panRoute(activeDevice, true)
+}
+
+function paintFxPot(activeDevice, i) {
+    var p = fxView.pots[i]
+    if (fxView.synth) { paintSynthStrip(activeDevice, i); return }
+    if (!p) {
+        midiOutput.sendMidi(activeDevice, sysex(0x01, i, []))
+        midiOutput.sendMidi(activeDevice, sysex(0x03, i, []))
+        midiOutput.sendMidi(activeDevice, sysex(0x06, i, [0]))
+        return
+    }
+    midiOutput.sendMidi(activeDevice, sysex(0x01, i, ascii(p.label, 24)))
+    midiOutput.sendMidi(activeDevice, sysex(0x03, i, ascii(PluginRoles.shown(da, gMapping, fxView.obj, p.param.tag), 7)))
+    var v = getParam(fxView.obj, p.param.tag)
+    midiOutput.sendMidi(activeDevice, sysex(0x06, i, [Math.round((p.invert ? 1 - v : v) * 127)]))
+}
+
+// LAYER 2, like SSL's Plug-in Mixer: the fader's parameter as the strip's name and its value
+// in the fader readout; the V-Pot's label and value on the value line, with its readout bar
+function paintSynthStrip(activeDevice, i) {
+    var p = fxView.pots[i], f = fxView.faders ? fxView.faders[i] : null
+    var name = fxView.qcFaders ? (qcNames[i] || ('QC ' + (i + 1))) : (f ? f.label : '')
+    midiOutput.sendMidi(activeDevice, sysex(0x01, i, ascii(name, 24)))
+    if (p) {
+        var val = String(PluginRoles.shown(da, gMapping, fxView.obj, p.param.tag) || '').substring(0, 8)
+        var lab = String(p.label || '').substring(0, 18 - val.length)
+        while (lab.length + val.length < 19) lab += ' '
+        midiOutput.sendMidi(activeDevice, sysex(0x03, i, ascii(lab + val, 19)))
+        var v = getParam(fxView.obj, p.param.tag)
+        midiOutput.sendMidi(activeDevice, sysex(0x06, i, [Math.round((p.invert ? 1 - v : v) * 127)]))
+    } else {
+        midiOutput.sendMidi(activeDevice, sysex(0x03, i, []))
+        midiOutput.sendMidi(activeDevice, sysex(0x06, i, [0]))
+    }
+    paintFxFader(activeDevice, i)
+}
+
+function paintFx(activeDevice) {
+    if (!fxView || !gMapping) return
+    for (var i = 0; i < 8; i++) paintFxPot(activeDevice, i)
+}
+
+function fxTurn(activeDevice, i, d) {
+    if (!fxView || i >= 8 || !gMapping) return
+    if (learnOn && learnTurn(activeDevice, i)) return
+    if (!fxView.pots[i]) return
+    lastOwnWrite = new Date().getTime()
+    if (fxView.pots[i].invert) d = -d                  // 1176-style attack / release
+    PluginRoles.nudgeParam(da, gMapping, fxView.obj, fxView.pots[i].param, 0.01 * d, true)
+    paintFxPot(activeDevice, i)
+}
+
+// ---- automation OFF: Read and Write off for the selected track
+
+onKey[KEY_AUTO_OFF] = function (activeDevice) {
+    if (!ensureDirectAccess() || !gMapping) return
+    var base = da.getBaseObjectID(gMapping), n = da.getNumberOfParameters(gMapping, base)
+    for (var i = 0; i < n; i++) {
+        var tag = da.getParameterTagByIndex(gMapping, base, i)
+        if (/^(read|write) automation$/i.test(String(da.getParameterTitle(gMapping, base, tag, 64))))
+            setParam(base, tag, 0)
+    }
+}
+
+// ---- keep lamps and the effects view in step with Cubase
+
+function wireDirectAccess() {
+    var lastRefresh = 0
+    da.mOnParameterChange = function (activeDevice, am, objID, tag) {
+        gMapping = am
+        learnTouched(objID, tag)
+        if (pendingFollow) followSelection(activeDevice)
+        if (pendingSynth) synthRefresh(activeDevice)
+        if (tag === PluginRoles.TAG_SLOT_EDIT && followSel && getParam(objID, tag) > 0.5 &&
+            !(openSlot && openSlot.slotObj === objID)) {    // a window opened with the mouse: follow it too
+            var list = slotList()
+            for (var k = 0; k < list.length; k++)
+                if (list[k].slotObj === objID) { focusInsert(activeDevice, list[k], true); break }
+        }
+        if (fxView && objID === fxView.obj) {
+            for (var i = 0; i < 8; i++) {
+                if (fxView.pots[i] && fxView.pots[i].param.tag === tag) paintFxPot(activeDevice, i)
+                if (fxView.synth && fxView.faders && fxView.faders[i] && fxView.faders[i].param.tag === tag) paintFxFader(activeDevice, i)
+                if (fxView.synth && fxView.keys && fxView.keys[i] && fxView.keys[i].param.tag === tag) paintSynthKey(activeDevice, i)
+            }
+        } else if (pluginMode && (tag === PluginRoles.TAG_SLOT_BYPASS || tag === PluginRoles.TAG_SLOT_TYPE)) {
+            paintSlots(activeDevice)
+        }
+        if (openSlot && objID === openSlot.slotObj && tag === PluginRoles.TAG_SLOT_EDIT &&
+            getParam(objID, tag) < 0.5) {                  // window closed with the mouse
+            if (fxView && fxView.obj === openSlot.obj) closeFx(activeDevice)
+            openSlot = null
+            followSlot = 0                                 // closed by hand: stop following
+            updateColours(activeDevice)
+        }
+    }
+    da.mOnObjectChange = function (activeDevice, am, objID) {
+        gMapping = am
+        if (pendingFollow) followSelection(activeDevice)
+        if (pendingSynth) synthRefresh(activeDevice)
+        var t = new Date().getTime()
+        if (t - lastRefresh < 300) return
+        lastRefresh = t
+        if (pluginMode) paintSlots(activeDevice)
+    }
+    da.mOnObjectWillBeRemoved = function (activeDevice, am, objID) {
+        if (fxView && fxView.obj === objID) closeFx(activeDevice)
+        for (var ck in synthCache) if (parseInt(ck, 10) === objID) delete synthCache[ck]
+        for (var fk in fitCache) if (parseInt(fk, 10) === objID) delete fitCache[fk]
+        if (synthView && synthView.inst.obj === objID) synthView = null
+        if (openSlot && (openSlot.obj === objID || openSlot.slotObj === objID)) openSlot = null
+    }
+}
+
+// ------------------------------------------------------------ learn mode (QUICK 1)
+// Learned maps belong to the plug-in (its VST3 class ID) and are kept by the
+// bridge in maps.json, so they apply in every project. The UC1 learns at the
+// same time: the bridge passes learn mode on.
+
+var KEY_LEARN = 0x43
+var learnOn = false
+var pending = null                   // { obj, tag, title, t }: the control touched last
+var lastOwnWrite = 0
+var RED = [127, 0, 0]
+
+function lightLearn(activeDevice) {
+    send(activeDevice, 'g' + KEY_LEARN, sysex(0x07, KEY_LEARN, [learnOn ? 2 : 1].concat(learnOn ? RED : WHITE)))
+}
+function bridgeText(activeDevice, cmd, fields) {
+    midiOutput.sendMidi(activeDevice, sysex(cmd, 0, PluginRoles.learnText(fields)))
+}
+onKey[KEY_LEARN] = function (activeDevice) {
+    if (shiftHeld) {                                     // SHIFT + QUICK 1: forget this plug-in's map
+        var obj = fxView ? fxView.obj : (openSlot ? openSlot.obj : -1)
+        var c = fxView ? fxView.cid : (obj >= 0 ? PluginRoles.cid(da, gMapping, obj) : '')
+        if (c) bridgeText(activeDevice, 0x42, [c])
+        return
+    }
+    learnOn = !learnOn
+    pending = null
+    lightLearn(activeDevice)
+    midiOutput.sendMidi(activeDevice, sysex(0x45, 0, [learnOn ? 1 : 0]))
+}
+
+// a control on the effect / instrument shown on the V-Pots was touched
+function learnTouched(objID, tag) {
+    if (!learnOn || !fxView || objID !== fxView.obj) return
+    if (new Date().getTime() - lastOwnWrite < 400) return      // our own V-Pot turn
+    var title = ''
+    try { title = String(da.getParameterTitle(gMapping, objID, tag, 64)) } catch (e) { }
+    pending = { obj: objID, tag: tag, title: title, t: new Date().getTime() }
+}
+
+// V-Pot i turned in learn mode: put the touched control on it, or (SHIFT)
+// give it back to the automatic mapping
+function learnTurn(activeDevice, i) {
+    var now = new Date().getTime()
+    if (pending && pending.obj === fxView.obj && now - pending.t < 30000) {
+        bridgeText(activeDevice, 0x40, [fxView.cid, fxView.name, 'uf8', String(i + fxView.off), String(pending.tag), pending.title])
+        fxView.pots[i] = { param: { tag: pending.tag, title: pending.title }, label: PluginRoles.label(pending.title, { synth: !!synthView }) }
+        pending = null
+        paintFxPot(activeDevice, i)
+        return true
+    }
+    if (shiftHeld) {
+        bridgeText(activeDevice, 0x40, [fxView.cid, fxView.name, 'uf8', String(i + fxView.off), '-1', ''])
+        return true
+    }
+    return false
+}
+
+// ------------------------------------------------------------ screen colours
+// Mixer view: each screen in its own track's colour. With a plug-in open, or a
+// synth / Quick Control view on the V-Pots: every screen in the selected
+// track's colour (the bridge does the same on LAYER 3).
+
+var uniformSent = -1
+function updateColours(activeDevice) {
+    synthFlipApply(activeDevice)
+    // every screen in the selected track's colour only while the V-Pots show one track's
+    // plug-in / synth / Quick Controls; an open plug-in window alone (a channel strip the
+    // UC1 has, followed from track to track) leaves each strip its own track colour
+    var u = (fxView || qcView || layer2) ? 1 : 0
+    if (u === uniformSent) return
+    uniformSent = u
+    midiOutput.sendMidi(activeDevice, sysex(0x35, 0, [u]))
+}
+host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
+    send(activeDevice, 'selcol', sysex(0x36, 0, [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]))
+}

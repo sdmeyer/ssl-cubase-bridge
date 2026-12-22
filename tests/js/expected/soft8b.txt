@@ -1,0 +1,3 @@
+soft 1 (audio or instrument) -> instWin=1 | call-back asked: false
+instrument open, press -> instWin=0
+SHIFT + soft 1 -> editWin=1

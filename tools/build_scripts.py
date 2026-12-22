@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""
+Build the three Cubase MIDI Remote scripts from their parts.
+
+Cubase loads each script as one file, so the source is kept in pieces and joined here:
+
+    cubase/src/<UNIT>/NNN_<part>.js        joined in name order
+    cubase/src/<UNIT>/NNN_<x>.include      names a file in cubase/shared/; its BEGIN..END
+                                           block goes in at that place
+    -> cubase/Community/<UNIT>_Bridge/Community_<UNIT>_Bridge.js
+
+Edit the parts (and cubase/shared/plugin_roles.js), never the built files, then run this.
+setup.sh and the SSL Bridge app install the built files. tests/run.py checks that the built
+files are up to date.
+
+    python3 tools/build_scripts.py           build
+    python3 tools/build_scripts.py --check   exit 1 if a built file differs from its parts
+"""
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "cubase" / "src"
+SHARED = ROOT / "cubase" / "shared"
+UNITS = ("UF8", "UF1", "UC1")
+
+
+def shared_block(name):
+    text = (SHARED / name).read_text()
+    stem = name.rsplit(".", 1)[0]
+    begin, end = "// ==== BEGIN %s" % stem, "// ==== END %s" % stem
+    return text[text.index(begin):text.index(end)] + end + "\n"
+
+
+def build(unit):
+    out = []
+    for part in sorted((SRC / unit).iterdir()):
+        if part.suffix == ".js":
+            out.append(part.read_text())
+        elif part.suffix == ".include":
+            out.append(shared_block(part.read_text().strip()))
+    return "".join(out)
+
+
+def target(unit):
+    return ROOT / "cubase" / "Community" / ("%s_Bridge" % unit) / ("Community_%s_Bridge.js" % unit)
+
+
+def main():
+    check = "--check" in sys.argv
+    stale = []
+    for unit in UNITS:
+        text, t = build(unit), target(unit)
+        if check:
+            if not t.exists() or t.read_text() != text:
+                stale.append(str(t.relative_to(ROOT)))
+        else:
+            t.parent.mkdir(parents=True, exist_ok=True)
+            t.write_text(text)
+            print("built %s (%d lines)" % (t.relative_to(ROOT), text.count("\n")))
+    if stale:
+        sys.exit("not built from cubase/src (run tools/build_scripts.py): " + ", ".join(stale))
+
+
+if __name__ == "__main__":
+    main()

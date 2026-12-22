@@ -1,0 +1,129 @@
+// ------------------------------------------------------------ plug-in mode
+// Insert slots through direct access on the selected track. Each slot has
+// Edit (window open), Bypass and Effect Type parameters; see PluginRoles.
+
+var KEY_PLUGIN = 0x50, KEY_AUTO_OFF = 0x58
+var openSlot = null                  // { slotObj, obj, slot }: the window we opened
+
+function bridgeMsg(activeDevice, cmd, data) { midiOutput.sendMidi(activeDevice, sysex(cmd, 0, data)) }
+
+function slotList() {
+    if (!ensureDirectAccess() || !gMapping) return []
+    try { return PluginRoles.inserts(da, gMapping) } catch (e) { return [] }
+}
+
+// Slot key colours by plug-in type; anything else white.
+var SLOT_COLOURS = {          // light shades
+    strip: [50, 120, 120],    // channel strip: light teal (it is EQ + compressor)
+    eq: [60, 95, 127],        // EQ: light blue
+    comp: [60, 127, 70],      // compressor: light green
+    fx: [100, 70, 127]        // reverb, delay, modulation: light purple
+}
+// PLUGIN and CHANNEL when on: the dim green READ shows when it is off
+function onOffLamp(on) { return on ? [1, 0, 127, 0] : [1] }
+var MODULATION = /chorus|flang|phas|trem|vibrato|rotary|ensemble|dimension|leslie|doubler|spacemod|ubermod|wobble|modulat/i
+var slotKinds = {}            // obj id -> { name, kind }
+
+function slotKind(ins) {
+    var c = slotKinds[ins.obj]
+    if (c && c.name === ins.name) return c.kind
+    var kind = 'other'
+    try {
+        var params = PluginRoles.params(da, gMapping, ins.obj)
+        var r = PluginRoles.classify(ins.name, params)
+        if (r.kind === 'cs') {
+            kind = 'eq'
+            for (var k in r.knob) if (/^(23|25|26|27|28|29)$/.test(k)) kind = 'strip'   // also has dynamics
+        } else if (r.kind === 'bc') kind = 'comp'
+        else if (r.kind === 'reverb' || r.kind === 'delay') kind = 'fx'
+        else {
+            var rate = false, depth = false
+            for (var i = 0; i < params.length; i++) {
+                if (/rate|speed/i.test(params[i].title)) rate = true
+                if (/depth|intensity/i.test(params[i].title)) depth = true
+            }
+            if (MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
+        }
+    } catch (e) { }
+    slotKinds[ins.obj] = { name: ins.name, kind: kind }
+    return kind
+}
+
+// lit = active, dim = bypassed, dark = empty; in the plug-in's type colour
+function paintSlots(activeDevice) {
+    var list = slotList(), state = [0, 0, 0, 0, 0, 0, 0, 0], colour = []
+    for (var i = 0; i < list.length; i++) {
+        if (list[i].slot > 8) continue
+        var off = false
+        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { }
+        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { }   // deactivated
+        state[list[i].slot - 1] = off ? 1 : 2
+        colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
+    }
+    for (var n = 0; n < 8; n++) {
+        var id = keyIds['Send ' + (n + 1)]
+        send(activeDevice, 'g' + id, sysex(0x07, id, [state[n]].concat(colour[n] || [127, 127, 127])))
+    }
+}
+
+function setPluginMode(activeDevice, on) {
+    pluginMode = on
+    send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(on)))
+    if (on) paintSlots(activeDevice)
+    else { closeFx(activeDevice); lightModeKeys(activeDevice, vpotMode) }
+}
+onKey[KEY_PLUGIN] = function (activeDevice) { setPluginMode(activeDevice, !pluginMode) }
+
+function setParam(obj, tag, v) {
+    try { da.setParameterProcessValue(gMapping, obj, tag, v); return true } catch (e) { return false }
+}
+function getParam(obj, tag) {
+    try { return da.getParameterProcessValue(gMapping, obj, tag) } catch (e) { return 0 }
+}
+
+function slotPressed(activeDevice, n) {
+    var list = slotList(), ins = null
+    for (var i = 0; i < list.length; i++) if (list[i].slot === n) ins = list[i]
+    if (!ins) return                                       // empty slot
+    var am = gMapping
+    if (shiftHeld) {                                       // SHIFT + slot: bypass on / off
+        setParam(ins.slotObj, PluginRoles.TAG_SLOT_BYPASS, getParam(ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 ? 0 : 1)
+        paintSlots(activeDevice)
+        return
+    }
+    var isOpen = getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
+    if (isOpen) {                                          // open already: close it
+        if (openSlot && openSlot.slotObj === ins.slotObj) { openSlot = null; followSlot = 0 }
+        setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+        if (fxView && fxView.obj === ins.obj) closeFx(activeDevice)
+        updateColours(activeDevice)
+        return
+    }
+    focusInsert(activeDevice, ins, false)
+}
+
+// Make `ins` the one open plug-in window: close the one before, open this
+// one (unless it already is), point the UC1 or the V-Pots at it.
+function focusInsert(activeDevice, ins, alreadyOpen) {
+    var am = gMapping, prev = openSlot
+    openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
+    followSlot = ins.slot
+    try { followBase = da.getBaseObjectID(am) } catch (e) { }
+    if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
+        setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
+    if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+
+    var r = { kind: null }
+    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
+    if (r.kind === 'cs' || r.kind === 'bc')
+        bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
+    if (layer2) {
+        // LAYER 2 keeps the instrument on the V-Pots
+    } else if (r.kind === 'cs' && r.strip) {
+        closeFx(activeDevice)                              // channel strips: UC1 only
+    } else if (r.pots) {
+        openFx(activeDevice, ins, r.pots)                  // EQs and compressors also on the V-Pots
+    } else closeFx(activeDevice)
+    updateColours(activeDevice)
+}
+

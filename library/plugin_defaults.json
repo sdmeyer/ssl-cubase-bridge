@@ -1,0 +1,5567 @@
+{
+ "31E7F9295E0B4A90AA09348C852B58B8": {
+  "name": "_prometheus (stereo)",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB4E4453504E504C58": {
+  "name": "Archetype Plini X",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB4E4453504E544858": {
+  "name": "Archetype Tim Henson X",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB416E747241546163": {
+  "name": "Auto-Tune Access",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "CB94E2111D364D37AEA3C9CEBEA9364F": {
+  "name": "Bus Clipper",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4202,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 4203,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535462616D6B62785F636F6E736F6C": {
+  "name": "bx_console AMEK 9099",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1280333530,
+     "title": "LowPass Filter"
+    },
+    "1": {
+     "tag": 1213224666,
+     "title": "HighPass Filter"
+    },
+    "2": {
+     "tag": 1212569559,
+     "title": "High Gain"
+    },
+    "3": {
+     "tag": 1212569306,
+     "title": "High Frequency"
+    },
+    "4": {
+     "tag": 1213028311,
+     "title": "High Mid Gain"
+    },
+    "5": {
+     "tag": 1213028058,
+     "title": "High Mid Frequency"
+    },
+    "6": {
+     "tag": 1213030874,
+     "title": "High Mid Q"
+    },
+    "7": {
+     "tag": 1280137175,
+     "title": "Low Mid Gain"
+    },
+    "8": {
+     "tag": 1280136922,
+     "title": "Low Mid Frequency"
+    },
+    "9": {
+     "tag": 1280139738,
+     "title": "Low Mid Q"
+    },
+    "10": {
+     "tag": 1279678170,
+     "title": "Low Frequency"
+    },
+    "11": {
+     "tag": 1279678423,
+     "title": "Low Gain"
+    },
+    "12": {
+     "tag": 1231968215,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1333101744,
+     "title": "Output Gain"
+    },
+    "23": {
+     "tag": 1196586453,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 1196718299,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 1196588752,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 1129477589,
+     "title": "Comp Release"
+    },
+    "28": {
+     "tag": 1129609435,
+     "title": "Comp Threshold"
+    },
+    "29": {
+     "tag": 1383365080,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 20,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "5653546263667362785F636F6E736F6C": {
+  "name": "bx_console Focusrite SC",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1280333525,
+     "title": "LPF Frequency"
+    },
+    "1": {
+     "tag": 1213224661,
+     "title": "HPF Frequency"
+    },
+    "2": {
+     "tag": 1212572592,
+     "title": "EQ HF Gain"
+    },
+    "3": {
+     "tag": 1212572591,
+     "title": "EQ HF Freq"
+    },
+    "4": {
+     "tag": 1213028016,
+     "title": "EQ HMF Gain"
+    },
+    "5": {
+     "tag": 1213028015,
+     "title": "EQ HMF Freq"
+    },
+    "6": {
+     "tag": 1213028026,
+     "title": "EQ HMF Q"
+    },
+    "7": {
+     "tag": 1280136880,
+     "title": "EQ LMF Gain"
+    },
+    "8": {
+     "tag": 1280136879,
+     "title": "EQ LMF Freq"
+    },
+    "9": {
+     "tag": 1280136890,
+     "title": "EQ LMF Q"
+    },
+    "10": {
+     "tag": 1279681455,
+     "title": "EQ LF Freq"
+    },
+    "11": {
+     "tag": 1279681456,
+     "title": "EQ LF Gain"
+    },
+    "12": {
+     "tag": 1231968215,
+     "title": "In Gain"
+    },
+    "22": {
+     "tag": 1333024727,
+     "title": "Out Gain"
+    },
+    "23": {
+     "tag": 1198809813,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 1198810321,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 1198809808,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 1131438805,
+     "title": "Comp Release"
+    },
+    "28": {
+     "tag": 1131439313,
+     "title": "Comp Threshold"
+    },
+    "29": {
+     "tag": 1131438813,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 20,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "56535462736C6562785F636F6E736F6C": {
+  "name": "bx_console SSL 4000 E",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1181506745,
+     "title": "LPF Frequency"
+    },
+    "1": {
+     "tag": 1181505721,
+     "title": "HPF Frequency"
+    },
+    "2": {
+     "tag": 1212569559,
+     "title": "EQ High Gain"
+    },
+    "3": {
+     "tag": 1212569306,
+     "title": "EQ High Frequency"
+    },
+    "4": {
+     "tag": 1213028311,
+     "title": "EQ High Mid Gain"
+    },
+    "5": {
+     "tag": 1213028058,
+     "title": "EQ High Mid Frequency"
+    },
+    "6": {
+     "tag": 1213035706,
+     "title": "EQ High Mid Q"
+    },
+    "7": {
+     "tag": 1280137175,
+     "title": "EQ Low Mid Gain"
+    },
+    "8": {
+     "tag": 1280136922,
+     "title": "EQ Low Mid Frequency"
+    },
+    "9": {
+     "tag": 1280144570,
+     "title": "EQ Low Mid Q"
+    },
+    "10": {
+     "tag": 1279678170,
+     "title": "EQ Low Frequency"
+    },
+    "11": {
+     "tag": 1279678423,
+     "title": "EQ Low Gain"
+    },
+    "12": {
+     "tag": 1231968215,
+     "title": "In Gain"
+    },
+    "22": {
+     "tag": 1333101744,
+     "title": "Out Gain"
+    },
+    "23": {
+     "tag": 1163032021,
+     "title": "GE Release"
+    },
+    "25": {
+     "tag": 1163163867,
+     "title": "GE Threshold"
+    },
+    "26": {
+     "tag": 1163034320,
+     "title": "GE Range"
+    },
+    "27": {
+     "tag": 1129477589,
+     "title": "LC Release"
+    },
+    "28": {
+     "tag": 1129609435,
+     "title": "LC Threshold"
+    },
+    "29": {
+     "tag": 1383365080,
+     "title": "LC Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 16,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "56535462736C6A62785F636F6E736F6C": {
+  "name": "bx_console SSL 9000 J",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1181506745,
+     "title": "LPF Frequency"
+    },
+    "1": {
+     "tag": 1181505721,
+     "title": "HPF Frequency"
+    },
+    "2": {
+     "tag": 1212569559,
+     "title": "EQ High Gain"
+    },
+    "3": {
+     "tag": 1212569306,
+     "title": "EQ High Frequency"
+    },
+    "4": {
+     "tag": 1213028311,
+     "title": "EQ High Mid Gain"
+    },
+    "5": {
+     "tag": 1213028058,
+     "title": "EQ High Mid Frequency"
+    },
+    "6": {
+     "tag": 1213035706,
+     "title": "EQ High Mid Q"
+    },
+    "7": {
+     "tag": 1280137175,
+     "title": "EQ Low Mid Gain"
+    },
+    "8": {
+     "tag": 1280136922,
+     "title": "EQ Low Mid Frequency"
+    },
+    "9": {
+     "tag": 1280144570,
+     "title": "EQ Low Mid Q"
+    },
+    "10": {
+     "tag": 1279678170,
+     "title": "EQ Low Frequency"
+    },
+    "11": {
+     "tag": 1279678423,
+     "title": "EQ Low Gain"
+    },
+    "12": {
+     "tag": 1231968215,
+     "title": "In Gain"
+    },
+    "22": {
+     "tag": 1333101744,
+     "title": "Out Gain"
+    },
+    "23": {
+     "tag": 1163032021,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 1163163867,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 1163034320,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 1129477589,
+     "title": "Comp Release"
+    },
+    "28": {
+     "tag": 1129609435,
+     "title": "Comp Threshold"
+    },
+    "29": {
+     "tag": 1383365080,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653546278643362785F646967697461": {
+  "name": "bx_digital V3",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 1111967130,
+     "title": "EQ Band HF 1 Gain"
+    },
+    "3": {
+     "tag": 1111901594,
+     "title": "EQ Band HF 1 Frequency"
+    },
+    "4": {
+     "tag": 1111966874,
+     "title": "EQ Band HMF 1 Gain"
+    },
+    "5": {
+     "tag": 1111901338,
+     "title": "EQ Band HMF 1 Frequency"
+    },
+    "6": {
+     "tag": 1112622234,
+     "title": "EQ Band HMF 1 Q"
+    },
+    "7": {
+     "tag": 1111966362,
+     "title": "EQ Band LMF 1 Gain"
+    },
+    "8": {
+     "tag": 1111900826,
+     "title": "EQ Band LMF 1 Frequency"
+    },
+    "9": {
+     "tag": 1112621722,
+     "title": "EQ Band LMF 1 Q"
+    },
+    "10": {
+     "tag": 1111900570,
+     "title": "EQ Band LF 1 Frequency"
+    },
+    "11": {
+     "tag": 1111966106,
+     "title": "EQ Band LF 1 Gain"
+    },
+    "12": {
+     "tag": 1198414295,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1198415837,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653546264336D62785F646967697461": {
+  "name": "bx_digital V3 mix",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1346788506,
+     "title": "Low-pass Frequency"
+    },
+    "1": {
+     "tag": 1346787482,
+     "title": "High-pass Frequency"
+    },
+    "12": {
+     "tag": 1198414295,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1198415837,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535462786C6D62785F6C696D697465": {
+  "name": "bx_limiter",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "17": {
+     "tag": 1382382812,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 1416135388,
+     "title": "Threshold"
+    },
+    "20": {
+     "tag": 1282235873,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535462786D5062785F6D6173746572": {
+  "name": "bx_masterdesk Pro",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1280333531,
+     "title": "Low Pass Frequency"
+    },
+    "1": {
+     "tag": 1213224667,
+     "title": "High Pass Frequency"
+    },
+    "2": {
+     "tag": 1145599664,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1145599663,
+     "title": "HF Freq"
+    },
+    "6": {
+     "tag": 1145599674,
+     "title": "HF Q"
+    },
+    "10": {
+     "tag": 1145861807,
+     "title": "LF Freq"
+    },
+    "11": {
+     "tag": 1145861808,
+     "title": "LF Gain"
+    },
+    "22": {
+     "tag": 1333101789,
+     "title": "Output Trim"
+    },
+    "27": {
+     "tag": 1131373262,
+     "title": "Comp Release"
+    },
+    "29": {
+     "tag": 1131373258,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 24,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "56535462786D5662785F6D6173746572": {
+  "name": "bx_masterdesk True Peak",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 1333101789,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "E77B0409548B9FF4C340F94659259A48": {
+  "name": "bx_solo",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653546278736662785F73756266696C": {
+  "name": "bx_subfilter",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1231968215,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1333101744,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5475735054637662": {
+  "name": "CandyVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "B1907A66372E4EC0BAA8BFEE7B700808": {
+  "name": "Eiosis AirEQ Premium",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4272,
+     "title": "HighCutFrequency"
+    },
+    "1": {
+     "tag": 4214,
+     "title": "LowCutFrequency"
+    },
+    "2": {
+     "tag": 4257,
+     "title": "Band4Gain"
+    },
+    "3": {
+     "tag": 4252,
+     "title": "Band4Frequency"
+    },
+    "4": {
+     "tag": 4247,
+     "title": "Band3Gain"
+    },
+    "5": {
+     "tag": 4242,
+     "title": "Band3Frequency"
+    },
+    "6": {
+     "tag": 4243,
+     "title": "Band3Q"
+    },
+    "7": {
+     "tag": 4237,
+     "title": "Band2Gain"
+    },
+    "8": {
+     "tag": 4232,
+     "title": "Band2Frequency"
+    },
+    "9": {
+     "tag": 4233,
+     "title": "Band2Q"
+    },
+    "10": {
+     "tag": 4221,
+     "title": "Band1Frequency"
+    },
+    "11": {
+     "tag": 4226,
+     "title": "Band1Gain"
+    },
+    "12": {
+     "tag": 4204,
+     "title": "InputGain"
+    },
+    "22": {
+     "tag": 4279,
+     "title": "OutputGain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653546E766674656C79736961206E69": {
+  "name": "elysia niveau filter",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "8BE623550F5549BDA96A1C7F0D936FAA": {
+  "name": "FG-X 2",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4208,
+     "title": "Comp Ratio"
+    },
+    "15": {
+     "tag": 4204,
+     "title": "Sidechain Low Cut"
+    },
+    "16": {
+     "tag": 4209,
+     "title": "Comp Attack"
+    },
+    "17": {
+     "tag": 4210,
+     "title": "Comp Release"
+    },
+    "18": {
+     "tag": 4211,
+     "title": "Comp Threshold"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB4643555366723265": {
+  "name": "Focusrite Red 2 EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1953563142,
+     "title": "LowPassFreq"
+    },
+    "1": {
+     "tag": 1513451187,
+     "title": "HiPassFreq"
+    },
+    "2": {
+     "tag": 294792497,
+     "title": "HiShelfGain"
+    },
+    "3": {
+     "tag": 294778922,
+     "title": "HiShelfFreq"
+    },
+    "4": {
+     "tag": 2033723919,
+     "title": "HiMidGain"
+    },
+    "5": {
+     "tag": 2033710344,
+     "title": "HiMidFreq"
+    },
+    "6": {
+     "tag": 929319955,
+     "title": "HiMidQ"
+    },
+    "7": {
+     "tag": 1147363420,
+     "title": "LowMidGain"
+    },
+    "8": {
+     "tag": 1147349845,
+     "title": "LowMidFreq"
+    },
+    "9": {
+     "tag": 356286694,
+     "title": "LowMidQ"
+    },
+    "10": {
+     "tag": 1053347639,
+     "title": "LowShelfFreq"
+    },
+    "11": {
+     "tag": 1053361214,
+     "title": "LowShelfGain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 20,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "ABCDEF019182FAEB4643555366723363": {
+  "name": "Focusrite Red 3 Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 108290164,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 740228785,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 1090599024,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 602010836,
+     "title": "Threshold"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "01F6CCC94CAE4668B7C6EC85E681E419": {
+  "name": "Frequency",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4316,
+     "title": "EQ8Gain"
+    },
+    "3": {
+     "tag": 4324,
+     "title": "EQ8Freq"
+    },
+    "4": {
+     "tag": 4315,
+     "title": "EQ7Gain"
+    },
+    "5": {
+     "tag": 4323,
+     "title": "EQ7Freq"
+    },
+    "6": {
+     "tag": 4331,
+     "title": "EQ7Q"
+    },
+    "7": {
+     "tag": 4310,
+     "title": "EQ2Gain"
+    },
+    "8": {
+     "tag": 4318,
+     "title": "EQ2Freq"
+    },
+    "9": {
+     "tag": 4326,
+     "title": "EQ2Q"
+    },
+    "10": {
+     "tag": 4317,
+     "title": "EQ1Freq"
+    },
+    "11": {
+     "tag": 4309,
+     "title": "EQ1Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "84E832219255298796FAE6663C935655": {
+  "name": "FX-Omnisphere",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545761676C676C6F770000000000": {
+  "name": "Glow",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535448636C636861727269736F6E20": {
+  "name": "Harrison 32Classic Channel Strip",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 438917761,
+     "title": "Low-Pass Filter Freq"
+    },
+    "1": {
+     "tag": 123976969,
+     "title": "High-Pass Filter Freq"
+    },
+    "2": {
+     "tag": 1832580919,
+     "title": "Hi Gain"
+    },
+    "3": {
+     "tag": 1819535344,
+     "title": "Hi Freq"
+    },
+    "10": {
+     "tag": 1819535347,
+     "title": "Low Freq"
+    },
+    "11": {
+     "tag": 1832580922,
+     "title": "Low Gain"
+    },
+    "12": {
+     "tag": 1386689504,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 1323080969,
+     "title": "Output Trim"
+    },
+    "23": {
+     "tag": 16331004,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 1170078304,
+     "title": "Gate Threshold"
+    },
+    "27": {
+     "tag": 520942326,
+     "title": "Compressor Release"
+    },
+    "28": {
+     "tag": 770254298,
+     "title": "Compressor Threshold"
+    },
+    "29": {
+     "tag": 2065237114,
+     "title": "Compressor Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 25,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "5653544861646E6861727269736F6E20": {
+  "name": "Harrison DeNoiser",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535448616C716861727269736F6E20": {
+  "name": "Harrison Legacy EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 176864787,
+     "title": "Band 5 Gain"
+    },
+    "3": {
+     "tag": 176443962,
+     "title": "Band 5 Frequency"
+    },
+    "4": {
+     "tag": 176864786,
+     "title": "Band 4 Gain"
+    },
+    "5": {
+     "tag": 176443961,
+     "title": "Band 4 Frequency"
+    },
+    "6": {
+     "tag": 465391032,
+     "title": "Band 4 Q"
+    },
+    "7": {
+     "tag": 176864784,
+     "title": "Band 2 Gain"
+    },
+    "8": {
+     "tag": 176443959,
+     "title": "Band 2 Frequency"
+    },
+    "9": {
+     "tag": 465391030,
+     "title": "Band 2 Q"
+    },
+    "10": {
+     "tag": 176443958,
+     "title": "Band 1 Frequency"
+    },
+    "11": {
+     "tag": 176864783,
+     "title": "Band 1 Gain"
+    },
+    "22": {
+     "tag": 856231873,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535448616D656861727269736F6E20": {
+  "name": "Harrison Mastering EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1088091113,
+     "title": "Lowpass Filter Frequency"
+    },
+    "1": {
+     "tag": 559300717,
+     "title": "Highpass Filter Frequency"
+    },
+    "12": {
+     "tag": 1240353878,
+     "title": "Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "565354486D70636861727269736F6E20": {
+  "name": "Harrison MPC Channel Strip",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 1244719716,
+     "title": "Compressor Ratio"
+    },
+    "16": {
+     "tag": 1609806529,
+     "title": "Compressor Attack"
+    },
+    "17": {
+     "tag": 130221664,
+     "title": "Compressor Release"
+    },
+    "18": {
+     "tag": 1097336516,
+     "title": "Compressor Threshold"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "565354486174736861727269736F6E20": {
+  "name": "Harrison Tape Saturator",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1173535585,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 784330826,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "7BDEBCA60097455E00AFFF8E0004E27B": {
+  "name": "Heatwave",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4201,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 4204,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "842E2F4D95E347F4ADE60B16273A4DA4": {
+  "name": "Inf Bass",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 4207,
+     "title": "OutputGain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "E2E3C02D769D45048D700970E33F1FE8": {
+  "name": "Inf EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4239,
+     "title": "Band4Gain"
+    },
+    "3": {
+     "tag": 4238,
+     "title": "Band4Frequency"
+    },
+    "4": {
+     "tag": 4229,
+     "title": "Band3Gain"
+    },
+    "5": {
+     "tag": 4228,
+     "title": "Band3Frequency"
+    },
+    "6": {
+     "tag": 4230,
+     "title": "Band3Q1"
+    },
+    "7": {
+     "tag": 4219,
+     "title": "Band2Gain"
+    },
+    "8": {
+     "tag": 4218,
+     "title": "Band2Frequency"
+    },
+    "9": {
+     "tag": 4220,
+     "title": "Band2Q1"
+    },
+    "10": {
+     "tag": 4208,
+     "title": "Band1Frequency"
+    },
+    "11": {
+     "tag": 4209,
+     "title": "Band1Gain"
+    },
+    "22": {
+     "tag": 4202,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "679B830982F2436B89CEA5EB2E6405B9": {
+  "name": "Inf Horizon",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 4202,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544B6178636B6969766520787463": {
+  "name": "Kiive XTComp",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 1958888516,
+     "title": "Left Ratio"
+    },
+    "16": {
+     "tag": 1703896340,
+     "title": "Attack Left"
+    },
+    "17": {
+     "tag": 622661499,
+     "title": "Release Left"
+    },
+    "18": {
+     "tag": 69824531,
+     "title": "INPUT"
+    },
+    "19": {
+     "tag": 195304810,
+     "title": "OUTPUT"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB4B6E736E4B76326B": {
+  "name": "Knightverb 2000",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB4B6E736E4B6E3136": {
+  "name": "KNS16",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "B94789B3C4C944EFB0058694DAB8704E": {
+  "name": "Limiter",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "17": {
+     "tag": 4203,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4210,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4205,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544C3830626C696E64656C6C2038": {
+  "name": "Lindell 80 Bus",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1921129928,
+     "title": "Input Level"
+    },
+    "22": {
+     "tag": 36465983,
+     "title": "Output Level"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544C3830636C696E64656C6C2038": {
+  "name": "Lindell 80 Channel",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 356368878,
+     "title": "Low Pass"
+    },
+    "1": {
+     "tag": 462103868,
+     "title": "High Pass"
+    },
+    "2": {
+     "tag": 461835434,
+     "title": "High Gain"
+    },
+    "3": {
+     "tag": 461821859,
+     "title": "High Frequency"
+    },
+    "7": {
+     "tag": 1054282320,
+     "title": "Mid Gain"
+    },
+    "8": {
+     "tag": 1054268745,
+     "title": "Mid Frequency"
+    },
+    "9": {
+     "tag": 471530992,
+     "title": "Mid High Q"
+    },
+    "10": {
+     "tag": 356086869,
+     "title": "Low Frequency"
+    },
+    "11": {
+     "tag": 356100444,
+     "title": "Low Gain"
+    },
+    "12": {
+     "tag": 1921129928,
+     "title": "Input Level"
+    },
+    "22": {
+     "tag": 36465983,
+     "title": "Output Level"
+    },
+    "23": {
+     "tag": 128009705,
+     "title": "Gate Recovery"
+    },
+    "25": {
+     "tag": 1425407049,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 758666139,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 1045111853,
+     "title": "Comp Recovery"
+    },
+    "28": {
+     "tag": 1938286213,
+     "title": "Comp Threshold"
+    },
+    "29": {
+     "tag": 720425637,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535457616D676D6167696337000000": {
+  "name": "Magic7",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544B616E666E6675736500000000": {
+  "name": "NFuse",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 632951712,
+     "title": "L HF Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "F74EF7C4FE404715B06C1DD829DF88E3": {
+  "name": "Pulsar 8200",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4230,
+     "title": "Band 5 A Gain"
+    },
+    "3": {
+     "tag": 4232,
+     "title": "Band 5 A Frequency"
+    },
+    "4": {
+     "tag": 4226,
+     "title": "Band 4 A Gain"
+    },
+    "5": {
+     "tag": 4228,
+     "title": "Band 4 A Frequency"
+    },
+    "6": {
+     "tag": 4227,
+     "title": "Band 4 A Width"
+    },
+    "7": {
+     "tag": 4218,
+     "title": "Band 2 A Gain"
+    },
+    "8": {
+     "tag": 4220,
+     "title": "Band 2 A Frequency"
+    },
+    "9": {
+     "tag": 4219,
+     "title": "Band 2 A Width"
+    },
+    "10": {
+     "tag": 4216,
+     "title": "Band 1 A Frequency"
+    },
+    "11": {
+     "tag": 4214,
+     "title": "Band 1 A Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "F447AF6061C671A9DEE3CEE922EDF907": {
+  "name": "Pulsar MP-EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4209,
+     "title": "Low Pass Freq A"
+    },
+    "1": {
+     "tag": 4211,
+     "title": "High Pass Freq A"
+    },
+    "2": {
+     "tag": 4232,
+     "title": "Band 4 Gain A"
+    },
+    "3": {
+     "tag": 4234,
+     "title": "Band 4 Freq A"
+    },
+    "4": {
+     "tag": 4227,
+     "title": "Band 3 Gain A"
+    },
+    "5": {
+     "tag": 4229,
+     "title": "Band 3 Freq A"
+    },
+    "6": {
+     "tag": 4228,
+     "title": "Band 3 Bandwidth A"
+    },
+    "7": {
+     "tag": 4222,
+     "title": "Band 2 Gain A"
+    },
+    "8": {
+     "tag": 4224,
+     "title": "Band 2 Freq A"
+    },
+    "9": {
+     "tag": 4223,
+     "title": "Band 2 Bandwidth A"
+    },
+    "10": {
+     "tag": 4219,
+     "title": "Band 1 Freq A"
+    },
+    "11": {
+     "tag": 4217,
+     "title": "Band 1 Gain A"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "23B22D7B742218D66FC8BB8C6A21EEE1": {
+  "name": "Pulsar VM-Comp",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "16": {
+     "tag": 4213,
+     "title": "Attack A"
+    },
+    "17": {
+     "tag": 4215,
+     "title": "Release A"
+    },
+    "18": {
+     "tag": 4211,
+     "title": "Threshold A"
+    },
+    "19": {
+     "tag": 4219,
+     "title": "Output A"
+    },
+    "20": {
+     "tag": 4218,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "AC2B9AD0E2604F018A100F07D3D00C24": {
+  "name": "RE-201",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4837,
+     "title": "HIGH CUT"
+    },
+    "1": {
+     "tag": 4841,
+     "title": "LOW CUT"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 128,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    },
+    {
+     "kind": 4,
+     "freq": 128,
+     "gain": 0,
+     "q": 0.7,
+     "order": 2
+    }
+   ]
+  }
+ },
+ "ABCDEF019182FAEB6431366752503738": {
+  "name": "Repeater",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB53484F45444D5350": {
+  "name": "Schoeps Double MS",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545350445873706C206472756D78": {
+  "name": "SPL DrumXchanger",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1231978672,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1333101744,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545350464573706C206672656520": {
+  "name": "SPL Free Ranger",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 1333101785,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545350545073706C207472616E73": {
+  "name": "SPL Transient Designer Plus",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 1333101785,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653543336304C73736C20333630206C": {
+  "name": "SSL 360 Link",
+  "uc1": {
+   "kind": "cs",
+   "exact": true,
+   "knobs": {
+    "0": {
+     "tag": 1473948134,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 225141364,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 1240664854,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1240651279,
+     "title": "HF Freq"
+    },
+    "4": {
+     "tag": 1015614330,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1015600755,
+     "title": "HMF Freq"
+    },
+    "6": {
+     "tag": 1463147144,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 1073918536,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 1073904961,
+     "title": "LMF Freq"
+    },
+    "9": {
+     "tag": 794056314,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 571560449,
+     "title": "LF Freq"
+    },
+    "11": {
+     "tag": 571574024,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 1607537364,
+     "title": "Fader Level"
+    },
+    "23": {
+     "tag": 710164741,
+     "title": "Gate Release"
+    },
+    "24": {
+     "tag": 643026099,
+     "title": "Gate Hold"
+    },
+    "25": {
+     "tag": 76885033,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 615150459,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 462654017,
+     "title": "Comp Release"
+    },
+    "28": {
+     "tag": 589764197,
+     "title": "Comp Threshold"
+    },
+    "29": {
+     "tag": 576909957,
+     "title": "Comp Ratio"
+    }
+   },
+   "keys": {
+    "8": {
+     "tag": 1240519834,
+     "title": "HF Type"
+    },
+    "9": {
+     "tag": 74082,
+     "title": "EQ Type"
+    },
+    "10": {
+     "tag": 2170746,
+     "title": "EQ In"
+    },
+    "11": {
+     "tag": 571429004,
+     "title": "LF Type"
+    },
+    "20": {
+     "tag": 76422844,
+     "title": "Comp Fast Attack"
+    },
+    "21": {
+     "tag": 1611852055,
+     "title": "Comp Peak"
+    },
+    "22": {
+     "tag": 1708058850,
+     "title": "Dynamics In"
+    },
+    "23": {
+     "tag": 1299826491,
+     "title": "Gate Expander"
+    },
+    "24": {
+     "tag": 1357037944,
+     "title": "Gate Attack"
+    },
+    "26": {
+     "tag": 1485568634,
+     "title": "Listen"
+    }
+   }
+  },
+  "eq": null
+ },
+ "56535453344B4273736C20346B206200": {
+  "name": "SSL 4K B",
+  "uc1": {
+   "kind": "cs",
+   "exact": true,
+   "knobs": {
+    "0": {
+     "tag": 1473948134,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 225141364,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 1240664854,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1240651279,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 1015614330,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1015600755,
+     "title": "HMF Frequency"
+    },
+    "6": {
+     "tag": 1463147144,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 1073918536,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 1073904961,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 794056314,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 571560449,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 571574024,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 867506231,
+     "title": "Fader Level"
+    },
+    "23": {
+     "tag": 710164741,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 76885033,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 615150459,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 462654017,
+     "title": "Compressor Release"
+    },
+    "28": {
+     "tag": 589764197,
+     "title": "Compressor Threshold"
+    },
+    "29": {
+     "tag": 576909957,
+     "title": "Compressor Ratio"
+    }
+   },
+   "keys": {
+    "8": {
+     "tag": 1240519834,
+     "title": "HF Type"
+    },
+    "10": {
+     "tag": 2170746,
+     "title": "EQ In"
+    },
+    "11": {
+     "tag": 571429004,
+     "title": "LF Type"
+    },
+    "22": {
+     "tag": 1708058850,
+     "title": "Dynamics In"
+    },
+    "23": {
+     "tag": 1299826491,
+     "title": "Gate Expander"
+    },
+    "26": {
+     "tag": 1485568634,
+     "title": "S/C Listen"
+    }
+   }
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535453344B4573736C20346B206500": {
+  "name": "SSL 4K E",
+  "uc1": {
+   "kind": "cs",
+   "exact": true,
+   "knobs": {
+    "0": {
+     "tag": 1473948134,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 225141364,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 1240664854,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1240651279,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 1015614330,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1015600755,
+     "title": "HMF Frequency"
+    },
+    "6": {
+     "tag": 1463147144,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 1073918536,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 1073904961,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 794056314,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 571560449,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 571574024,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 867506231,
+     "title": "Fader Level"
+    },
+    "23": {
+     "tag": 710164741,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 76885033,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 615150459,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 462654017,
+     "title": "Compressor Release"
+    },
+    "28": {
+     "tag": 589764197,
+     "title": "Compressor Threshold"
+    },
+    "29": {
+     "tag": 576909957,
+     "title": "Compressor Ratio"
+    }
+   },
+   "keys": {
+    "8": {
+     "tag": 1240519834,
+     "title": "HF Type"
+    },
+    "9": {
+     "tag": 1375009313,
+     "title": "EQ Colour"
+    },
+    "10": {
+     "tag": 2170746,
+     "title": "EQ In"
+    },
+    "11": {
+     "tag": 571429004,
+     "title": "LF Type"
+    },
+    "20": {
+     "tag": 76422844,
+     "title": "Compressor Fast Attack"
+    },
+    "22": {
+     "tag": 1708058850,
+     "title": "Dynamics In"
+    },
+    "23": {
+     "tag": 1299826491,
+     "title": "Gate Expander"
+    },
+    "24": {
+     "tag": 1357037944,
+     "title": "Gate Fast Attack"
+    },
+    "26": {
+     "tag": 1485568634,
+     "title": "S/C Listen"
+    }
+   }
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535453344B4773736C20346B206700": {
+  "name": "SSL 4K G",
+  "uc1": {
+   "kind": "cs",
+   "exact": true,
+   "knobs": {
+    "0": {
+     "tag": 1473948134,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 225141364,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 1240664854,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1240651279,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 1015614330,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1015600755,
+     "title": "HMF Frequency"
+    },
+    "6": {
+     "tag": 1463147144,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 1073918536,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 1073904961,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 794056314,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 571560449,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 571574024,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 867506231,
+     "title": "Fader Level"
+    },
+    "23": {
+     "tag": 710164741,
+     "title": "Gate Release"
+    },
+    "25": {
+     "tag": 76885033,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 615150459,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 462654017,
+     "title": "Compressor Release"
+    },
+    "28": {
+     "tag": 589764197,
+     "title": "Compressor Threshold"
+    },
+    "29": {
+     "tag": 576909957,
+     "title": "Compressor Ratio"
+    }
+   },
+   "keys": {
+    "8": {
+     "tag": 1240519834,
+     "title": "HF Type"
+    },
+    "9": {
+     "tag": 2082395791,
+     "title": "EQ Colour"
+    },
+    "10": {
+     "tag": 2170746,
+     "title": "EQ In"
+    },
+    "11": {
+     "tag": 571429004,
+     "title": "LF Type"
+    },
+    "20": {
+     "tag": 76422844,
+     "title": "Compressor Fast Attack"
+    },
+    "22": {
+     "tag": 1708058850,
+     "title": "Dynamics In"
+    },
+    "23": {
+     "tag": 1299826491,
+     "title": "Gate Expander"
+    },
+    "24": {
+     "tag": 1357037944,
+     "title": "Gate Fast Attack"
+    },
+    "26": {
+     "tag": 1485568634,
+     "title": "S/C Listen"
+    }
+   }
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 0,
+     "freq": 5000,
+     "gain": 2.1,
+     "q": 1,
+     "order": 2
+    },
+    {
+     "kind": 2,
+     "freq": 9590,
+     "gain": 6.8,
+     "q": 0.7,
+     "order": 2
+    }
+   ]
+  }
+ },
+ "56535441636F7573736C2061636F7573": {
+  "name": "SSL Acoustifier",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653545341424373736C206175746F62": {
+  "name": "SSL autoBUS",
+  "uc1": {
+   "kind": "bc",
+   "exact": true,
+   "knobs": {
+    "14": {
+     "tag": 78737492,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 1362311357,
+     "title": "Sidechain HPF"
+    },
+    "16": {
+     "tag": 1971579601,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 607768656,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 458495156,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 1072386225,
+     "title": "Makeup Gain"
+    },
+    "20": {
+     "tag": 1065375466,
+     "title": "Dry/Wet Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544144594E73736C206175746F64": {
+  "name": "SSL autoDYN",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 576909957,
+     "title": "Comp Ratio"
+    },
+    "17": {
+     "tag": 462654017,
+     "title": "Comp Release"
+    },
+    "18": {
+     "tag": 589764197,
+     "title": "Comp Thresh"
+    },
+    "19": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545341455173736C206175746F65": {
+  "name": "SSL autoEQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1087983939,
+     "title": "LPF"
+    },
+    "1": {
+     "tag": 1832936511,
+     "title": "HPF"
+    },
+    "2": {
+     "tag": 1768025494,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1768011919,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 1044314594,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1044301019,
+     "title": "HMF Frequency"
+    },
+    "6": {
+     "tag": 1768211744,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 118077000,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 118063425,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 1229705850,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 1229506025,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 1229519600,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563054770,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "ABCDEF019182FAEB53534C4E424C545A": {
+  "name": "SSL Blitzer",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1563054770,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB53534C4E44455353": {
+  "name": "SSL DeEss",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544447435273736C206469676963": {
+  "name": "SSL Digicrush",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544846435073736C20667573696F": {
+  "name": "SSL Fusion HF Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "18": {
+     "tag": 458495156,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 719619404,
+     "title": "Output Trim"
+    },
+    "20": {
+     "tag": 1065375466,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545354494D73736C20667573696F": {
+  "name": "SSL Fusion Stereo Image",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 719619404,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545452534673736C20667573696F": {
+  "name": "SSL Fusion Transformer",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 719619404,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545644525673736C20667573696F": {
+  "name": "SSL Fusion Vintage Drive",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 719619404,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354564C455173736C20667573696F": {
+  "name": "SSL Fusion Violet EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 75943,
+     "title": "HPF"
+    },
+    "2": {
+     "tag": 526479562,
+     "title": "High Gain"
+    },
+    "11": {
+     "tag": 2020753724,
+     "title": "Low Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 719619404,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56535447336D6373736C206733206D75": {
+  "name": "SSL G3 MultiBusComp",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "3": {
+     "tag": 1009956379,
+     "title": "High Frequency"
+    },
+    "10": {
+     "tag": 1699242637,
+     "title": "Low Frequency"
+    },
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653544754564273736C206761746576": {
+  "name": "SSL GateVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544775737473736C206775697461": {
+  "name": "SSL Guitarstrip",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1272315319,
+     "title": "Low-Pass Filter"
+    },
+    "1": {
+     "tag": 1645985605,
+     "title": "High-Pass Filter"
+    },
+    "2": {
+     "tag": 1251555238,
+     "title": "High Gain"
+    },
+    "7": {
+     "tag": 498215680,
+     "title": "Mid Gain"
+    },
+    "8": {
+     "tag": 185562541,
+     "title": "Mid Frequency"
+    },
+    "11": {
+     "tag": 329414004,
+     "title": "Low Gain"
+    },
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    },
+    "28": {
+     "tag": 319660857,
+     "title": "Compressor Threshold"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653544266616973736C206C6D632B00": {
+  "name": "SSL LMC+",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 1260302758,
+     "title": "Low-pass Filter"
+    },
+    "1": {
+     "tag": 1600356020,
+     "title": "High-pass Filter"
+    },
+    "12": {
+     "tag": 1563054770,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 15,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "5653544D54524273736C206D65746572": {
+  "name": "SSL Meter",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544D54505273736C206D65746572": {
+  "name": "SSL Meter Pro",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544D4F443873736C206D6F64756C": {
+  "name": "SSL Module8",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544E42433273736C206E61746976": {
+  "name": "SSL Native Bus Compressor 2",
+  "uc1": {
+   "kind": "bc",
+   "exact": true,
+   "knobs": {
+    "14": {
+     "tag": 78737492,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 1362311357,
+     "title": "Sidechain HPF"
+    },
+    "16": {
+     "tag": 1971579601,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 607768656,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 458495156,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 1072386225,
+     "title": "Makeup Gain"
+    },
+    "20": {
+     "tag": 1065375466,
+     "title": "Dry/Wet Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544E43533273736C206E61746976": {
+  "name": "SSL Native Channel Strip 2",
+  "uc1": {
+   "kind": "cs",
+   "exact": true,
+   "knobs": {
+    "0": {
+     "tag": 1473948134,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 225141364,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 1240664854,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 1240651279,
+     "title": "HF Freq"
+    },
+    "4": {
+     "tag": 1015614330,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 1015600755,
+     "title": "HMF Freq"
+    },
+    "6": {
+     "tag": 1463147144,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 1073918536,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 1073904961,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 794056314,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 571560449,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 571574024,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 1563458389,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 867506231,
+     "title": "Fader Level"
+    },
+    "23": {
+     "tag": 710164741,
+     "title": "Gate Release"
+    },
+    "24": {
+     "tag": 643026099,
+     "title": "Gate Hold"
+    },
+    "25": {
+     "tag": 76885033,
+     "title": "Gate Threshold"
+    },
+    "26": {
+     "tag": 615150459,
+     "title": "Gate Range"
+    },
+    "27": {
+     "tag": 462654017,
+     "title": "Compressor Release"
+    },
+    "28": {
+     "tag": 589764197,
+     "title": "Compressor Threshold"
+    },
+    "29": {
+     "tag": 576909957,
+     "title": "Compressor Ratio"
+    }
+   },
+   "keys": {
+    "8": {
+     "tag": 1240519834,
+     "title": "HF Type"
+    },
+    "9": {
+     "tag": 74082,
+     "title": "EQ Type"
+    },
+    "10": {
+     "tag": 2170746,
+     "title": "EQ In"
+    },
+    "11": {
+     "tag": 571429004,
+     "title": "LF Type"
+    },
+    "20": {
+     "tag": 76422844,
+     "title": "Compressor Fast Attack"
+    },
+    "21": {
+     "tag": 1611852055,
+     "title": "Compressor Peak"
+    },
+    "22": {
+     "tag": 1708058850,
+     "title": "Dynamics In"
+    },
+    "23": {
+     "tag": 1299826491,
+     "title": "Gate Expander"
+    },
+    "24": {
+     "tag": 1357037944,
+     "title": "Gate Attack"
+    },
+    "26": {
+     "tag": 1485568634,
+     "title": "S/C Listen"
+    }
+   }
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "565354534E445373736C206E61746976": {
+  "name": "SSL Native Drumstrip v6",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "3": {
+     "tag": 926349567,
+     "title": "HF Frequency"
+    },
+    "10": {
+     "tag": 1040866171,
+     "title": "LF Frequency"
+    },
+    "12": {
+     "tag": 100362291,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1141975402,
+     "title": "Output Gain"
+    },
+    "23": {
+     "tag": 1189779749,
+     "title": "Gate Release"
+    },
+    "26": {
+     "tag": 758666139,
+     "title": "Gate Range"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354534E465673736C206E61746976": {
+  "name": "SSL Native FlexVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354534E563273736C206E61746976": {
+  "name": "SSL Native Vocalstrip 2",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 1113968735,
+     "title": "Highpass Filter Frequency"
+    },
+    "2": {
+     "tag": 938368915,
+     "title": "High Shelf Gain"
+    },
+    "3": {
+     "tag": 938355340,
+     "title": "High Shelf Frequency"
+    },
+    "12": {
+     "tag": 1706570450,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 873234569,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 30,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "565354534E584373736C206E61746976": {
+  "name": "SSL Native X-Comp v6",
+  "uc1": {
+   "kind": "bc",
+   "exact": true,
+   "knobs": {
+    "14": {
+     "tag": 108290164,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 740228785,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 1090599024,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 602010836,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 1065967986,
+     "title": "Makeup Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545845434F73736C206E61746976": {
+  "name": "SSL Native X-Echo",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354534E455173736C206E61746976": {
+  "name": "SSL Native X-EQ 2",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 2062121567,
+     "title": "Band 4 Gain"
+    },
+    "3": {
+     "tag": 91690310,
+     "title": "Band 4 Freq"
+    },
+    "4": {
+     "tag": 2062121566,
+     "title": "Band 3 Gain"
+    },
+    "5": {
+     "tag": 91690309,
+     "title": "Band 3 Freq"
+    },
+    "6": {
+     "tag": 185888108,
+     "title": "Band 3 Q"
+    },
+    "7": {
+     "tag": 2062121565,
+     "title": "Band 2 Gain"
+    },
+    "8": {
+     "tag": 91690308,
+     "title": "Band 2 Freq"
+    },
+    "9": {
+     "tag": 185888107,
+     "title": "Band 2 Q"
+    },
+    "10": {
+     "tag": 91690307,
+     "title": "Band 1 Freq"
+    },
+    "11": {
+     "tag": 2062121564,
+     "title": "Band 1 Gain"
+    },
+    "12": {
+     "tag": 46247629,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 557301814,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "565354534E585073736C206E61746976": {
+  "name": "SSL Native X-Phase v6",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1706570450,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 873234569,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354534E585373736C206E61746976": {
+  "name": "SSL Native X-Saturator v6",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 100362291,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 1141975402,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354534E585673736C206E61746976": {
+  "name": "SSL Native X-ValveComp v6",
+  "uc1": {
+   "kind": "bc",
+   "exact": true,
+   "knobs": {
+    "14": {
+     "tag": 108290164,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 740228785,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 1090599024,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 602010836,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 1227358321,
+     "title": "Makeup Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 20,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "565354504C564273736C20706C617465": {
+  "name": "SSL PlateVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545352435273736C20736F757263": {
+  "name": "SSL Sourcerer",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 261068963,
+     "title": "LPF"
+    },
+    "1": {
+     "tag": 1892221735,
+     "title": "HPF"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 10,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "5653545347564273736C20737072696E": {
+  "name": "SSL SpringVerb",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1563054770,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545375624773736C207375626765": {
+  "name": "SSL SubGen",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 836402176,
+     "title": "Band 3 Gain"
+    },
+    "3": {
+     "tag": 141673645,
+     "title": "Band 3 Frequency"
+    },
+    "7": {
+     "tag": 807773025,
+     "title": "Band 2 Gain"
+    },
+    "8": {
+     "tag": 1938625004,
+     "title": "Band 2 Frequency"
+    },
+    "9": {
+     "tag": 1433527766,
+     "title": "Band 2 Width"
+    },
+    "10": {
+     "tag": 1588092715,
+     "title": "Band 1 Frequency"
+    },
+    "11": {
+     "tag": 779143874,
+     "title": "Band 1 Gain"
+    },
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653545844454C73736C20782D64656C": {
+  "name": "SSL X-Delay",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545864657173736C20782D64796E": {
+  "name": "SSL X-DynEQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 865031327,
+     "title": "Band 4 Gain"
+    },
+    "3": {
+     "tag": 492205934,
+     "title": "Band 4 Frequency"
+    },
+    "4": {
+     "tag": 836402176,
+     "title": "Band 3 Gain"
+    },
+    "5": {
+     "tag": 141673645,
+     "title": "Band 3 Frequency"
+    },
+    "6": {
+     "tag": 344958914,
+     "title": "Band 3 Q"
+    },
+    "7": {
+     "tag": 807773025,
+     "title": "Band 2 Gain"
+    },
+    "8": {
+     "tag": 1938625004,
+     "title": "Band 2 Frequency"
+    },
+    "9": {
+     "tag": 344957953,
+     "title": "Band 2 Q"
+    },
+    "10": {
+     "tag": 1588092715,
+     "title": "Band 1 Frequency"
+    },
+    "11": {
+     "tag": 779143874,
+     "title": "Band 1 Gain"
+    },
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "5653545847415473736C20782D676174": {
+  "name": "SSL X-Gate",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1173131966,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 783927207,
+     "title": "Output Gain"
+    },
+    "23": {
+     "tag": 607768656,
+     "title": "Release"
+    },
+    "24": {
+     "tag": 2259272,
+     "title": "Hold"
+    },
+    "25": {
+     "tag": 2074437270,
+     "title": "Upper Threshold"
+    },
+    "26": {
+     "tag": 1216706007,
+     "title": "Max Gain Reduction"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354584C4D5473736C20782D6C696D": {
+  "name": "SSL X-Limit",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "17": {
+     "tag": 607768656,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 458495156,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 2215944,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 81573,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354584F524373736C20782D6F7263": {
+  "name": "SSL X-Orcism 2",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 719215785,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "CB37C5F926A44656A67127C8F8715533": {
+  "name": "Stellar Echo SD-201",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "946051208E29496E804F64A825C8A047": {
+  "name": "StudioEQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4215,
+     "title": "GainHFL"
+    },
+    "3": {
+     "tag": 4214,
+     "title": "FreqHFL"
+    },
+    "4": {
+     "tag": 4211,
+     "title": "GainP2L"
+    },
+    "5": {
+     "tag": 4210,
+     "title": "FreqP2L"
+    },
+    "7": {
+     "tag": 4207,
+     "title": "GainP1L"
+    },
+    "8": {
+     "tag": 4206,
+     "title": "FreqP1L"
+    },
+    "10": {
+     "tag": 4202,
+     "title": "FreqLFL"
+    },
+    "11": {
+     "tag": 4203,
+     "title": "GainLFL"
+    },
+    "22": {
+     "tag": 4217,
+     "title": "OutputL"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "C4F076E5000249FF0003274A00DBAE1E": {
+  "name": "Submerge",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "18": {
+     "tag": 4849,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 4847,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5446544654334B30": {
+  "name": "TONE3000",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 1368699459,
+     "title": "inputLevel"
+    },
+    "22": {
+     "tag": 1305090924,
+     "title": "outputLevel"
+    },
+    "23": {
+     "tag": 1189779749,
+     "title": "gateRelease"
+    },
+    "24": {
+     "tag": 578381971,
+     "title": "gateHold"
+    },
+    "25": {
+     "tag": 1425407049,
+     "title": "gateThreshold"
+    },
+    "26": {
+     "tag": 758666139,
+     "title": "gateRange"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5475735054736465": {
+  "name": "Triplex-D-330",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5475735054737276": {
+  "name": "Triplex-R-330",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5475735054736478": {
+  "name": "Triplex-X-330",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334459": {
+  "name": "UADx 1176 FET Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4253,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 4251,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4252,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855333956": {
+  "name": "UADx 1176 Rev A Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4253,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4255,
+     "title": "SC Filter"
+    },
+    "16": {
+     "tag": 4251,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4252,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4256,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB554144785533395A": {
+  "name": "UADx 1176AE Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4253,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4255,
+     "title": "SC Filter"
+    },
+    "16": {
+     "tag": 4251,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4252,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4256,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855333958": {
+  "name": "UADx 1176LN Rev E Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4253,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4255,
+     "title": "SC Filter"
+    },
+    "16": {
+     "tag": 4251,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4252,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4256,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855333952": {
+  "name": "UADx Ampex ATR-102 Master Tape",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4250,
+     "title": "L Rec Level"
+    },
+    "22": {
+     "tag": 4252,
+     "title": "L Repro Level"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334255": {
+  "name": "UADx API 2500 Bus Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4251,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 4250,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4252,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 5771,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 5773,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334359": {
+  "name": "UADx API Vision Channel Strip",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4255,
+     "title": "215 LP Filter"
+    },
+    "1": {
+     "tag": 4256,
+     "title": "215 HP Filter"
+    },
+    "2": {
+     "tag": 5804,
+     "title": "550 HF Gain"
+    },
+    "3": {
+     "tag": 5803,
+     "title": "550 HF Freq"
+    },
+    "4": {
+     "tag": 5807,
+     "title": "550 HMF Gain"
+    },
+    "5": {
+     "tag": 5806,
+     "title": "550 HMF Freq"
+    },
+    "7": {
+     "tag": 5830,
+     "title": "550 LMF Gain"
+    },
+    "8": {
+     "tag": 5808,
+     "title": "550 LMF Freq"
+    },
+    "10": {
+     "tag": 5831,
+     "title": "550 LF Freq"
+    },
+    "11": {
+     "tag": 5832,
+     "title": "550 LF Gain"
+    },
+    "12": {
+     "tag": 4251,
+     "title": "Line Gain"
+    },
+    "22": {
+     "tag": 5869,
+     "title": "Level"
+    },
+    "23": {
+     "tag": 5771,
+     "title": "235 Release"
+    },
+    "25": {
+     "tag": 5768,
+     "title": "235 Thresh"
+    },
+    "26": {
+     "tag": 5769,
+     "title": "235 Depth"
+    },
+    "27": {
+     "tag": 5799,
+     "title": "225 Release"
+    },
+    "28": {
+     "tag": 5775,
+     "title": "225 Thresh"
+    },
+    "29": {
+     "tag": 5776,
+     "title": "225 Ratio"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 12,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "ABCDEF019182FAEB554144785533424F": {
+  "name": "UADx Brigade Chorus",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "22": {
+     "tag": 4249,
+     "title": "Level"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334334": {
+  "name": "UADx Empirical Labs Distressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4250,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 4254,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4255,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4253,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4256,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4257,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334158": {
+  "name": "UADx Fairchild 660 Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "18": {
+     "tag": 4251,
+     "title": "Thresh"
+    },
+    "19": {
+     "tag": 4256,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4257,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334156": {
+  "name": "UADx Fairchild 670 Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "17": {
+     "tag": 4252,
+     "title": "L TimeCnst"
+    },
+    "18": {
+     "tag": 4251,
+     "title": "L Thresh"
+    },
+    "19": {
+     "tag": 4256,
+     "title": "L Output"
+    },
+    "20": {
+     "tag": 5777,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334135": {
+  "name": "UADx LA-2 Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "18": {
+     "tag": 4249,
+     "title": "Peak Reduct"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4253,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334137": {
+  "name": "UADx LA-2A Gray Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4251,
+     "title": "Comp/Limit"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Peak Reduct"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4254,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334139": {
+  "name": "UADx LA-2A Silver Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4251,
+     "title": "Comp/Limit"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Peak Reduct"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4254,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB554144785533444A": {
+  "name": "UADx LA-2A Tube Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4251,
+     "title": "Comp/Limit"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Peak Reduct"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855333635": {
+  "name": "UADx LA-3A Compressor",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4251,
+     "title": "Comp/Limit"
+    },
+    "18": {
+     "tag": 4249,
+     "title": "Peak Reduction"
+    },
+    "19": {
+     "tag": 4250,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4254,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB554144785533394E": {
+  "name": "UADx Lexicon 224 Digital Reverb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB554144785533414E": {
+  "name": "UADx Pultec EQP-1A EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4253,
+     "title": "HF Boost"
+    },
+    "3": {
+     "tag": 4252,
+     "title": "High Freq"
+    },
+    "4": {
+     "tag": 4256,
+     "title": "HF Atten"
+    },
+    "5": {
+     "tag": 4255,
+     "title": "HF Atten Freq"
+    },
+    "6": {
+     "tag": 4254,
+     "title": "HF Q"
+    },
+    "7": {
+     "tag": 4251,
+     "title": "LF Atten"
+    },
+    "10": {
+     "tag": 4249,
+     "title": "Low Freq"
+    },
+    "11": {
+     "tag": 4250,
+     "title": "LF Boost"
+    },
+    "22": {
+     "tag": 4258,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334150": {
+  "name": "UADx Pultec HLF-3C EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4250,
+     "title": "High Cut"
+    },
+    "1": {
+     "tag": 4249,
+     "title": "Low Cut"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334152": {
+  "name": "UADx Pultec MEQ-5 EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "4": {
+     "tag": 4254,
+     "title": "HM Peak"
+    },
+    "5": {
+     "tag": 4253,
+     "title": "HM Freq"
+    },
+    "7": {
+     "tag": 4252,
+     "title": "Mid Dip"
+    },
+    "8": {
+     "tag": 4251,
+     "title": "Mid Freq"
+    },
+    "10": {
+     "tag": 4249,
+     "title": "LM Freq"
+    },
+    "11": {
+     "tag": 4250,
+     "title": "LM Peak"
+    },
+    "22": {
+     "tag": 4256,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "ABCDEF019182FAEB5541447855334446": {
+  "name": "UADx Sound City Studios",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354644C617976616C68616C6C6164": {
+  "name": "ValhallaDelay",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544671456876616C68616C6C6166": {
+  "name": "ValhallaFreqEcho",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653544865726F76616C68616C6C6166": {
+  "name": "ValhallaFutureVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354706C617476616C68616C6C6170": {
+  "name": "ValhallaPlate",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653545275756D76616C68616C6C6172": {
+  "name": "ValhallaRoom",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535473686D7276616C68616C6C6173": {
+  "name": "ValhallaShimmer",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "56535453704D6476616C68616C6C6173": {
+  "name": "ValhallaSpaceModulator",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "565354734D617376616C68616C6C6173": {
+  "name": "ValhallaSupermassive",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653547562657276616C68616C6C6175": {
+  "name": "ValhallaUberMod",
+  "uc1": {
+   "kind": "delay",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "5653547665653376616C68616C6C6176": {
+  "name": "ValhallaVintageVerb",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "63BCFAC4E2BF465FA73EB202C5668F37": {
+  "name": "VBC FG-Grey",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 9584839,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 14991413,
+     "title": "HPF"
+    },
+    "16": {
+     "tag": 6355798,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 8034886,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 16728622,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 74605,
+     "title": "Make-Up Gain"
+    },
+    "20": {
+     "tag": 12311580,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "BDFFDD2DCB544AD7A5560220327C6AF4": {
+  "name": "VBC FG-MU",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "15": {
+     "tag": 16514791,
+     "title": "HPF Left"
+    },
+    "16": {
+     "tag": 7973279,
+     "title": "Attack Left"
+    },
+    "17": {
+     "tag": 1897693,
+     "title": "Release Left"
+    },
+    "18": {
+     "tag": 7875594,
+     "title": "Threshold Left"
+    },
+    "19": {
+     "tag": 13427867,
+     "title": "Make-Up Gain Left"
+    },
+    "20": {
+     "tag": 2864201,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "9C63D3D79F0A4FE99EEEC827FC688992": {
+  "name": "VBC FG-Red",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 2549421,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 16307789,
+     "title": "HPF"
+    },
+    "16": {
+     "tag": 35012,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 11771368,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 6210101,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 12640179,
+     "title": "Make-Up Gain"
+    },
+    "20": {
+     "tag": 12724165,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "2B8A2D4B5D734AA886F94EE85228319E": {
+  "name": "VerbSuite Classics",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
+ "878759CFA43E49F58785302AF2BDAF65": {
+  "name": "Virtual Tape Machines",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 6526269,
+     "title": "Input Gain"
+    },
+    "22": {
+     "tag": 6671262,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "85242F4B37E0462A8AF8DC8052DC4833": {
+  "name": "VM AirEQ Air",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4205,
+     "title": "HiCut Frequency"
+    },
+    "12": {
+     "tag": 4208,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4209,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "56BD16E077D24CBCBBDA53454522AB2A": {
+  "name": "VM AirEQ Earth",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4205,
+     "title": "LoCut Frequency"
+    },
+    "12": {
+     "tag": 4208,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4209,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "2E45F321B9E84C7A8D7F5B926A3C4E15": {
+  "name": "VM CS-EQ",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "0": {
+     "tag": 4215,
+     "title": "Low Pass Filter"
+    },
+    "1": {
+     "tag": 4214,
+     "title": "High Pass Filter"
+    },
+    "2": {
+     "tag": 4204,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 4202,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 4207,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 4205,
+     "title": "HMF Frequency"
+    },
+    "7": {
+     "tag": 4210,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 4208,
+     "title": "LMF Frequency"
+    },
+    "10": {
+     "tag": 4211,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 4213,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 4217,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4216,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 20,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "F3A3361B1F264826A8777FF6EE78F10A": {
+  "name": "VM CS-Lift",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4209,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4208,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "6A8B35C890E441BFA91176B04B2ADF80": {
+  "name": "VM Custom D Chorus",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4213,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4214,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "23AA5F2464E8470FBFC6935F301C03AB": {
+  "name": "VM Custom Opto",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4203,
+     "title": "Ratio"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Peak Reduction"
+    },
+    "19": {
+     "tag": 4205,
+     "title": "Output Gain"
+    },
+    "20": {
+     "tag": 4209,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "717145D248FD44FEBBF3E0BD9DF4EB4C": {
+  "name": "VM FG-116",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4204,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 4205,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4206,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4203,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4209,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "11C3B3C21B2D4D57A6F51822F9E9DD36": {
+  "name": "VM FG-116 Modern",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4204,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4209,
+     "title": "Sidechain HP"
+    },
+    "16": {
+     "tag": 4205,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4206,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4203,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4210,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "FDA676C2EC8C49E1B159FFCF8CE8FCA8": {
+  "name": "VM FG-116 Vintage",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4204,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4209,
+     "title": "Sidechain HP"
+    },
+    "16": {
+     "tag": 4205,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4206,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4203,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4210,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "CA3C30E40CFE40D49B50205A3DAABAA6": {
+  "name": "VM FG-2A",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4205,
+     "title": "Mode"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Peak Reduction"
+    },
+    "19": {
+     "tag": 4203,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4204,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "095346E9936E4D1AACB28C7DDEE85B5E": {
+  "name": "VM FG-36A",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4204,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4203,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "8E8FF21927204128B983A54749E9BFE1": {
+  "name": "VM FG-401",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4203,
+     "title": "Ratio"
+    },
+    "16": {
+     "tag": 4204,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4205,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Threshold"
+    },
+    "19": {
+     "tag": 4206,
+     "title": "Make-Up Gain"
+    },
+    "20": {
+     "tag": 4207,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "8E266148940D48A2AE6FE4AD68F783F0": {
+  "name": "VM FG-73",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4205,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4206,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "F2ECD82DA94A4038953F56644C37E48A": {
+  "name": "VM FG-76",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4205,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4206,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "9BC5DBDFFE11E21455C07FAC2E106AC0": {
+  "name": "VM FG-A",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4203,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 4202,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 4206,
+     "title": "MF2 Gain"
+    },
+    "5": {
+     "tag": 4205,
+     "title": "MF2 Frequency"
+    },
+    "7": {
+     "tag": 4208,
+     "title": "MF1 Gain"
+    },
+    "8": {
+     "tag": 4207,
+     "title": "MF1 Frequency"
+    },
+    "10": {
+     "tag": 4209,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 4210,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 4215,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4214,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "1A7E8C4FB2D93E569E4F7A823C6B5D9A": {
+  "name": "VM FG-Bomber",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4202,
+     "title": "Drive"
+    },
+    "22": {
+     "tag": 4205,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "BC774333D96840139552939106CD2BFE": {
+  "name": "VM FG-DS 902",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4207,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4205,
+     "title": "Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "FB40A1262FF711EC8D3D0242AC130003": {
+  "name": "VM FG-Dynamics",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4203,
+     "title": "Comp Ratio"
+    },
+    "17": {
+     "tag": 4207,
+     "title": "Comp Release"
+    },
+    "18": {
+     "tag": 4204,
+     "title": "Comp Threshold"
+    },
+    "19": {
+     "tag": 4215,
+     "title": "Output Gain"
+    },
+    "20": {
+     "tag": 4213,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "D3C4E72A198F4E91B7C6D5F829A01BC7": {
+  "name": "VM FG-N",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4209,
+     "title": "High-Pass Frequency"
+    },
+    "2": {
+     "tag": 4202,
+     "title": "High Shelf Gain"
+    },
+    "4": {
+     "tag": 4204,
+     "title": "Bell 2 Gain"
+    },
+    "5": {
+     "tag": 4203,
+     "title": "Bell 2 Frequency"
+    },
+    "7": {
+     "tag": 4206,
+     "title": "Bell 1 Gain"
+    },
+    "8": {
+     "tag": 4205,
+     "title": "Bell 1 Frequency"
+    },
+    "10": {
+     "tag": 4207,
+     "title": "Low Shelf Frequency"
+    },
+    "11": {
+     "tag": 4208,
+     "title": "Low Shelf Gain"
+    },
+    "12": {
+     "tag": 4210,
+     "title": "Line Gain"
+    },
+    "22": {
+     "tag": 4213,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": [
+    {
+     "kind": 3,
+     "freq": 30,
+     "gain": 0,
+     "q": 0.7,
+     "order": 3
+    }
+   ]
+  }
+ },
+ "2F7A8B3E459D4C828FB5E6A91C4D7E52": {
+  "name": "VM FG-S",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4214,
+     "title": "HPF"
+    },
+    "2": {
+     "tag": 4203,
+     "title": "HF Gain"
+    },
+    "3": {
+     "tag": 4204,
+     "title": "HF Frequency"
+    },
+    "4": {
+     "tag": 4205,
+     "title": "HMF Gain"
+    },
+    "5": {
+     "tag": 4206,
+     "title": "HMF Frequency"
+    },
+    "6": {
+     "tag": 4207,
+     "title": "HMF Q"
+    },
+    "7": {
+     "tag": 4208,
+     "title": "LMF Gain"
+    },
+    "8": {
+     "tag": 4209,
+     "title": "LMF Frequency"
+    },
+    "9": {
+     "tag": 4210,
+     "title": "LMF Q"
+    },
+    "10": {
+     "tag": 4211,
+     "title": "LF Frequency"
+    },
+    "11": {
+     "tag": 4213,
+     "title": "LF Gain"
+    },
+    "12": {
+     "tag": 4215,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4216,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": {
+   "on": true,
+   "bands": []
+  }
+ },
+ "84002B1F50A840CE9E9A2329CE459B50": {
+  "name": "VM FG-Stress",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4206,
+     "title": "Ratio"
+    },
+    "15": {
+     "tag": 4207,
+     "title": "Detector HP"
+    },
+    "16": {
+     "tag": 4203,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4204,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4205,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4212,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "E1A2E40ADCA5417B846AF2C38D40A2AD": {
+  "name": "VM Gate Classic",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4212,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4213,
+     "title": "Main Output Gain"
+    },
+    "23": {
+     "tag": 4206,
+     "title": "Release"
+    },
+    "25": {
+     "tag": 4202,
+     "title": "Threshold"
+    },
+    "26": {
+     "tag": 4204,
+     "title": "Range"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "642F536CC3CB4EA38449B2F736CFFECD": {
+  "name": "VM Gate Drums",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4215,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4216,
+     "title": "Main Output Gain"
+    },
+    "23": {
+     "tag": 4207,
+     "title": "Release"
+    },
+    "25": {
+     "tag": 4205,
+     "title": "Threshold"
+    },
+    "26": {
+     "tag": 4206,
+     "title": "Range"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "BE4CA005D7E043B48BEDC5CC4F827EBB": {
+  "name": "VM Hollywood",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4205,
+     "title": "High Pass Filter"
+    },
+    "12": {
+     "tag": 4208,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4206,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "D7CCAD519431407D88CBDAE0EDD0F8F7": {
+  "name": "VM London",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4205,
+     "title": "High Pass Filter"
+    },
+    "12": {
+     "tag": 4208,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4206,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "CDBEDDA9C5614777853461C16BA03E88": {
+  "name": "VM New York",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "1": {
+     "tag": 4205,
+     "title": "High Pass Filter"
+    },
+    "12": {
+     "tag": 4208,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4206,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "559663BB5D7F4CD9829C357F9C42C287": {
+  "name": "VM Revival",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4204,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4205,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "D0DAD0569B924428B3678159FD45442E": {
+  "name": "VM SD-3A",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "14": {
+     "tag": 4205,
+     "title": "Mode"
+    },
+    "18": {
+     "tag": 4202,
+     "title": "Peak Reduction"
+    },
+    "19": {
+     "tag": 4203,
+     "title": "Gain"
+    },
+    "20": {
+     "tag": 4204,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "2B63F97D5BFE41A299A9FDA9ADD4E475": {
+  "name": "VM SD-D Chorus",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4209,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4210,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "437B5DFE7C1DF63C6D145059F1EB274D": {
+  "name": "VM SD-PE1",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "2": {
+     "tag": 4206,
+     "title": "High Boost Amount"
+    },
+    "3": {
+     "tag": 4205,
+     "title": "High Boost Frequency"
+    },
+    "4": {
+     "tag": 4204,
+     "title": "High Atten Amount"
+    },
+    "5": {
+     "tag": 4203,
+     "title": "High Atten Frequency"
+    },
+    "6": {
+     "tag": 4207,
+     "title": "High Boost Bandwidth"
+    },
+    "7": {
+     "tag": 4208,
+     "title": "Low Atten Amount"
+    },
+    "10": {
+     "tag": 4209,
+     "title": "Low Frequency"
+    },
+    "11": {
+     "tag": 4210,
+     "title": "Low Boost Amount"
+    },
+    "12": {
+     "tag": 4211,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4212,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "6323264AB9AC484DB2ABDAA715003194": {
+  "name": "VM The Monster",
+  "uc1": {
+   "kind": "bc",
+   "exact": false,
+   "knobs": {
+    "15": {
+     "tag": 4206,
+     "title": "HPF"
+    },
+    "16": {
+     "tag": 4202,
+     "title": "Attack"
+    },
+    "17": {
+     "tag": 4203,
+     "title": "Release"
+    },
+    "18": {
+     "tag": 4204,
+     "title": "Input"
+    },
+    "19": {
+     "tag": 4205,
+     "title": "Output"
+    },
+    "20": {
+     "tag": 4208,
+     "title": "Mix"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "26B60FD8620AAE031137AB2A5F0FC3AD": {
+  "name": "VM Transient Shaper",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4216,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4217,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "F034C18CC625417E94A498D257139F39": {
+  "name": "VM Trimmer",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4204,
+     "title": "Main Input Gain"
+    },
+    "22": {
+     "tag": 4205,
+     "title": "Main Output Gain"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "4E6A13A8DEA24EBEB006B6D7BF1B204D": {
+  "name": "VM VCC Channel",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "22": {
+     "tag": 4203,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
+ "B0234511969F4532AA24D1779F112BF9": {
+  "name": "VM VCC MixBuss",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4202,
+     "title": "Input"
+    },
+    "22": {
+     "tag": 4203,
+     "title": "Output"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ }
+}

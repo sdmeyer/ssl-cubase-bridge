@@ -1,0 +1,9 @@
+select A (4K E flat) -> []
+LF Gain +6 -> []
+LMF Gain -4 -> []
+slot bypassed -> []
+un-bypassed -> []
+HF Gain +3, no event from Cubase -> (nothing yet)
+  after the bridge poll -> []
+  poll again, nothing changed -> (nothing sent)
+select B (comp only) -> []

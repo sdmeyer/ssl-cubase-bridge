@@ -1,0 +1,404 @@
+# Changelog
+
+The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
+tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
+
+- v0.21.0: First public release. The README is written for anyone setting it up; the version
+  history is here; MIT licence. The plug-in library ships as `library/plugins/` only (raw
+  scans list a project's tracks and stay on your machine); `tools/build_library.py` now adds
+  scans in `library/scans/` to the shipped library instead of rebuilding it from scratch.
+- v0.20.3: Export video could stall at the end and never write the file: frames are now drawn
+  to a folder and encoded in one go afterwards, the progress shows while it runs (drawing, then
+  encoding), Cancel stops it, and if ffmpeg fails its message shows (the whole run is in
+  sessions/.export.log).
+- v0.20.2: Session video exports use your installed Google Chrome or Edge, so
+  `./setup.sh demo` no longer downloads Chromium when one is there (the download failed with
+  "connect EBADF" on some networks); without them it retries the download over IPv4.
+- v0.20.1: Omnisphere 3 on LAYER 2 maps to part 1's Global controls (filter, envelopes,
+  vibrato, unison, Ambience, Tone, limiter) instead of Quick Controls. An instance without
+  those controls named, or any instrument whose map names controls the instance doesn't
+  have, falls back to Quick Controls. The library keeps the scan with the named controls
+  when a newer scan of the same plug-in has lost most of them.
+- v0.20.0: Recording demos: Record / Sessions on the Controllers page record what the
+  controllers do (in the bridge, so the window can be closed), play it back with a
+  transport bar, and export it to video; tools/demo_compose.py lines that video up with a
+  Cubase screen recording by their start times (overlay, stack or picture in picture).
+  `./setup.sh demo` installs what export needs.
+- v0.19.8: MIDI CC page: every suggested profile is there from the start, and each profile
+  has its own button (the one in use in purple) instead of the two menus. A suggested
+  profile is saved into settings.json the first time you pick or edit it.
+- v0.19.7: MIDI CC layer: the Spitfire profile's V-Pots set the mic / mix levels, at the CCs
+  Spitfire's own player gives them (BBC SO, Abbey Road One / Two, Originals ...): Close 24,
+  Tree 25, Outriggers 26, Ambient 27, Mix 1 22 and Mix 2 23 (BBC SO Pro), Variation 20, Pan 10.
+  Settings saved before this get them while that profile's V-Pots were never set; a choice
+  you make on the page stays (even all empty). New suggested profile "Spitfire (Kontakt)"
+  for the Kontakt libraries: Close 22, Tree 23, Ambient 24, Outrigger 25. Other players
+  (SINE, Cinematic Studio ...) have no default mic CCs: give a V-Pot a CC here, then
+  right-click the mic fader in the player > learn. A V-Pot starts at the middle (64) when the
+  bridge starts; it can't read the mic's real level, so the first turn moves it from there.
+- v0.19.6: The UC1 drawings (Controllers and Plugins pages) had the two filter knobs the
+  wrong way round: LPF is on top, HPF below. Only the drawing was wrong: the knobs' numbers,
+  the UC1 itself and every plug-in's map already had LPF and HPF right, so each plug-in's
+  filters now show under the right knob. The Controllers page's UC1 gets its missing labels
+  (LPF, HPF, and BELL on the HF and LF bell keys, also on Plugins).
+- v0.19.5: Plugins: the UC1 labels are back to ordinary lettering (still green and larger);
+  the plug-in's name on the UF1 screen is in 14-segment lettering instead (DSEG, SIL Open
+  Font License), where the UF1 shows its timecode.
+- v0.19.4: Instruments and Plugins always open one: the one you had open last on that page
+  (kept between visits and restarts), else the first in the list as sorted, scrolled into
+  view. On Plugins, what each UC1 knob and key controls is printed larger, straight on the
+  panel in the UF1's timecode / EQ green (orange = yours) instead of white on black.
+- v0.19.3: MIDI CC page: switching profiles worked once only (until you left the page and
+  came back), and CC changes made after the first save were lost the same way. Each save
+  swapped the page's data for a new copy the controls on screen didn't point to.
+- v0.19.2: "Select in the Project window" moves from the CHANNEL push to the AUTO key under
+  SELECTION MODE (it lights while it runs); the CHANNEL push is track select again. The
+  UF8, UC1 and UF1 on the Instruments, Plugins and MIDI CC pages print their labels as the
+  Controllers page does: every panel label one size (the same on all three controllers,
+  scaled to their real depth), labels under keys the same gap below them, no text smaller
+  than the Controllers page allows, and BUS / COMP on two lines.
+- v0.19.1: Push CHANNEL (select in the Project window) worked only when the Project
+  window had another track selected: Cubase ignores deselecting the only selected
+  channel, so nothing changed for it to follow. It now steps the selection to the
+  neighbouring channel (right, or left on the last one) and back, with Sync Selection on.
+- v0.19.0: App layout. The bar is the same on every page, with the page you're on in
+  white on purple and the bridge light on the right. The Instruments and Plugins lists
+  get filter chips with counts (Instruments: Yours, Quick Controls, Not scanned;
+  Plugins: CS, BC, EQ, Yours, Not on UC1, Not scanned), a sort (name, maker, recently
+  scanned, most controls) and grouping by maker; each page remembers its choice. The
+  controller drawings stay as they were but grow to fill the window (to its width or
+  height, whichever runs out first), and on Plugins the UC1 and the UF1 sit side by side
+  when there's room.
+- v0.18.3: Push CHANNEL (select in the Project window) now deselects and selects in
+  separate steps, and logs each step to the bridge log ("UF8 script: select in
+  project: ..."), to find out where Cubase stops.
+- v0.18.2: "Select in the Project window" moves from the top soft keys to pushing
+  the CHANNEL encoder (track select): on the soft keys it stopped the instrument
+  window from following the selection. Window following is paused while it runs.
+- v0.18.1: A top soft key also selects its track in the Project window when the
+  Project and MixConsole selections aren't synced (Cubase's *Sync Selection …*
+  key command, pressed on and off around a reselect). Untested in Cubase.
+- v0.18.0: Many more effects on the UC1 (ideas from Rea-Sixty's FX Learn). Names
+  are tidied before matching when the plug-in's own name doesn't fit
+  (`HiMidGain` → high mid gain, `L Thresh` → threshold, *Main Input Gain*, *EQ
+  Band LF 1*, *Recovery* / *Time Constant* = release), and a name as the plug-in
+  has it always wins. Numbered EQ bands go by position: the bands switched on
+  (On/Off, State, Active, Bypass), bands 1–4 on a big EQ that doesn't say, never a
+  compressor's side-chain EQ. Gates and expanders use the gate section, limiters the
+  bus compressor; anything else gets input / output (record / repro level on tape)
+  and its polarity on the Ø key. Of your 173 effects, 16 are left with nothing for
+  the UC1 (meters, pitch, M/S, modulation), down from 73. Also fixed: SSL X-DynEQ
+  and X-EQ 2 had HF / HMF on bands 23 / 24, which are off by default; the app's
+  automatic maps now see control values, as the UC1 does.
+- v0.17.3: The Controllers view draws the faders at the bottom before the bridge is
+  started (they were stuck above their slots). Scans that end each line in
+  `steps=N` (the scanner's newer format) are read correctly again: their titles had
+  the value stuck on ("Bypass | Off"), so SSL 4K E / G lost their exact UC1 maps;
+  starting maps worked out from such scans are redone once. 48 new scans and your
+  links built in (264 plug-ins: 90 instruments, 173 effects).
+- v0.17.2: **MIDI CC only** instruments: off the Instruments list, listed on the
+  MIDI CC page, and LAYER 2 hands them to LAYER 3 on the UF8 (Spitfire Audio, Crow
+  Hill, Opus and SINE Player built in; rules per plug-in or per maker). Five
+  suggested CC profiles from your Kontakt libraries' manuals.
+- v0.17.1: A scan made after the build gets its automatic starting map in the app
+  (and the UF8 its suggested V-Pots and soft keys) within seconds, worked out by the
+  Cubase scripts' own engine in the app's page (`autofill.js`,
+  `services/plugin_auto.py`). The build uses the same engine
+  (`tools/auto_defaults.js`). Importing the installed copy merges its settings with
+  the built-in ones.
+- v0.17.0: The mapping pages are drawn as the controllers, to scale (the mirror's
+  measurements): Instruments and MIDI CC on a UF8 whose strip screens show the
+  labels as the UF8 will, Plugins on a UC1 with the UF1's big screen for the EQ
+  preview (`bridge/ui/web/faces.js`).
+- v0.16.2: De-duping: installed plug-ins now find their scans by name without
+  versions or maker's words (Arturia "… V", Roland Cloud without "Roland", Reason
+  Rack Plugin, VCV Rack 2, UVIWorkstation, bx_oberhausen, _prometheus), never on a
+  plain word alone; one entry per plug-in across both VST3 folders; **It's the
+  scanned…** links the rest by hand. Builds now start from the installed copy's
+  scans and settings (`tools/import_installed.py`, `library/baseline/`).
+- v0.16.1: The MIDI CC page uses the full width again. Instruments and plug-ins can be filed
+  under the right page by hand (Move to Instruments / Plugins, It's an instrument / effect);
+  installed bundles that don't say what they are are listed on both pages until you do.
+  Installed plug-ins are matched to scans by every name a scan saw and without version
+  numbers, so Arturia's "Mini V3" is no longer "not scanned". 25 new scans in the library
+  (66 instruments now, including Virus TI / B (OsTIrus, Osirus), CMI, CZ, DX7, Matrix-12,
+  Prophet VS, Synclavier, microQ, Q, MW II/XT, SD-1 (SoniqVX), TRITON, UVI Workstation).
+- v0.16.0: The app has four sections: Controllers, Instruments, **Plugins** and **MIDI CC**.
+  Plugins sets, for each insert plug-in, what goes on the UC1 (every knob and key, and which
+  section it belongs to) and how the UF1 draws it as an EQ (automatic, your own bands, or
+  not at all), next to what the controllers work out by themselves; saved in `maps.json`,
+  which the bridge now re-reads when it changes and also sends to the UF1. Lists show each
+  plug-in's own name; you can give it your own. **Rescan VST3 folders** lists installed
+  plug-ins that have no scan yet.
+- v0.15.0: Instrument mapping. LAYER 2 puts each page's parameters on the faders by default
+  (what the V-Pots had before), and the V-Pots and the soft keys above the screens get their
+  own: V-Pots any control, soft keys On / Off switches. FLIP does nothing on LAYER 2 and 3.
+  The app has a new page, **Instruments**, to set all of it for each instrument plug-in:
+  five pages x 8 faders, 8 V-Pots and 8 soft keys, with labels, from the plug-in's own
+  parameter list. The 81 scans you sent are now part of the bridge (`library/`): 52
+  instruments start from the v0.14 fader layout plus suggested V-Pots and switches. Maps
+  save to `instrument_maps.json` and reach the UF8 within a second. LAYER 3's V-Pots and soft
+  keys can have their own CCs (Instruments › MIDI CC layer). Instruments kept on Quick
+  Controls have them on the faders; with no V-Pots mapped on a page, on the V-Pots too.
+- v0.14.1: The three Cubase scripts are kept in parts under `cubase/src/` (10–18 files each,
+  one per area: device, mapping, strips, plug-in mode, combined panner, learn mode ...) and
+  joined by `tools/build_scripts.py` into the files Cubase loads, which come out exactly as
+  before. The shared plug-in role engine goes in through the same tool, which replaces
+  `tools/inline_shared.py`. `tests/run.py` also checks that the built scripts match their parts.
+- v0.14.0: Reorganised, no change in behaviour. The bridge's modules are in folders (core,
+  protocol, surfaces, services, ui; see Files); `ssl_bridge.py` and `app.py` stay where they
+  were, so the background agent and the app need no reinstall. Every SysEx between the bridge
+  and the Cubase scripts is in one table (`bridge/protocol/commands.py`, written out to
+  `docs/cubase-protocol.md`). Reading a UF8 fader under the hand is its own module
+  (`protocol/uf8_fader.py`). The tests are in the project: `python3 tests/run.py` (see Tests).
+  Run `./setup.sh` after unzipping: it removes the old copies of the moved files.
+- v0.13.0: Idle dimming. After `dim_minutes` (5) without a hand on any control, all three
+  surfaces drop to the dark brightness step; the next touch brightens them and does its job.
+  After `sleep_minutes` (30) they go off; the press or turn that wakes them is dropped with
+  its release, as in Rea-Sixty (a fader touch still works). Only a hand counts now (keys,
+  encoders, fader touch and moves under the hand), not frames the firmware sends on its own;
+  a running Cubase transport keeps everything lit. Brightness changes go out ahead of the
+  queue. The app's bar shows "dimmed" / "asleep"; the mirror itself stays lit for recordings.
+- v0.12.10: Fader feel, after Rea-Sixty's fader handling. A touch now lets the motor go
+  ahead of everything else queued for the controller (it used to wait behind meter and
+  display frames, so the motor fought the first move). The UF8 reads both position
+  streams, measures the readback offset at the grab (no jump on touch) and echoes the hand's
+  position to the firmware with bit 7 set, so its motor target follows the hand. On release
+  the motor goes back to where the hand left the fader, not to the value from before the
+  touch (Cubase doesn't echo a value back to the surface that sent it); late echoes from
+  Cubase while a fader is held are ignored; the release is debounced 150 ms so a bouncing
+  touch sensor doesn't re-engage the motor under the finger; repaints and layer changes
+  never drive a held fader. Same on the UF1.
+- v0.12.9: LAYER 2 leaves the mixer off the UF8's strips: faders rest at the bottom
+  (FLIP puts the synth controls on them), SOLO / CUT / SEL are dark and do nothing;
+  LAYER 1 brings the faders and lamps back.
+- v0.12.8: TRIM opens / closes the selected track's instrument window through Cubase
+  itself (no keystroke, so no Accessibility permission needed: it had stopped working
+  when the bridge ran from the SSL Bridge app). UF8 level and gain-reduction meters
+  on LAYER 1 only. Mirror: seven-segment UF1 timecode and UC1 channel number.
+- v0.12.7: UF8 strips keep their own track colours when a plug-in window follows the
+  selection (only plug-in / synth / Quick Control views on the V-Pots colour every
+  screen). UC1: the bus compressor's name no longer stays grey after a readout. Mirror:
+  knob pointers show the value (none on the encoders and jog wheel), larger UC1 lamps.
+- v0.12.6: UC1 BUS COMP encoder (the small knob by the screen) steps through the
+  project's SSL bus compressors: the bus compressor knobs, IN key and GR meter stay on
+  the chosen one while the channel strip follows the selected track; turn back to
+  SELECTED to follow the selection again. Mirror: one label size everywhere, the
+  same key-to-label gap, LAYER / SCRUB in line with BANK, a full-size infinity mark.
+- v0.12.5: mirror: UF1 timecode right-aligned, timecode and EQ graph in the
+  hardware's yellow-green; larger smallest text; smaller track names; the UF1's
+  channel screen laid out as the UF8's.
+- v0.12.4: the mirror's UF1 large display follows SSL's Channel Strip Mode layout:
+  timecode, CHANNEL / SOFT KEYS / FINE CTRL fields round a framed EQ graph, the four
+  V-Pot parameters (name + value) with their bars.
+- v0.12.3: the mirror follows the real panels: layouts measured from SSL's user
+  guide drawings, each unit to scale (431 / 205 / 300 mm wide, 266 mm deep), the
+  UF8 and UF1 screens laid out as SSL's LCD diagrams (the UF8 V-Pot readout is
+  a bar on the screen, as on the hardware), the UC1's meters and needle in place.
+- v0.12.2: setup and the app say so when the bridge folder is in Downloads,
+  Documents or Desktop (macOS keeps apps opened from Finder out of those).
+- v0.12.1: the SSL Bridge app says why when it can't start (a dialog, and
+  ~/Library/Logs/SSL-Bridge-App.log).
+- v0.12.0: the SSL Bridge app: Start / Stop, updates Cubase's scripts on Start
+  when they changed, and an on-screen mirror of the UF8, UF1 and UC1 for
+  screen-recorded demos (reorderable; held keys and turned knobs show).
+- v0.11.21: LAYER 2 (synths) shows no fader dB readout. FLIP on LAYER 2 puts the
+  synth controls (or Quick Controls) on the faders too: motors follow, the readout
+  shows the value; FLIP again or LAYER 1 gives the faders back to volume.
+- v0.11.20: input channels are off the UF8 too (Cubase hands them over among the
+  tracks). LAYER 2 (synths) hides the channel type, SSL plug-in label and track
+  number, as LAYER 3 does. UF1 keys 1 and 2 light amber while their zone is open
+  (followed from the presses; SHIFT + key corrects the lamp without the command).
+- v0.11.19: the Stereo Out (output channels) is off the UF8; the bank starts at
+  track 1. MASTER on the UF1 has it.
+- v0.11.18: track numbers match Cubase's (they were one too high); the Stereo
+  Out and other output channels carry none.
+- v0.11.17: input channels are grey (SSL's "White" cell; Cubase gives them no
+  colour) and carry no number, on the UF8 and the UF1. Every other strip's
+  number sits in the highlighted cell all the time. Light grey or white track
+  colours show as SSL's White instead of an unlit bar. The UF1's channel SOFT
+  key has no label.
+- v0.11.16: the colour bar names each channel's type (AUDIO, INST, BUS, FX, INPUT,
+  OUTPUT), on the UF8 before the SSL plug-in ("AUDIO 4K E"). The UF8 banks over
+  input and output channels too. UF1 MASTER: no OUT label; SHIFT + SEL makes
+  the selected channel MASTER (a mix bus), SHIFT + SEL in MASTER goes back to
+  the main output.
+- v0.11.15: the UF8's combined-panner line is laid out like the UF1's: "Pan" on
+  the left and the edges on the right (just "Pan" at full width); in width mode
+  "Width" and the percentage, with a single ring segment from 0% (left) to
+  100% (right). Each UF8 strip shows its mixer channel number in the colour bar.
+  The UF1's channel SOFT key is labelled INST (SSL's leftover "BYPASS" is gone).
+- v0.11.14: the UF1's pot and the selected track's UF8 V-Pot work alike on a
+  Stereo Combined Panner and mirror each other: turn moves the image, push
+  toggles width (on both), SHIFT + push = centre and full width. The text is
+  numbers only (-30 +50, -30 C, C +20), and nothing at full width.
+- v0.11.13: combined-panner text on the UF8 reads each edge as side + signed
+  amount (L-30 R+50, L-30 C, C R+20, R+10 R+40), centred on the strip's long
+  line; SHIFT + V-Pot push resets to centre and full width. While the UF8 is
+  in PAN mode, the UF1's pot sets the selected track's width (Width 60%, bar);
+  SHIFT + pot push = full width.
+- v0.11.12: combined-panner width mode fills the V-Pot ring from the left as
+  far as the width (100% = full ring); position mode keeps the dot at the
+  image's centre. (v0.11.10's ring probe found the UF8's ring styles: dot,
+  fill from the left, fill from the right, fill from the centre; none can draw
+  a band mid-way. The probe option is gone again.)
+- v0.11.11: SHIFT (UF1) + CHANNEL encoder steps through the project window's
+  track list (disabled and hidden tracks too), the old way; without SHIFT it
+  steps the UF8's mixer channels.
+- v0.11.10: the CHANNEL encoder (Track mode) reaches the script as SysEx from
+  the bridge, and the script finds the selected strip by the track's name too
+  (it did nothing in v0.11.7). Combined-panner text is centred. CHANNEL, NAV,
+  NUDGE and FOCUS: LATCH's purple when on, dim white when off; the UF1's CYCLE
+  dim white when off. `./run.sh --probe-rings`: an experiment that steps the
+  V-Pot ring styles, to look for one that can draw a stereo width.
+- v0.11.9: the UF1 meter above the fader has peak hold: a mark at the highest
+  recent level, held 2 s, then falling. (v0.11.8's meter probe found it; it
+  also showed the meter colours are fixed in the firmware. The probe option
+  is gone again.)
+- v0.11.7: the CHANNEL encoder moved the transport cursor (Track mode had
+  no bindings left, so Cubase fell through to NAV): fixed. PAN on Stereo
+  Combined Panner tracks moves the image / sets the width (push). CLICK is
+  dim white when off, amber when on. The UF8 parameter readout no longer
+  leaves "BYPASS" behind.
+- v0.11.6: a second copy of the bridge (e.g. ./run.sh while the background
+  agent runs) now refuses to start and says so, instead of both fighting over
+  the controllers (the UF8 then fails with "Pipe error"). The log names SSL 360
+  / SSL360Core when they are running, and explains a refused start-up.
+- v0.11.5: turning a UC1 knob shows the control on its track's UF8 strip, as
+  SSL's Plug-in Mixer does: the name in the parameter zone and name + value on
+  the value line, for 3 s. The UF1 has SSL's channel meter above the fader:
+  the shown strip's level, and the SSL channel strip's COMP and GATE gain
+  reduction.
+- v0.11.4: UF8 strips look more like SSL's Plug-in Mixer: the strip-type
+  label shows the track's SSL plug-in (4K E, CS 2, BC 2), and the meter's input
+  side shows the SSL strip's own input level (output = Cubase's level). Meters
+  on the UF8 and UC1 no longer freeze when Cubase stops sending levels
+  (transport stopped): a level not refreshed for 0.3 s falls away at ~28 dB/s.
+  The UF1 clock is calmer while the transport runs: ticks (or milliseconds)
+  show 0 and it redraws at most ~12 times a second; the exact time appears
+  when it stops. CLICK on the UF1 is amber.
+- v0.11.3: the CHANNEL encoder steps through the UF8's mixer channels, so it
+  no longer skips a bank where the project window holds tracks the MixConsole
+  hides. LATCH keeps the track selected after disabling / enabling it, and
+  enabling an instrument track opens its instrument window. Untested in
+  Cubase: selecting a strip from the script, and the track's "On" parameter
+  (tag 4119) as its enabled state.
+- v0.11.2: LATCH disables / enables the selected track, TRIM sends the `\`
+  key (open / close instrument).
+- v0.11.1: UF8 strip meters read low: Cubase's meter value is linear
+  amplitude and was drawn as if it were a level scale (-18 dB lit 4 of 31
+  steps). Now converted to dB and drawn on SSL's -55..0 dB scale, as SSL 360
+  does.
+- v0.11.0: **UC1 centre panel** with SSL 360's menus for SSL channel strips:
+  EXTENDED FUNCTIONS (BACK), ROUTING, PRESETS (SSL's own library, loaded by
+  the plug-in itself over the SSL 360 Core connection), TRANSPORT (encoder
+  push), and 360 / magnifier open the plug-in windows. HQ and A/B are
+  switched over the same connection. **UF1 USER mode** (MODE key 4): five
+  banks of four user keys, assignable in Cubase's Mapping Assistant and/or as
+  keyboard shortcuts in `settings.json`. A compressor's side-chain EQ (Pulsar
+  VM-Comp) is no longer taken for the track's EQ. `settings.json` gains any
+  new sections on start, keeping your values. Untested on hardware: the menu
+  screens (decoded by Rea-Sixty against SSL 360), preset loading in Cubase,
+  HQ / A/B, and shortcut timing.
+- v0.10.24: the "SSL plug-in meters: N connected" summary is logged only when
+  the set of plug-ins changes (it repeated every 30 s); SSL plug-ins of a type
+  the bridge doesn't use are named as such in the log.
+- v0.10.23: the UF8 starts with PLUG-IN on (SEND keys = insert slots) and
+  CHANNEL off (windows don't follow the selection until you switch it on).
+- v0.10.22: bypassing or deactivating a plug-in with the mouse now shows on
+  the UF1 EQ keys and the UF8 PLUG-IN slot keys within a fraction of a second
+  (Cubase doesn't always tell the scripts, so the bridge asks them to look).
+  A deactivated plug-in's slot key is dim, like a bypassed one.
+- v0.10.21: more from SSL's own plug-ins. Each UF8 strip's COMP and GATE
+  rows show its track's SSL channel strip; the UC1's bus-comp needle shows an
+  SSL bus compressor's own gain reduction; the UC1's input meter shows the
+  SSL strip's input level (it had nothing before). The UF8 highlights the
+  selected strip on its screens. After an SSL plug-in has streamed for 5 s
+  the log lists its meter values once, to check the scale.
+- v0.10.20: on a track change the UF1 EQ keys go to slots 1-4, or to 5-8
+  when only those hold EQs.
+- v0.10.19: UF1 EQ keys are insert slots 1-4, and 5-8 with the 5-8 key.
+  Lamps: dark no EQ, dim white bypassed, dim green active, bright green the
+  selected one.
+- v0.10.18: pressing an EQ key on the UF1 (EQ mode) also moves the UC1 to
+  that EQ, so the knobs, the graph and the open window are the same plug-in.
+- v0.10.17: the UC1's channel-strip COMP and GATE meters work with SSL's
+  own strips (4K B / E / G, Channel Strip 2). Cubase can't give scripts a
+  plug-in's gain reduction, but SSL's plug-ins send it to SSL 360 Core over
+  the network; the bridge now stands in for SSL 360 Core (port of Rea-Sixty's
+  impersonator), so they send it to the bridge. The meters follow the
+  selected track's strip, matched by track name. Other plug-ins' meters stay
+  dark. SSL 360 must be quit (as before). The log says "SSL plug-in meters:
+  4K E on 'Kick' is streaming" when it works.
+- v0.10.16: the EQ graph and EQ mode know 25 more EQs, from the scans of
+  your VST3 folder: SSL 4K G, Native X-EQ 2, Channel Strip 2, Vocalstrip 2,
+  Guitarstrip, autoEQ, Fusion Violet; Slate VM FG-N / FG-S / FG-A / CS-EQ,
+  Inf EQ, AirEQ Air / Earth; bx_console Focusrite SC, bx_digital V3 and V3
+  mix; Harrison 32Classic, MPC, Legacy EQ, Mastering EQ; Lindell 80 Channel,
+  Focusrite Red 2, Eiosis AirEQ, elysia niveau (as a tilt); Cubase's
+  Frequency and StudioEQ. WesAudio _prometheus is Pultec-style: a key, no
+  graph. Reverbs and room plug-ins with an EQ section are left out.
+- v0.10.15: UF1 MODE menu (hold MODE) and EQ mode: the soft keys above
+  the screen are the track's EQ inserts, named on screen. This replaces the
+  EQ in / out and EQ window keys.
+- v0.10.14: the UF1's fader and pot flip with the UF8's FLIP.
+- v0.10.13: the UF8 soft keys above the strips only open instruments
+  (SHIFT: Channel Settings). UF1 key 1 yellow-green; keys 3 and 4 have no
+  job. The UF1 strip's soft key works like the selected track's UF8 soft
+  key; UF1 SOLO / CUT dim white, yellow / red when on.
+- v0.10.12: jobs for the soft keys. UF8 keys above the strips open that
+  track's instrument (or Channel Settings); QUICK 2 Undo / Redo, QUICK 3
+  Save / Save New Version. UF1 keys above the screen: EQ in / out, EQ
+  window, Channel Settings, instrument. The Visibility Configuration keys
+  are gone.
+- v0.10.11: UF1 **FLIP** is the UF8's FLIP: pressing either flips the UF8,
+  and the UF1's lamp shows the same state. The UF8's soft keys above the
+  displays are dark (and switched off properly; one used to glow) until they
+  get new jobs. The UC1 dynamics (gain reduction) meters stay dark: Cubase
+  doesn't give scripts a plug-in's gain reduction, and of the scanned
+  plug-ins only Steinberg's Limiter publishes it as a parameter.
+- v0.10.10: before Cubase connects, the UF8 layer keys and the UF1 SOLO / CUT
+  keys stay dark. The UF1's third display key is no longer lit; its LED id is
+  also the EQ graph's colour, so if the graph ever goes blank, say so.
+- v0.10.8: `./run.sh --trace-midi` logs every MIDI message between the bridge
+  and Cubase in the Terminal (meters, time display and polls left out), e.g.
+  `MIDI  UF8 Bridge  -> Cubase 91 22 7F` for a SEL press.
+- v0.10.6: the EQ graph followed track changes but not knob moves: Cubase
+  doesn't tell the UF1 script when an EQ knob moves. The bridge now asks the
+  script to re-read the EQ about 7 times a second; it sends a new curve only
+  when something changed.
+- v0.10.6: UF1 SOLO / CUT / SEL lamps are switched on (frame FF 3B) before
+  their colour is set, as Rea-Sixty does; they stayed dark without it.
+- v0.10.5: the EQ graph showed once and then never changed. Each update is now
+  followed by element 0x011d, the "commit" that ends SSL 360's screen cycle
+  (SSL streams that cycle all the time; the bridge didn't). The Terminal prints
+  "UF1: EQ graph redrawn N time(s) in the last 2 s" while it updates.
+- v0.10.5: UF1 SOLO / CUT (and the fader and pan) live in the script's
+  "Selected track" mode, which is now switched on explicitly at start-up.
+  UF1 SEL and FLIP have no job yet: they stay dark.
+- v0.10.4: the UC1 output meter reads Cubase's meter value as amplitude
+  (1.0 = 0 dBFS) and converts it to dB; before, it was drawn as if already in
+  dB and read low, more so at lower levels. For its first 30 s the script
+  console shows "UC1 meter: raw peak ...". The UF8 meters are unchanged until
+  this is confirmed. Note the UC1 meter shows the channel's meter (after the
+  fader and every insert), not one plug-in's own output meter.
+- v0.10.3: the bridge's MIDI ports keep the same identity between runs. macOS
+  used to give them a new random ID at every start, so Cubase treated them as
+  new ports and their settings ("Show in All MIDI Inputs") came back. After
+  updating, untick it once more; from then on it should stick.
+- v0.10.2, EQ graph still blank: the layout byte 0x011e is now 0x19 as SSL 360
+  2.1.12 sends it (it was 0x18). To test the graph without Cubase, run `./run.sh --test --only uf1` (SSL 360 quit, as usual): the UF1
+  should show an 80 Hz high-pass, a +6 dB low shelf and a 1 kHz bell sweeping
+  up and down. If that moves, the display side works and the problem is in the
+  script; if it stays blank, it's the display side.
+- v0.10.2, instrument follow with SEL keys: after a SEL press, Cubase's
+  "selected track" still points at the old track for a moment, so opening "its"
+  instrument re-selected the old track (two SEL keys lit). The new track's
+  instrument is now opened through its own UF8 strip when it's on the UF8;
+  "selected track" is only used for tracks selected elsewhere (mouse, off the
+  UF8). Each step is written to the MIDI Remote script console as "UF8
+  instrument follow: ...".
+- v0.10.1: the EQ graph was drawn in black. The graph's colour shares LED id
+  0x03 with the UF1's display soft key 3, and the bridge painted that unused
+  key dark. The key now carries the graph colour (white). When Cubase sends an
+  EQ, the Terminal prints "UF1: EQ graph N band(s)" (or "off").

@@ -1,0 +1,3 @@
+first V-Pot page handler sets: Pan (flip off)
+Soft key bindings left: 0
+Soft lamps sent: 5

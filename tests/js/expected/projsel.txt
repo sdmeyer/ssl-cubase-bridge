@@ -1,0 +1,12 @@
+sync command bound: true
+strips reporting selection: 8
+AUTO -> asks sx 37 0 p | log: select in project: AUTO: strip 2 "", track selection "Track B", command bound true; sync toggled on
+call-back 1 (deselect) -> asks sx 37 0 q | log: select in project: no neighbour: deselect strip 2 (track selection "Track B")
+call-back 2 (select) -> asks sx 37 0 r | log: select in project: select strip 2 (selected now true, track selection "Track B")
+call-back 3 (sync back off) -> asks - | log: select in project: sync toggled off (strip selected true, track selection "Track B")
+CHANNEL push (Track mode) now -> asks - | log: -
+strips reporting names: 8
+named, strip 2, AUTO -> log: select in project: AUTO: strip 2 "Legend HZ", track selection "Track B", command bound true; sync toggled on
+  call-back 1 -> log: select in project: step to strip 3 "Winds" (track selection "Track B")
+named, strip 3 (strip 4 empty) -> log: select in project: AUTO: strip 3 "Winds", track selection "Track B", command bound true; sync toggled on | select in project: step to strip 2 "Legend HZ" (track selection "Track B")
+push in NAV mode (back to track select, nothing else) -> []

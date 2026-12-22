@@ -1,0 +1,1 @@
+8 QC title handlers -> sx10Cutoff | sx11Attack | sx12LFO  Rate | sx13Volume

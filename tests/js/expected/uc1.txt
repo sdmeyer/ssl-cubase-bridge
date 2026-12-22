@@ -1,0 +1,19 @@
+label after activation: sx 5 43 S   2 + B C   2
+turn Threshold +3:
+    sx 4 1 T h r e s h 9 1 0 0 . 0
+turn Attack +2 (1176: inverted):
+    sx 3 10 W r 0
+    sx 4 1 A t t a c k 9 6 8 . 7
+turn Ratio +1 (stepped):
+    sx 3 e 16 O 0
+    sx 4 1 R a t i o 9 1 7 . 7
+BC IN press (slot bypass):
+UF8 opened slot 5 -> undefined
+turn Threshold +1 now:
+    sx 4 1 T h r e s h 9 1 0 0 . 0
+DA writes:
+    ["SSL Native Bus Compressor 2","Threshold",1]
+    ["SSL Native Bus Compressor 2","Attack",0.687]
+    ["SSL Native Bus Compressor 2","Ratio",0.177]
+    ["SSL Native Bus Compressor 2","Comp Bypass",1]
+    ["SSL Native Bus Compressor 2","Threshold",1]

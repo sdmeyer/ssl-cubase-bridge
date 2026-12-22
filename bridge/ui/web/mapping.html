@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Bridge · Mapping</title>
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="mapping.css">
+<link rel="icon" href="data:,">
+</head>
+<body class="mapping">
+<header id="bar">
+  <span class="brand">SSL Bridge</span>
+  <nav class="sections" id="sections" aria-label="Sections">
+    <a href="index.html">Controllers</a><a data-sec="instruments" href="#instruments">Instruments</a><a data-sec="plugins" href="#plugins">Plugins</a><a data-sec="midicc" href="#midicc">MIDI CC</a>
+  </nav>
+  <span class="crumb" id="crumb"></span>
+  <span id="saveState"></span>
+  <span class="pill" id="runPill"><i id="dot"></i><span id="runText">Bridge…</span></span>
+</header>
+<div id="app">
+  <aside id="side">
+    <div class="listtools">
+      <label class="searchbox"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false"></label>
+      <div class="chips" id="chips" role="group" aria-label="Show"></div>
+      <div class="sortrow">
+        <label for="sortBy">Sort</label>
+        <select id="sortBy">
+          <option value="name">Name A–Z</option>
+          <option value="maker">Maker</option>
+          <option value="recent">Recently scanned</option>
+          <option value="controls">Most controls</option>
+        </select>
+        <button type="button" id="groupBy" aria-pressed="false" title="Put the list under a heading per maker">By maker</button>
+      </div>
+    </div>
+    <div id="list"></div>
+    <div class="sidefoot">
+      <button id="rescan" type="button" title="Look through /Library/Audio/Plug-Ins/VST3 and ~/Library/Audio/Plug-Ins/VST3">Rescan VST3 folders</button>
+      <div id="invInfo"></div>
+    </div>
+  </aside>
+  <section id="main"></section>
+  <aside id="picker"></aside>
+</div>
+<script src="autofill.js"></script>
+<script src="faces.js"></script>
+<script src="mapping.js"></script>
+</body>
+</html>

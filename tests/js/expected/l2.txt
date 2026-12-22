@@ -1,0 +1,14 @@
+static lamps sent: 48 | Touch: sx 7 5d 1 0 8 7f | Soft 4: sx 7 6c 0
+LAYER 2 on audio track A -> (Quick Controls subpage)
+select B (instrument) -> sx 30 0 1 ; sx 1 0 C u t o f f ; sx 1 1 R e s o ; sx 1 2 E n v   A m t ; sx 1 7 V o l u m e
+asks the bridge for its map -> sx 28 0 A B C D E F 0 1 2 3 4 5 6 7 8 9 A B C D E F 0 1 2 3 4 5 6 7 8 9
+V-Pot 1 +3, no map (V-Pots free) -> []
+fader 1 moved (worked-out page: Cutoff on the fader) -> [["Retrologue","Cutoff",0.375]]
+map arrives -> sx 1 0 V o l ; sx 3 0 R e s o                       5 0 . 0 ; sx 24 0 S h a p e ; sx 7 18 2 7f @ 0
+V-Pot 1 +3 -> [["Retrologue","Resonance",0.53]]
+fader 1 moved -> [["Retrologue","Volume",0.375]]
+soft key 1 -> [["Retrologue","Osc 1 Shape",0]]
+FLIP on LAYER 2 -> (nothing)
+LAYER 1 -> sx 30 0 0
+centre then left (mock cannot switch subpage) -> (zoom mode still active, nothing sent: OK)
+navigate mode, left/right -> sx 33 0 0 ; sx 33 0 1
