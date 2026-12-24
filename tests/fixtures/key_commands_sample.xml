@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?><KeyCommands>
+   <list name="Categories" type="list">
+      <item>
+         <string name="Name" value="Edit"/>
+         <list name="Commands" type="list">
+            <item><string name="Name" value="Undo"/><string name="Key" value="Command+Z" wide="true"/></item>
+            <item><string name="Name" value="Open Key Editor"/><list name="Key" type="string"><item value="Command+E"/><item value="Control+Shift+0"/></list></item>
+            <item><string name="Name" value="Glue"/></item>
+         </list>
+      </item>
+      <item>
+         <string name="Name" value="Macro"/>
+         <list name="Commands" type="list"><item><string name="Name" value="Tidy Up"/></item></list>
+      </item>
+      <item><string name="Name" value="Empty"/></item>
+   </list>
+   <list name="Macros" type="list">
+      <item>
+         <string name="Name" value="Tidy Up"/>
+         <list name="Commands" type="list">
+            <item><string name="Category" value="Edit"/><string name="Name" value="Select All"/></item>
+            <item><string name="Category" value="Edit"/><string name="Name" value="Glue"/></item>
+         </list>
+      </item>
+   </list>
+</KeyCommands>

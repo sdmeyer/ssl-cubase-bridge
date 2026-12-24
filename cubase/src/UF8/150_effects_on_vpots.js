@@ -12,13 +12,58 @@ function mergeLearned(c, autoPots, off) {
     return out
 }
 
+// ---- the selected plug-in's UC1 map on the V-Pots, in pages that follow the UC1's sections
+// (the channel strip bank's pages: CS_PAGES). Opening an EQ, channel strip or compressor's
+// window, or SHIFT + PLUGIN, shows it; the keys above the strips pick the page.
+function uc1Pages(ins) {
+    var e = null
+    try { e = csEntry(da, gMapping, ins) } catch (x) { return null }
+    if (e.kind !== 'cs' && e.kind !== 'bc') return null
+    var pages = []
+    for (var p = 0; p < CS_PAGES.length; p++) {
+        if (CS_PAGES[p].kind !== e.kind) continue
+        var pots = [], any = false
+        for (var i = 0; i < 8; i++) {
+            var k = CS_PAGES[p].knobs[i], tag = k === undefined ? undefined : e.knob[k]
+            if (tag === undefined) { pots.push(null); continue }
+            any = true
+            pots.push({ param: { tag: tag, title: KNOB_LABELS[k] }, label: KNOB_LABELS[k], invert: !!e.invert[k] })
+        }
+        if (any) pages.push({ name: CS_PAGES[p].name, pots: pots })
+    }
+    return pages.length ? pages : null
+}
+function openPaged(activeDevice, ins, pages) {
+    openFx(activeDevice, ins, pages[0].pots, 0, { pages: pages, page: 0 })
+    for (var i = 0; i < 8; i++) paintTopSoft(activeDevice, i)
+}
+function fxPaged() { return !!(fxView && fxView.pages && !layer2) }
+function fxGoPage(activeDevice, n) {
+    if (!fxPaged() || n >= fxView.pages.length) return
+    fxView.page = n
+    fxView.off = n * 8
+    fxView.autoPots = fxView.pages[n].pots
+    fxView.pots = mergeLearned(fxView.cid, fxView.autoPots, fxView.off)
+    paintFx(activeDevice)
+    for (var i = 0; i < 8; i++) paintTopSoft(activeDevice, i)
+}
+function fxPageKey(activeDevice, i) {
+    var p = fxView.pages[i]
+    midiOutput.sendMidi(activeDevice, sysex(0x24, i, ascii(p ? p.name : '', 12)))
+    midiOutput.sendMidi(activeDevice, sysex(0x07, 0x18 + i, !p ? [0] : i === fxView.page ? [2].concat(WHITE) : [1].concat(WHITE)))
+}
+
+var fxSentPages = 0                      // the pages told to the bridge (30)
 function openFx(activeDevice, ins, pots, off, extra) {
     var was = !!fxView
+    if (csView) csClose(activeDevice)                   // a plug-in's own controls win
     var c = ins.cid || PluginRoles.cid(da, gMapping, ins.obj)
     off = off || 0
     fxView = { obj: ins.obj, name: ins.name, cid: c, off: off, autoPots: pots, pots: mergeLearned(c, pots, off) }
     if (extra) for (var k in extra) fxView[k] = extra[k]     // LAYER 2: synth, faders, keys, qcFaders
-    if (!was) bridgeMsg(activeDevice, 0x30, [1])          // bridge: V-Pot turns come as SysEx
+    var np = fxView.pages && !layer2 ? fxView.pages.length : 0
+    if (!was || np !== fxSentPages) bridgeMsg(activeDevice, 0x30, [1, np])   // bridge: V-Pot turns come as SysEx
+    fxSentPages = np
     paintFx(activeDevice)
     panRoute(activeDevice, false)
     lightModeKeys(activeDevice, vpotMode)
@@ -27,7 +72,13 @@ function openFx(activeDevice, ins, pots, off, extra) {
 
 function closeFx(activeDevice) {
     if (!fxView) return
+    var paged = fxPaged()
     fxView = null
+    fxSentPages = 0
+    if (paged) for (var k = 0; k < 8; k++) {               // the keys above the strips: their own again
+        midiOutput.sendMidi(activeDevice, sysex(0x24, k, []))
+        paintTopSoft(activeDevice, k)
+    }
     bridgeMsg(activeDevice, 0x30, [0])
     for (var i = 0; i < 8; i++) {                          // mixer text and rings back
         midiOutput.sendMidi(activeDevice, cache['name' + i] || sysex(0x01, i, []))

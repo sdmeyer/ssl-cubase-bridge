@@ -2,14 +2,14 @@
 // usage: node mock.js <script.js> <case> <tracks: plug-in names, comma-separated; tracks separated by ;>
 const Module=require('module'), fs=require('fs');
 const sent=[], handlers=[]; let onSysex=null, LOADING=true;
-const cmds=[];
+const cmds=[], cmdOf=new Map(), pressed=[];
 function proxy(path){
   const fn=function(){};
   return new Proxy(fn,{
-    get(t,k){ if(typeof k==='string' && /^mOn[A-Z]/.test(k) && k!=='mOnSysex' && !(k in t)) throw new Error('DukValue is uninitialized (read back '+k+')');
+    get(t,k,recv){ if(typeof k==='string' && /^mOn[A-Z]/.test(k) && k!=='mOnSysex' && !(k in t)) throw new Error('DukValue is uninitialized (read back '+k+')');
       if(k==='sendMidi') return (ad,msg)=>sent.push(msg.slice());
-      if(k==='setProcessValue') return (ad,v)=>spv.push([t,v]);
-      if(k==='makeCommandBinding') return (sv,c,n)=>{cmds.push(c+' / '+n); return proxy('cmd')};
+      if(k==='setProcessValue') return (ad,v)=>{spv.push([t,v]); if(v>0.5&&cmdOf.has(recv)) pressed.push(cmdOf.get(recv));};
+      if(k==='makeCommandBinding') return (sv,c,n)=>{cmds.push(c+' / '+n); cmdOf.set(sv,c+' / '+n); return proxy('cmd')};
       if(k===Symbol.toPrimitive) return ()=>path; if(k in t) return t[k];
       if(k==='makeDirectAccess') return ()=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return DA };
       return t[k]=proxy(path+'.'+String(k)); },
@@ -49,5 +49,5 @@ require(process.argv[2]); LOADING=false;
 for (const [p,h] of handlers) if(/mOnActivate$/.test(p) && /makePage\(\)\.mOnActivate$/.test(p)) h(ad,am);
 for (const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track A');
 const dec=m=>m[0]===0xF0?('sx '+m.slice(4,-1).map((x,i)=>i>1&&x>=32&&x<127?String.fromCharCode(x):x.toString(16)).join(' ')):m.map(x=>x.toString(16)).join(' ');
-module.exports={spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
+module.exports={pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
 const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

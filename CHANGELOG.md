@@ -3,6 +3,36 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.23.1: A **command browser** for every Cubase command: read from Cubase's own Key Commands
+  file (all 2,400-odd commands, with your keys and macros), searched by words or key, browsed
+  by category, with Suggested and Recently used; it replaces the two text boxes. A **medium-dark
+  theme** with larger buttons, menus and text boxes and a little shadow. The DAW Control tab
+  you're on has a purple frame. On the Controllers bar, **View** holds the controllers' order and
+  Hide this bar, and only Start or Stop shows. Fixed command names that Cubase doesn't have:
+  Punch In is Auto Punch In, To Start / To End are Return to Zero / Goto End, the Pool is under
+  Project, Add Track is AddTrack > OpenDialog, Quantize is under MIDI.
+- v0.23.0: The app is now organised as **Controllers**, **DAW Control** (tabs Keys, Soft keys,
+  Plugins), **Instruments** and **MIDI CC**. **Layers** on the Controllers bar sets which UF8
+  LAYER key holds DAW Control, Instruments and MIDI CC, each on one key (`layers`). On the
+  DAW Control layer, SOFT 1–5 pick one of five **soft-key banks** for the keys above the
+  strips (again, or V-POT, to leave): each key a label, colour and command, with SHIFT; the
+  starting banks are Edit, Windows, Markers and Channel strip, and one to fill
+  (`surfaces.uf8.banks`). A bank can be the **channel strip across the strips**: one control
+  of every track's channel strip or bus compressor on the V-Pots, the keys above the strips
+  pick it, PAGE ◀ ▶ the page, SHIFT + key bypasses that strip's plug-in. The UF1's USER keys
+  can now carry Cubase commands and SHIFT commands too, edited in the same tab. Opening a
+  channel strip, EQ or compressor from the UF8 (or SHIFT + PLUGIN) puts its **UC1 controls on
+  the V-Pots in pages** picked with the keys above the strips; the Plugins page shows those
+  pages for each plug-in. SSL's plug-in maps moved to `cubase/shared/ssl_plugin_maps.js`.
+- v0.22.0: Your own UF8 and UF1 key colours and commands, on a new **Keys** page in the app
+  (saved in settings.json, `surfaces`). Every lamp colour can be changed (per key, or per
+  group such as the insert-slot colours on the SEND keys) and reaches the controllers within
+  seconds: the bridge swaps the colour on the way to the lamp. The keys that fired a fixed
+  command (UF8 TOUCH, LATCH, TRIM, QUICK 2 / 3, zoom pad, footswitches; UF1 marker arrows,
+  keys 1 / 2, NAV cross) and the UF1 jog modes can each do their own job, any Cubase command
+  or a keyboard shortcut, with a separate SHIFT command. Shortcuts are sent by the bridge at
+  once; Cubase commands are written into the installed scripts (`tools/install_scripts.py`,
+  used by setup.sh and the app's Start) and need a script reload in Cubase.
 - v0.21.0: First public release. The README is written for anyone setting it up; the version
   history is here; MIT licence. The plug-in library ships as `library/plugins/` only (raw
   scans list a project's tracks and stay on your machine); `tools/build_library.py` now adds

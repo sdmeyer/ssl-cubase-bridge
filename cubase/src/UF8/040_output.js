@@ -60,10 +60,18 @@ midiInput.mOnSysex = function (activeDevice, message) {
             if (shiftHeld) pressCommand(activeDevice, steps > 0 ? nextTrackVar : prevTrackVar)
             else stepChannel(activeDevice, steps > 0 ? 1 : -1)
         }
+    } else if (cmd === 0x19 && message.length >= 9) {   // DAW Control: the top soft keys' bank
+        softBank = message[6]
+        softBankKind = message[7]
+        if (softBank && softBankKind === 1 && !layer2) csOpen(activeDevice)
+        else csClose(activeDevice)
+    } else if (cmd === 0x1B && message.length >= 8) {   // PAGE ◀ ▶ while the channel strip is across the strips
+        if (csView) csStepPage(activeDevice, message[6] - 64)
     } else if (cmd === 0x18 && message.length >= 9) {   // LAYER 2 + FLIP: a fader moved
         fxFader(activeDevice, message[5], (message[6] | (message[7] << 7)) / 16383)
     } else if (cmd === 0x10 && message.length >= 8) {   // V-Pot turn while effects are on the V-Pots
         if (fxView) fxTurn(activeDevice, message[5], message[6] - 64)
+        else if (csView && message[5] < 8) csTurn(activeDevice, message[5], message[6] - 64)
         else if (message[5] < 8 && combinedHere(message[5])) panTurn(activeDevice, message[5], message[6] - 64)
     } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: open the new instrument
         if (message[6] < SOFT_TOKEN) instCallback(activeDevice, message[6])

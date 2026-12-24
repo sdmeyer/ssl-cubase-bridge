@@ -71,7 +71,9 @@ DEFAULTS = {
     "user_keys": {
         "_help": "UF1 USER mode (hold MODE, press key 4): the four keys above the screen are "
                  "user keys, five banks of four; the 5-8 key steps through the banks (SHIFT + 5-8 "
-                 "back). Each key is {\"label\": ..., \"colour\": ..., \"keys\": ...}. keys = a "
+                 "back). Each key is {\"label\": ..., \"colour\": ..., \"keys\": ...}, or \"cubase\": "
+                 "[category, command] for a Cubase command, and \"shift\": {\"keys\" or \"cubase\"} for "
+                 "SHIFT + the key (the app's DAW Control > Soft keys edits them). keys = a "
                  "shortcut or a sequence for the app in front, e.g. \"cmd+s\" or \"cmd+k, wait "
                  "200, enter\" (modifiers cmd shift alt ctrl; f1-f20, num0-num9, enter, ...). "
                  "Every key also appears in Cubase's MIDI Remote Mapping Assistant (UF1 Bridge, "
@@ -84,6 +86,31 @@ DEFAULTS = {
         "bank3": [{}, {}, {}, {}],
         "bank4": [{}, {}, {}, {}],
         "bank5": [{}, {}, {}, {}]
+    },
+    "layers": {
+        "_help": "What the UF8's LAYER 1, 2 and 3 keys hold, in that order: each of daw "
+                 "(DAW Control: the mixer, plug-ins, your soft-key banks), instruments (the "
+                 "selected instrument's pages) and midicc (MIDI CC faders) once. Easiest on "
+                 "the app's Controllers page.",
+        "keys": ["daw", "instruments", "midicc"]
+    },
+    "surfaces": {
+        "_help": "Your UF8 and UF1 key colours and commands; easiest in the app (Keys). "
+                 "colours: {\"<colour>\": colour} where <colour> is one the Keys page lists "
+                 "(\"Touch\", \"Slot: EQ\", \"Play\", \"White\"...); a colour is a name (white red "
+                 "orange yellow green cyan blue purple magenta pink) or [r, g, b] 0-255; applied "
+                 "within a couple of seconds. keys: {\"<key>\": {\"press\": command, \"shift\": "
+                 "command}} for the keys that fire a command (UF8: Touch, Latch, Trim, Quick 2, "
+                 "Quick 3, Foot 1, Foot 2, Zoom Up/Down/Left/Right; UF1: Left, Right, T Left, "
+                 "T Right, T 1, T 2, Nav Up/Down/Left/Right); a command is {\"cubase\": "
+                 "[\"Category\", \"Command\"]} (as in Cubase's Key Commands), {\"keys\": "
+                 "\"cmd+shift+s\"} (a shortcut, works at once) or {\"builtin\": true}. A Cubase "
+                 "command needs the scripts reinstalled (Start in the app, or ./setup.sh) and "
+                 "reloaded in Cubase (Studio > MIDI Remote Manager > Reload Scripts). uf1 jog: "
+                 "{\"Cursor\": {\"ccw\": [cat, name], \"cw\": [cat, name]}} for the jog wheel "
+                 "modes Cursor, Markers, Events, Zoom.",
+        "uf8": {},
+        "uf1": {}
     }
 }
 
@@ -159,7 +186,8 @@ def colour(v, default=(255, 255, 255)):
 
 
 def user_keys():
-    """[bank 0-4][key 0-3] -> {"label", "rgb", "keys"} (label "" = not set)"""
+    """[bank 0-4][key 0-3] -> {"label", "rgb", "keys" (your shortcut), "cubase" ([category, name]
+    or None), "shift" ({"keys"} / {"cubase"} / {}: SHIFT + the key; unset = as the press)}"""
     uk = SETTINGS.get("user_keys") or {}
     out = []
     for b in range(5):
@@ -167,9 +195,14 @@ def user_keys():
         keys = []
         for k in range(4):
             e = row[k] if k < len(row) and isinstance(row[k], dict) else {}
+            cub = e.get("cubase")
+            cub = list(cub) if isinstance(cub, (list, tuple)) and len(cub) == 2 and all(
+                isinstance(x, str) and x.strip() for x in cub) else None
+            sh = e.get("shift") if isinstance(e.get("shift"), dict) else {}
             keys.append({"label": str(e.get("label") or "")[:13],
                          "rgb": colour(e.get("colour")),
-                         "keys": e.get("keys") or ""})
+                         "keys": "" if cub else (e.get("keys") or ""),   # a Cubase command wins
+                         "cubase": cub, "shift": sh})
         out.append(keys)
     return out
 
@@ -216,3 +249,36 @@ def orchestral_faders():
         cc, name = (prof[i] if i < len(prof) else [None, ""])
         out.append((cc if isinstance(cc, int) and 0 <= cc < 128 else None, str(name)))
     return out
+
+
+def put_section(section, key, value):
+    """settings.json[section][key] = value, written at once (the rest of the file as it is);
+    returns the new SETTINGS"""
+    try:
+        with open(PATH) as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        raw = copy.deepcopy(DEFAULTS)
+    sec = raw.get(section)
+    if not isinstance(sec, dict):
+        sec = raw[section] = copy.deepcopy(DEFAULTS.get(section) or {})
+    sec[key] = value
+    tmp = PATH + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(raw, f, indent=2)
+    os.replace(tmp, PATH)
+    _mtime[0] = -1.0                       # read it back even within the same mtime tick
+    reload_if_changed()
+    return SETTINGS
+
+
+LAYER_FUNCS = ("daw", "instruments", "midicc")
+
+
+def layers():
+    """(function of LAYER 1, of LAYER 2, of LAYER 3) as 1 DAW Control, 2 Instruments, 3 MIDI CC;
+    each function once (anything else: the built-in order)"""
+    k = (SETTINGS.get("layers") or {}).get("keys")
+    if isinstance(k, list) and sorted(str(x) for x in k) == sorted(LAYER_FUNCS):
+        return tuple(LAYER_FUNCS.index(x) + 1 for x in k)
+    return (1, 2, 3)

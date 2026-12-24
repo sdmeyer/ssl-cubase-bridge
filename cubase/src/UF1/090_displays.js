@@ -135,7 +135,12 @@ function paintZoneLamps(activeDevice) {
     for (var z in zoneOn) lamp(activeDevice, z, zoneOn[z] ? 2 : 1)
 }
 ;['T 1', 'T 2'].forEach(function (z) {
-    onPress[z] = function (activeDevice) { zoneOn[z] = !zoneOn[z]; paintZoneLamps(activeDevice) }
+    var toggle = function (activeDevice) { zoneOn[z] = !zoneOn[z]; paintZoneLamps(activeDevice) }
+    if (!userKey(z)) { onPress[z] = toggle; return }
+    // yours (Keys page): SHIFT's own job puts the lamp right; a Window Zones command keeps it following
+    bindUserKey(z, toggle, null, function (activeDevice, c) {
+        if (c && c[0] === 'cmd' && c[1] === 'Window Zones') toggle(activeDevice)
+    })
 })
 
 // key lamps (bridge command 0C): dim = the key does something here; keys

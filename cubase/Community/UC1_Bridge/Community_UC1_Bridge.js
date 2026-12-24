@@ -24,6 +24,9 @@
 // SSL knob-to-parameter tables are generated from Rea-Sixty's UC1PluginMap.cpp
 // and its plug-in parameter dumps (MIT, (c) 2026 Frank Acklin).
 
+// ==== BEGIN ssl_plugin_maps (shared; edit cubase/shared/ssl_plugin_maps.js, then run tools/build_scripts.py)
+// SSL's own plug-ins mapped knob by knob to the UC1 (exact titles), the UC1's knob names, and
+// exactMap(): the UC1 (and the UF8's channel strip across the strips) use these.
 var SSL_PLUGINS = [
  {
   "match": "Bus Compressor 2",
@@ -268,6 +271,47 @@ var SSL_PLUGINS = [
  }
 ]
 
+// standard control names (the same everywhere: see PluginRoles.label)
+var KNOB_LABELS = {
+    0: 'LPF', 1: 'HPF', 2: 'HF Gain', 3: 'HF Freq', 4: 'HMF Gain', 5: 'HMF Freq',
+    6: 'HMF Q', 7: 'LMF Gain', 8: 'LMF Freq', 9: 'LMF Q', 10: 'LF Freq', 11: 'LF Gain',
+    12: 'In Gain', 14: 'Ratio', 15: 'SC HPF', 16: 'Attack', 17: 'Release',
+    18: 'Thresh', 19: 'Makeup', 20: 'Mix', 22: 'Out Gain', 23: 'Gate Rel',
+    24: 'Hold', 25: 'Gate Thr', 26: 'Range', 27: 'Release',
+    28: 'Thresh', 29: 'Ratio'
+}
+var KNOB_IDS = []
+for (var kid in KNOB_LABELS) KNOB_IDS.push(parseInt(kid, 10))
+function isBcKnob(k) { return k >= 0x0E && k <= 0x14 }
+
+function lower(s) { return String(s || '').toLowerCase() }
+
+function shortName(name) {
+    return String(name).replace(/^(UADx|VM|VBC|SSL Native|SSL|bx_console|Pulsar|Valhalla)\s+/i, '')
+        .replace(/\s+(Compressor|EQ|Channel Strip|Bus Compressor)$/i, '')
+}
+
+function exactMap(name, params) {
+    var titles = {}
+    for (var i = 0; i < params.length; i++) if (!(params[i].title in titles)) titles[params[i].title] = params[i].tag
+    var best = null, bestScore = 0
+    for (var p = 0; p < SSL_PLUGINS.length; p++) {
+        var pl = SSL_PLUGINS[p], total = 0, hit = 0
+        for (var k in pl.knobs) { total++; if (pl.knobs[k] in titles) hit++ }
+        var score = total ? hit / total : 0
+        if (lower(name).indexOf(lower(pl.match)) >= 0) score += 0.5
+        if (score >= 0.7 && score > bestScore) { bestScore = score; best = pl }
+    }
+    if (!best) return null
+    var r = { kind: best.kind, short: best.short, knob: {}, label: {}, key: {}, keyName: {}, invert: {}, exact: true, bypassTag: -1 }
+    for (var kk in best.knobs) if (best.knobs[kk] in titles) { r.knob[kk] = titles[best.knobs[kk]]; r.label[kk] = KNOB_LABELS[kk] }
+    for (var b in best.buttons) if (best.buttons[b] in titles) { r.key[b] = titles[best.buttons[b]]; r.keyName[b] = best.buttons[b] }
+    for (var i2 = 0; i2 < best.inverted.length; i2++) r.invert[best.inverted[i2]] = 1
+    if (best.bypass && best.bypass in titles) r.bypassTag = titles[best.bypass]
+    if ('Polarity' in titles) r.polarity = titles['Polarity']
+    return r
+}
+// ==== END ssl_plugin_maps
 // ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
 // Finds what each plug-in parameter means from its name, so any compressor, EQ,
 // channel strip, reverb or delay lands on the same knobs without setup.
@@ -1583,19 +1627,6 @@ var surface = deviceDriver.mSurface
 var CH_KNOB = 0, CH_BUTTON = 1, CH_PULSE = 2
 var DEV = 0x43
 
-// standard control names (the same everywhere: see PluginRoles.label)
-var KNOB_LABELS = {
-    0: 'LPF', 1: 'HPF', 2: 'HF Gain', 3: 'HF Freq', 4: 'HMF Gain', 5: 'HMF Freq',
-    6: 'HMF Q', 7: 'LMF Gain', 8: 'LMF Freq', 9: 'LMF Q', 10: 'LF Freq', 11: 'LF Gain',
-    12: 'In Gain', 14: 'Ratio', 15: 'SC HPF', 16: 'Attack', 17: 'Release',
-    18: 'Thresh', 19: 'Makeup', 20: 'Mix', 22: 'Out Gain', 23: 'Gate Rel',
-    24: 'Hold', 25: 'Gate Thr', 26: 'Range', 27: 'Release',
-    28: 'Thresh', 29: 'Ratio'
-}
-var KNOB_IDS = []
-for (var kid in KNOB_LABELS) KNOB_IDS.push(parseInt(kid, 10))
-function isBcKnob(k) { return k >= 0x0E && k <= 0x14 }
-
 var BTN_CHANNEL_IN = 0x1E, BTN_BC_IN = 0x0C, BTN_FINE = 0x1F
 var BTN_SOLO = 0x1C, BTN_CUT = 0x1D, BTN_SOLO_CLEAR = 0x1B, BTN_POLARITY = 0x19
 var PLUGIN_KEYS = [0x08, 0x09, 0x0A, 0x0B, 0x14, 0x15, 0x16, 0x17, 0x18, 0x1A]
@@ -1748,33 +1779,7 @@ var learnOn = false, shiftHeld = false
 var pending = null           // { ins, tag, title, t }: the plug-in control touched last
 var lastOwnWrite = 0
 
-function lower(s) { return String(s || '').toLowerCase() }
 
-function shortName(name) {
-    return String(name).replace(/^(UADx|VM|VBC|SSL Native|SSL|bx_console|Pulsar|Valhalla)\s+/i, '')
-        .replace(/\s+(Compressor|EQ|Channel Strip|Bus Compressor)$/i, '')
-}
-
-function exactMap(name, params) {
-    var titles = {}
-    for (var i = 0; i < params.length; i++) if (!(params[i].title in titles)) titles[params[i].title] = params[i].tag
-    var best = null, bestScore = 0
-    for (var p = 0; p < SSL_PLUGINS.length; p++) {
-        var pl = SSL_PLUGINS[p], total = 0, hit = 0
-        for (var k in pl.knobs) { total++; if (pl.knobs[k] in titles) hit++ }
-        var score = total ? hit / total : 0
-        if (lower(name).indexOf(lower(pl.match)) >= 0) score += 0.5
-        if (score >= 0.7 && score > bestScore) { bestScore = score; best = pl }
-    }
-    if (!best) return null
-    var r = { kind: best.kind, short: best.short, knob: {}, label: {}, key: {}, keyName: {}, invert: {}, exact: true, bypassTag: -1 }
-    for (var kk in best.knobs) if (best.knobs[kk] in titles) { r.knob[kk] = titles[best.knobs[kk]]; r.label[kk] = KNOB_LABELS[kk] }
-    for (var b in best.buttons) if (best.buttons[b] in titles) { r.key[b] = titles[best.buttons[b]]; r.keyName[b] = best.buttons[b] }
-    for (var i2 = 0; i2 < best.inverted.length; i2++) r.invert[best.inverted[i2]] = 1
-    if (best.bypass && best.bypass in titles) r.bypassTag = titles[best.bypass]
-    if ('Polarity' in titles) r.polarity = titles['Polarity']
-    return r
-}
 
 function classifyInsert(am, ins, d) {
     d = d || da

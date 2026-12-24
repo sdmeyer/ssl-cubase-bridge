@@ -1343,6 +1343,294 @@ var PluginRoles = (function () {
     }
 })()
 // ==== END plugin_roles
+// ==== BEGIN ssl_plugin_maps (shared; edit cubase/shared/ssl_plugin_maps.js, then run tools/build_scripts.py)
+// SSL's own plug-ins mapped knob by knob to the UC1 (exact titles), the UC1's knob names, and
+// exactMap(): the UC1 (and the UF8's channel strip across the strips) use these.
+var SSL_PLUGINS = [
+ {
+  "match": "Bus Compressor 2",
+  "short": "BC 2",
+  "kind": "bc",
+  "knobs": {
+   "18": "Threshold",
+   "19": "Makeup Gain",
+   "16": "Attack",
+   "17": "Release",
+   "14": "Ratio",
+   "15": "Sidechain HPF",
+   "20": "Dry/Wet Mix"
+  },
+  "buttons": {},
+  "bypass": "Comp Bypass",
+  "inverted": []
+ },
+ {
+  "match": "SSL 360 Link Bus Compressor",
+  "short": "L-BC",
+  "kind": "bc",
+  "knobs": {
+   "18": "THRESHOLD",
+   "19": "MAKEUP",
+   "16": "ATTACK",
+   "17": "RELEASE",
+   "14": "RATIO",
+   "15": "S/C HPF",
+   "20": "MIX"
+  },
+  "buttons": {},
+  "bypass": "CompBypass",
+  "inverted": []
+ },
+ {
+  "match": "Channel Strip 2",
+  "short": "CS 2",
+  "kind": "cs",
+  "knobs": {
+   "0": "Low Pass Filter",
+   "1": "High Pass Filter",
+   "2": "HF Gain",
+   "3": "HF Freq",
+   "4": "HMF Gain",
+   "5": "HMF Freq",
+   "6": "HMF Q",
+   "7": "LMF Gain",
+   "8": "LMF Frequency",
+   "9": "LMF Q",
+   "10": "LF Frequency",
+   "11": "LF Gain",
+   "12": "Input Trim",
+   "22": "Fader Level",
+   "28": "Compressor Threshold",
+   "29": "Compressor Ratio",
+   "27": "Compressor Release",
+   "25": "Gate Threshold",
+   "26": "Gate Range",
+   "23": "Gate Release",
+   "24": "Gate Hold"
+  },
+  "buttons": {
+   "8": "HF Type",
+   "9": "EQ Type",
+   "10": "EQ In",
+   "11": "LF Type",
+   "20": "Compressor Fast Attack",
+   "21": "Compressor Peak",
+   "22": "Dynamics In",
+   "23": "Gate Expander",
+   "24": "Gate Attack",
+   "26": "S/C Listen"
+  },
+  "bypass": "Bypass",
+  "inverted": [
+   0,
+   6,
+   9,
+   25,
+   28
+  ]
+ },
+ {
+  "match": "SSL 360 Link",
+  "short": "Link",
+  "kind": "cs",
+  "knobs": {
+   "0": "Low Pass Filter",
+   "1": "High Pass Filter",
+   "2": "HF Gain",
+   "3": "HF Freq",
+   "4": "HMF Gain",
+   "5": "HMF Freq",
+   "6": "HMF Q",
+   "7": "LMF Gain",
+   "8": "LMF Freq",
+   "9": "LMF Q",
+   "10": "LF Freq",
+   "11": "LF Gain",
+   "12": "Input Trim",
+   "22": "Fader Level",
+   "28": "Comp Threshold",
+   "29": "Comp Ratio",
+   "27": "Comp Release",
+   "25": "Gate Threshold",
+   "26": "Gate Range",
+   "23": "Gate Release",
+   "24": "Gate Hold"
+  },
+  "buttons": {
+   "8": "HF Type",
+   "9": "EQ Type",
+   "10": "EQ In",
+   "11": "LF Type",
+   "20": "Comp Fast Attack",
+   "21": "Comp Peak",
+   "22": "Dynamics In",
+   "23": "Gate Expander",
+   "24": "Gate Attack",
+   "26": "Listen"
+  },
+  "bypass": "Bypass",
+  "inverted": []
+ },
+ {
+  "match": "4K E",
+  "short": "4K E",
+  "kind": "cs",
+  "knobs": {
+   "0": "Low Pass Filter",
+   "1": "High Pass Filter",
+   "2": "HF Gain",
+   "3": "HF Frequency",
+   "4": "HMF Gain",
+   "5": "HMF Frequency",
+   "6": "HMF Q",
+   "7": "LMF Gain",
+   "8": "LMF Frequency",
+   "9": "LMF Q",
+   "10": "LF Frequency",
+   "11": "LF Gain",
+   "12": "Input Trim",
+   "22": "Fader Level",
+   "28": "Compressor Threshold",
+   "29": "Compressor Ratio",
+   "27": "Compressor Release",
+   "25": "Gate Threshold",
+   "26": "Gate Range",
+   "23": "Gate Release"
+  },
+  "buttons": {
+   "8": "HF Type",
+   "9": "EQ Colour",
+   "10": "EQ In",
+   "11": "LF Type",
+   "20": "Compressor Fast Attack",
+   "22": "Dynamics In",
+   "23": "Gate Expander",
+   "24": "Gate Fast Attack",
+   "26": "S/C Listen"
+  },
+  "bypass": "Bypass",
+  "inverted": []
+ },
+ {
+  "match": "4K G",
+  "short": "4K G",
+  "kind": "cs",
+  "knobs": {
+   "0": "Low Pass Filter",
+   "1": "High Pass Filter",
+   "2": "HF Gain",
+   "3": "HF Frequency",
+   "4": "HMF Gain",
+   "5": "HMF Frequency",
+   "6": "HMF Q",
+   "7": "LMF Gain",
+   "8": "LMF Frequency",
+   "9": "LMF Q",
+   "10": "LF Frequency",
+   "11": "LF Gain",
+   "12": "Input Trim",
+   "22": "Fader Level",
+   "28": "Compressor Threshold",
+   "29": "Compressor Ratio",
+   "27": "Compressor Release",
+   "25": "Gate Threshold",
+   "26": "Gate Range",
+   "23": "Gate Release"
+  },
+  "buttons": {
+   "8": "HF Type",
+   "9": "EQ Colour",
+   "10": "EQ In",
+   "11": "LF Type",
+   "20": "Compressor Fast Attack",
+   "22": "Dynamics In",
+   "23": "Gate Expander",
+   "24": "Gate Fast Attack",
+   "26": "S/C Listen"
+  },
+  "bypass": "Bypass",
+  "inverted": []
+ },
+ {
+  "match": "4K B",
+  "short": "4K B",
+  "kind": "cs",
+  "knobs": {
+   "0": "Low Pass Filter",
+   "1": "High Pass Filter",
+   "2": "HF Gain",
+   "3": "HF Frequency",
+   "4": "HMF Gain",
+   "5": "HMF Frequency",
+   "6": "HMF Q",
+   "7": "LMF Gain",
+   "8": "LMF Frequency",
+   "9": "LMF Q",
+   "10": "LF Frequency",
+   "11": "LF Gain",
+   "12": "Input Trim",
+   "22": "Fader Level",
+   "28": "Compressor Threshold",
+   "29": "Compressor Ratio",
+   "27": "Compressor Release",
+   "25": "Gate Threshold",
+   "26": "Gate Range",
+   "23": "Gate Release"
+  },
+  "buttons": {
+   "8": "HF Type",
+   "10": "EQ In",
+   "11": "LF Type",
+   "22": "Dynamics In",
+   "23": "Gate Expander",
+   "26": "S/C Listen"
+  },
+  "bypass": "Bypass",
+  "inverted": []
+ }
+]
+
+// standard control names (the same everywhere: see PluginRoles.label)
+var KNOB_LABELS = {
+    0: 'LPF', 1: 'HPF', 2: 'HF Gain', 3: 'HF Freq', 4: 'HMF Gain', 5: 'HMF Freq',
+    6: 'HMF Q', 7: 'LMF Gain', 8: 'LMF Freq', 9: 'LMF Q', 10: 'LF Freq', 11: 'LF Gain',
+    12: 'In Gain', 14: 'Ratio', 15: 'SC HPF', 16: 'Attack', 17: 'Release',
+    18: 'Thresh', 19: 'Makeup', 20: 'Mix', 22: 'Out Gain', 23: 'Gate Rel',
+    24: 'Hold', 25: 'Gate Thr', 26: 'Range', 27: 'Release',
+    28: 'Thresh', 29: 'Ratio'
+}
+var KNOB_IDS = []
+for (var kid in KNOB_LABELS) KNOB_IDS.push(parseInt(kid, 10))
+function isBcKnob(k) { return k >= 0x0E && k <= 0x14 }
+
+function lower(s) { return String(s || '').toLowerCase() }
+
+function shortName(name) {
+    return String(name).replace(/^(UADx|VM|VBC|SSL Native|SSL|bx_console|Pulsar|Valhalla)\s+/i, '')
+        .replace(/\s+(Compressor|EQ|Channel Strip|Bus Compressor)$/i, '')
+}
+
+function exactMap(name, params) {
+    var titles = {}
+    for (var i = 0; i < params.length; i++) if (!(params[i].title in titles)) titles[params[i].title] = params[i].tag
+    var best = null, bestScore = 0
+    for (var p = 0; p < SSL_PLUGINS.length; p++) {
+        var pl = SSL_PLUGINS[p], total = 0, hit = 0
+        for (var k in pl.knobs) { total++; if (pl.knobs[k] in titles) hit++ }
+        var score = total ? hit / total : 0
+        if (lower(name).indexOf(lower(pl.match)) >= 0) score += 0.5
+        if (score >= 0.7 && score > bestScore) { bestScore = score; best = pl }
+    }
+    if (!best) return null
+    var r = { kind: best.kind, short: best.short, knob: {}, label: {}, key: {}, keyName: {}, invert: {}, exact: true, bypassTag: -1 }
+    for (var kk in best.knobs) if (best.knobs[kk] in titles) { r.knob[kk] = titles[best.knobs[kk]]; r.label[kk] = KNOB_LABELS[kk] }
+    for (var b in best.buttons) if (best.buttons[b] in titles) { r.key[b] = titles[best.buttons[b]]; r.keyName[b] = best.buttons[b] }
+    for (var i2 = 0; i2 < best.inverted.length; i2++) r.invert[best.inverted[i2]] = 1
+    if (best.bypass && best.bypass in titles) r.bypassTag = titles[best.bypass]
+    if ('Polarity' in titles) r.polarity = titles['Polarity']
+    return r
+}
+// ==== END ssl_plugin_maps
 
 var midiremote_api = require('midiremote_api_v1')
 
@@ -1419,10 +1707,18 @@ midiInput.mOnSysex = function (activeDevice, message) {
             if (shiftHeld) pressCommand(activeDevice, steps > 0 ? nextTrackVar : prevTrackVar)
             else stepChannel(activeDevice, steps > 0 ? 1 : -1)
         }
+    } else if (cmd === 0x19 && message.length >= 9) {   // DAW Control: the top soft keys' bank
+        softBank = message[6]
+        softBankKind = message[7]
+        if (softBank && softBankKind === 1 && !layer2) csOpen(activeDevice)
+        else csClose(activeDevice)
+    } else if (cmd === 0x1B && message.length >= 8) {   // PAGE ◀ ▶ while the channel strip is across the strips
+        if (csView) csStepPage(activeDevice, message[6] - 64)
     } else if (cmd === 0x18 && message.length >= 9) {   // LAYER 2 + FLIP: a fader moved
         fxFader(activeDevice, message[5], (message[6] | (message[7] << 7)) / 16383)
     } else if (cmd === 0x10 && message.length >= 8) {   // V-Pot turn while effects are on the V-Pots
         if (fxView) fxTurn(activeDevice, message[5], message[6] - 64)
+        else if (csView && message[5] < 8) csTurn(activeDevice, message[5], message[6] - 64)
         else if (message[5] < 8 && combinedHere(message[5])) panTurn(activeDevice, message[5], message[6] - 64)
     } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: open the new instrument
         if (message[6] < SOFT_TOKEN) instCallback(activeDevice, message[6])
@@ -1522,9 +1818,70 @@ encoder.mSurfaceValue.mMidiBinding.setInputPort(midiInput)
 var encLeft = makePulse(27, 6, 0)
 var encRight = makePulse(28, 6, 1)
 
+
+// ---- Your key commands (the app's Keys page; settings.json "surfaces"). The bridge writes them
+// in when it installs this script; as built there are none. Per key you changed, a plain and a
+// SHIFT press: ['cmd', category, name] (a Cubase command), ['keys'] (your shortcut: the bridge
+// sends it and the press never gets here) or ['builtin'] (what the key does without you).
+var USER_KEYS = {}   // @@USER_KEYS@@
+function userKey(name) { return USER_KEYS[name] || null }
+// a key you changed, bound where its own job is set up, in its place.
+// builtin(activeDevice): its own job, for a 'builtin' press; when(): false = not now (the
+// key's other job runs, e.g. the zoom pad when unlit); after(activeDevice, c): after a press
+function bindUserKey(name, builtin, when, after) {
+    var u = USER_KEYS[name], id = keyIds[name], vars = {}
+    ;['plain', 'shift'].forEach(function (st) {
+        var c = u[st]
+        if (c && c[0] === 'cmd') {
+            vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + id)
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+        }
+    })
+    var other = onKey[id]
+    onKey[id] = function (activeDevice) {
+        if (when && !when()) { if (other) other(activeDevice); return }
+        var st = shiftHeld ? 'shift' : 'plain', c = u[st]
+        if (vars[st]) { vars[st].setProcessValue(activeDevice, 1); vars[st].setProcessValue(activeDevice, 0) }
+        else if (c && c[0] === 'builtin' && builtin) builtin(activeDevice)
+        if (after) after(activeDevice, c)
+    }
+}
+// a toggle in Cubase (play, record) pressed from a key you changed: its own job as 'builtin'
+function userToggle(name, value) {
+    var v = surface.makeCustomValueVariable('userToggle' + name)
+    page.makeValueBinding(v, value).setTypeToggle()
+    return function (activeDevice) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
+}
+
+// ---- DAW Control: the top soft keys' banks (SOFT 1-5; the app's DAW Control > Soft keys).
+// The bridge says which bank is on (19); the Cubase commands on them are written in here when
+// the bridge installs this script: {"bank.key": {plain: [category, name], shift: [...]}}.
+// Labels, colours and keyboard shortcuts stay in the bridge.
+var USER_BANKS = {"1.0": {"plain": ["Edit", "Undo"], "shift": ["Edit", "Redo"]}, "1.1": {"plain": ["Edit", "Redo"]}, "1.2": {"plain": ["File", "Save"], "shift": ["File", "Save New Version"]}, "1.3": {"plain": ["Edit", "Split at Cursor"]}, "1.4": {"plain": ["Edit", "Glue"]}, "1.5": {"plain": ["Edit", "Duplicate"]}, "1.6": {"plain": ["Edit", "Delete"]}, "1.7": {"plain": ["Edit", "Mute"]}, "2.0": {"plain": ["Devices", "Mixer"]}, "2.1": {"plain": ["Edit", "Open Key Editor"]}, "2.2": {"plain": ["Window Zones", "Show/Hide Left Zone"]}, "2.3": {"plain": ["Window Zones", "Show/Hide Lower Zone"]}, "2.4": {"plain": ["Devices", "VST Instruments"]}, "2.5": {"plain": ["Media", "Open MediaBay"]}, "2.6": {"plain": ["Project", "Open Pool"]}, "2.7": {"plain": ["Windows", "Close All Plug-in Windows"]}, "3.0": {"plain": ["Transport", "Insert Marker"]}, "3.1": {"plain": ["Transport", "Locate Previous Marker"]}, "3.2": {"plain": ["Transport", "Locate Next Marker"]}, "3.3": {"plain": ["Transport", "Locators to Selection"]}, "3.4": {"plain": ["Transport", "Cycle"]}, "3.5": {"plain": ["Transport", "Return to Zero"]}, "3.6": {"plain": ["Transport", "Goto End"]}, "3.7": {"plain": ["Transport", "Auto Punch In"]}}   // @@USER_BANKS@@ (the starting banks)
+var softBank = 0, softBankKind = 0      // 0 = the keys' own job; kind 1 = channel strip
+var bankVars = {}
+function bindBanks() {                  // once the page is made (060)
+    for (var bk in USER_BANKS) {
+        bankVars[bk] = {}
+        for (var bst in USER_BANKS[bk]) {
+            var bc = USER_BANKS[bk][bst]
+            var bv = surface.makeCustomValueVariable('bank' + bk.replace('.', '_') + bst)
+            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { }
+            bankVars[bk][bst] = bv
+        }
+    }
+}
+function bankKeysOn() { return !layer2 && softBank > 0 && softBankKind === 0 && !(fxView && fxView.pages) }
+function bankPress(activeDevice, i) {
+    var e = bankVars[softBank + '.' + i]
+    if (!e) return
+    var v = (shiftHeld && e.shift) || e.plain || e.shift
+    if (v) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
+}
 // ------------------------------------------------------------ mapping
 
 var page = deviceDriver.mMapping.makePage('Mixer')
+bindBanks()
 var host = page.mHostAccess
 // the track channels the MixConsole shows: not the input channels (Cubase hands them over
 // among the tracks, not first) nor the outputs (handed over first; MASTER on the UF1 has them)
@@ -1586,8 +1943,10 @@ for (var em2 = 0; em2 < ENC_MODES.length; em2++) {
 }
 
 // footswitches
-page.makeValueBinding(keys['Foot 1'].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
-page.makeValueBinding(keys['Foot 2'].mSurfaceValue, host.mTransport.mValue.mRecord).setTypeToggle()
+if (userKey('Foot 1')) bindUserKey('Foot 1', userToggle('Foot1', host.mTransport.mValue.mStart))
+else page.makeValueBinding(keys['Foot 1'].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
+if (userKey('Foot 2')) bindUserKey('Foot 2', userToggle('Foot2', host.mTransport.mValue.mRecord))
+else page.makeValueBinding(keys['Foot 2'].mSurfaceValue, host.mTransport.mValue.mRecord).setTypeToggle()
 
 // soft keys 1-5: LAYER 2 synth pages (see below); dark on the other layers.
 // The transport is on the UF1.
@@ -1605,7 +1964,8 @@ function command(key, category, name, sub) {
         if (sub) b.setSubPage(sub)
     } catch (e) { }
 }
-command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
+if (userKey('Touch')) bindUserKey('Touch')
+else command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
 
 // zoom pad, as in SSL 360: centre key lit = zoom; unlit = up / down select the
 // previous / next track and left / right scroll the timeline under the mouse
@@ -1613,10 +1973,11 @@ var padArea = page.makeSubPageArea('Cursor keys')
 var padZoom = padArea.makeSubPage('Zoom')
 var padNav = padArea.makeSubPage('Navigate')
 var padZoomMode = true
-command('Zoom Up', 'Zoom', 'Zoom In Vertically', padZoom)
-command('Zoom Down', 'Zoom', 'Zoom Out Vertically', padZoom)
-command('Zoom Left', 'Zoom', 'Zoom Out', padZoom)
-command('Zoom Right', 'Zoom', 'Zoom In', padZoom)
+function padCommand(key, category, name) { if (!userKey(key)) command(key, category, name, padZoom) }
+padCommand('Zoom Up', 'Zoom', 'Zoom In Vertically')
+padCommand('Zoom Down', 'Zoom', 'Zoom Out Vertically')
+padCommand('Zoom Left', 'Zoom', 'Zoom Out')
+padCommand('Zoom Right', 'Zoom', 'Zoom In')
 page.makeActionBinding(keys['Zoom Up'].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack).setSubPage(padNav)
 page.makeActionBinding(keys['Zoom Down'].mSurfaceValue, host.mTrackSelection.mAction.mNextTrack).setSubPage(padNav)
 onKey[keyIds['Zoom Left']] = function (activeDevice) { if (!padZoomMode) bridgeMsg(activeDevice, 0x33, [0]) }
@@ -1624,6 +1985,9 @@ onKey[keyIds['Zoom Right']] = function (activeDevice) { if (!padZoomMode) bridge
 onKey[keyIds['Zoom Center']] = function (activeDevice) {
     if (gMapping) (padZoomMode ? padNav : padZoom).mAction.mActivate.trigger(gMapping)
 }
+;['Zoom Up', 'Zoom Down', 'Zoom Left', 'Zoom Right'].forEach(function (k) {   // yours: while the pad zooms
+    if (userKey(k)) bindUserKey(k, null, function () { return padZoomMode })
+})
 padZoom.mOnActivate = function (activeDevice) { padZoomMode = true; lightPad(activeDevice) }
 padNav.mOnActivate = function (activeDevice) { padZoomMode = false; lightPad(activeDevice) }
 function lightPad(activeDevice) {
@@ -1900,6 +2264,7 @@ function synthRefresh(activeDevice) {
     synthFlipApply(activeDevice)
 }
 onKey[0x41] = function (activeDevice) {          // LAYER 2
+    csClose(activeDevice)
     layer2 = true
     updateColours(activeDevice)
     synthRefresh(activeDevice)
@@ -1914,6 +2279,7 @@ onKey[0x40] = function (activeDevice) {          // LAYER 1: back to the mixer V
     lightSoftKeys(activeDevice)
     if (vpotMode === 'Synth' && gMapping) modes[0].sub.mAction.mActivate.trigger(gMapping)
     synthFlipApply(activeDevice)
+    if (softBank && softBankKind === 1) csOpen(activeDevice)   // the channel-strip bank again
 }
 // SOFT 1-5: synth page. From another layer this also switches to LAYER 2.
 for (var sk = 0; sk < SOFT_KEYS.length; sk++) {
@@ -2369,7 +2735,25 @@ function setPluginMode(activeDevice, on) {
     if (on) paintSlots(activeDevice)
     else { closeFx(activeDevice); lightModeKeys(activeDevice, vpotMode) }
 }
-onKey[KEY_PLUGIN] = function (activeDevice) { setPluginMode(activeDevice, !pluginMode) }
+onKey[KEY_PLUGIN] = function (activeDevice) {
+    if (shiftHeld && !layer2) { pluginOnUf8(activeDevice); return }
+    setPluginMode(activeDevice, !pluginMode)
+}
+// SHIFT + PLUGIN: the selected track's channel strip (else its compressor) on the V-Pots, in
+// pages, without opening its window; again: off
+function pluginOnUf8(activeDevice) {
+    if (fxView && fxView.pages) { closeFx(activeDevice); return }
+    var list = slotList(), best = null
+    for (var i = 0; i < list.length; i++) {
+        var pages = uc1Pages(list[i])
+        if (!pages) continue
+        var e = null
+        try { e = csEntry(da, gMapping, list[i]) } catch (x) { }
+        if (!best || (e && e.kind === 'cs' && best.kind !== 'cs')) best = { ins: list[i], pages: pages, kind: e ? e.kind : '' }
+        if (best.kind === 'cs') break
+    }
+    if (best) openPaged(activeDevice, best.ins, best.pages)
+}
 
 function setParam(obj, tag, v) {
     try { da.setParameterProcessValue(gMapping, obj, tag, v); return true } catch (e) { return false }
@@ -2410,12 +2794,14 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
-    var r = { kind: null }
+    var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
     if (layer2) {
         // LAYER 2 keeps the instrument on the V-Pots
+    } else if ((r.kind === 'cs' || r.kind === 'bc') && (pages = uc1Pages(ins))) {
+        openPaged(activeDevice, ins, pages)                // its UC1 map on the V-Pots, in pages
     } else if (r.kind === 'cs' && r.strip) {
         closeFx(activeDevice)                              // channel strips: UC1 only
     } else if (r.pots) {
@@ -2535,12 +2921,17 @@ var SOFT_TOKEN = 0x70                // call-back tokens 70-7F: kept free for th
 var instWin = [], editWin = [], chRgb = [], chActive = []
 function paintTopSoft(activeDevice, i) {
     if (layer2 && fxView && fxView.synth) return          // LAYER 2: the key shows its switch
+    if (csView) { csPaintKey(activeDevice, i); return }    // DAW Control: the control it picks
+    if (fxPaged()) { fxPageKey(activeDevice, i); return }  // a plug-in's pages
     var rgb = chRgb[i] || WHITE
     if (rgb[0] + rgb[1] + rgb[2] < 20) rgb = WHITE         // a black track still shows
     var st = chActive[i] === false ? 0 : (instWin[i] || editWin[i]) ? 2 : 1
     send(activeDevice, 'g' + (0x18 + i), sysex(0x07, 0x18 + i, st ? [st].concat(rgb) : [0]))
 }
 function topSoftPress(activeDevice, i) {
+    if (bankKeysOn()) { bankPress(activeDevice, i); return }   // a bank of commands (DAW Control)
+    if (csView) { csKeyPress(activeDevice, i); return }        // the channel strip across the strips
+    if (fxPaged()) { fxGoPage(activeDevice, i); return }       // the selected plug-in's pages
     if (layer2) {                                          // LAYER 2: the page's switch, if any
         if (fxView && fxView.synth) synthKeyPress(activeDevice, i)
         return
@@ -2621,6 +3012,8 @@ function projSelCallback(activeDevice, token) {
 // ---- QUICK 2 / 3: Undo / Redo, Save / Save New Version
 var quickCmds = [[0x44, 'Edit', 'Undo', 'Edit', 'Redo'], [0x45, 'File', 'Save', 'File', 'Save New Version']]
 for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
+    var name = Q[0] === 0x44 ? 'Quick 2' : 'Quick 3'
+    if (userKey(name)) { bindUserKey(name); return }      // yours (Keys page)
     var plain = surface.makeCustomValueVariable('quick' + Q[0]), shifted = surface.makeCustomValueVariable('quickShift' + Q[0])
     try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { }
     try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { }
@@ -2699,6 +3092,9 @@ onKey[keyIds['Latch']] = function (activeDevice) {
     pressCommand(activeDevice, latchVar)
     bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH])
 }
+// keys you changed (Keys page): their own job stays as 'builtin'
+if (userKey('Trim')) bindUserKey('Trim', onKey[keyIds['Trim']])
+if (userKey('Latch')) bindUserKey('Latch', onKey[keyIds['Latch']])
 function latchCallback(activeDevice) {
     var L = latch
     if (!L) return
@@ -2744,7 +3140,7 @@ function latchCallback(activeDevice) {
 // mode "W 60%". Each strip reads its panner through its own direct access.
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var stripDa = [], panObj = [], combined = [], widthMode = [], panStale = [], panMask = -1, panPolls = 0
-function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 }
+function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 && !csView }
 function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
     if (stripDa[i] === undefined) {
@@ -2836,7 +3232,7 @@ function panReset(activeDevice, i) {
 // tell the bridge which strips' V-Pot turns come here (SysEx 3B <mask lo> <mask hi>)
 function panRoute(activeDevice, repaint) {
     var mask = 0
-    for (var i = 0; i < 8; i++) if (combinedHere(i)) mask |= 1 << i
+    for (var i = 0; i < 8; i++) if (csView ? !!csWhich(i) : combinedHere(i)) mask |= 1 << i   // V-Pots the script drives
     if (mask !== panMask) {
         panMask = mask
         bridgeMsg(activeDevice, 0x3B, [mask & 0x7F, mask >> 7])
@@ -2883,10 +3279,149 @@ function panPoll(activeDevice) {
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+    csPoll(activeDevice)
 }
 
 function instLog(t) { try { console.log('UF8 instrument follow: ' + t) } catch (e) { } }
 
+// ---- DAW Control, a soft-key bank of kind "channel strip" (the app's Soft keys; the
+// starting SOFT 4): one control of every track's channel strip or bus compressor across the
+// eight V-Pots, found as the UC1 finds it (SSL's own maps, the plug-in's parameter names,
+// what you taught it). The keys above the strips pick the control, PAGE ◀ ▶ (sent by the
+// bridge as SysEx 1B) step the pages, SHIFT + a key over a strip bypasses that strip's
+// plug-in. A strip with no such plug-in keeps its own V-Pot (pan) and readout.
+var CS_PAGES = [
+    { name: 'Filters & HF', kind: 'cs', knobs: [1, 0, 2, 3] },
+    { name: 'Mids', kind: 'cs', knobs: [4, 5, 6, 7, 8, 9] },
+    { name: 'LF & levels', kind: 'cs', knobs: [11, 10, 12, 22] },
+    { name: 'Dynamics', kind: 'cs', knobs: [28, 29, 27, 25, 26, 23, 24] },
+    { name: 'Bus comp', kind: 'bc', knobs: [18, 14, 16, 17] },
+    { name: 'Bus comp 2', kind: 'bc', knobs: [19, 20, 15] }
+]
+var csView = null                    // { page, pick } while the bank is on (DAW Control)
+var csPage = 0, csPick = 0           // kept when you leave and come back
+var csMap = []                       // strip -> { title, cs, bc }: each { obj, slotObj, name, knob: {k: tag}, invert }
+
+function csEntry(d, am, ins) {
+    var params = PluginRoles.params(d, am, ins.obj), c = exactMap(ins.name, params), e
+    if (c) e = { kind: c.kind, knob: c.knob, invert: c.invert }
+    else {
+        var r = PluginRoles.classify(ins.name, params), knob = {}
+        if (r.knob) for (var k in r.knob) knob[k] = r.knob[k].tag
+        e = { kind: r.kind, knob: knob, invert: r.invert || {} }
+    }
+    var L = PluginRoles.learnedFor(ins.cid, 'uc1'), any = false
+    for (var lk in L) {
+        if (lk === 'kind' || lk.charAt(0) === 'b') continue
+        e.knob[lk] = L[lk].tag; delete e.invert[lk]; any = true
+        if (!L.kind && isBcKnob(parseInt(lk, 10))) e.kind = 'bc'
+        else if (!L.kind && e.kind !== 'bc') e.kind = 'cs'
+    }
+    if (L.kind) e.kind = L.kind.title                  // set in the app: cs, bc or none
+    e.obj = ins.obj; e.slotObj = ins.slotObj; e.name = ins.name
+    return e
+}
+function csFind(i) {
+    var out = { title: chTitle[i], cs: null, bc: null }, d = chTitle[i] ? stripAccess(i) : null, am = gMapping
+    if (!d || !am) return out
+    var list = []
+    try { list = PluginRoles.inserts(d, am) } catch (e) { return out }
+    for (var n = 0; n < list.length; n++) {
+        var e = null
+        try { e = csEntry(d, am, list[n]) } catch (e2) { continue }
+        if ((e.kind === 'cs' || e.kind === 'bc') && !out[e.kind]) out[e.kind] = e
+    }
+    return out
+}
+function csRefresh(all) {
+    for (var i = 0; i < 8; i++)
+        if (all || !csMap[i] || csMap[i].title !== chTitle[i]) csMap[i] = csFind(i)
+}
+function csKnob() { var p = CS_PAGES[csPage]; return p.knobs[csPick] }
+// strip i's plug-in and the tag of the control picked, or null
+function csWhich(i) {
+    var m = csMap[i], p = CS_PAGES[csPage]
+    var e = m && m.title === chTitle[i] ? m[p.kind] : null, k = csKnob()
+    return e && e.knob[k] !== undefined ? { e: e, tag: e.knob[k], invert: !!e.invert[k] } : null
+}
+
+function csOpen(activeDevice) {
+    if (!gMapping) return
+    if (fxView) closeFx(activeDevice)
+    csView = { on: true }
+    csRefresh(true)
+    csPaint(activeDevice)
+}
+function csClose(activeDevice) {
+    if (!csView) return
+    csView = null
+    for (var i = 0; i < 8; i++) {                          // the mixer's readouts back
+        midiOutput.sendMidi(activeDevice, cache['low' + i] || sysex(0x03, i, []))
+        if (cache['ring' + i]) midiOutput.sendMidi(activeDevice, cache['ring' + i])
+        midiOutput.sendMidi(activeDevice, sysex(0x24, i, []))
+        paintTopSoft(activeDevice, i)
+    }
+    panRoute(activeDevice, true)
+}
+function csPaintKey(activeDevice, i) {
+    var p = CS_PAGES[csPage], k = p.knobs[i]
+    midiOutput.sendMidi(activeDevice, sysex(0x24, i, ascii(k === undefined ? '' : KNOB_LABELS[k], 12)))
+    midiOutput.sendMidi(activeDevice, sysex(0x07, 0x18 + i, k === undefined ? [0] : i === csPick ? [2].concat(WHITE) : [1].concat(WHITE)))
+}
+function csPaintStrip(activeDevice, i) {
+    var x = csWhich(i)
+    if (!x) {                                               // no such plug-in: the strip's own
+        midiOutput.sendMidi(activeDevice, cache['low' + i] || sysex(0x03, i, []))
+        if (cache['ring' + i]) midiOutput.sendMidi(activeDevice, cache['ring' + i])
+        return
+    }
+    var d = stripDa[i], am = gMapping, v = 0
+    var val = String(PluginRoles.shown(d, am, x.e.obj, x.tag) || '').substring(0, 8)
+    midiOutput.sendMidi(activeDevice, sysex(0x03, i, ascii(lineOf(KNOB_LABELS[csKnob()], val), 19)))
+    try { v = d.getParameterProcessValue(am, x.e.obj, x.tag) } catch (e) { }
+    midiOutput.sendMidi(activeDevice, sysex(0x06, i, [Math.round((x.invert ? 1 - v : v) * 127)]))
+}
+function csPaint(activeDevice) {
+    if (!csView) return
+    for (var i = 0; i < 8; i++) { csPaintKey(activeDevice, i); csPaintStrip(activeDevice, i) }
+    panRoute(activeDevice, false)
+}
+function csTurn(activeDevice, i, d) {
+    var x = csWhich(i)
+    if (!x) return
+    lastOwnWrite = new Date().getTime()
+    if (x.invert) d = -d
+    try { PluginRoles.nudge(stripDa[i], gMapping, x.e.obj, x.tag, 0.01 * d, true) } catch (e) { }
+    csPaintStrip(activeDevice, i)
+}
+// a key above the strips: the control; SHIFT: strip i's plug-in on / off
+function csKeyPress(activeDevice, i) {
+    if (shiftHeld) {
+        var e = csMap[i] && csMap[i][CS_PAGES[csPage].kind], d = stripDa[i]
+        if (!e || !d) return
+        try {
+            var b = d.getParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS)
+            d.setParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS, b > 0.5 ? 0 : 1)
+        } catch (e2) { }
+        return
+    }
+    if (CS_PAGES[csPage].knobs[i] === undefined) return
+    csPick = i
+    csPaint(activeDevice)
+}
+function csStepPage(activeDevice, d) {
+    csPage = (csPage + d + CS_PAGES.length) % CS_PAGES.length
+    csPick = 0
+    csPaint(activeDevice)
+}
+// the bridge's poll: tracks moved onto the strips, or the values moved with the mouse
+function csPoll(activeDevice) {
+    if (!csView) return
+    var moved = false
+    for (var i = 0; i < 8; i++) if (!csMap[i] || csMap[i].title !== chTitle[i]) moved = true
+    if (moved || panPolls % 9 === 0) { csRefresh(moved ? false : true); panRoute(activeDevice, false) }
+    for (var j = 0; j < 8; j++) csPaintStrip(activeDevice, j)
+}
 // ---- effects on the V-Pots
 
 // learned controls are numbered by V-Pot, plus 8 per synth page (page 2 = 8-15)
@@ -2901,13 +3436,58 @@ function mergeLearned(c, autoPots, off) {
     return out
 }
 
+// ---- the selected plug-in's UC1 map on the V-Pots, in pages that follow the UC1's sections
+// (the channel strip bank's pages: CS_PAGES). Opening an EQ, channel strip or compressor's
+// window, or SHIFT + PLUGIN, shows it; the keys above the strips pick the page.
+function uc1Pages(ins) {
+    var e = null
+    try { e = csEntry(da, gMapping, ins) } catch (x) { return null }
+    if (e.kind !== 'cs' && e.kind !== 'bc') return null
+    var pages = []
+    for (var p = 0; p < CS_PAGES.length; p++) {
+        if (CS_PAGES[p].kind !== e.kind) continue
+        var pots = [], any = false
+        for (var i = 0; i < 8; i++) {
+            var k = CS_PAGES[p].knobs[i], tag = k === undefined ? undefined : e.knob[k]
+            if (tag === undefined) { pots.push(null); continue }
+            any = true
+            pots.push({ param: { tag: tag, title: KNOB_LABELS[k] }, label: KNOB_LABELS[k], invert: !!e.invert[k] })
+        }
+        if (any) pages.push({ name: CS_PAGES[p].name, pots: pots })
+    }
+    return pages.length ? pages : null
+}
+function openPaged(activeDevice, ins, pages) {
+    openFx(activeDevice, ins, pages[0].pots, 0, { pages: pages, page: 0 })
+    for (var i = 0; i < 8; i++) paintTopSoft(activeDevice, i)
+}
+function fxPaged() { return !!(fxView && fxView.pages && !layer2) }
+function fxGoPage(activeDevice, n) {
+    if (!fxPaged() || n >= fxView.pages.length) return
+    fxView.page = n
+    fxView.off = n * 8
+    fxView.autoPots = fxView.pages[n].pots
+    fxView.pots = mergeLearned(fxView.cid, fxView.autoPots, fxView.off)
+    paintFx(activeDevice)
+    for (var i = 0; i < 8; i++) paintTopSoft(activeDevice, i)
+}
+function fxPageKey(activeDevice, i) {
+    var p = fxView.pages[i]
+    midiOutput.sendMidi(activeDevice, sysex(0x24, i, ascii(p ? p.name : '', 12)))
+    midiOutput.sendMidi(activeDevice, sysex(0x07, 0x18 + i, !p ? [0] : i === fxView.page ? [2].concat(WHITE) : [1].concat(WHITE)))
+}
+
+var fxSentPages = 0                      // the pages told to the bridge (30)
 function openFx(activeDevice, ins, pots, off, extra) {
     var was = !!fxView
+    if (csView) csClose(activeDevice)                   // a plug-in's own controls win
     var c = ins.cid || PluginRoles.cid(da, gMapping, ins.obj)
     off = off || 0
     fxView = { obj: ins.obj, name: ins.name, cid: c, off: off, autoPots: pots, pots: mergeLearned(c, pots, off) }
     if (extra) for (var k in extra) fxView[k] = extra[k]     // LAYER 2: synth, faders, keys, qcFaders
-    if (!was) bridgeMsg(activeDevice, 0x30, [1])          // bridge: V-Pot turns come as SysEx
+    var np = fxView.pages && !layer2 ? fxView.pages.length : 0
+    if (!was || np !== fxSentPages) bridgeMsg(activeDevice, 0x30, [1, np])   // bridge: V-Pot turns come as SysEx
+    fxSentPages = np
     paintFx(activeDevice)
     panRoute(activeDevice, false)
     lightModeKeys(activeDevice, vpotMode)
@@ -2916,7 +3496,13 @@ function openFx(activeDevice, ins, pots, off, extra) {
 
 function closeFx(activeDevice) {
     if (!fxView) return
+    var paged = fxPaged()
     fxView = null
+    fxSentPages = 0
+    if (paged) for (var k = 0; k < 8; k++) {               // the keys above the strips: their own again
+        midiOutput.sendMidi(activeDevice, sysex(0x24, k, []))
+        paintTopSoft(activeDevice, k)
+    }
     bridgeMsg(activeDevice, 0x30, [0])
     for (var i = 0; i < 8; i++) {                          // mixer text and rings back
         midiOutput.sendMidi(activeDevice, cache['name' + i] || sysex(0x01, i, []))

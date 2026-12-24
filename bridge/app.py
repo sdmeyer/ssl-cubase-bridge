@@ -14,7 +14,6 @@ otherwise as a child of this app (it stops when the app quits).
 Stop: stops whichever of the two is running.
 """
 
-import hashlib
 import json
 import os
 import shutil
@@ -87,28 +86,16 @@ def ssl360():
     return r.stdout.strip()
 
 
-def _digest(path):
-    try:
-        with open(path, "rb") as fh:
-            return hashlib.sha1(fh.read()).hexdigest()
-    except OSError:
-        return None
-
-
 def install_scripts():
-    """copy the three MIDI Remote scripts into Cubase's folder where they differ;
-    returns the names updated"""
-    updated = []
-    for d in ("UF8_Bridge", "UC1_Bridge", "UF1_Bridge"):
-        src = os.path.join(ROOT, "cubase", "Community", d, "Community_%s.js" % d)
-        dst_dir = os.path.join(SCRIPTS, d)
-        dst = os.path.join(dst_dir, "Community_%s.js" % d)
-        if not os.path.exists(src) or _digest(src) == _digest(dst):
-            continue
-        os.makedirs(dst_dir, exist_ok=True)
-        shutil.copy2(src, dst)
-        updated.append(d.split("_")[0])
-    return updated
+    """write the three MIDI Remote scripts into Cubase's folder where they differ, with your key
+    commands (Keys page) in them; returns the names updated"""
+    tools = os.path.join(ROOT, "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import install_scripts as I
+    return I.install(SCRIPTS)
 
 
 def start():
@@ -375,6 +362,86 @@ def save_cc_layer(data):
     return cc_layer()
 
 
+def _sc():
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    from core import settings as S
+    from services import surface_config as SC
+    S.reload_if_changed()                        # edited by hand since: show that
+    return SC
+
+
+def layers_get():
+    """what the UF8's LAYER 1-3 hold: {"keys": ["daw", "instruments", "midicc"]}"""
+    _sc()
+    from core import settings as S
+    return {"keys": [S.LAYER_FUNCS[f - 1] for f in S.layers()]}
+
+
+def layers_set(body):
+    """put a function on a LAYER key; the key that had it takes this key's old one (each
+    function on one key). body: {"key": 0-2, "function": "daw" | "instruments" | "midicc"}"""
+    _sc()
+    from core import settings as S
+    k, f = int(body.get("key", -1)), body.get("function")
+    if not 0 <= k <= 2 or f not in S.LAYER_FUNCS:
+        raise ValueError("unknown layer or function")
+    cur = [S.LAYER_FUNCS[x - 1] for x in S.layers()]
+    j = cur.index(f)
+    cur[j], cur[k] = cur[k], f
+    S.put_section("layers", "keys", cur)
+    return layers_get()
+
+
+def keys_page():
+    """the Keys page: every UF8 / UF1 key, colour and command, built-in and yours"""
+    return _sc().catalogue()
+
+
+def save_keys(body):
+    """the Keys page's changes for one surface into settings.json; your Cubase commands go into
+    the installed scripts at once (Cubase then needs them reloaded)"""
+    SC = _sc()
+    surface = body.get("surface")
+    if surface not in ("uf8", "uf1"):
+        raise ValueError("unknown surface")
+    before = _baked(SC)
+    SC.save(surface, body.get("colours"), body.get("keys"), body.get("jog"))
+    return _reinstall(before, keys_page())
+
+
+MARKERS = "var USER_KEYS = {}   // @@USER_KEYS@@\nvar USER_JOG = {}   // @@USER_JOG@@\nvar USER_BANKS = {}   // @@USER_BANKS@@"
+
+
+def _baked(SC):
+    """what your settings write into the two scripts (to see whether a save changed it)"""
+    return SC.render("uf8", MARKERS) + SC.render("uf1", MARKERS)
+
+
+def softkeys_page():
+    return _sc().softkeys()
+
+
+def save_softkeys(body):
+    """the Soft keys tab: the UF8's soft-key banks and the UF1's USER banks"""
+    SC = _sc()
+    before = _baked(SC)
+    SC.save_softkeys(body.get("banks"), body.get("user"), bool(body.get("reset")))
+    return _reinstall(before, softkeys_page())
+
+
+def _reinstall(before, out):
+    if before != _baked(_sc()):                  # a Cubase command changed: into the scripts
+        try:
+            up = install_scripts()
+            out["message"] = ("Saved. To use it, reload the scripts in Cubase: Studio > MIDI Remote "
+                              "Manager > Reload Scripts." if up else "")
+        except Exception as e:
+            out["message"] = ("Saved, but the Cubase scripts couldn't be updated (%s). Press Start, or run "
+                              "./setup.sh, then reload the scripts in Cubase." % e)
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -441,6 +508,15 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
         elif path == "/api/cclayer":
             self._json(cc_layer())
+        elif path == "/api/keys":
+            self._json(keys_page())
+        elif path == "/api/layers":
+            self._json(layers_get())
+        elif path == "/api/softkeys":
+            self._json(softkeys_page())
+        elif path == "/api/commands":
+            from services import cubase_commands
+            self._json(cubase_commands.catalogue(_sc().COMMON))
         else:
             name = "index.html" if path in ("/", "") else path.lstrip("/")
             full = os.path.normpath(os.path.join(UI_DIR, name))
@@ -466,6 +542,21 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(n) if n else b""
         if path == "/api/start":
             self._json({"message": start(), "running": running()})
+        elif path == "/api/layers":
+            try:
+                self._json(layers_set(json.loads(data or b"{}")))
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+        elif path == "/api/softkeys":
+            try:
+                self._json(save_softkeys(json.loads(data or b"{}")))
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+        elif path == "/api/keys":
+            try:
+                self._json(save_keys(json.loads(data or b"{}")))
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
         elif path == "/api/stop":
             self._json({"message": stop(), "running": running()})
         elif path in ("/api/instrument", "/api/instrument/reset", "/api/cclayer", "/api/plugin",

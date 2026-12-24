@@ -33,6 +33,15 @@ def shared_block(name):
 
 
 def build(unit):
+    text = _join(unit)
+    if unit == "UF8":                    # the starting soft-key banks' Cubase commands
+        sys.path.insert(0, str(ROOT / "bridge"))
+        from services import surface_config
+        text = surface_config.built_banks(text)
+    return text
+
+
+def _join(unit):
     out = []
     for part in sorted((SRC / unit).iterdir()):
         if part.suffix == ".js":

@@ -1,8 +1,12 @@
-// Mapping pages (mapping.html), three sections beside the controllers view:
+// Mapping pages (mapping.html), beside the controllers view; the sections follow the UF8's
+// layers: DAW Control (#keys, #softkeys, #plugins), Instruments, MIDI CC.
+//   #keys         the UF8's and UF1's key colours and commands -> settings.json (surfaces); keys.js
+//   #softkeys     the UF8's soft-key banks, the UF1's USER keys -> settings.json (surfaces.uf8.banks,
+//                 user_keys); softkeys.js
+//   #plugins      what each insert plug-in puts on the UC1 and the UF8's V-Pots, and how the UF1
+//                 draws it as an EQ                             -> maps.json (uc1, eq)
 //   #instruments  what each instrument plug-in puts on the UF8 on LAYER 2 (five pages x 8 faders,
 //                 8 V-Pots, 8 soft keys)                       -> instrument_maps.json
-//   #plugins      what each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ
-//                                                              -> maps.json (uc1, eq)
 //   #midicc       the UF8's LAYER 3 MIDI CC controls          -> settings.json (orchestral)
 // Plug-ins can have your own name (plugin_names.json). "Rescan VST3 folders" lists the
 // installed plug-ins the library has no scan of yet. Talks to the SSL Bridge app (bridge/app.py).
@@ -29,7 +33,7 @@
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; });
     });
   }
-  function state(msg, err) { var s = $('saveState'); s.textContent = msg; s.className = err ? 'err' : ''; }
+  function state(msg, err) { var s = $('saveState'); s.textContent = msg; s.title = msg; s.className = err ? 'err' : ''; }
   function later(fn) { state('Saving\u2026'); clearTimeout(saveTimer); saveTimer = setTimeout(fn, 350); }
   function saved() { state('Saved \u00b7 the controllers show it within a second'); }
 
@@ -59,19 +63,27 @@
   // ------------------------------------------------------------ sections and the list
   function route() {
     var h = (location.hash || '#instruments').slice(1).split('/');
-    var s = ['instruments', 'plugins', 'midicc'].indexOf(h[0]) >= 0 ? h[0] : 'instruments';
+    var s = ['instruments', 'plugins', 'midicc', 'keys', 'softkeys'].indexOf(h[0]) >= 0 ? h[0] : 'instruments';
+    var daw = s === 'keys' || s === 'softkeys' || s === 'plugins';     // DAW Control's three tabs
     var cid = (h[1] || '').toUpperCase();
-    document.querySelectorAll('#sections a[data-sec]').forEach(function (a) { a.classList.toggle('on', a.dataset.sec === s); if (a.dataset.sec === s) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.body.classList.toggle('nolist', s === 'midicc');
+    var top = daw ? 'daw' : s;
+    document.querySelectorAll('#sections a[data-sec]').forEach(function (a) { a.classList.toggle('on', a.dataset.sec === top); if (a.dataset.sec === top) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $('subnav').hidden = !daw;
+    document.querySelectorAll('#subnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.sub === s); });
+    document.body.classList.toggle('nolist', s === 'midicc' || s === 'keys' || s === 'softkeys');
     if (s !== sec) {
       sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();
       $('crumb').textContent = {
         instruments: 'UF8 LAYER 2: five pages (SOFT 1\u20135), each with 8 faders, 8 V-Pots and the 8 soft keys above the screens',
         plugins: 'What each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ',
-        midicc: 'UF8 LAYER 3: the faders, V-Pots and soft keys as MIDI CC controllers' }[s];
+        midicc: 'UF8 LAYER 3: the faders, V-Pots and soft keys as MIDI CC controllers',
+        keys: 'The UF8\u2019s and UF1\u2019s key colours, and what their command keys do',
+        softkeys: 'The UF8\u2019s top soft keys in five banks (SOFT 1\u20135), and the UF1\u2019s USER keys' }[s];
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
+      if (s === 'keys') { $('list').innerHTML = ''; window.KeysPage.open($('main'), { api: api, state: state, picker: $('picker') }); return; }
+      if (s === 'softkeys') { $('list').innerHTML = ''; window.SoftKeysPage.open($('main'), { api: api, state: state, picker: $('picker') }); return; }
       loadList().then(function () {
         var go = cid || lastPicked();
         if (go) {
@@ -84,7 +96,7 @@
       });
       return;
     }
-    if (s !== 'midicc' && cid && (!cur || cur.cid !== cid)) openItem(cid);
+    if (s !== 'midicc' && s !== 'keys' && s !== 'softkeys' && cid && (!cur || cur.cid !== cid)) openItem(cid);
   }
   window.addEventListener('hashchange', route);
   // the instrument / plug-in last open on each page, else the first in the list as it's sorted
@@ -605,6 +617,11 @@
   var BC_GROUPS = [['Bus compressor', [[18, 'Thresh'], [19, 'Makeup'], [16, 'Attack'], [17, 'Release'], [14, 'Ratio'], [15, 'SC HPF'], [20, 'Mix']]]];
   var KEY_GROUP = ['Keys', [[8, 'HF Bell'], [9, 'EQ Type'], [10, 'EQ In'], [11, 'LF Bell'], [22, 'Dyn In'], [20, 'Fast Atk'],
                             [21, 'Peak'], [23, 'Expander'], [24, 'Gate Fast'], [26, 'S/C Listen']]];
+  // the UF8's pages of UC1 controls (as cubase/src/UF8/145_channel_strip_view.js CS_PAGES):
+  // the selected plug-in on the V-Pots, and the channel strip across the strips
+  var UF8_PAGES = [['Filters & HF', 'cs', [1, 0, 2, 3]], ['Mids', 'cs', [4, 5, 6, 7, 8, 9]],
+                   ['LF & levels', 'cs', [11, 10, 12, 22]], ['Dynamics', 'cs', [28, 29, 27, 25, 26, 23, 24]],
+                   ['Bus comp', 'bc', [18, 14, 16, 17]], ['Bus comp 2', 'bc', [19, 20, 15]]];
   var SHAPES = [['bell', 'Bell'], ['lshelf', 'Low shelf'], ['hshelf', 'High shelf'], ['hp', 'High-pass'], ['lp', 'Low-pass']];
   var SHAPE_KIND = { bell: 0, lshelf: 1, hshelf: 2, hp: 3, lp: 4 };
   var EQ_FIELDS = [['freq', 'Frequency'], ['gain', 'Gain'], ['q', 'Q / width'], ['type', 'Shape switch'], ['on', 'Band on']];
@@ -695,6 +712,44 @@
       pg.appendChild(plug.uc1Card());
       pg.appendChild(plug.eqCard());
       m.appendChild(pg);
+      m.appendChild(plug.uf8Card());
+    },
+    // what the UF8's V-Pots show for it: its UC1 controls in pages (open its window, or SHIFT +
+    // PLUGIN; the keys above the strips pick the page), and the channel-strip bank uses the same
+    uf8Card: function () {
+      var card = el('div', 'card'), eff = plug.effKind();
+      card.appendChild(el('h3', '', 'UF8'));
+      var names = {};
+      CS_GROUPS.concat(BC_GROUPS).forEach(function (g) { g[1].forEach(function (c) { names[String(c[0])] = c[1]; }); });
+      if (eff !== 'cs' && eff !== 'bc') {
+        card.appendChild(el('div', 'sub', 'Not on the UC1, so not in pages on the UF8: its window puts its first eight controls on the V-Pots (reverbs and delays by role).'));
+        return card;
+      }
+      card.appendChild(el('div', 'sub', 'Its UC1 controls on the V-Pots, page by page: open its window from the UF8 (or SHIFT + PLUGIN) and pick a page with the keys above the strips. ' +
+        'With the channel-strip soft-key bank, the same pages put one control of every track\u2019s ' + (eff === 'bc' ? 'compressor' : 'channel strip') + ' across the strips. Click a control to change what it works.'));
+      var any = false;
+      UF8_PAGES.forEach(function (p) {
+        if (p[1] !== eff) return;
+        var row = el('div', 'uf8page'), has = false;
+        row.appendChild(el('div', 'uf8pname', p[0]));
+        for (var i = 0; i < 8; i++) (function (i) {
+          var ctl = p[2][i] === undefined ? null : String(p[2][i]), e = ctl ? plug.uc1Entry(ctl) : null;
+          var c = el('button', 'uf8pot' + (!ctl ? ' none' : !e ? ' empty' : e.custom ? ' custom' : '') + (plug.sel && plug.sel.uc1 === ctl ? ' sel' : ''));
+          c.type = 'button';
+          c.appendChild(el('span', 'k', ctl ? names[ctl] : ''));
+          c.appendChild(el('span', 'v', e ? short(e.title, 14) : ctl ? '\u2014' : ''));
+          if (e) has = true;
+          if (ctl) c.onclick = function () { plug.select({ uc1: ctl, label: names[ctl] }); };
+          else c.disabled = true;
+          row.appendChild(c);
+        })(i);
+        if (!has) row.classList.add('skipped');
+        if (has) any = true;
+        card.appendChild(row);
+      });
+      if (!any) card.appendChild(el('div', 'legend', 'None of its controls is on these pages yet.'));
+      card.appendChild(el('div', 'legend', 'Pages with nothing on them are skipped on the UF8.'));
+      return card;
     },
     uc1Card: function () {
       var card = el('div', 'card'), ak = plug.autoKind(), k = plug.kind(), eff = plug.effKind();

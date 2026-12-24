@@ -57,11 +57,7 @@ rm -f bridge/ui/web/instruments.html bridge/ui/web/instruments.css bridge/ui/web
 rm -f tools/synth_pages.js tools/plugin_defaults.js   # now tools/auto_defaults.js + run_engine.js (v0.17.1)
 
 BASE="$HOME/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community"
-for d in UF8_Bridge UC1_Bridge UF1_Bridge; do
-  mkdir -p "$BASE/$d"
-  cp "cubase/Community/$d/Community_$d.js" "$BASE/$d/"
-done
-echo "Cubase scripts installed to: $BASE"
+./.venv/bin/python tools/install_scripts.py "$BASE"   # with your key commands (settings.json) written in
 
 # the SSL Bridge app (Start / Stop + on-screen mirror of the controllers)
 case "$(pwd)/" in

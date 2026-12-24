@@ -3,12 +3,17 @@ var SOFT_TOKEN = 0x70                // call-back tokens 70-7F: kept free for th
 var instWin = [], editWin = [], chRgb = [], chActive = []
 function paintTopSoft(activeDevice, i) {
     if (layer2 && fxView && fxView.synth) return          // LAYER 2: the key shows its switch
+    if (csView) { csPaintKey(activeDevice, i); return }    // DAW Control: the control it picks
+    if (fxPaged()) { fxPageKey(activeDevice, i); return }  // a plug-in's pages
     var rgb = chRgb[i] || WHITE
     if (rgb[0] + rgb[1] + rgb[2] < 20) rgb = WHITE         // a black track still shows
     var st = chActive[i] === false ? 0 : (instWin[i] || editWin[i]) ? 2 : 1
     send(activeDevice, 'g' + (0x18 + i), sysex(0x07, 0x18 + i, st ? [st].concat(rgb) : [0]))
 }
 function topSoftPress(activeDevice, i) {
+    if (bankKeysOn()) { bankPress(activeDevice, i); return }   // a bank of commands (DAW Control)
+    if (csView) { csKeyPress(activeDevice, i); return }        // the channel strip across the strips
+    if (fxPaged()) { fxGoPage(activeDevice, i); return }       // the selected plug-in's pages
     if (layer2) {                                          // LAYER 2: the page's switch, if any
         if (fxView && fxView.synth) synthKeyPress(activeDevice, i)
         return
@@ -89,6 +94,8 @@ function projSelCallback(activeDevice, token) {
 // ---- QUICK 2 / 3: Undo / Redo, Save / Save New Version
 var quickCmds = [[0x44, 'Edit', 'Undo', 'Edit', 'Redo'], [0x45, 'File', 'Save', 'File', 'Save New Version']]
 for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
+    var name = Q[0] === 0x44 ? 'Quick 2' : 'Quick 3'
+    if (userKey(name)) { bindUserKey(name); return }      // yours (Keys page)
     var plain = surface.makeCustomValueVariable('quick' + Q[0]), shifted = surface.makeCustomValueVariable('quickShift' + Q[0])
     try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { }
     try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { }

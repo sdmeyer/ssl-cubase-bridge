@@ -1,0 +1,4 @@
+bank 1 key 1 -> Edit / Undo
+bank 1 key 1 SHIFT -> Edit / Redo
+strip bank key 1 -> -
+bank 0 key 1 -> instWin

@@ -22,10 +22,10 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   sending MIDI CCs (dynamics, expression, vibrato and more) and built-in profiles for
   Spitfire Audio and others.
 - **The SSL Bridge app:** Start / Stop, a live mirror of the three controllers, mapping pages
-  for instruments, plug-ins and MIDI CC, and session recording with playback and video
-  export.
+  for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
+  session recording with playback and video export.
 
-Status: **experimental** (v0.21.0). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.23.1). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -150,8 +150,8 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   background agent if it's installed (`./agent.sh install`), otherwise as part of
   the app (it stops when you quit the app).
 - **Stop** stops the bridge, whichever way it was started.
-- **Order**: drag UF8 / UF1 / UC1 in the bar to rearrange them (remembered).
-- **Hide this bar** (or press H) for a clean recording; move the pointer to the
+- **View > Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).
+- **View > Hide this bar** (or press H) for a clean recording; move the pointer to the
   top edge to bring it back.
 - Display only for now: clicking the on-screen controls does nothing.
 
@@ -199,10 +199,18 @@ nothing more is downloaded; without either, Playwright downloads its own Chromiu
 If that download fails ("connect EBADF ::ffff:…": a VPN, proxy or firewall), install
 Google Chrome and run `./setup.sh demo` again.
 
-## Mapping in the app: Instruments, Plugins, MIDI CC
+## Mapping in the app: Controllers, DAW Control, Instruments, MIDI CC
 
-The app's top bar has four sections: **Controllers** (the mirror), **Instruments**,
-**Plugins** and **MIDI CC**. Instruments and Plugins list every plug-in the library
+The app has a medium-dark look with larger controls. The top bar has four sections, one for each thing the UF8's layers do:
+**Controllers** (the mirror), **DAW Control** (its tabs: **Keys**, **Soft keys** and
+**Plugins**), **Instruments** and **MIDI CC**.
+
+**Layers** on the Controllers bar sets what the UF8's LAYER 1, 2 and 3 keys hold: DAW
+Control (the mixer), Instruments (LAYER 2 below) or MIDI CC (LAYER 3 below). Each one sits on
+exactly one key: picking a function for a key swaps it with the key that had it. Saved in
+`settings.json` (`layers`); the keys light in their function's colour.
+
+Instruments and Plugins list every plug-in the library
 has a scan of, by the plug-in's own name. **Set a name** (or **Rename**) above a
 plug-in gives it your own name in the app; the plug-in's name stays underneath
 (`plugin_names.json`).
@@ -251,10 +259,11 @@ your own maps.
 - Changes save at once to `instrument_maps.json` and reach the UF8 within a
   second (no restart). **Reset to default** brings the library's map back.
 
-### Plugins (UC1 and the UF1's EQ graph)
+### DAW Control > Plugins (UC1, the UF1's EQ graph, the UF8's pages)
 
 **CS** / **BC** badges show where a plug-in lands on the UC1, **EQ** that the UF1
-draws it.
+draws it. The **UF8** card under them shows its UC1 controls as the UF8's V-Pots show them,
+page by page (see Plug-in mode); click one to change what it works, as on the UC1.
 
 - **UC1:** drawn as the UC1, to scale; the section the plug-in isn't on is
   dimmed. Under each knob and key: what it controls, worked out by the UC1
@@ -316,6 +325,85 @@ those built-in settings first and yours on top, so a fresh install starts where
 you were, and anything you change still wins (clearing a name or pressing **As its
 bundle says** undoes a built-in one too).
 
+### Choosing a Cubase command
+
+Wherever a key can fire a Cubase command (Keys, Soft keys, the jog wheel modes), click the
+command field: a browser opens with every command your Cubase has, read from Cubase's own
+Key Commands file (`~/Library/Preferences/Cubase <n>/Key Commands.xml`, the newest Cubase),
+with the keys you gave them and your macros. Type words in any order ("marker next",
+"mixer") or a key ("cmd+z", "⌘Z"); or browse **Suggested**, **Recently used** and the
+categories. Arrow keys move, Enter picks, Esc closes. **Enter by name…** takes a category and
+command typed in. Without that file the browser lists the bridge's common commands. The file
+is only read, when the browser opens; nothing of it is copied.
+
+### DAW Control > Soft keys (the UF8's keys above the strips, the UF1's USER keys)
+
+On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
+strips; the same SOFT key again, or **V-POT**, gives them back their own job (open the
+track's instrument). The bank shown is lit amber. In a bank of commands each key has a
+label (the top of its strip's screen), a colour, and what a press and SHIFT (UF1) + press
+do: a Cubase command or a keyboard shortcut. The starting banks:
+
+| SOFT | Bank | Keys |
+|---|---|---|
+| 1 | Edit | Undo (SHIFT: Redo), Redo, Save (SHIFT: Save New Version), Split, Glue, Duplicate, Delete, Mute |
+| 2 | Windows | MixConsole, Key Editor, Inspector, Lower Zone, VST Instruments, MediaBay, Pool, Close plug-in windows |
+| 3 | Markers | Insert marker, previous / next marker, locators to selection, Cycle, to start, to end, Punch In |
+| 4 | Channel strip | one control of every track's channel strip across the strips (below) |
+| 5 | (empty) | yours to fill |
+
+A command name Cubase doesn't know does nothing; check it against Cubase's Key Commands
+(Studio > Key Commands). On the Instruments layer SOFT 1–5 stay the synth pages.
+
+**Channel strip across the strips** (a bank of that kind, SOFT 4 to start with): each
+V-Pot works one control of its own track's channel strip, or bus compressor, found as the
+UC1 finds it (SSL's exact maps, the plug-in's parameter names, what you taught it or set
+on the Plugins page). The keys above the strips pick the control, **PAGE ◀ ▶** step the
+pages (filters and HF, mids, LF and levels, dynamics, bus compressor, bus compressor 2),
+**SHIFT + a key** turns that strip's plug-in on or off. A track with no such plug-in keeps
+its own V-Pot (pan) and readout.
+
+The **UF1's USER keys** (hold MODE, press key 4: five banks of the four keys above the
+screen) are edited in the same tab: label, colour, and a Cubase command or a shortcut,
+with SHIFT. Keys with nothing on them stay free for Cubase's Mapping Assistant.
+
+Saved in `settings.json`: the UF8's banks under `surfaces.uf8.banks` (**Back to the
+starting banks** forgets yours), the UF1's under `user_keys`. Labels, colours and shortcuts
+apply within seconds; Cubase commands are written into the installed scripts, which Cubase
+then reloads (Studio > MIDI Remote Manager > Reload Scripts).
+
+### DAW Control > Keys (UF8 and UF1 colours and commands)
+
+The UF8 or the UF1 (switch at the top right), drawn with every key in the colour its lamp
+shows. Click a key:
+
+- **Colours:** every colour that key shows, each with a swatch to change it and
+  **Default** to go back. A colour can belong to one key (TOUCH's blue) or to a group
+  (the four insert-slot colours on SEND 1–8, the UF1's EQ-slot green on the keys above
+  the screen, the white of every key with a job). **All colours**, under the panel, lists
+  them all, including the LAYER keys, the UF1's MODE menu and its USER bank colours.
+  Track colours (SEL, the UF8's top soft keys) stay the track's. Colours reach the
+  controllers within a couple of seconds, with no restart.
+- **Press** and **SHIFT + press** (blue dot on the key): for the keys that fire a fixed
+  command (UF8: TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad, the footswitches; UF1:
+  the two ◀ ▶ pairs, keys 1 and 2, the NAV cross), choose **As built**, **A Cubase
+  command** (its category and name as in Cubase's Key Commands; the list offers common
+  ones, or type any) or **A keyboard shortcut** (sent by the bridge to the app in front;
+  same syntax as the USER keys). SHIFT is the UF1's SHIFT key. On a key with no SHIFT job
+  of its own, SHIFT left alone does what the press does. The zoom pad and NAV cross keys
+  change only while their centre key is lit (zoom); unlit they still select tracks and
+  scroll. An orange dot marks a key you changed; **Back to as built** undoes it.
+- **Jog wheel modes** (UF1): the commands for turning left and right in each mode SCRUB
+  steps through.
+
+Shortcuts work at once. A **Cubase command** is bound when Cubase loads the script, so the
+app writes your commands into the installed scripts straight away, and Cubase needs them
+reloaded: **Studio > MIDI Remote Manager > Reload Scripts** (or restart Cubase). Saved in
+`settings.json` under `surfaces`; edited by hand, run `python3 tools/install_scripts.py`
+(or press Start in the app) to put your commands into the scripts. Other keys keep their
+own jobs (layers, modes, selection); any key can still be given a command in Cubase's
+MIDI Remote Mapping Assistant.
+
 ## What each controller does
 
 ### UF8: eight-channel mixer
@@ -328,9 +416,9 @@ bundle says** undoes a built-in one too).
 | Channel encoder | **SHIFT** (UF1) + turn: previous / next track in the project window's list (disabled / hidden tracks too). Without SHIFT: select previous / next **mixer channel on the UF8's strips** (the channels the MixConsole shows, not the project window's track list); at either end of the eight the bank shifts by one and the new channel is selected. **NAV**: move the project cursor. **NUDGE**: move the selected events. **FOCUS**: scroll whatever is under the mouse, like a mouse wheel (plug-in knobs, lists). The mode key is lit; press it again, or press the encoder, to go back to track select. Push: back to track select. |
 | AUTO (SELECTION MODE) | **Select the selected mixer channel's track in the Project window**, for when Cubase's *Sync Selection in Project Window and MixConsole* is off: it turns that preference on for a moment, steps the selection to the neighbouring channel and back, and turns it off again (with *Scroll to Selected Track* on, the Project window scrolls to it). The key lights while it runs; windows don't follow on the way. Works for a channel on the UF8's strips. |
 | NORM / REC | SEL keys select tracks (NORM) or record-enable them (REC) |
-| LAYER 1 / 2 / 3 | Mixer / synth / orchestral, see below |
+| LAYER 1 / 2 / 3 | DAW Control (mixer) / Instruments (synth) / MIDI CC (orchestral) as built, see below; which key holds which is set in the app (Controllers bar, **Layers**) |
 | Footswitches FS1 / FS2 | Play / Record |
-| Soft keys 1–5 | **LAYER 2 synth pages**: FILTER · OSC · ENV · MOD · VOICE (see LAYER 2 below). The page shown is lit magenta, the others dim; dark on the other layers. Pressing one from LAYER 1 or 3 switches to LAYER 2 on that page. |
+| Soft keys 1–5 | **DAW Control: soft-key banks** for the eight keys above the strips (the app's DAW Control > Soft keys); again, or V-POT, to leave. **Instruments: synth pages**: FILTER · OSC · ENV · MOD · VOICE (see LAYER 2 below), the page shown lit magenta. |
 | Read / Write | Automation read / write on the **selected** track: Read green, Write red, dim until on |
 | Off | Turns the selected track's automation Read and Write off |
 | **PLUG-IN** | Plug-in mode (key lit, **on at start**): the SEND keys become insert slots 1–8, see below |
@@ -339,7 +427,7 @@ bundle says** undoes a built-in one too).
 | **TRIM** | Opens / closes the selected track's instrument window (medium blue, like TOUCH). |
 | **CHANNEL** | Linked plug-in **and instrument** window on / off (lit = on; **off at start**), see below |
 | **FLIP** | The faders take what the V-Pots had (pan, or the send level in SEND mode) and the V-Pots take the volume. Lit while on. Not with effects on the V-Pots, and off (dark) on LAYER 2 and 3. |
-| Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's colour, lit while its window is open, dark over empty strips. |
+| Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's colour, lit while its window is open, dark over empty strips. With a soft-key bank on (SOFT 1–5): the bank's commands; with a plug-in's pages on the V-Pots: the pages. |
 | **QUICK 1** | Learn mode (lit red), see *Learning plug-in maps* |
 | **QUICK 2** | Undo; SHIFT (UF1) + QUICK 2: Redo |
 | **QUICK 3** | Save; SHIFT (UF1) + QUICK 3: Save New Version |
@@ -481,11 +569,15 @@ else (saturation, tape, consoles, utilities).
 - **Press a slot key:** opens that plug-in's window and closes the window you
   opened before, so only one is open at a time. Press it again to close it.
 - **SHIFT (on the UF1) + slot key:** bypass on / off.
-- **Channel strip:** the UC1 switches to it (UC1 only).
-- **EQ or compressor:** the UC1 switches to it, and its main controls also go
-  on the V-Pots: EQs low band to high (gain, frequency), compressors
-  threshold/input, ratio, attack, release, makeup/output, mix, sidechain
-  filter. 1176-style attack and release are reversed here too.
+- **Channel strip, EQ or compressor:** the UC1 switches to it, and its UC1
+  controls also go on the V-Pots, in pages that follow the UC1's sections:
+  Filters & HF, Mids, LF & levels, Dynamics (channel strips and EQs), Bus comp
+  and Bus comp 2 (compressors). Pages with nothing on them are skipped. The
+  keys above the strips show the pages' names and pick one. 1176-style attack
+  and release are reversed here too. The plug-in's switches stay on the UC1.
+- **SHIFT (UF1) + PLUG-IN:** the selected track's channel strip (else its
+  compressor) on the V-Pots in those pages without opening its window; again
+  to leave.
 - **Reverb, delay or any other effect:** its main controls go on the V-Pots,
   with the control's name on the top line of the scribble strip and its value
   below. Reverbs get Mix, Pre-delay, Decay, Size, Low cut, High cut,
@@ -665,7 +757,9 @@ background agent).
 | `timeline_scroll.lines` | `4` | How far left/right scroll the timeline in navigate mode |
 | `encoder_focus.lines` | `1` | FOCUS mode scroll per encoder click |
 | `orchestral` | Spitfire | LAYER 3 CC faders, see above |
-| `user_keys` | empty | The UF1's USER mode keys: `bank1` … `bank5`, four keys each, `{"label": "Mixer", "colour": "blue", "keys": "f3"}`. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
+| `surfaces` | empty | Your UF8 and UF1 key colours and commands: easiest in the app (**Keys**), see there. `uf8.banks`: the five soft-key banks (the app's Soft keys tab), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names the Keys page shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colours apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
+| `layers` | DAW Control, Instruments, MIDI CC | What the UF8's LAYER 1, 2, 3 keys hold: `{"keys": ["daw", "instruments", "midicc"]}` in any order, each once (the app's **Layers**). |
+| `user_keys` | empty | The UF1's USER mode keys (the app's DAW Control > Soft keys): `bank1` … `bank5`, four keys each, `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
 
 ## Cubase settings worth checking (carried over from SSL 360)
 
@@ -697,8 +791,8 @@ The scan only reads. It changes nothing in Cubase or in the plug-ins.
 
 ## Customizing
 
-Most of the mapping can be changed in the SSL Bridge app (Instruments, Plugins and MIDI CC
-pages); your changes are saved next to this README and are never overwritten by an update.
+Most of the mapping can be changed in the SSL Bridge app (Instruments, Plugins, MIDI CC and
+Keys pages); your changes are saved next to this README and are never overwritten by an update.
 For changes to the defaults that everyone gets:
 
 - **Synth pages (LAYER 2):** `cubase/shared/plugin_roles.js` holds the role engine and the
@@ -749,15 +843,18 @@ bridge/
   surfaces/          uf8.py, uf1.py, uc1.py: one controller each (state, input, painting);
                      each documents its plain-MIDI side at the top
   services/          lights (brightness, dim, sleep), keys (keystrokes), scroll (mouse wheel),
-                     maps (plug-in maps: learned and from the app), plugin_library,
+                     maps (plug-in maps: learned and from the app), cubase_commands (Cubase's command list, for the app), surface_config (your UF8 /
+                     UF1 key colours and commands), plugin_library,
                      instrument_maps (LAYER 2), plugin_names, plugin_kinds, vst3_inventory,
                      sslcore (SSL plug-ins' own meters), ssl_presets, eq_curve
   ui/                mirror.py (state decoded from the frames, served on 127.0.0.1:8760),
                      session.py (recording sessions; exports)
-                     and web/ (the mirror page; mapping.html: Instruments, Plugins, MIDI CC, drawn by faces.js)
+                     and web/ (the mirror page; mapping.html: DAW Control (Keys: keys.js, Soft
+                     keys: softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js)
 cubase/src/UF8|UF1|UC1/   the three MIDI Remote scripts in parts (NNN_<part>.js, joined in name
                      order); edit these
-cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include
+cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include;
+                     ssl_plugin_maps.js, SSL's plug-ins knob by knob (the UC1 and UF8 include it)
 cubase/Community/*/  the built scripts Cubase loads (tools/build_scripts.py; don't edit)
 docs/                cubase-protocol.md, written from protocol/commands.py
 library/             plugins/ (each plug-in's controls, by class ID), instrument_defaults.json
@@ -768,6 +865,7 @@ tests/               run.py runs everything (see Tests)
 tools/               build_scripts.py (joins the script parts), gen_protocol_doc.py,
                      build_library.py + auto_defaults.js + run_engine.js (the library),
                      import_installed.py (another copy's scans and settings into the library),
+                     install_scripts.py (the scripts into Cubase, with your key commands),
                      session_video.py (a recorded session to video), demo_compose.py
                      (that video over a Cubase screen recording)
 settings.json, maps.json, instrument_maps.json, plugin_names.json,

@@ -1476,9 +1476,62 @@ for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
     userKeys.push(u)
 }
 
+
+// ---- Your key commands (the app's Keys page; settings.json "surfaces"). The bridge writes them
+// in when it installs this script; as built there are none. Per key you changed, a plain and a
+// SHIFT press: ['cmd', category, name] (a Cubase command), ['keys'] (your shortcut: the bridge
+// sends it and the press never gets here) or ['builtin'] (what the key does without you).
+// USER_JOG: your jog wheel modes, { MODE: [ccw category, name, cw category, name] }.
+var USER_KEYS = {}   // @@USER_KEYS@@
+var USER_JOG = {}   // @@USER_JOG@@
+function userKey(name) { return USER_KEYS[name] || null }
+// a key you changed, bound where its own job is set up, in its place.
+// builtin(activeDevice): its own job, for a 'builtin' press; when(): false = not now (the
+// key's other job runs, e.g. the NAV cross when unlit); after(activeDevice, c): after a press
+function bindUserKey(name, builtin, when, after) {
+    var u = USER_KEYS[name], vars = {}
+    ;['plain', 'shift'].forEach(function (st) {
+        var c = u[st]
+        if (c && c[0] === 'cmd') {
+            vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + name)
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+        }
+    })
+    var other = onPress[name]
+    onPress[name] = function (activeDevice) {
+        if (when && !when()) { if (other) other(activeDevice); return }
+        var st = shiftHeld ? 'shift' : 'plain', c = u[st]
+        if (vars[st]) { vars[st].setProcessValue(activeDevice, 1); vars[st].setProcessValue(activeDevice, 0) }
+        else if (c && c[0] === 'builtin' && builtin) builtin(activeDevice)
+        if (after) after(activeDevice, c)
+    }
+}
+
+// ---- USER mode's five banks of four keys (the app's DAW Control > Soft keys): the Cubase
+// commands on them, written in when the bridge installs this script ({"bank.key": {plain:
+// [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
+var USER_BANKS = {}   // @@USER_BANKS@@
+function bindUserBanks() {               // once the user keys and the page are made (060)
+    for (var bk in USER_BANKS) {
+        (function (bk) {
+            var p = bk.split('.'), btn = userKeys[(+p[0] - 1) * 4 + (+p[1])], vars = {}
+            if (!btn) return
+            for (var st in USER_BANKS[bk]) {
+                vars[st] = surface.makeCustomValueVariable('userBank' + p[0] + '_' + p[1] + st)
+                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { }
+            }
+            btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+                if (value < 0.5) return
+                var v = (shiftHeld && vars.shift) || vars.plain || vars.shift
+                if (v) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
+            }
+        })(bk)
+    }
+}
 // ------------------------------------------------------------ mapping
 
 var page = deviceDriver.mMapping.makePage('UF1')
+bindUserBanks()
 var host = page.mHostAccess
 var sel = host.mTrackSelection.mMixerChannel
 var tv = host.mTransport.mValue
@@ -1571,10 +1624,14 @@ page.makeValueBinding(keys['Click'].mSurfaceValue, tv.mMetronomeActive).setTypeT
 function command(sv, category, name) {
     try { page.makeCommandBinding(sv, category, name) } catch (e) { }
 }
-command(keys['Left'].mSurfaceValue, 'Transport', 'Locate Previous Marker')
-command(keys['Right'].mSurfaceValue, 'Transport', 'Locate Next Marker')
-command(keys['T Left'].mSurfaceValue, 'Transport', 'Locate Previous Marker')
-command(keys['T Right'].mSurfaceValue, 'Transport', 'Locate Next Marker')
+function keyCommand(key, category, name) {             // yours (Keys page) in its place
+    if (userKey(key)) bindUserKey(key)
+    else command(keys[key].mSurfaceValue, category, name)
+}
+keyCommand('Left', 'Transport', 'Locate Previous Marker')
+keyCommand('Right', 'Transport', 'Locate Next Marker')
+keyCommand('T Left', 'Transport', 'Locate Previous Marker')
+keyCommand('T Right', 'Transport', 'Locate Next Marker')
 // NAV cross, as in SSL 360: centre lit = zoom; unlit = up / down select the
 // previous / next track, left / right scroll the timeline under the mouse
 var navArea = page.makeSubPageArea('NAV cross')
@@ -1582,6 +1639,7 @@ var navZoom = navArea.makeSubPage('Zoom')
 var navMove = navArea.makeSubPage('Navigate')
 var navZoomMode = true
 function zcmd(name, category, command, sub) {
+    if (userKey(name)) return                          // yours: bound below
     try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { }
 }
 zcmd('Nav Up', 'Zoom', 'Zoom In Vertically', navZoom)
@@ -1596,11 +1654,15 @@ navZoom.mOnActivate = function (activeDevice) { navZoomMode = true; lamp(activeD
 navMove.mOnActivate = function (activeDevice) { navZoomMode = false; lamp(activeDevice, 'Nav Centre', 1) }
 onPress['Nav Left'] = function (activeDevice) { if (!navZoomMode) midiOutput.sendMidi(activeDevice, sysex(0x0D, [0])) }
 onPress['Nav Right'] = function (activeDevice) { if (!navZoomMode) midiOutput.sendMidi(activeDevice, sysex(0x0D, [1])) }
+;['Nav Up', 'Nav Down', 'Nav Left', 'Nav Right'].forEach(function (k) {   // yours: while the cross zooms
+    if (userKey(k)) bindUserKey(k, null, function () { return navZoomMode })
+})
 // keys 1 and 2 above the transport: Cubase's two left zones
 // (SHIFT + key: only the lamp, to put it right; see zoneOn)
 var zoneArea = page.makeSubPageArea('Zone keys')
 var zonePlain = zoneArea.makeSubPage('Plain'), zoneShift = zoneArea.makeSubPage('Shift')
 function zoneCommand(key, name) {
+    if (userKey(key)) return                           // yours: bound with the lamps (displays)
     try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { }
     page.makeValueBinding(keys[key].mSurfaceValue, page.mCustom.makeHostValueVariable('zoneShift' + key)).setSubPage(zoneShift)
 }
@@ -1615,6 +1677,8 @@ var JOG = [
     ['ZOOM', 'Zoom', 'Zoom Out', 'Zoom', 'Zoom In'],
     ['TRACKS']
 ]
+for (var uj = 0; uj < JOG.length; uj++)                 // your jog modes (Keys page)
+    if (USER_JOG[JOG[uj][0]]) JOG[uj] = [JOG[uj][0]].concat(USER_JOG[JOG[uj][0]])
 var jogSubs = [], jogMode = 0, gMapping = null
 for (var jm = 0; jm < JOG.length; jm++) {
     var js = jogArea.makeSubPage(JOG[jm][0])
@@ -2038,7 +2102,12 @@ function paintZoneLamps(activeDevice) {
     for (var z in zoneOn) lamp(activeDevice, z, zoneOn[z] ? 2 : 1)
 }
 ;['T 1', 'T 2'].forEach(function (z) {
-    onPress[z] = function (activeDevice) { zoneOn[z] = !zoneOn[z]; paintZoneLamps(activeDevice) }
+    var toggle = function (activeDevice) { zoneOn[z] = !zoneOn[z]; paintZoneLamps(activeDevice) }
+    if (!userKey(z)) { onPress[z] = toggle; return }
+    // yours (Keys page): SHIFT's own job puts the lamp right; a Window Zones command keeps it following
+    bindUserKey(z, toggle, null, function (activeDevice, c) {
+        if (c && c[0] === 'cmd' && c[1] === 'Window Zones') toggle(activeDevice)
+    })
 })
 
 // key lamps (bridge command 0C): dim = the key does something here; keys

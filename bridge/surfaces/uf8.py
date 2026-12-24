@@ -58,12 +58,17 @@ from services import lights
 from services import maps
 from services import instrument_maps
 from core import settings
+from services import surface_config as SC
 
 PORT_NAME = "UF8 Bridge"
 # LAYER 1-3: three close blues, very light to deeper. Deeper = more saturated
 # rather than dimmer, which would look like the key's unlit state.
 LAYER_COLOURS = [(85, 115, 127), (55, 90, 127), (30, 65, 127)]
 LAYER_KEYS = (0x40, 0x41, 0x42)
+BANK_KEYS = (0x69, 0x6A, 0x6B, 0x6C, 0x6D)   # SOFT 1-5: on DAW Control, the top soft keys' bank
+PAGE_LEFT, PAGE_RIGHT = 0x52, 0x53          # PAGE: the channel strip's pages while that bank is on
+VPOT_KEY = 0x68                             # V-POT: the top soft keys back to their own job
+WHITE_127 = (127, 127, 127)
 
 
 def db_units(text):
@@ -223,9 +228,13 @@ class UF8Surface:
         self.layer = 1
         self.orch = False
         self.cc_auto = False                 # on LAYER 3 because the instrument is played by CC only
+        self.gsrc = {}                       # key id -> the colour the script asked for (before yours)
+        self.topsoft_src = [None] * 8
+        self.held_shortcut = set()           # keys whose press fired your shortcut (release too)
         for i, bid in enumerate((0x40, 0x41, 0x42)):   # the layer keys belong to the bridge
-            self.gcolour[bid] = LAYER_COLOURS[i]
-            self.gleds[bid] = 2 if i == 0 else 1
+            f = settings.layers()[i]                   # what this key holds (Controllers page)
+            self.gcolour[bid] = SC.own_colour("uf8", SC.LAYER_ROLES[f - 1], LAYER_COLOURS[f - 1])
+            self.gleds[bid] = 2 if f == 1 else 1
         self.cc_def = settings.orchestral_faders()
         self.cc_vdef, self.cc_kdef = settings.orchestral_controls()
         self.cc_chan = max(1, min(16, int(settings.SETTINGS["orchestral"].get("channel", 1)))) - 1
@@ -233,6 +242,9 @@ class UF8Surface:
         self.cc_v = [64] * 8                 # LAYER 3: the V-Pots' own CCs (when the profile gives them)
         self.cc_k = [0] * 8                  # ... and the soft keys' (0 / 127)
         self.top_zone = [""] * 8             # the label over each soft key (SysEx 24 from the script)
+        self.bank = 0                        # DAW Control: the top soft keys' bank (0 = their own job)
+        self.fx_pages = 0                    # a plug-in's pages on the top soft keys (they win over a bank)
+        self.bank_down = set()               # bank keys held (lit while held)
         self.imap_watch = instrument_maps.Watcher()
         self.imap_check = 0.0
         self.callbacks = []                  # (when, token): SysEx 37 call-backs for the script
@@ -249,6 +261,9 @@ class UF8Surface:
 
     def hello(self):
         self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x7F, 0xF7])
+        if self.bank:                            # a script loaded again: the bank it is on
+            kind = 1 if SC.banks()[self.bank - 1]["kind"] == "strip" else 0
+            self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x19, 0, self.bank, kind, 0xF7])
 
     def on_uf8_frame(self, f):
         cmd = f[1]
@@ -353,12 +368,30 @@ class UF8Surface:
         elif cmd == 0x22 and f[2] == 0x03:
             bid, pressed = f[3], f[5] == 1
             mirror.press("UF8", bid, pressed)
-            if pressed and bid in (0x40, 0x41, 0x42):
-                self.cc_auto = False             # your choice from here on
-                self.set_layer(bid - 0x3F)
+            if bid in (0x40, 0x41, 0x42):         # a LAYER key: the function it holds; the script
+                f = settings.layers()[bid - 0x40]   # sees that function's key (1 DAW, 2 instr., 3 CC)
+                if pressed:
+                    self.cc_auto = False         # your choice from here on
+                    self.set_layer(f)
+                bid = 0x3F + f
             if False and pressed and bid == TRIM_KEY:   # TRIM: now done by the script (instrument window)
                 from services import keys
                 keys.send(TRIM_SHORTCUT, "TRIM")
+            if self.layer == 1 and not self.orch:
+                if bid in BANK_KEYS:             # SOFT 1-5: a bank on the top soft keys (again: off)
+                    if pressed:
+                        n = BANK_KEYS.index(bid) + 1
+                        self.set_bank(0 if n == self.bank else n)
+                    return
+                if bid == VPOT_KEY and pressed and self.bank:
+                    self.set_bank(0)             # V-POT: the top soft keys' own job again
+                if 0x18 <= bid <= 0x1F and self.bank_keys():
+                    self.bank_press(bid - 0x18, pressed)
+                    return
+                if bid in (PAGE_LEFT, PAGE_RIGHT) and self.strip_bank():
+                    if pressed:                  # the channel strip's pages, not the bank's shift
+                        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x1B, 0, 63 if bid == PAGE_LEFT else 65, 0xF7])
+                    return
             if bid == FLIP_KEY and (self.orch or self.synth_layer()):
                 return                           # no FLIP on LAYER 2 / 3: faders, V-Pots and keys are mapped
             if self.orch and 0x18 <= bid <= 0x1F:
@@ -369,6 +402,15 @@ class UF8Surface:
                 return                           # strip keys do nothing on the CC layer
             if self.synth_layer() and 0x20 <= bid <= 0x37:
                 return                           # SOLO / CUT / SEL are the mixer's: not on LAYER 2
+            if bid in self.held_shortcut and not pressed:
+                self.held_shortcut.discard(bid)   # the release of a key that fired your shortcut
+                return
+            sc = SC.shortcut("uf8", bid, SC.SHIFT[0]) if pressed else None
+            if sc:                               # your keyboard shortcut on this key: not Cubase's
+                from services import keys
+                self.held_shortcut.add(bid)
+                keys.send(sc, "UF8 key")
+                return
             if bid < 128:
                 self.midi([0x90 | CH_BUTTON, bid, 127 if pressed else 0])
 
@@ -480,8 +522,12 @@ class UF8Surface:
         if cmd == 0x3B and len(data) >= 2:   # strips whose PAN V-Pot the script drives (combined panner)
             self.vpot_sx = data[0] | (data[1] << 7)
             return
-        if cmd == 0x30:                      # effects view on / off
+        if cmd == 0x30:                      # effects view on / off (and its pages on the top soft keys)
+            was = self.bank_keys()
             self.fx_vpots = bool(data and data[0])
+            self.fx_pages = data[1] if self.fx_vpots and len(data) > 1 else 0
+            if was != self.bank_keys():
+                self.paint_top_keys()
             return
         if cmd == 0x31 and data:             # a plug-in window opened: the UC1 follows it
             uc1 = self.peers.get("uc1")
@@ -491,8 +537,9 @@ class UF8Surface:
         if cmd == 0x07 and 0x18 <= s <= 0x1F and data:   # soft key above strip s - 0x18
             i = s - 0x18
             self.topsoft[i] = min(2, data[0])
-            self.topsoft_rgb[i] = tuple(data[1:4]) if len(data) >= 4 else (127, 127, 127)
-            if not self.orch:
+            self.topsoft_src[i] = tuple(data[1:4]) if len(data) >= 4 else (127, 127, 127)
+            self.topsoft_rgb[i] = SC.topsoft_colour(self.topsoft_src[i])
+            if not self.orch and not self.bank_keys():
                 self.dev.send_many(top_soft_frames(i, self.topsoft[i], self.topsoft_rgb[i]))
             return
         if cmd == 0x07:
@@ -505,9 +552,13 @@ class UF8Surface:
                     st = 2 if self.gleds[s] == 2 else 1
                 else:
                     self.gfollow.discard(s)
-                self.gcolour[s] = tuple(data[1:4]) if len(data) >= 4 else (127, 127, 127)
+                self.gsrc[s] = tuple(data[1:4]) if len(data) >= 4 else (127, 127, 127)
+                self.gcolour[s] = SC.lamp_colour("uf8", s, self.gsrc[s])   # yours, when you set one
                 self.gleds[s] = min(2, st)
-                self.paint_gled(s)
+                if s in BANK_KEYS and self.layer == 1:
+                    self.paint_bank_keys()       # DAW Control: SOFT 1-5 show the banks
+                else:
+                    self.paint_gled(s)
                 uf1 = self.peers.get("uf1")
                 if s == 0x54 and uf1:                # the UF1's FLIP shows the UF8's state
                     uf1.mirror_lamp(0x38, self.gleds[s])
@@ -529,7 +580,7 @@ class UF8Surface:
             return
         if cmd == 0x24:                      # the label over strip s's soft key
             self.top_zone[s] = ascii_text(data)[:12]
-            if not self.orch:
+            if not self.orch and not self.bank_keys():
                 self.dev.send(P.plugin_slot_name(s, self.top_zone[s].ljust(8)))
             return
         if self.orch:                        # CC layer showing: remember, paint on return
@@ -620,10 +671,9 @@ class UF8Surface:
 
     def set_layer(self, n):
         with self.lock:
-            self.layer = n
-            for i, bid in enumerate((0x40, 0x41, 0x42)):
-                self.gleds[bid] = 2 if i + 1 == n else 1
-                self.paint_gled(bid)
+            self.layer = n                       # the function: 1 DAW Control, 2 Instruments, 3 MIDI CC
+            self.paint_layer_keys()
+            self.paint_bank_keys()
             if n == 3 and not self.orch:
                 self.cc_def = settings.orchestral_faders()          # settings.json may have changed
                 self.cc_vdef, self.cc_kdef = settings.orchestral_controls()
@@ -637,6 +687,7 @@ class UF8Surface:
                 self.repaint()                   # colours back to the script's choice
             elif not self.orch:                  # LAYER 1 <-> 2
                 self.l2_refresh()
+            self.paint_top_keys()
 
     def cc_pb(self, s):
         return round(self.cc[s] * P.FADER_PB_MAX / 127)
@@ -774,6 +825,94 @@ class UF8Surface:
             col = P.sel_colour_for_rgb(self.colours[s]) if self.active[s] else P.LED_WHITE
         self.dev.send_many(P.strip_led(s, cls, on, col))
 
+    def paint_layer_keys(self):
+        """the LAYER keys: each in its function's colour, the one on lit"""
+        for i, bid in enumerate((0x40, 0x41, 0x42)):
+            f = settings.layers()[i]
+            self.gcolour[bid] = SC.own_colour("uf8", SC.LAYER_ROLES[f - 1], LAYER_COLOURS[f - 1])
+            self.gleds[bid] = 2 if f == self.layer else 1
+            self.paint_gled(bid)
+
+    def recolour(self):
+        """put your colours (settings.json "surfaces") on every key lamp again, and the LAYER
+        keys' functions (Controllers page)"""
+        self.paint_layer_keys()
+        self.paint_bank_keys()
+        self.paint_top_keys()
+        for bid, rgb in self.gsrc.items():
+            self.gcolour[bid] = SC.lamp_colour("uf8", bid, rgb)
+        for bid in list(self.gcolour):
+            if bid in GLOBAL_LEDS:
+                self.paint_gled(bid)
+        for i in range(8):
+            if self.topsoft_src[i] is not None:
+                self.topsoft_rgb[i] = SC.topsoft_colour(self.topsoft_src[i])
+                if not self.orch and not self.bank_keys():
+                    self.dev.send_many(top_soft_frames(i, self.topsoft[i], self.topsoft_rgb[i]))
+
+    # ------------------------------------------------ DAW Control: soft-key banks
+    def bank_keys(self):
+        """True while the top soft keys hold a bank of commands (DAW Control, SOFT 1-5)"""
+        return (bool(self.bank) and self.layer == 1 and not self.orch and not self.fx_pages
+                and SC.banks()[self.bank - 1]["kind"] == "keys")
+
+    def strip_bank(self):
+        """True while the channel strip is across the strips (DAW Control, a bank of that kind)"""
+        return bool(self.bank) and self.layer == 1 and not self.orch and SC.banks()[self.bank - 1]["kind"] == "strip"
+
+    def set_bank(self, n):
+        """0 = the top soft keys' own job (the track's instrument), 1-5 a bank; the script is told"""
+        self.bank = n
+        self.bank_down.clear()
+        kind = 1 if n and SC.banks()[n - 1]["kind"] == "strip" else 0
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x19, 0, n, kind, 0xF7])
+        self.paint_bank_keys()
+        self.paint_top_keys()
+        log("UF8: soft-key bank %s" % (SC.banks()[n - 1]["name"] if n else "off (the tracks' own)"))
+
+    def paint_bank_keys(self):
+        """SOFT 1-5 on DAW Control: the bank shown lit, the others dim; elsewhere the script's"""
+        if self.layer != 1 or self.orch:
+            for bid in BANK_KEYS:
+                self.paint_gled(bid)
+            return
+        on = SC.own_colour("uf8", "Soft-key bank: chosen", (127, 90, 0))
+        off = SC.own_colour("uf8", "Soft-key bank: others", WHITE_127)
+        for n, bid in enumerate(BANK_KEYS, 1):
+            for fr in lamp_frames(bid, 2 if n == self.bank else 1, on if n == self.bank else off):
+                self.dev.send(fr)
+
+    def paint_top_key(self, i):
+        if self.bank_keys():
+            k = SC.bank_key(self.bank, i)
+            st = 0 if not (k["label"] or k["press"]) else 2 if i in self.bank_down else 1
+            self.dev.send_many(top_soft_frames(i, st, k["rgb"]))
+            self.dev.send(P.plugin_slot_name(i, k["label"].ljust(8)))
+        else:
+            self.dev.send_many(top_soft_frames(i, self.topsoft[i], self.topsoft_rgb[i]))
+            self.dev.send(P.plugin_slot_name(i, self.top_zone[i].ljust(8)))
+
+    def paint_top_keys(self):
+        if self.orch:
+            return
+        for i in range(8):
+            self.paint_top_key(i)
+
+    def bank_press(self, i, pressed):
+        """a top soft key in a bank: your shortcut here, a Cubase command in the script"""
+        if pressed:
+            self.bank_down.add(i)
+        else:
+            self.bank_down.discard(i)
+        self.paint_top_key(i)
+        k = SC.bank_key(self.bank, i)
+        c = k["shift"] if SC.SHIFT[0] else k["press"]
+        if pressed and c and c[0] == "keys":
+            from services import keys
+            keys.send(c[1], "UF8 bank %d key %d" % (self.bank, i + 1))
+        elif c and c[0] == "cmd":
+            self.midi([0x90 | CH_BUTTON, 0x18 + i, 127 if pressed else 0])
+
     def paint_gled(self, bid):
         st = self.gleds[bid] if (self.host or bid not in LAYER_KEYS) else 0
         if bid == FLIP_KEY and self.orch:
@@ -801,13 +940,13 @@ class UF8Surface:
                 self.paint_readout(s)
                 for cls in (P.SOLO, P.CUT, P.SEL):
                     self.paint_led(s, cls)
-                self.dev.send_many(top_soft_frames(s, self.topsoft[s], self.topsoft_rgb[s]))
-                self.dev.send(P.plugin_slot_name(s, self.top_zone[s].ljust(8)))
+                self.paint_top_key(s)
                 if not self.touched[s]:                 # never yank a fader out of the hand
                     frames, self.motor_on[s] = P.fader_drive(s, self.fader_pb(s), False)
                     self.dev.send_many(frames)
             for bid in GLOBAL_LEDS:
                 self.paint_gled(bid)
+            self.paint_bank_keys()
             self.paint_colours()
             self.paint_ring()
 
@@ -843,7 +982,9 @@ class UF8Surface:
             self.imap_check = now_p
             for cid in self.imap_watch.changed():
                 self.midi(instrument_maps.changed_message(cid))
-            settings.reload_if_changed()
+            if settings.reload_if_changed():
+                with self.lock:                  # your colours, saved in the app: on the keys now
+                    self.recolour()
             if self.orch and settings.orchestral_controls() != (self.cc_vdef, self.cc_kdef) or \
                     self.orch and settings.orchestral_faders() != self.cc_def:
                 with self.lock:                  # the MIDI CC layer edited in the app: show it

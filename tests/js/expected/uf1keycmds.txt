@@ -1,0 +1,6 @@
+commands bound: Transport / Locate Previous Marker, Transport / Locate Next Marker, Transport / Locate Previous Marker, Transport / Locate Next Marker, Zoom / Zoom In Vertically, Zoom / Zoom Out Vertically, Zoom / Zoom Out, Zoom / Zoom In, Window Zones / Show/Hide Channel Left Zone, Window Zones / Show/Hide Left Zone, Transport / Nudge Cursor Left, Transport / Nudge Cursor Right, Transport / Locate Previous Marker, Transport / Locate Next Marker, Nudge / Left, Nudge / Right, Zoom / Zoom Out, Zoom / Zoom In
+Left: press -> - | shift -> -
+T Right: press -> - | shift -> -
+T 1: press -> - | shift -> -
+Nav Up: press -> - | shift -> -
+key 1 lamp, last: sx c 34 1 7f P 0 7f 7f 7f

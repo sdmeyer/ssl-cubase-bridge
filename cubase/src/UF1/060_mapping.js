@@ -1,6 +1,7 @@
 // ------------------------------------------------------------ mapping
 
 var page = deviceDriver.mMapping.makePage('UF1')
+bindUserBanks()
 var host = page.mHostAccess
 var sel = host.mTrackSelection.mMixerChannel
 var tv = host.mTransport.mValue
@@ -93,10 +94,14 @@ page.makeValueBinding(keys['Click'].mSurfaceValue, tv.mMetronomeActive).setTypeT
 function command(sv, category, name) {
     try { page.makeCommandBinding(sv, category, name) } catch (e) { }
 }
-command(keys['Left'].mSurfaceValue, 'Transport', 'Locate Previous Marker')
-command(keys['Right'].mSurfaceValue, 'Transport', 'Locate Next Marker')
-command(keys['T Left'].mSurfaceValue, 'Transport', 'Locate Previous Marker')
-command(keys['T Right'].mSurfaceValue, 'Transport', 'Locate Next Marker')
+function keyCommand(key, category, name) {             // yours (Keys page) in its place
+    if (userKey(key)) bindUserKey(key)
+    else command(keys[key].mSurfaceValue, category, name)
+}
+keyCommand('Left', 'Transport', 'Locate Previous Marker')
+keyCommand('Right', 'Transport', 'Locate Next Marker')
+keyCommand('T Left', 'Transport', 'Locate Previous Marker')
+keyCommand('T Right', 'Transport', 'Locate Next Marker')
 // NAV cross, as in SSL 360: centre lit = zoom; unlit = up / down select the
 // previous / next track, left / right scroll the timeline under the mouse
 var navArea = page.makeSubPageArea('NAV cross')
@@ -104,6 +109,7 @@ var navZoom = navArea.makeSubPage('Zoom')
 var navMove = navArea.makeSubPage('Navigate')
 var navZoomMode = true
 function zcmd(name, category, command, sub) {
+    if (userKey(name)) return                          // yours: bound below
     try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { }
 }
 zcmd('Nav Up', 'Zoom', 'Zoom In Vertically', navZoom)
@@ -118,11 +124,15 @@ navZoom.mOnActivate = function (activeDevice) { navZoomMode = true; lamp(activeD
 navMove.mOnActivate = function (activeDevice) { navZoomMode = false; lamp(activeDevice, 'Nav Centre', 1) }
 onPress['Nav Left'] = function (activeDevice) { if (!navZoomMode) midiOutput.sendMidi(activeDevice, sysex(0x0D, [0])) }
 onPress['Nav Right'] = function (activeDevice) { if (!navZoomMode) midiOutput.sendMidi(activeDevice, sysex(0x0D, [1])) }
+;['Nav Up', 'Nav Down', 'Nav Left', 'Nav Right'].forEach(function (k) {   // yours: while the cross zooms
+    if (userKey(k)) bindUserKey(k, null, function () { return navZoomMode })
+})
 // keys 1 and 2 above the transport: Cubase's two left zones
 // (SHIFT + key: only the lamp, to put it right; see zoneOn)
 var zoneArea = page.makeSubPageArea('Zone keys')
 var zonePlain = zoneArea.makeSubPage('Plain'), zoneShift = zoneArea.makeSubPage('Shift')
 function zoneCommand(key, name) {
+    if (userKey(key)) return                           // yours: bound with the lamps (displays)
     try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { }
     page.makeValueBinding(keys[key].mSurfaceValue, page.mCustom.makeHostValueVariable('zoneShift' + key)).setSubPage(zoneShift)
 }
@@ -137,6 +147,8 @@ var JOG = [
     ['ZOOM', 'Zoom', 'Zoom Out', 'Zoom', 'Zoom In'],
     ['TRACKS']
 ]
+for (var uj = 0; uj < JOG.length; uj++)                 // your jog modes (Keys page)
+    if (USER_JOG[JOG[uj][0]]) JOG[uj] = [JOG[uj][0]].concat(USER_JOG[JOG[uj][0]])
 var jogSubs = [], jogMode = 0, gMapping = null
 for (var jm = 0; jm < JOG.length; jm++) {
     var js = jogArea.makeSubPage(JOG[jm][0])

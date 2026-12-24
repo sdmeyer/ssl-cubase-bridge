@@ -1,0 +1,6 @@
+commands bound: Edit / Undo, Edit / Redo, Edit / Redo, File / Save, File / Save New Version, Edit / Delete, Devices / Mixer, Devices / Mixer, Zoom / Zoom In Vertically, Zoom / Zoom Out Vertically, Zoom / Zoom Out, Zoom / Zoom In, Edit / Undo, Edit / Redo, File / Save, File / Save New Version, Audio / Disable/Enable Track
+Touch: press -> - | shift -> -
+Quick 2: press -> Edit / Undo | shift -> Edit / Redo
+Quick 3: press -> File / Save | shift -> File / Save New Version
+Zoom Up: press -> - | shift -> -
+Foot 1: press -> - | shift -> -

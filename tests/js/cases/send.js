@@ -8,6 +8,7 @@ module.exports=function(M){
   const low=from=>M.sent.slice(from).map(M.dec).filter(s=>/^sx (1|3) 0 /.test(s)).join(' ; ');
   // name track 0, then SEND 1 subpage activates (mock cannot switch subpages: call its handler)
   const nameH=M.handlers.filter(h=>/chTitle\[i\] = String/.test(String(h[1])))[0][1]; nameH(M.ad,M.am,'Kick');
+  press('Plugin');                                            // SEND keys as sends (not insert slots)
   press('Send 1'); let n=M.sent.length; sub[2](M.ad);           // modes: Pan sub, Pan flip, Send1 sub ...
   console.log('SEND 1 mode (no dest yet) ->', low(n));
   n=M.sent.length; title[0](M.ad,M.am,'FX 1-Verb Long','Level'); console.log('dest title ->', low(n));

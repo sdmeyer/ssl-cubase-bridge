@@ -72,7 +72,25 @@ function setPluginMode(activeDevice, on) {
     if (on) paintSlots(activeDevice)
     else { closeFx(activeDevice); lightModeKeys(activeDevice, vpotMode) }
 }
-onKey[KEY_PLUGIN] = function (activeDevice) { setPluginMode(activeDevice, !pluginMode) }
+onKey[KEY_PLUGIN] = function (activeDevice) {
+    if (shiftHeld && !layer2) { pluginOnUf8(activeDevice); return }
+    setPluginMode(activeDevice, !pluginMode)
+}
+// SHIFT + PLUGIN: the selected track's channel strip (else its compressor) on the V-Pots, in
+// pages, without opening its window; again: off
+function pluginOnUf8(activeDevice) {
+    if (fxView && fxView.pages) { closeFx(activeDevice); return }
+    var list = slotList(), best = null
+    for (var i = 0; i < list.length; i++) {
+        var pages = uc1Pages(list[i])
+        if (!pages) continue
+        var e = null
+        try { e = csEntry(da, gMapping, list[i]) } catch (x) { }
+        if (!best || (e && e.kind === 'cs' && best.kind !== 'cs')) best = { ins: list[i], pages: pages, kind: e ? e.kind : '' }
+        if (best.kind === 'cs') break
+    }
+    if (best) openPaged(activeDevice, best.ins, best.pages)
+}
 
 function setParam(obj, tag, v) {
     try { da.setParameterProcessValue(gMapping, obj, tag, v); return true } catch (e) { return false }
@@ -113,12 +131,14 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
-    var r = { kind: null }
+    var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
     if (layer2) {
         // LAYER 2 keeps the instrument on the V-Pots
+    } else if ((r.kind === 'cs' || r.kind === 'bc') && (pages = uc1Pages(ins))) {
+        openPaged(activeDevice, ins, pages)                // its UC1 map on the V-Pots, in pages
     } else if (r.kind === 'cs' && r.strip) {
         closeFx(activeDevice)                              // channel strips: UC1 only
     } else if (r.pots) {

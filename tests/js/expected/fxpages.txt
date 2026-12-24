@@ -1,0 +1,7 @@
+open slot 1 -> sx 30 0 1 4 ; sx 1 0 H P F ; sx 1 1 L P F ; sx 24 0 F i l t e r s   &   H F ; sx 24 1 M i d s ; sx 24 2 L F   &   l e v e l s ; sx 24 3 D y n a m i c s
+key 2: page 2 -> sx 1 0 H M F   G a i n ; sx 1 1 H M F   F r e q ; sx 1 2 H M F   Q ; sx 7 18 1 7f 7f 7f ; sx 7 19 2 7f 7f 7f
+turn V-Pot 1 -> sx 3 0 5 3 . 0 ; sx 6 0 C ; sx 3 0 5 3 . 0 ; sx 6 0 C
+key 5 (no page) -> -
+close slot 1 -> sx 30 0 0
+SHIFT + PLUGIN -> sx 30 0 1 4 ; sx 24 0 F i l t e r s   &   H F | plugin mode still -
+again -> sx 30 0 0

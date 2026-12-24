@@ -23,7 +23,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `24` | top_zone | `<text>` | the label over the strip's soft key (LAYER 2: its switch) |
 | `28` | imap_please | `<cid>` | LAYER 2: the instrument map for this plug-in |
 | `2E` | instrument_shown | `<cid>|<name>` | LAYER 2 shows this instrument (empty: none); a MIDI-CC-only one switches the UF8 to LAYER 3 |
-| `30` | fx_view | `0|1` | effects on the V-Pots: turns go as SysEx 10 |
+| `30` | fx_view | `0|1 [pages]` | effects on the V-Pots: turns go as SysEx 10; pages: a plug-in's pages on the top soft keys (they win over a bank) |
 | `31` | plugin_opened | `slot` | an insert's window opened: the UC1 follows it (relayed as UC1 12) |
 | `32` | encoder_mode | `mode` | CHANNEL encoder: 0 track, 1 nav, 2 nudge, 3 focus |
 | `33` | scroll | `0|1` | scroll the timeline under the mouse left / right |
@@ -55,6 +55,8 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `15` | channel_step | `d+64` | CHANNEL encoder in track mode: step the strips |
 | `17` | uf1_width | `0|1` | the UF1 pot's push: width mode of the selected track |
 | `18` | synth_fader_move | `strip lo hi` | LAYER 2: a fader moved |
+| `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-5) and its kind (0 keys, 1 channel strip) |
+| `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
 | `28` | imap_begin | `qc <cid>` | an instrument map follows (strip byte 1: faders on Quick Controls) |
 | `29` | imap_control | `page kind idx tag TAB label TAB title` | one control: kind 0 fader, 1 V-Pot, 2 soft key |
 | `2A` | imap_end | `<cid>` | the map is complete |

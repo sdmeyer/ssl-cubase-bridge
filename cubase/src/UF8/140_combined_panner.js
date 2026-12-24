@@ -6,7 +6,7 @@
 // mode "W 60%". Each strip reads its panner through its own direct access.
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var stripDa = [], panObj = [], combined = [], widthMode = [], panStale = [], panMask = -1, panPolls = 0
-function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 }
+function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 && !csView }
 function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
     if (stripDa[i] === undefined) {
@@ -98,7 +98,7 @@ function panReset(activeDevice, i) {
 // tell the bridge which strips' V-Pot turns come here (SysEx 3B <mask lo> <mask hi>)
 function panRoute(activeDevice, repaint) {
     var mask = 0
-    for (var i = 0; i < 8; i++) if (combinedHere(i)) mask |= 1 << i
+    for (var i = 0; i < 8; i++) if (csView ? !!csWhich(i) : combinedHere(i)) mask |= 1 << i   // V-Pots the script drives
     if (mask !== panMask) {
         panMask = mask
         bridgeMsg(activeDevice, 0x3B, [mask & 0x7F, mask >> 7])
@@ -145,6 +145,7 @@ function panPoll(activeDevice) {
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+    csPoll(activeDevice)
 }
 
 function instLog(t) { try { console.log('UF8 instrument follow: ' + t) } catch (e) { } }

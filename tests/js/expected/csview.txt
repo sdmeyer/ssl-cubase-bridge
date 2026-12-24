@@ -1,0 +1,7 @@
+open: V-Pots the script drives -> sx 3b 0 3 0 | key labels -> 0 H P F | 1 L P F | 2 H F   G a i n | 3 H F   F r e q
+strip 1 -> sx 3 0 H P F                           0 . 0 | strip 3 (no track) -> -
+turn strip 1 +5 -> sx 3 0 H P F                           5 . 0 ; sx 6 0 6
+key 2: LPF -> sx 3 0 L P F                       1 0 0 . 0
+PAGE ▶ -> sx 24 0 H M F   G a i n ; sx 3 0 H M F   G a i n               5 0 . 0
+PAGE ◀ x3 -> Bus comp: sx 24 0 H P F ; sx 3 0 H P F                           5 . 0 ; sx 24 1 L P F ; sx 24 0 M a k e u p ; sx 3 0 M a k e u p                   2 5 . 0 ; sx 24 1 M i x ; sx 24 0 T h r e s h ; sx 3 0 T h r e s h                 1 0 0 . 0 ; sx 24 1 R a t i o
+bank off -> sx 3b 0 0 0

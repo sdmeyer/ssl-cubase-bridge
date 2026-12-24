@@ -355,5 +355,5 @@
     return p;
   }
 
-  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen };
+  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob };
 })();

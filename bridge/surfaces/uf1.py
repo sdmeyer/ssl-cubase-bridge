@@ -54,6 +54,7 @@ import time
 from protocol import uf1_protocol as F
 from services import keys
 from core import settings
+from services import surface_config as SC
 from services import eq_curve
 from core.common import UsbDevice, MidiPort, ascii_text, log, smart_abbrev
 from protocol.init_data_uc1_uf1 import UF1_INIT
@@ -197,6 +198,8 @@ class UF1Surface:
         self.lamp_follow = set()             # keys whose lamp Cubase drives (note on / off)
         self.lamp_rgb = {}                   # id -> (r, g, b) 0-255; white if absent
         self.lamp_off_rgb = {}               # id -> (r, g, b) for the dim (off) state, when it differs
+        self.lamp_src = {}                   # id -> (colour, off colour or None) as the script sent them (0-127)
+        self.held_shortcut = set()           # keys whose press fired your shortcut (release too)
         self.peers = {}
         self.vpot_sysex = False
         self.pot_sx = False                  # the pot sets a combined panner's width (SysEx 18)              # synth on V-Pots 1-4: turns go to the script as SysEx 10
@@ -308,9 +311,15 @@ class UF1Surface:
                 and (p[0] in SOFT_KEYS or p[0] == PAGE_KEY):
             with self.lock:
                 self.user_key(p[0], bool(p[2]))
+        elif op == 0x22 and len(p) >= 3 and p[0] in self.held_shortcut and not p[2]:
+            self.held_shortcut.discard(p[0])       # the release of a key that fired your shortcut
+        elif op == 0x22 and len(p) >= 3 and p[2] and SC.shortcut("uf1", p[0], self.shift):
+            self.held_shortcut.add(p[0])           # your keyboard shortcut on this key: not Cubase's
+            keys.send(SC.shortcut("uf1", p[0], self.shift), "UF1 key")
         elif op == 0x22 and len(p) >= 3:
             if p[0] == SHIFT_KEY:
                 self.shift = bool(p[2])
+                SC.SHIFT[0] = self.shift
             uf8 = self.peers.get("uf8")
             if p[0] == FLIP_KEY and uf8:           # FLIP is the UF8's FLIP (its lamp follows it)
                 uf8.midi([0x90 | CH_BUTTON, UF8_FLIP, 127 if p[2] else 0])
@@ -449,12 +458,9 @@ class UF1Surface:
                 self.lamp_follow.add(data[0])
             else:
                 self.lamp_follow.discard(data[0])
-            self.lamp_rgb[data[0]] = (tuple(min(255, c * 2 + (c >> 6)) for c in data[2:5])
-                                      if len(data) >= 5 else (255, 255, 255))
-            if len(data) >= 8:                     # a second colour: the dim (off) state's
-                self.lamp_off_rgb[data[0]] = tuple(min(255, c * 2 + (c >> 6)) for c in data[5:8])
-            else:
-                self.lamp_off_rgb.pop(data[0], None)
+            self.lamp_src[data[0]] = (tuple(data[2:5]) if len(data) >= 5 else (127, 127, 127),
+                                      tuple(data[5:8]) if len(data) >= 8 else None)
+            self.colour_lamp(data[0])
             self.lamps[data[0]] = min(2, data[1])
             if (self.menu or self.mode == USER) and (data[0] in SOFT_KEYS or data[0] == PAGE_KEY):
                 return                             # the menu / USER mode has these keys for now
@@ -547,8 +553,10 @@ class UF1Surface:
         k = self.ukeys[self.bank][i]
         if down:
             self.uheld.add(i)
-            if k["keys"]:
-                keys.send(k["keys"], "bank %d key %d" % (self.bank + 1, i + 1))
+            press, shift = SC.user_key(self.bank, i)
+            c = shift if self.shift else press
+            if c and c[0] == "keys":             # your shortcut (a Cubase command: the script's)
+                keys.send(c[1], "bank %d key %d" % (self.bank + 1, i + 1))
         else:
             self.uheld.discard(i)
         self.dev.send_many(F.key_lamp(bid, 2 if down else 1, k["rgb"]))
@@ -562,15 +570,37 @@ class UF1Surface:
         for i, k in enumerate(SOFT_KEYS):
             self.dev.send(F.screen(F.SOFTKEY_LABEL, F.indexed_text(i, self.user_label(i))))
             self.dev.send_many(F.key_lamp(k, 2 if i in self.uheld else 1, self.ukeys[self.bank][i]["rgb"]))
-        self.dev.send_many(F.key_lamp(PAGE_KEY, 2 if self.bank else 1, BANK_RGB[self.bank]))
+        self.dev.send_many(F.key_lamp(PAGE_KEY, 2 if self.bank else 1,
+                                      SC.own_colour("uf1", "USER bank %d" % (self.bank + 1), BANK_RGB[self.bank])))
         self.paint_highlight(0)
 
     def paint_menu(self):
         for i, k in enumerate(SOFT_KEYS):
             self.dev.send(F.screen(F.SOFTKEY_LABEL, F.indexed_text(i, MODES[i])))
             st = (2 if self.mode == i + 1 else 1) if MODES[i] else 0
-            self.dev.send_many(F.key_lamp(k, st, MODE_RGB))
+            self.dev.send_many(F.key_lamp(k, st, SC.own_colour("uf1", "Mode menu", MODE_RGB)))
         self.paint_highlight(1 << (self.mode - 1) if self.mode else 0)
+
+    def colour_lamp(self, bid):
+        """a lamp's colours from what the script sent, with yours (settings.json "surfaces")"""
+        on, off = self.lamp_src[bid]
+        up = lambda c: tuple(min(255, x * 2 + (x >> 6)) for x in c)
+        self.lamp_rgb[bid] = up(SC.lamp_colour("uf1", bid, on, "on"))
+        if off is not None:                        # a second colour: the dim (off) state's
+            self.lamp_off_rgb[bid] = up(SC.lamp_colour("uf1", bid, off, "off"))
+        else:
+            self.lamp_off_rgb.pop(bid, None)
+
+    def recolour(self):
+        """put your colours on every lamp again (saved in the app)"""
+        for bid in list(self.lamp_src):
+            self.colour_lamp(bid)
+            if not ((self.menu or self.mode == USER) and (bid in SOFT_KEYS or bid == PAGE_KEY)):
+                self.paint_lamp(bid)
+        if self.menu:
+            self.paint_menu()
+        elif self.mode == USER:
+            self.paint_user()
 
     def paint_lamp(self, bid):
         st = self.lamps.get(bid, 0)
@@ -667,6 +697,7 @@ class UF1Surface:
             if settings.reload_if_changed():
                 with self.lock:
                     self.ukeys = settings.user_keys()
+                    self.recolour()
                     if self.mode == USER and not self.menu:
                         self.paint_user()
         if now_p - self.eq_poll >= 0.15:             # ask the script to re-read the EQ

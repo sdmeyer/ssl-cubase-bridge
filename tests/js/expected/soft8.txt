@@ -7,5 +7,5 @@ instrument opened, call-back -> - | lamp sx 7 18 2 7f @ 0
 press again -> instWin=0
 SHIFT + soft 1 -> editWin=1
 soft 2 on empty strip -> - -
-commands: Edit / Undo | Edit / Redo | File / Save | File / Save New Version
+commands: Edit / Undo | Edit / Redo | Edit / Redo | File / Save | File / Save New Version | Edit / Undo | Edit / Redo | File / Save | File / Save New Version
 static lamps Quick 2/3 -> sx 7 44 1 7f 7f 7f ; sx 7 45 1 7f 7f 7f

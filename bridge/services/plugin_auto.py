@@ -162,19 +162,11 @@ def _read(rel):
         return f.read()
 
 
-def _fn(src, name):
-    i = src.index("\nfunction " + name + "(")
-    return src[i:src.index("\n}\n", i) + 3]
-
-
 def engine_source():
-    """plugin_roles.js, the UC1's SSL maps and AutoDefaults: `new Function(src)()` gives
+    """plugin_roles.js, the SSL plug-in maps (shared with the UC1) and AutoDefaults: `new Function(src)()` gives
     {synth(ins), insert(ins)} for ins = {cid, name, params: [[tag, title, display, unit, switch]]}"""
-    dev, da = _read("cubase/src/UC1/040_device.js"), _read("cubase/src/UC1/090_direct_access.js")
-    kl = dev[dev.index("var KNOB_LABELS"):dev.index("var KNOB_IDS")]
-    return "\n".join([_read("cubase/shared/plugin_roles.js"), _read("cubase/src/UC1/020_ssl_plugin_maps.js"), kl,
-                      _fn(da, "lower"), _fn(da, "shortName"), _fn(da, "exactMap"), _read("tools/auto_defaults.js"),
-                      "return AutoDefaults"])
+    return "\n".join([_read("cubase/shared/plugin_roles.js"), _read("cubase/shared/ssl_plugin_maps.js"),
+                      _read("tools/auto_defaults.js"), "return AutoDefaults"])
 
 
 # ---------------------------------------------------------------- what the app worked out

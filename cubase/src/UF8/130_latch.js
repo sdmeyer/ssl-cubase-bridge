@@ -25,6 +25,9 @@ onKey[keyIds['Latch']] = function (activeDevice) {
     pressCommand(activeDevice, latchVar)
     bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH])
 }
+// keys you changed (Keys page): their own job stays as 'builtin'
+if (userKey('Trim')) bindUserKey('Trim', onKey[keyIds['Trim']])
+if (userKey('Latch')) bindUserKey('Latch', onKey[keyIds['Latch']])
 function latchCallback(activeDevice) {
     var L = latch
     if (!L) return

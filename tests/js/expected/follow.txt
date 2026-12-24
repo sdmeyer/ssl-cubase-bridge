@@ -1,4 +1,4 @@
-A: press slot 2 (Pultec)           [["2","Edit",1]] sx 31 0 2 ; sx 30 0 1
+A: press slot 2 (Pultec)           [["2","Edit",1]] sx 31 0 2 ; sx 30 0 1 2
 UF8 instrument follow: track changed to Track B
 UF8 instrument follow: step 1: close insert 2
 UF8 instrument follow: step 2: insert 2 on Track B

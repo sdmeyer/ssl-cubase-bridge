@@ -13,33 +13,7 @@ var learnOn = false, shiftHeld = false
 var pending = null           // { ins, tag, title, t }: the plug-in control touched last
 var lastOwnWrite = 0
 
-function lower(s) { return String(s || '').toLowerCase() }
 
-function shortName(name) {
-    return String(name).replace(/^(UADx|VM|VBC|SSL Native|SSL|bx_console|Pulsar|Valhalla)\s+/i, '')
-        .replace(/\s+(Compressor|EQ|Channel Strip|Bus Compressor)$/i, '')
-}
-
-function exactMap(name, params) {
-    var titles = {}
-    for (var i = 0; i < params.length; i++) if (!(params[i].title in titles)) titles[params[i].title] = params[i].tag
-    var best = null, bestScore = 0
-    for (var p = 0; p < SSL_PLUGINS.length; p++) {
-        var pl = SSL_PLUGINS[p], total = 0, hit = 0
-        for (var k in pl.knobs) { total++; if (pl.knobs[k] in titles) hit++ }
-        var score = total ? hit / total : 0
-        if (lower(name).indexOf(lower(pl.match)) >= 0) score += 0.5
-        if (score >= 0.7 && score > bestScore) { bestScore = score; best = pl }
-    }
-    if (!best) return null
-    var r = { kind: best.kind, short: best.short, knob: {}, label: {}, key: {}, keyName: {}, invert: {}, exact: true, bypassTag: -1 }
-    for (var kk in best.knobs) if (best.knobs[kk] in titles) { r.knob[kk] = titles[best.knobs[kk]]; r.label[kk] = KNOB_LABELS[kk] }
-    for (var b in best.buttons) if (best.buttons[b] in titles) { r.key[b] = titles[best.buttons[b]]; r.keyName[b] = best.buttons[b] }
-    for (var i2 = 0; i2 < best.inverted.length; i2++) r.invert[best.inverted[i2]] = 1
-    if (best.bypass && best.bypass in titles) r.bypassTag = titles[best.bypass]
-    if ('Polarity' in titles) r.polarity = titles['Polarity']
-    return r
-}
 
 function classifyInsert(am, ins, d) {
     d = d || da

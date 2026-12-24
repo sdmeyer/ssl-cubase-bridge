@@ -1,6 +1,7 @@
 // ------------------------------------------------------------ mapping
 
 var page = deviceDriver.mMapping.makePage('Mixer')
+bindBanks()
 var host = page.mHostAccess
 // the track channels the MixConsole shows: not the input channels (Cubase hands them over
 // among the tracks, not first) nor the outputs (handed over first; MASTER on the UF1 has them)
@@ -62,8 +63,10 @@ for (var em2 = 0; em2 < ENC_MODES.length; em2++) {
 }
 
 // footswitches
-page.makeValueBinding(keys['Foot 1'].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
-page.makeValueBinding(keys['Foot 2'].mSurfaceValue, host.mTransport.mValue.mRecord).setTypeToggle()
+if (userKey('Foot 1')) bindUserKey('Foot 1', userToggle('Foot1', host.mTransport.mValue.mStart))
+else page.makeValueBinding(keys['Foot 1'].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
+if (userKey('Foot 2')) bindUserKey('Foot 2', userToggle('Foot2', host.mTransport.mValue.mRecord))
+else page.makeValueBinding(keys['Foot 2'].mSurfaceValue, host.mTransport.mValue.mRecord).setTypeToggle()
 
 // soft keys 1-5: LAYER 2 synth pages (see below); dark on the other layers.
 // The transport is on the UF1.
@@ -81,7 +84,8 @@ function command(key, category, name, sub) {
         if (sub) b.setSubPage(sub)
     } catch (e) { }
 }
-command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
+if (userKey('Touch')) bindUserKey('Touch')
+else command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
 
 // zoom pad, as in SSL 360: centre key lit = zoom; unlit = up / down select the
 // previous / next track and left / right scroll the timeline under the mouse
@@ -89,10 +93,11 @@ var padArea = page.makeSubPageArea('Cursor keys')
 var padZoom = padArea.makeSubPage('Zoom')
 var padNav = padArea.makeSubPage('Navigate')
 var padZoomMode = true
-command('Zoom Up', 'Zoom', 'Zoom In Vertically', padZoom)
-command('Zoom Down', 'Zoom', 'Zoom Out Vertically', padZoom)
-command('Zoom Left', 'Zoom', 'Zoom Out', padZoom)
-command('Zoom Right', 'Zoom', 'Zoom In', padZoom)
+function padCommand(key, category, name) { if (!userKey(key)) command(key, category, name, padZoom) }
+padCommand('Zoom Up', 'Zoom', 'Zoom In Vertically')
+padCommand('Zoom Down', 'Zoom', 'Zoom Out Vertically')
+padCommand('Zoom Left', 'Zoom', 'Zoom Out')
+padCommand('Zoom Right', 'Zoom', 'Zoom In')
 page.makeActionBinding(keys['Zoom Up'].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack).setSubPage(padNav)
 page.makeActionBinding(keys['Zoom Down'].mSurfaceValue, host.mTrackSelection.mAction.mNextTrack).setSubPage(padNav)
 onKey[keyIds['Zoom Left']] = function (activeDevice) { if (!padZoomMode) bridgeMsg(activeDevice, 0x33, [0]) }
@@ -100,6 +105,9 @@ onKey[keyIds['Zoom Right']] = function (activeDevice) { if (!padZoomMode) bridge
 onKey[keyIds['Zoom Center']] = function (activeDevice) {
     if (gMapping) (padZoomMode ? padNav : padZoom).mAction.mActivate.trigger(gMapping)
 }
+;['Zoom Up', 'Zoom Down', 'Zoom Left', 'Zoom Right'].forEach(function (k) {   // yours: while the pad zooms
+    if (userKey(k)) bindUserKey(k, null, function () { return padZoomMode })
+})
 padZoom.mOnActivate = function (activeDevice) { padZoomMode = true; lightPad(activeDevice) }
 padNav.mOnActivate = function (activeDevice) { padZoomMode = false; lightPad(activeDevice) }
 function lightPad(activeDevice) {

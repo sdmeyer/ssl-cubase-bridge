@@ -32,7 +32,7 @@ CASE_TRACKS = {"eq": "SSL 4K E;-"}
 def script_for(case):
     if case.startswith("uc1"):
         unit = "UC1"
-    elif case.startswith("uf1") or case in ("chsoft", "zones"):
+    elif case.startswith("uf1") or case in ("chsoft", "zones"):   # (uf1keycmds too)
         unit = "UF1"
     else:
         unit = "UF8"

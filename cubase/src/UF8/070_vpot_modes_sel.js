@@ -245,6 +245,7 @@ function synthRefresh(activeDevice) {
     synthFlipApply(activeDevice)
 }
 onKey[0x41] = function (activeDevice) {          // LAYER 2
+    csClose(activeDevice)
     layer2 = true
     updateColours(activeDevice)
     synthRefresh(activeDevice)
@@ -259,6 +260,7 @@ onKey[0x40] = function (activeDevice) {          // LAYER 1: back to the mixer V
     lightSoftKeys(activeDevice)
     if (vpotMode === 'Synth' && gMapping) modes[0].sub.mAction.mActivate.trigger(gMapping)
     synthFlipApply(activeDevice)
+    if (softBank && softBankKind === 1) csOpen(activeDevice)   // the channel-strip bank again
 }
 // SOFT 1-5: synth page. From another layer this also switches to LAYER 2.
 for (var sk = 0; sk < SOFT_KEYS.length; sk++) {
