@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.24.1: Mixer: inserts show the **name you gave the plug-in**; the UF8's **PLUGIN key** picks
+  what the strips show (on: the plug-in's controls; off: the **sends, up to eight**); the sends
+  above pan are gone; **at most three controls a row** plus the gain-reduction meter (switches
+  in their own row, DYN IN and EQ IN in the headings); the **gain-reduction VU** is on a dark
+  screen like the EQ curve; the strips use the panel's grey gradient with the hardware's **dark
+  strip panel** under pan, the keys and the fader. Controller drawings on every page: the
+  **UC1** has its name printed and its CHANNEL knob and screen area as dark as its meters; the
+  **UF1's channel strip** and the **UF8's eight strips** sit on the same dark panel; the UF8, UF1
+  and UC1 names are printed clearly. New SysEx 0x55 (PLUGIN mode) and sends 3–8 on 0x50 / 0x53.
 - v0.24.0: A **Mixer** page in the app: the UF8's eight strips as SSL channel strips. Each has
   the UF8's screen, the insert list (only as many rows as the fullest track uses; click to
   show a plug-in, power button to bypass), the shown plug-in's controls in SSL 360°'s channel

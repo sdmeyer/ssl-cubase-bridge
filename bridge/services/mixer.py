@@ -2,10 +2,12 @@
 The app's Mixer view (ui/web/mixer.html).
 
 The UF8 script (cubase/src/UF8/190_mixer_feed.js) tells us about the eight strips the UF8
-shows: volume, pan and sends 1-2 always (SysEx 50); while the Mixer page is open also each
+shows: volume, pan and sends 1-8 always (SysEx 50); while the Mixer page is open also each
 strip's inserts (51), the controls of the insert shown on it (52: the UC1's knob numbers, the
 plug-in's own value text and parameter name; bK~on for the switches SSL's maps name), the
-send destinations (53) and the shown insert's EQ (54, as for the UF1's graph). Levels come
+send destinations (53), the shown insert's EQ (54, as for the UF1's graph) and whether the
+UF8 is in PLUGIN mode (55: the page shows plug-in controls then, otherwise the sends).
+An insert shows by the name you gave the plug-in on the Plugins page (plugin_names), if any. Levels come
 from the script's meters (05) and gain reduction from SSL's plug-ins (services/sslcore.py):
 Cubase gives scripts no gain-reduction meter, so only SSL's channel strips and bus
 compressors have one.
@@ -18,7 +20,7 @@ http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<actio
   turn    strip knob steps   a control of the shown insert (steps +-1 = 0.5 %, the script
                         steps on until the plug-in's value text changes)
   key     strip key     a switch of the shown insert (SSL's maps)
-  set     strip field value  0 volume, 1 pan, 2 send 1, 3 send 2 (value 0..1)
+  set     strip field value  0 volume, 1 pan, 2-9 sends 1-8 (value 0..1)
 """
 
 import json
@@ -26,11 +28,12 @@ import math
 import threading
 import time
 
-from services import eq_curve
+from services import eq_curve, plugin_names
 from ui import mirror
 
 DEV = 0x38                     # the UF8 script's SysEx device byte
 OPEN_FOR = 6.0
+SENDS = 8
 _uf8 = None
 _last_open = 0.0
 _on = False
@@ -40,12 +43,12 @@ _lock = threading.Lock()
 
 def _strip():
     return {"name": "", "colour": [0, 0, 0], "number": "",
-            "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", ""], [0.0, "", ""]],
+            "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", ""] for _ in range(SENDS)],
             "inserts": [], "shown": 0, "controls": {}, "keys": {}, "eq": None,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
 
-mirror.STATE["mixer"] = {"open": False, "strips": [_strip() for _ in range(8)]}
+mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip() for _ in range(8)]}
 
 
 def attach(uf8):
@@ -84,13 +87,27 @@ def _curve(data):
 
 
 def on_script(cmd, s, data):
-    """a SysEx 50-54 from the UF8 script: strip s, payload data"""
+    """a SysEx 50-55 from the UF8 script: strip s, payload data"""
     if not 0 <= s < 8:
         return
+    ins = None
+    if cmd == 0x51:                     # the inserts, with your names (looked up outside the lock)
+        ins = []
+        for row in _text(data).split("|"):
+            f = row.split("~", 4)
+            if len(f) == 5 and f[0].isdigit():
+                try:
+                    short = plugin_names.short_for(f[4])
+                except Exception:
+                    short = None
+                ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1",
+                            "name": f[4], "short": short or f[4]})
 
     def apply(st):
         m = st["strips"][s]
-        if cmd == 0x50 and len(data) >= 3 and data[0] < 4:
+        if cmd == 0x55:
+            st["plugin_mode"] = bool(data and data[0])
+        elif cmd == 0x50 and len(data) >= 3 and data[0] < 2 + SENDS:
             v, t = ((data[1] << 7) | data[2]) / 16383.0, _text(data[3:])
             if data[0] == 0:
                 m["vol"] = [v, t]
@@ -99,11 +116,6 @@ def on_script(cmd, s, data):
             else:
                 m["sends"][data[0] - 2][:2] = [v, t]
         elif cmd == 0x51:
-            ins = []
-            for row in _text(data).split("|"):
-                f = row.split("~", 4)
-                if len(f) == 5 and f[0].isdigit():
-                    ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1", "name": f[4]})
             m["inserts"] = ins
         elif cmd == 0x52 and data:
             controls, keys = {}, {}
@@ -118,7 +130,7 @@ def on_script(cmd, s, data):
                         v = 0.0
                     controls[f[0]] = [v, f[2], f[3] if len(f) > 3 else ""]
             m["shown"], m["controls"], m["keys"] = data[0], controls, keys
-        elif cmd == 0x53 and data and data[0] < 2:
+        elif cmd == 0x53 and data and data[0] < SENDS:
             m["sends"][data[0]][2] = _text(data[1:])
         elif cmd == 0x54:
             m["eq"] = _curve(data)

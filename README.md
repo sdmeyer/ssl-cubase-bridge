@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.24.0). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.24.1). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -242,22 +242,27 @@ treat it.
 
 - **The UF8's screen** at the top: name, track colour, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
-- **Inserts**: the track's insert slots, coloured by plug-in category. Only as many rows show as
-  the fullest track uses (if no track has a plug-in past slot 5, there are five rows). Click a
-  slot to show its plug-in in the strip; its power button (or Alt-click) bypasses it.
-- **The shown plug-in's controls**, placed the way SSL 360° lays out a channel strip: dynamics
-  (compressor and gate with their switches) above the EQ (filters, HF, HMF, LMF, LF with BELL
-  keys, then IN / OUT). Any other plug-in uses its UC1 map, so its controls land on the same
-  knobs: a compressor on the compressor's knobs (with the controls the channel strip doesn't
-  have in their own row), an EQ on the EQ's, and an effect as rows named after its own
-  parameters. A plug-in with no UC1 map asks you to map it. Drag or scroll a knob to turn it;
-  click a switch.
-- Above the knobs, an **EQ curve** when the shown plug-in has an EQ, or a **gain-reduction VU**
-  (the same size) for a bus compressor.
-- **Sends 1 and 2** (with where they go) and **pan** as V-Pots, **SOLO / CUT / SEL** as the UF8
-  lights them, the **fader** on the UF8's scale with the channel's level meter and, for SSL's
-  channel strips and bus compressors, an **inverted gain-reduction meter** beside it (falling
-  from the top, as in Pro Tools or Mixbus). Drag a V-Pot or the fader to move it.
+- **Inserts**: the track's insert slots, coloured by plug-in category and shown by the name you
+  gave the plug-in on the Plugins page (its own name otherwise). Only as many rows show as the
+  fullest track uses (if no track has a plug-in past slot 5, there are five rows). Click a slot
+  to show its plug-in in the strip; its power button (or Alt-click) bypasses it.
+- Then, as the UF8's **PLUGIN** key says:
+  - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
+    strip, at most three knobs or switches to a row plus that row's gain-reduction meter:
+    dynamics (compressor and gate, each with its switches in the row below; DYN IN in the
+    heading) above the EQ (filters, HF, HMF, LMF, LF with BELL keys, then IN / OUT; E / G and
+    EQ IN in the heading). Any other plug-in uses its UC1 map, so its controls land on the same
+    knobs: a compressor on the compressor's knobs (and its other controls in rows below), an EQ
+    on the EQ's, an effect as rows named after its own parameters. A plug-in with no UC1 map
+    asks you to map it. Drag or scroll a knob to turn it; click a switch. Above the knobs, an
+    **EQ curve** when the plug-in has an EQ, or a **gain-reduction VU** (the same size, on the
+    same dark screen) for a bus compressor.
+  - **PLUGIN off: the sends**, two to a row with where each goes, as many as the track with the
+    most sends uses (up to eight). Drag one to set its level.
+- On the hardware's dark strip panel: **pan**, **SOLO / CUT / SEL** as the UF8 lights them, the
+  **fader** on the UF8's scale with the channel's level meter and, for SSL's channel strips and
+  bus compressors, an **inverted gain-reduction meter** beside it (falling from the top, as in
+  Pro Tools or Mixbus). Drag pan or the fader to move it.
 
 The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
 open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's

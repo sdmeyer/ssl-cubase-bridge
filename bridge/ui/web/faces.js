@@ -115,6 +115,7 @@
   //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
   function uf8(host, m) {
     var p = Panel(host, 'UF8', 52, 275, 785, 482);
+    p.rect(154, 289, 587, 421, { rx: 4, fill: '#17181a' });   // the dark area behind the eight strips, as on the UF8
     p.rect(158, 322, 579, 79, { rx: 2, fill: '#0b0c0d', stroke: '#45474c' });
     var MARKS = [['12', 500.5], ['6', 519], ['0', 536.5], ['5', 555], ['10', 572.5], ['20', 598.5],
                  ['30', 619], ['40', 638.5], ['60', 657], ['\u221e', 671.5]];
@@ -215,7 +216,7 @@
     deadKey(p, 785.5, 679, 15, 15, '', { icon: '\u25b2' }); deadKey(p, 759.5, 706, 15, 15, '', { icon: '\u25c0' });
     deadKey(p, 785.5, 706, 15, 15, '', { icon: '\u25cf' }); deadKey(p, 811.5, 706, 15, 15, '', { icon: '\u25b6' });
     deadKey(p, 785.5, 732, 15, 15, '', { icon: '\u25bc' });
-    p.text(822, 750, 6, 'UF8', { fill: '#7d8086' });
+    p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }
 
@@ -248,8 +249,8 @@
     var p = Panel(host, 'UC1', 90, 365, 742.5, 657.5, '#55575c');
     p.rect(282.5, 365, 92.5, 451, { fill: '#17181a' });
     p.rect(378.5, 365, 164, 451, { fill: '#626469' });
-    p.rect(545, 365, 92.5, 451, { fill: '#0b0c0d' });
-    p.rect(282.5, 816, 355, 206.5, { fill: '#050506' });
+    p.rect(545, 365, 92.5, 451, { fill: '#17181a' });
+    p.rect(282.5, 816, 355, 206.5, { fill: '#17181a' });         // CHANNEL knob and screen: as dark as the meters
     // section titles and the panel's printing
     var T = function (x, y, s, a) { return p.label(x, y, s, a || { fill: '#f0f0f0', 'font-weight': 700 }); };
     T(118, 489, 'FILTERS', { fill: '#f0f0f0', 'font-weight': 700, 'text-anchor': 'start' });
@@ -286,7 +287,7 @@
       p.rect(k[0] - 13.5, k[1] - 13.5, 27, 27, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
       p.label(k[0], p.below(k[1] + 13.5), k[2], { fill: '#f0f0f0' });
     });
-    p.text(822, 1012, 6, 'UC1', { fill: '#2c2d30', 'text-anchor': 'end' });
+    p.text(824, 1013, 11, 'UC1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     // dim the section the plug-in isn't on
     if (m.active === 'bc') { p.rect(90, 365, 192.5, 657.5, { fill: '#000', opacity: 0.45 }); p.rect(637.5, 365, 195, 657.5, { fill: '#000', opacity: 0.45 }); }
     if (m.active === 'cs') p.rect(378.5, 365, 164, 451, { fill: '#000', opacity: 0.45 });

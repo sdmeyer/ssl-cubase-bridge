@@ -1,18 +1,31 @@
-value handlers wired: 64
+value handlers wired: 160
 volume of strip 1 -> sx 50 0 0 @ 0
     sx 50 0 0 @ 0 - 6 . 0
 poll, mixer closed -> -
+mixer on, PLUGIN mode -> sx 55 0 1
 mixer on ->
     sx 51 0 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2
     sx 52 0 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
     sx 54 0 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
     sx 53 0 0
     sx 53 0 1
+    sx 53 0 2
+    sx 53 0 3
+    sx 53 0 4
+    sx 53 0 5
+    sx 53 0 6
+    sx 53 0 7
     sx 51 1 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2
     sx 52 1 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
     sx 54 1 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
     sx 53 1 0
     sx 53 1 1
+    sx 53 1 2
+    sx 53 1 3
+    sx 53 1 4
+    sx 53 1 5
+    sx 53 1 6
+    sx 53 1 7
 strip 1 shows slot 2 ->
     sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t i o | 1 5 ~ 0 ~ 0 . 0 ~ S i d e c h a i n   H P F | 1 6 ~ 6 6 7 ~ 6 6 . 7 ~ A t t a c k | 1 7 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ R e l e a s e | 1 8 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ T h r e s h o l d | 1 9 ~ 2 5 0 ~ 2 5 . 0 ~ M a k e u p   G a i n | 2 0 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ D r y / W e t   M i x
     sx 54 0 0

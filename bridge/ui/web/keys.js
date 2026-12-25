@@ -114,6 +114,7 @@
   function drawUF8(box) {
     var p = F.Panel(box, 'UF8', 52, 275, 785, 482);
     // the strips, drawn only
+    p.rect(154, 289, 587, 421, { rx: 4, fill: '#17181a' });   // the dark area behind the eight strips, as on the UF8
     p.rect(158, 322, 579, 79, { rx: 2, fill: '#0b0c0d', stroke: '#45474c' });
     for (var i = 0; i < 8; i++) {
       var dx = i * 69.8, cx = 201.5 + dx;
@@ -134,12 +135,12 @@
       var pos = UF8_POS[k.name];
       if (pos) keyNode(p, k, pos, UF8_LABEL[k.name]);
     });
-    p.text(822, 750, 6, 'UF8', { fill: '#7d8086' });
+    p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }
 
   function drawUF1(box) {
     var p = F.Panel(box, 'UF1', 155, 325, 587.5, 757.5);
-    p.rect(209, 334, 133, 696, { rx: 2, fill: 'none', stroke: '#6a6d73' });
+    p.rect(209, 334, 133, 696, { rx: 2, fill: '#17181a', stroke: '#6a6d73' });
     p.rect(233.5, 410, 84, 106, { fill: '#0b0c0d', stroke: '#45474c' });
     F.deadKnob(p, 275, 572.5, 15);
     p.rect(282.4, 650, 3.2, 315, { rx: 1.6, fill: '#060607', stroke: '#45474c', 'stroke-width': 0.6 });
@@ -153,7 +154,7 @@
       var pos = UF1_POS[k.name];
       if (pos) keyNode(p, k, pos, UF1_LABEL[k.name]);
     });
-    p.text(725, 1068, 9, 'UF1', { fill: '#7d8086', 'text-anchor': 'end' });
+    p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }
 
   // ---------------------------------------------------------------- the page

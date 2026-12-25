@@ -1,20 +1,23 @@
 // ---- the app's Mixer view (bridge services/mixer.py)
-// Every strip's volume, pan and sends 1-2 go to the bridge whatever the UF8 shows (0x50).
+// Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
 // (0x51) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
-// what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54).
+// what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
+// whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
 // From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan or a send.
+var MIX_SENDS = 8
 var mixOn = false
 var mixPick = [0, 0, 0, 0, 0, 0, 0, 0]          // slot number the app shows per strip; 0: the first mapped
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
-var mixVars = []                                 // strip -> [volume, pan, send 1, send 2] variables
+var mixVars = []                                 // strip -> [volume, pan, sends 1-8] variables
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
 function mixWire(i) {
     var ch = strips[i].ch, vars = []
-    var hv = [ch.mValue.mVolume, ch.mValue.mPan, ch.mSends.getByIndex(0).mLevel, ch.mSends.getByIndex(1).mLevel]
-    for (var f = 0; f < 4; f++) (function (f) {
+    var hv = [ch.mValue.mVolume, ch.mValue.mPan]
+    for (var sn = 0; sn < MIX_SENDS; sn++) hv.push(ch.mSends.getByIndex(sn).mLevel)
+    for (var f = 0; f < hv.length; f++) (function (f) {
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
         page.makeValueBinding(v, hv[f])
         v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
@@ -103,12 +106,16 @@ function mixControls(activeDevice, i) {
         try { model = PluginRoles.eqModelFor(x.name, PluginRoles.cid(d, am, x.obj), PluginRoles.params(d, am, x.obj),
                                              function (q) { return PluginRoles.shown(d, am, x.obj, q.tag) }) } catch (er) { model = null }
     send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(model)))
-    for (var sn = 0; sn < 2; sn++)
+    for (var sn = 0; sn < MIX_SENDS; sn++)
         send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
 }
 
+function mixMode(activeDevice) {
+    if (mixOn) send(activeDevice, 'mxmode', sysex(0x55, 0, [pluginMode ? 1 : 0]))
+}
 function mixPoll(activeDevice) {
     if (!mixOn || !gMapping) return
+    mixMode(activeDevice)
     for (var i = 0; i < 8; i++) mixStrip(activeDevice, i)
 }
 
@@ -144,7 +151,7 @@ function mixMessage(activeDevice, cmd, message) {
             }
         } catch (er) { }
         mixControls(activeDevice, i)
-    } else if (cmd === 0x1F && message.length >= 10 && a < 4) {   // <field> <hi> <lo>
+    } else if (cmd === 0x1F && message.length >= 10 && a < 2 + MIX_SENDS) {   // <field> <hi> <lo>
         mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
     }
 }

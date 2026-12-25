@@ -329,6 +329,7 @@
       o.label = label === undefined ? name : label;
       key(p, x, y, o, lamp(name), name);
     }
+    p.rect(154, 289, 587, 421, { rx: p.S(4), fill: '#17181a' });   // the dark area behind the eight strips, as on the UF8
     // LCD bezel across the strips
     p.rect(158, 322, 579, 79, { rx: p.S(2), fill: '#0b0c0d', stroke: '#45474c' });
     for (var i = 0; i < 8; i++) (function (i) {
@@ -400,7 +401,7 @@
     k('ZOOM UP', 785.5, 679, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.5, 706, '', { icon: '\u25c0' });
     k('ZOOM', 785.5, 706, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.5, 706, '', { icon: '\u25b6' });
     k('ZOOM DOWN', 785.5, 732, '', { icon: '\u25bc' });
-    p.text(822, 750, 6, 'UF8', { fill: '#7d8086' });
+    p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }
 
@@ -424,7 +425,7 @@
     }
     var U = function (st) { return st.uf1; };
     // channel strip
-    p.rect(209, 334, 133, 696, { rx: p.S(2), fill: 'none', stroke: '#6a6d73' });
+    p.rect(209, 334, 133, 696, { rx: p.S(2), fill: '#17181a', stroke: '#6a6d73' });   // the channel strip's dark panel
     k('CH SOFT', 275, 364, '', { w: 32, h: 17 });
     p.line(275, 372.5, 275, 410, { stroke: '#6a6d73' });
     // small LCD: laid out as the UF8's (the same screen, larger)
@@ -537,7 +538,7 @@
     [['REW', '\u25c0\u25c0'], ['FWD', '\u25b6\u25b6'], ['STOP', '\u25a0'], ['PLAY', '\u25b6'], ['REC', '\u25cf']].forEach(function (b, j) {
       k(b[0], 392 + j * 66.5, 1009, '', { w: 39, icon: b[1], iconSize: 11 });
     });
-    p.text(725, 1068, 9, 'UF1', { fill: '#7d8086', 'text-anchor': 'end' });
+    p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }
 
@@ -549,8 +550,8 @@
     // the dark strips: meters, bus compressor, centre panel
     p.rect(282.5, 365, 92.5, 451, { fill: '#17181a' });
     p.rect(378.5, 365, 164, 451, { fill: '#626469' });
-    p.rect(545, 365, 92.5, 451, { fill: '#0b0c0d' });
-    p.rect(282.5, 816, 355, 165, { fill: '#050506' });
+    p.rect(545, 365, 92.5, 451, { fill: '#17181a' });
+    p.rect(282.5, 816, 355, 165, { fill: '#17181a' });           // CHANNEL knob and screen: as dark as the meters
     function uknob(name, x, y, colour, label, n) {
       ring(p, x, y, 21, n || 11, function (st) { return C(st).rings[name]; }, '#ffa21f');
       knob(p, x, y, { r: 13.5, colour: colour, turnedOf: function (st) { return C(st).turned[name]; },
@@ -739,7 +740,7 @@
     round('Routing', 493.5, 940, 'ROUTING'); round('Presets', 542, 940, 'PRESETS');
     round('B360', 591, 866); p.label(603, 868, 5.6, '360\u00b0', { 'text-anchor': 'start', 'font-weight': 700 });
     round('Magnifier', 591, 915); p.text(603, 917, 6, '\u2315', { 'text-anchor': 'start' });
-    p.text(822, 1012, 6, 'UC1', { fill: '#2c2d30', 'text-anchor': 'end' });
+    p.text(824, 1013, 11, 'UC1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }
 

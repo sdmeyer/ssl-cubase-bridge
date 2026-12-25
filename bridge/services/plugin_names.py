@@ -37,3 +37,23 @@ def set_name(cid, name):
         json.dump(d, f, indent=1, sort_keys=True)
     os.replace(tmp, PATH)
     return d
+
+
+_by_name = {"key": None, "map": {}}
+
+
+def short_for(name):
+    """the name you (or this version) gave the plug-in Cubase calls `name`, or None: Cubase's
+    scripts only know a plug-in's own name, so it is looked up by name in the library"""
+    from services import plugin_kinds, plugin_library as L
+    try:
+        key = (L.cache_key(), os.path.getmtime(PATH) if os.path.exists(PATH) else 0)
+    except Exception:
+        return None
+    if key != _by_name["key"]:
+        names, m = load(), {}
+        for cid, p in L.plugins().items():
+            if cid in names:
+                m[plugin_kinds.name_key(p["name"])] = names[cid]
+        _by_name["key"], _by_name["map"] = key, m
+    return _by_name["map"].get(plugin_kinds.name_key(name))

@@ -71,6 +71,7 @@ function setPluginMode(activeDevice, on) {
     send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(on)))
     if (on) paintSlots(activeDevice)
     else { closeFx(activeDevice); lightModeKeys(activeDevice, vpotMode) }
+    if (typeof mixMode === 'function') mixMode(activeDevice)
 }
 onKey[KEY_PLUGIN] = function (activeDevice) {
     if (shiftHeld && !layer2) { pluginOnUf8(activeDevice); return }
