@@ -1659,6 +1659,12 @@ function remember(key, msg) {
     if (!(key in cache)) cacheKeys.push(key)
     cache[key] = msg
 }
+function forget(key) {                  // the next send of it goes out even if it reads the same
+    if (!(key in cache)) return
+    delete cache[key]
+    var at = cacheKeys.indexOf(key)
+    if (at >= 0) cacheKeys.splice(at, 1)
+}
 
 function send(activeDevice, key, msg) {
     var s = msg.join(',')
@@ -1689,7 +1695,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     var cmd = message[4]
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
         for (var i = 0; i < cacheKeys.length; i++)
-            if (!hidden(cacheKeys[i]))
+            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x30, 0, [fxView ? 1 : 0]))
         midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
@@ -3833,6 +3839,16 @@ function mixControls(activeDevice, i) {
         send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
 }
 
+// the page (re)opened, or this script was reloaded under a running bridge: everything again,
+// even what reads as before (the values as last sent; inserts, controls, EQ, sends re-read)
+function mixFresh(activeDevice) {
+    var ks = cacheKeys.slice()
+    for (var k = 0; k < ks.length; k++) {
+        if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
+        else if (/^(mi|mc|me|md)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+    }
+    mixKinds = {}
+}
 function mixMode(activeDevice) {
     if (mixOn) send(activeDevice, 'mxmode', sysex(0x55, 0, [pluginMode ? 1 : 0]))
 }
@@ -3844,8 +3860,10 @@ function mixPoll(activeDevice) {
 
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
-    if (cmd === 0x1C) {
+    if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds
+        var was = mixOn
         mixOn = a === 1
+        if (mixOn && (!was || b === 1)) mixFresh(activeDevice)
         if (mixOn) mixPoll(activeDevice)
         return
     }
@@ -4070,7 +4088,7 @@ function pmLoad(activeDevice, i, slot, uid) {
         text = String(ret)
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, ok].concat(ascii(text, 80))))
-    delete cache['pml' + i]                              // the next result goes out even if it reads the same
+    forget('pml' + i)                                    // the next result goes out even if it reads the same
     mixPick[i] = slot                                    // show it in the strip once it's there
     mixStrip(activeDevice, i)
 }
@@ -4088,7 +4106,7 @@ function pmRemove(activeDevice, i, slot) {
         } else how = 'removed'
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
-    delete cache['pml' + i]
+    forget('pml' + i)
     if (mixPick[i] === slot) mixPick[i] = 0
     mixStrip(activeDevice, i)
 }

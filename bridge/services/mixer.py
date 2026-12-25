@@ -49,6 +49,8 @@ _uf8 = None
 _last_open = 0.0
 _on = False
 _next_meter = 0.0
+_last_on = 0.0                 # when the feed was last told "on" (it is told again every few seconds)
+KEEP_ON = 3.0
 _lock = threading.Lock()
 
 
@@ -330,6 +332,14 @@ def catalogue():
             "taken": cub.get("taken") if cub else None, "plugins": out}
 
 
+def hello():
+    """the UF8 script (re)started (its 7F): if the page is open, the feed again, fresh"""
+    global _last_on
+    if _on:
+        _last_on = time.monotonic()
+        _send(0x1C, 0, 1, 1)
+
+
 def _scan_unknown(s, ins):
     """ask the script to scan a plug-in on the strip the library knows nothing of (once a run)"""
     want = [it for it in ins if it["cid"] and it["cid"] not in _scan_asked]
@@ -404,13 +414,19 @@ def handle(path, body):
 def tick(force=False):
     """from the UF8's tick (~30 Hz): the feed on / off as the page comes and goes;
     names, colours, levels and gain reduction ~15 times a second while it is open"""
-    global _on, _next_meter
+    global _on, _next_meter, _last_on
     now = time.monotonic()
     want = now - _last_open < OPEN_FOR
     if want != _on or force:
         _on = want
-        _send(0x1C, 0, 1 if want else 0)
+        _last_on = now
+        _send(0x1C, 0, 1 if want else 0, 1)          # on: everything, fresh
         _update(lambda st: st.__setitem__("open", want))
+    elif _on and now - _last_on >= KEEP_ON:
+        # again while the page is open: a script Cubase has just reloaded starts with the feed
+        # off and would never hear that the page is open
+        _last_on = now
+        _send(0x1C, 0, 1, 0)
     if not _on or _uf8 is None or now < _next_meter:
         return
     _next_meter = now + 1 / 15.0

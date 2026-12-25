@@ -110,6 +110,16 @@ function mixControls(activeDevice, i) {
         send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
 }
 
+// the page (re)opened, or this script was reloaded under a running bridge: everything again,
+// even what reads as before (the values as last sent; inserts, controls, EQ, sends re-read)
+function mixFresh(activeDevice) {
+    var ks = cacheKeys.slice()
+    for (var k = 0; k < ks.length; k++) {
+        if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
+        else if (/^(mi|mc|me|md)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+    }
+    mixKinds = {}
+}
 function mixMode(activeDevice) {
     if (mixOn) send(activeDevice, 'mxmode', sysex(0x55, 0, [pluginMode ? 1 : 0]))
 }
@@ -121,8 +131,10 @@ function mixPoll(activeDevice) {
 
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
-    if (cmd === 0x1C) {
+    if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds
+        var was = mixOn
         mixOn = a === 1
+        if (mixOn && (!was || b === 1)) mixFresh(activeDevice)
         if (mixOn) mixPoll(activeDevice)
         return
     }

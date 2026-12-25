@@ -71,7 +71,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `18` | synth_fader_move | `strip lo hi` | LAYER 2: a fader moved |
 | `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-5) and its kind (0 keys, 1 channel strip) |
 | `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
-| `1C` | mixer_on | `on` | the app's Mixer page is open (1) or closed (0) |
+| `1C` | mixer_on | `on fresh` | the app's Mixer page is open (1) or closed (0), told again every 3 s while open; fresh 1: send everything again |
 | `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0) or bypass it on / off (1) |
 | `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
 | `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan or a send (field 0-9) |

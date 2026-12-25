@@ -18,5 +18,7 @@ module.exports=function(M){
   msg(0x1D,0,2,0); console.log('strip 1 shows slot 2 ->\n    '+sx(/^sx 5[1-4] 0 /));
   msg(0x1E,0,18,64+4); console.log('turn Thresh +4 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 52 0 /).slice(0,80));
   msg(0x1D,0,2,1); console.log('bypass slot 2 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  msg(0x1C,0,1,0); console.log('feed told again, nothing changed ->', sx(/^sx 5[0-4] /));
+  msg(0x1C,0,1,1); console.log('fresh (bridge restarted) ->', sx(/^sx 5[0-4] /).split('\n').length, 'messages');
   msg(0x1C,0,0); msg(0x14,0); console.log('mixer off, poll ->', sx(/^sx 5[1-4] /));
 };

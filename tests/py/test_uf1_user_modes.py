@@ -44,7 +44,12 @@ def test_user_modes_and_notes():
 
 
 def test_user_sets_saved_apart():
-    was = settings.SETTINGS.get("user_keys")
+    import copy
+    import os
+    from core import paths
+    path = os.path.join(paths.ROOT, "settings.json")
+    file_was = open(path).read() if os.path.exists(path) else None
+    was = copy.deepcopy(settings.SETTINGS.get("user_keys"))
     try:
         users = [[[{} for _ in range(4)] for _ in range(5)] for _ in range(3)]
         users[2][4][3] = {"label": "Render", "press": {"cubase": ["File", "Export Audio Mixdown"]}}
@@ -59,3 +64,6 @@ def test_user_sets_saved_apart():
             settings.SETTINGS.pop("user_keys", None)
         else:
             settings.SETTINGS["user_keys"] = was
+        if file_was is not None:                         # the file as it was, too
+            with open(path, "w") as f:
+                f.write(file_was)

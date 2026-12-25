@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.26.0). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.26.1). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -407,10 +407,15 @@ is only read, when the browser opens; nothing of it is copied.
 ### DAW Control > Key Mapping (keys, soft-key banks, USER keys)
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
-drawn as on the Instruments page (the UF8's strips show your tracks' colours), its keys'
-colours and commands (below), and under the drawing the **UF8's soft-key banks** or the
-**UF1's USER 1–3 keys**. Click a key, a soft key or a USER key; its editor opens on the
-right. (Older links to the Keys or Soft keys tab land here.)
+drawn as on the Instruments page (the UF8's strips show your tracks' colours), and right
+beside it one panel, top to bottom: the editor of the key you picked, the **UF8's soft-key
+banks** or the **UF1's USER 1–3 keys** (one bank at a time, a key a row), and **all
+colours**. Click a key on the drawing, a soft key or a USER key. (Older links to the Keys or
+Soft keys tab land here.)
+
+On every mapping page (DAW Control, Instruments, MIDI CC) the controller sits on the left at
+the size the window's height allows, with the panel that edits it right beside it, however
+wide the window.
 
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
 strips; the same SOFT key again, or **V-POT**, gives them back their own job (open the

@@ -190,7 +190,7 @@ function pmLoad(activeDevice, i, slot, uid) {
         text = String(ret)
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, ok].concat(ascii(text, 80))))
-    delete cache['pml' + i]                              // the next result goes out even if it reads the same
+    forget('pml' + i)                                    // the next result goes out even if it reads the same
     mixPick[i] = slot                                    // show it in the strip once it's there
     mixStrip(activeDevice, i)
 }
@@ -208,7 +208,7 @@ function pmRemove(activeDevice, i, slot) {
         } else how = 'removed'
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
-    delete cache['pml' + i]
+    forget('pml' + i)
     if (mixPick[i] === slot) mixPick[i] = 0
     mixStrip(activeDevice, i)
 }

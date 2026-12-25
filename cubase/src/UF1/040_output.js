@@ -5,6 +5,12 @@ function remember(key, msg) {
     if (!(key in cache)) cacheKeys.push(key)
     cache[key] = msg
 }
+function forget(key) {                  // the next send of it goes out even if it reads the same
+    if (!(key in cache)) return
+    delete cache[key]
+    var at = cacheKeys.indexOf(key)
+    if (at >= 0) cacheKeys.splice(at, 1)
+}
 function send(activeDevice, key, msg) {
     var s = msg.join(',')
     if (cache[key] && cache[key].join(',') === s) return
@@ -28,7 +34,7 @@ function ascii(text, max) {
 midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length >= 6 && message[1] === 0x7D && message[2] === 0x55 &&
         message[3] === DEV && message[4] === 0x7F) {
-        for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
+        for (var i = 0; i < cacheKeys.length; i++) if (cache[cacheKeys[i]]) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x0E, [synthOn ? 1 : 0]))
     } else if (message.length >= 6 && message[3] === DEV && (message[4] === 0x41 || message[4] === 0x43 || message[4] === 0x44)) {
         // plug-in maps from the bridge (maps.json): the EQ graph's custom maps
@@ -42,8 +48,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
                                                      // 2-4 = USER 1-3: the bridge draws those keys itself)
         // the bridge drew other things on these keys meanwhile: send the EQ keys again, fresh
-        for (var sk = 0; sk < 4; sk++) { delete cache['skl' + sk]; delete cache['lampSoft ' + (sk + 1)] }
-        delete cache['lamp5-8']
+        for (var sk = 0; sk < 4; sk++) { forget('skl' + sk); forget('lampSoft ' + (sk + 1)) }
+        forget('lamp5-8')
         if (eqMode && gMapping) eqCheck(activeDevice)
         else paintSoftKeys(activeDevice)
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {

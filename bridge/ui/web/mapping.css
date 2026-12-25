@@ -8,8 +8,12 @@ body.mapping { overflow: hidden; }
 @media (max-width: 1100px) { .crumb { display: none; } }
 #saveState.err { color: #e06060; }
 
+/* list | the controller | the panel that edits it, from the left: the middle column is as wide as
+   the controller can be drawn in the window's height (UF8: 785 x 482), so the panel sits right
+   beside the controller rather than at the far edge of a wide screen */
 #app { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 320px; }
+  --mainw: min(calc(100vw - 600px), calc((100vh - 250px) * 1.629 + 36px));
+  grid-template-columns: 280px minmax(0, var(--mainw)) 320px minmax(0, 1fr); }
 #side, #picker { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
 #side { border-right: 1px solid var(--line-soft); }
 #picker { border-left: 1px solid var(--line-soft); }
@@ -91,6 +95,7 @@ body.full #side, body.full #picker { display: none; }
 
 /* header of an instrument */
 .head { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 14px; }
+.head > div:first-child { max-width: min(100%, 720px); }   /* long lines wrap, so the buttons follow the title */
 .head h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .head .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .head .actions { margin-left: 8px; display: flex; gap: 8px; }   /* beside the title, not far right on a wide screen */
@@ -122,7 +127,7 @@ body.full #side, body.full #picker { display: none; }
 .face .fk.fixed, .face .lz.fixed { cursor: default; }
 /* each controller as big as the space allows: the full width, or the height left under the page's
    own heading (--chrome), whichever runs out first; --ar is the panel's width / height (faces.js) */
-.facewrap { --chrome: 250px; margin: 0 auto; width: 100%;
+.facewrap { --chrome: 250px; margin: 0; width: 100%;
   max-width: max(420px, calc((100vh - var(--chrome)) * var(--ar, 2.2))); }
 .facewrap.uc1 { --chrome: 290px; }
 .facewrap.uf1 { --chrome: 330px; max-width: min(720px, max(360px, calc((100vh - var(--chrome)) * var(--ar, 1.6)))); margin-top: 10px; }
@@ -243,7 +248,10 @@ body.full #side, body.full #picker { display: none; }
 .ccedit .hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 6px 0 12px; }
 .ccedit .common { display: flex; flex-wrap: wrap; gap: 6px; }
 .ccedit .common button { font-size: 12.5px; padding: 3px 8px; }
-body.nolist #app { grid-template-columns: minmax(0, 1fr) 320px; }
+body.nolist #app { --mainw: min(calc(100vw - 320px), calc((100vh - 250px) * 1.629 + 36px));
+  grid-template-columns: minmax(0, var(--mainw)) 320px minmax(0, 1fr); }
+/* Key Mapping, UF1: the column as wide as the UF1 (587.5 x 757.5) */
+body.nolist.uf1face #app { --mainw: min(calc(100vw - 320px), max(460px, calc((100vh - 250px) * 0.776 + 36px))); }
 body.nolist #side { display: none; }
 .ccbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; color: var(--muted); }
 .kindbar select { background: var(--field); color: inherit; border: 1px solid var(--line-strong); border-radius: 4px; padding: 4px 6px; max-width: 320px; }
@@ -274,9 +282,31 @@ body.nolist #side { display: none; }
 /* Keys (keys.js): the UF8 / UF1 key colours and commands */
 .head .ktabs { margin-left: 0; align-self: center; }
 .titlerow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-/* Key Mapping: the UF8 the size it is on Instruments (whose page has the plug-in list beside it) */
-.facewrap.kwrap { max-width: min(max(420px, calc((100vh - var(--chrome)) * var(--ar, 2.2))), calc(100% - 280px)); }
-.skcard { margin-bottom: 14px; }
+/* Key Mapping's right-hand panel: the editor, the soft-key banks or USER keys, all colours */
+.pscroll { flex: 1; min-height: 0; overflow-y: auto; }
+.pedit { border-bottom: 1px solid var(--line-soft); }
+.pedit .empty { padding: 16px; }
+.psec { padding: 14px 16px 16px; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; }
+.psec h3 { margin: 0; font-size: 14px; }
+.psec .sub { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.psec .skname, .psec .skkind { width: 100%; box-sizing: border-box; }
+.psec > .mini { align-self: flex-start; }
+.skpills { display: flex; flex-wrap: wrap; gap: 4px; }
+.skpills button { min-height: 28px; padding: 0 10px; font-size: 12px; border-radius: 999px; color: var(--muted); }
+.skpills.small button { min-height: 24px; padding: 0 8px; font-size: 11.5px; }
+.skpills button.on { color: #fff; background: var(--sel); border-color: var(--sel); }
+.sklist { display: flex; flex-direction: column; gap: 4px; }
+.skrowkey { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 7px;
+  background: var(--tile); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.skrowkey:hover { border-color: var(--line-strong); }
+.skrowkey.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.skrowkey.none .skt b { color: var(--muted); font-weight: 500; }
+.skrowkey .skn { width: 14px; flex: none; color: var(--muted); font-size: 11px; text-align: right; }
+.skrowkey .sklamp { width: 14px; height: 14px; flex: none; border-radius: 3px; }
+.skrowkey .skt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skrowkey .skt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "SF Mono", Menlo, monospace; }
+.skrowkey .skt span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psec .krole { padding: 6px 0; }
 .kwrap { margin-bottom: 8px; }
 .face .kkey { border: 1px solid #4a4c51; border-radius: 2px; background: #1c1d20; color: #111; font-weight: 700;
   display: flex; align-items: center; justify-content: center; line-height: 1; }

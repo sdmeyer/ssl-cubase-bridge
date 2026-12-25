@@ -79,7 +79,7 @@ def test_actions_to_script():
     finally:
         u8.midi = was
     body = [m[4:-1] for m in sent]
-    assert [0x1C, 0, 1] in body                               # the feed on
+    assert [0x1C, 0, 1, 1] in body                            # the feed on, fresh
     assert [0x1D, 3, 2, 0] in body and [0x1D, 3, 2, 1] in body
     assert [0x1E, 0, 28, 59] in body and [0x1E, 0, 84, 64] in body
     assert [0x1F, 7, 1, 64, 0] in body
@@ -148,5 +148,29 @@ def test_unknown_plugin_is_scanned_once_and_remove():
         mixer.handle("/mixer/remove", b'{"strip": 3, "slot": 1}')
         assert sent[-1][4:7] == [0x27, 3, 1]
         assert mixer.handle("/mixer/remove", b'{"strip": 3, "slot": 0}')[0] == 400
+    finally:
+        u8.midi = was
+
+
+def test_feed_told_again_and_after_a_script_reload():
+    """a script Cubase reloads starts with the feed off: the bridge says "on" every few seconds
+    while the page is open, and at once (fresh) when the script says hello (7F)"""
+    import time as _t
+    S = build()
+    u8 = S["uf8"]
+    sent, was = [], u8.midi
+    u8.midi = lambda m: sent.append(list(m))
+    try:
+        mixer._on = False                                      # as when the page first opens
+        mixer.handle("/mixer/open", b"")
+        on = [m for m in sent if m[4] == 0x1C]
+        assert on and on[-1][5:8] == [0, 1, 1]
+        sent.clear()
+        mixer._last_on = _t.monotonic() - mixer.KEEP_ON - 0.1
+        mixer.tick()
+        assert [m[5:8] for m in sent if m[4] == 0x1C] == [[0, 1, 0]]
+        sent.clear()
+        u8.on_midi(sx(0x38, 0x7F, 0))                          # the script's hello
+        assert [m[5:8] for m in sent if m[4] == 0x1C] == [[0, 1, 1]]
     finally:
         u8.midi = was

@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.26.1: The mapping pages put the controller on the left with its editing panel right beside
+  it (not at the far edge of a wide window). Key Mapping's soft-key banks / USER keys and
+  colours moved into that panel, a key a row. Mixer: the plug-in info comes at once after
+  Cubase reloads its scripts (the bridge kept thinking the feed was on, so a fresh script never
+  heard the page was open: it's now told again every 3 s, and at once when the script starts).
+  Fixed: a repaint after a bridge restart could stop part-way (a forgotten message left in the
+  scripts' resend list).
 - v0.26.0: **DAW Control > Key Mapping** replaces Keys and Soft keys: one page per controller
   (UF8 / UF1 beside the title) with the key colours and commands and, under the drawing, the
   UF8's soft-key banks or the UF1's USER keys; the UF8 is drawn as on Instruments. **UF1 USER 1,

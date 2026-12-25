@@ -12,6 +12,12 @@ function remember(key, msg) {
     if (!(key in cache)) cacheKeys.push(key)
     cache[key] = msg
 }
+function forget(key) {                  // the next send of it goes out even if it reads the same
+    if (!(key in cache)) return
+    delete cache[key]
+    var at = cacheKeys.indexOf(key)
+    if (at >= 0) cacheKeys.splice(at, 1)
+}
 
 function send(activeDevice, key, msg) {
     var s = msg.join(',')
@@ -42,7 +48,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     var cmd = message[4]
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
         for (var i = 0; i < cacheKeys.length; i++)
-            if (!hidden(cacheKeys[i]))
+            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x30, 0, [fxView ? 1 : 0]))
         midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))

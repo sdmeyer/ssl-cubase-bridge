@@ -150,6 +150,7 @@
   function draw() {
     var m = host;
     m.innerHTML = '';
+    document.body.classList.toggle('uf1face', surface === 'uf1');
     var head = el('div', 'head'), h = el('div');
     h.appendChild(el('h1', '', 'Key Mapping'));
     h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 keys') +
@@ -183,12 +184,8 @@
       });
       m.appendChild(foot);
     }
-    // the soft-key banks (UF8) or USER 1-3 keys (UF1): softkeys.js
-    if (window.SoftKeysPage) m.appendChild(SoftKeysPage.card(surface, opts, { onSelect: function () { selKey = null; draw(); } }));
-    m.appendChild(coloursCard());
     if (surface === 'uf1') m.appendChild(jogCard());
-    if (!selKey && window.SoftKeysPage && SoftKeysPage.selected()) SoftKeysPage.picker();
-    else drawPicker();
+    drawPicker();
   }
 
   function swatch(r, onPick) {
@@ -214,10 +211,10 @@
     row.appendChild(back);
     return row;
   }
-  function coloursCard() {
-    var c = el('div', 'card');
+  function coloursPanel() {
+    var c = el('div', 'psec');
     c.appendChild(el('h3', '', 'All colours'));
-    c.appendChild(el('div', 'sub', 'Every colour the ' + surface.toUpperCase() + ' shows apart from track colours. A colour shared by several keys (the slot types on SEND 1\u20138) changes on all of them.'));
+    c.appendChild(el('div', 'sub', 'Every colour the ' + surface.toUpperCase() + ' shows apart from track colours. A colour shared by several keys changes on all of them.'));
     S().roles.forEach(function (r) { c.appendChild(colourRow(r)); });
     return c;
   }
@@ -280,12 +277,26 @@
     }
     return box;
   }
+  // the right-hand panel, one scrolling column: the editor of the key you picked (a controller
+  // key, a soft key or a USER key), then the soft-key banks or USER keys, then all colours
+  var softHooks = { onSelect: function () { selKey = null; draw(); }, onChange: function () { drawPicker(); } };
   function drawPicker() {
-    var box = opts.picker;
-    box.innerHTML = '';
+    var panel = opts.picker, top = panel.firstChild ? panel.firstChild.scrollTop : 0;
+    panel.innerHTML = '';
+    var scroll = el('div', 'pscroll');
+    panel.appendChild(scroll);
+    var ed = el('div', 'pedit');
+    scroll.appendChild(ed);
+    keyEditor(ed);
+    if (window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
+    scroll.appendChild(coloursPanel());
+    scroll.scrollTop = top;
+  }
+  function keyEditor(box) {
     var k = selKey && keyOf(selKey);
     if (!k) {
-      box.appendChild(el('div', 'empty', 'Click a key to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER key below for its label, colour and commands.')));
+      if (window.SoftKeysPage && SoftKeysPage.selected()) { SoftKeysPage.editor(box); return; }
+      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER key below for its label, colour and commands.')));
       return;
     }
     var ph = el('div', 'ph');

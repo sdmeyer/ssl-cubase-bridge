@@ -457,6 +457,7 @@ class UF8Surface:
         cmd = msg[4]
         if cmd == 0x7F:
             self.repaint()
+            mixer.hello()                    # the app's Mixer feed, if its page is open
             return
         if 0x20 <= cmd <= 0x23:
             self.on_scan(cmd, "".join(chr(c) for c in msg[6:-1]))
