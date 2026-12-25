@@ -33,7 +33,7 @@
             ['LMF', 'lmf', [[7, 'Gain'], [8, 'Freq'], [9, 'Q']], null],
             ['LF', 'lf', [[11, 'Gain'], [10, 'Freq'], 'key:11:BELL'], null],
             ['IN / OUT', 'add', [[12, 'In'], [22, 'Out']], null]];
-  var CAP = { flt: '#c9cbd0', comp: '#9da0a6', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#2b2c30', add: '#6b6e75' };
+  var CAP = { flt: '#c9cbd0', comp: '#9da0a6', gate: '#26272a', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#2b2c30', add: '#6b6e75' };
   var DOT = { flt: '#c9cbd0', comp: '#d6d8dc', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#8a8d93', add: '#8a8d93' };
   var TYP = { strip: 'CS', eq: 'EQ', comp: 'DYN', fx: 'FX', other: '' };
   var MARKS = [['12', 0], ['6', 10.8], ['0', 21.1], ['5', 31.9], ['10', 42.1], ['20', 57.3], ['30', 69.3], ['40', 80.7], ['60', 91.5], ['\u221e', 100]];
@@ -198,7 +198,17 @@
     return '<svg class="scope" viewBox="0 0 172 70" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
       '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="#c8f03c" stroke-width="2"/></svg>';
   }
-  function vuSvg() {
+  function vuSvg(live) {
+    if (!live) {                                  // not available: the scale only, dimmed
+      var tk = '';
+      [0, 2, 4, 6, 10, 14, 20].forEach(function (db) {
+        var a = (40 - db * 4) * Math.PI / 180;
+        tk += '<line x1="' + (86 + 56 * Math.sin(a)).toFixed(1) + '" y1="' + (66 - 56 * Math.cos(a)).toFixed(1) + '" x2="' + (86 + 62 * Math.sin(a)).toFixed(1) + '" y2="' + (66 - 62 * Math.cos(a)).toFixed(1) + '" stroke="#6a6d73" stroke-width="1.1"/>';
+      });
+      return '<svg class="scope vu off" viewBox="0 0 172 70" role="img" aria-label="Gain reduction: not available for this plug-in">' +
+        '<path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#45474c" stroke-width="1"/>' + tk +
+        '<line x1="86" y1="66" x2="' + (86 + 58 * Math.sin(40 * Math.PI / 180)).toFixed(1) + '" y2="' + (66 - 58 * Math.cos(40 * Math.PI / 180)).toFixed(1) + '" stroke="#45474c" stroke-width="1.4" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#2b2c30"/></svg>';
+    }
     // a gain-reduction meter on the EQ graph's dark screen: 0 at the right, 20 dB at the left,
     // light printing, the needle in the graph's green
     var ticks = '', marks = [0, 2, 4, 6, 10, 14, 20];
@@ -217,11 +227,12 @@
     var gid = 'vc' + (potN++);
     var r = (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(0);
     text = dec2(text);
-    return '<div class="pot' + (side ? ' side' : '') + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
+    var bare = side === 'bare';
+    return '<div class="pot' + (bare ? ' bare' : side ? ' side' : '') + '" title="' + esc(label + ': ' + text) + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
       '<defs><radialGradient id="' + gid + '" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#4a4c51"/><stop offset="1" stop-color="#08090a"/></radialGradient></defs>' +
       '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="21" r="13" fill="#050506"/>' +
       '<circle cx="20" cy="20" r="12" fill="url(#' + gid + ')" stroke="#6a6c72"/><line x1="20" y1="9" x2="20" y2="14" stroke="#e8e8e8" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
-      (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '') + '</div>';
+      (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 
   // ---------------------------------------------------------------- one strip
@@ -229,18 +240,20 @@
     var ins = shownInsert(m), head = '';
     if (!ins) return '<div class="znote">No inserts</div>';
     var mapped = Object.keys(m.controls).length > 0;
-    if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins">Map on the Plugins page</a></div>';
+    if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
     var named = ins.kind === 'fx' || ins.kind === 'other', out = head;
     var isBc = m.controls['14'] || m.controls['18'] || m.controls['16'];
-    if (isBc && m.gr && (m.gr.bus != null || m.gr.comp != null)) out += vuSvg();
-    else if (m.eq) out += curveSvg(m.eq);
     var dyn = rowsHtml(isBc ? BC_DYN : CS_DYN, m, named);
+    // a compressor or channel strip's dynamics get a gain-reduction VU: live where SSL's meters
+    // give one, otherwise dimmed with no printing (Cubase gives scripts no gain reduction)
+    var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
+    var vu = dyn && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? vuSvg(hasGr) : '';
     var fd = isFolded(i, 'dyn', m), fe = isFolded(i, 'eq', m);
-    if (dyn) out += '<div class="block' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + dyn + '</div></div>';
+    if (dyn) out += '<div class="block' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + vu + dyn + '</div></div>';
     var eq = rowsHtml(EQ, m, named);
     if (eq) {
       var tk = headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys);
-      out += '<div class="block' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) + '<div class="brows">' + eq + '</div></div>';
+      out += '<div class="block' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) + '<div class="brows">' + (m.eq ? curveSvg(m.eq) : '') + eq + '</div></div>';
     }
     return out;
   }
@@ -264,13 +277,17 @@
       var it = by[n];
       if (!it) { out += '<button type="button" class="li none" data-add="' + n + '" title="Add a plug-in to slot ' + n + '"><span class="n">' + n + '</span><span class="nm">Empty</span><span class="plus" aria-hidden="true">+</span></button>'; continue; }
       out += '<div class="li' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '"><button type="button" class="pick" data-slot="' + it.slot + '" title="' + esc(it.name) + '">' +
-        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + '</div>';
+        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
     }
     return out + '</div>';
   }
   function replaceBtn(it) {
     return '<button type="button" class="rep" data-replace="' + it.slot + '" aria-label="Replace ' + esc(nameOf(it)) + '" title="Replace with another plug-in">' +
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></button>';
+  }
+  function removeBtn(it) {
+    return '<button type="button" class="rem" data-remove="' + it.slot + '" aria-label="Remove ' + esc(nameOf(it)) + ' from slot ' + it.slot + '" title="Remove from the slot">' +
+      '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   }
   function bypassBtn(it) {
     return '<button type="button" class="byp' + (it.on ? '' : ' off') + '" data-bypass="' + it.slot + '" aria-label="' + (it.on ? 'Bypass' : 'Turn on') + ' ' + esc(nameOf(it)) + '" title="' + (it.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
@@ -289,7 +306,7 @@
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
     return out + '<div class="slot on' + (ins.on ? '' : ' off') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
-      replaceBtn(ins) + bypassBtn(ins) + '</div>';
+      replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
@@ -309,7 +326,7 @@
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
       '<div class="sec ins"><div class="cap">INSERTS</div>' + slotsHtml(m, rows) + '</div>' +
       '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
-      '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, true) + '</div>' +
+      '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
@@ -440,6 +457,21 @@
         var w = fb.getAttribute('data-fold'), mm = m();
         if (autoOff(w, mm) && !fold[w]) { if (openAnyway[i + w]) delete openAnyway[i + w]; else openAnyway[i + w] = true; sig[i] = null; render(); }
         else setFold(w, !fold[w]);
+        return;
+      }
+      var rm = e.target.closest('[data-remove]');
+      if (rm) {                                   // the first click asks, the second takes it out
+        var rs = +rm.getAttribute('data-remove');
+        if (!rm.classList.contains('sure')) {
+          rm.classList.add('sure'); rm.title = 'Click again to remove'; hold(i);
+          var nm = '';
+          m().inserts.forEach(function (it) { if (it.slot === rs) nm = nameOf(it); });
+          toast('Click \u00d7 again to remove ' + (nm || 'the plug-in') + ' from slot ' + rs);
+          setTimeout(function () { rm.classList.remove('sure'); release(i); }, 3000);
+          return;
+        }
+        waitLoad = { strip: i, slot: rs, name: 'the plug-in', t: Date.now(), remove: true };
+        post('remove', { strip: i, slot: rs });
         return;
       }
       var ad = e.target.closest('[data-add],[data-replace]');
@@ -625,7 +657,11 @@
   function watchLoad() {                                         // the script's answer (STATE.mixer.load)
     var l = state && state.mixer && state.mixer.load;
     if (!waitLoad || !l || l.ok === null || l.ok === undefined || l.strip !== waitLoad.strip || l.slot !== waitLoad.slot || l.t * 1000 < waitLoad.t - 2000) return;
-    if (l.ok) toast(waitLoad.name + ' is in slot ' + waitLoad.slot);
+    if (waitLoad.remove) {
+      if (l.ok) toast('Slot ' + waitLoad.slot + ' is empty');
+      else toast('Couldn\u2019t remove it (' + (l.text || 'Cubase said no') + '). The plug-in loading test\u2019s Clear buttons show what this Cubase allows.', true);
+    }
+    else if (l.ok) toast(waitLoad.name + ' is in slot ' + waitLoad.slot);
     else toast('Couldn\u2019t load ' + waitLoad.name + ': ' + (l.text || 'Cubase said no') + '. Try the plug-in loading test.', true);
     waitLoad = null;
   }
@@ -687,6 +723,8 @@
     es.onerror = function () { online(false); };
   }
   setInterval(function () { post('open'); }, 2000);
+  // plug-ins scanned from here get their starting maps (autofill.js: needs the page from the app)
+  if (window.Autofill && location.port !== '8760') setInterval(function () { try { Autofill.run().catch(function () { }); } catch (e) { } }, 15000);
   post('open');
   connect();
 })();

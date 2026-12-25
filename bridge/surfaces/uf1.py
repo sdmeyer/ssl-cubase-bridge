@@ -37,8 +37,9 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
       16 <slot>       an EQ key was pressed: the UC1 follows insert <slot>
       1B <text>       label of the SOFT key above the channel display
       17 <level>      the shown strip's level, 0-127 = -60..0 dB (channel meter above the fader)
-    Bridge -> script: 15 <mode>   MODE chosen (hold MODE, press a soft key): 0 none, 1 EQ, 4 USER
-    Note 0-19 ch 5             USER mode: user key (bank * 4 + key) pressed / released; the
+    Bridge -> script: 15 <mode>   MODE chosen (hold MODE, press a soft key): 0 none, 1 EQ,
+                                  2-4 USER 1-3 (sent again when the menu closes)
+    Note 0-59 ch 5             USER 1-3: user key (set * 20 + bank * 4 + key) pressed / released; the
                                script leaves these to Cubase's MIDI Remote Mapping Assistant
     to the script: 12   poll, ~7 a second: re-read the EQ (send 11 if it changed)
       7F repaint request
@@ -67,8 +68,8 @@ FLIP_KEY, UF8_FLIP = 0x38, 0x54      # UF1 FLIP drives the UF8's FLIP
 MODE_KEY = 0x20
 SOFT_KEYS = (0x19, 0x1A, 0x1B, 0x1C)  # the four keys above the big screen
 MODE_HOLD = 0.4                      # seconds held before the MODE menu shows
-MODES = ["EQ", "", "", "USER"]       # what soft key 1-4 picks in the MODE menu
-USER = 4                             # USER mode: soft keys 1-4 are user keys, five banks
+MODES = ["EQ", "USER 1", "USER 2", "USER 3"]   # what soft key 1-4 picks in the MODE menu
+USER_MODES = (2, 3, 4)               # USER 1-3: soft keys 1-4 are user keys, five banks each
 PAGE_KEY = 0x22                      # the 5-8 key: next bank in USER mode
 CH_USER = 4                          # user keys go to Cubase on channel 5
 PEAK_HOLD = 2.0                      # the UF1 meter's peak mark holds this long, then falls
@@ -222,8 +223,8 @@ class UF1Surface:
         self.mode = 1                        # 0 none, 1 EQ (index into MODES + 1)
         self.mode_down = None                # when MODE went down
         self.menu = False                    # MODE menu on the soft keys
-        self.bank = 0                        # USER mode bank 0-4
-        self.ukeys = settings.user_keys()
+        self.banks = [0, 0, 0]               # each USER mode's bank 0-4
+        self.ukeys = [settings.user_keys(u) for u in range(3)]
         self.uheld = set()                   # user keys held down
         self.bank_flash = 0.0                # until when the labels say "BANK n"
         self.shift = False
@@ -298,6 +299,7 @@ class UF1Surface:
                     if self.menu:
                         self.menu = False
                         self.paint_keys()
+                        self.tell_mode()           # again: the script repaints the EQ keys now the menu is gone
         elif op == 0x22 and len(p) >= 3 and self.menu and p[0] in SOFT_KEYS:
             if p[2]:                               # a soft key in the menu picks its mode
                 i = SOFT_KEYS.index(p[0])
@@ -307,7 +309,7 @@ class UF1Surface:
                         self.uheld.clear()
                         self.tell_mode()
                         self.paint_menu()
-        elif op == 0x22 and len(p) >= 3 and self.mode == USER and not self.menu \
+        elif op == 0x22 and len(p) >= 3 and self.user and not self.menu \
                 and (p[0] in SOFT_KEYS or p[0] == PAGE_KEY):
             with self.lock:
                 self.user_key(p[0], bool(p[2]))
@@ -402,7 +404,7 @@ class UF1Surface:
                 uc1.midi([0xF0, 0x7D, 0x55, 0x43, 0x12, data[0] & 0x7F, 0xF7])
         elif cmd == 0x0F and data and data[0] < 4:
             self.sk_label[data[0]] = ascii_text(data[1:])[:13]
-            if not self.menu and self.mode != USER:
+            if not self.menu and not self.user:
                 self.paint_soft_row()
         elif cmd == 0x01:
             self.full_name = ascii_text(data)
@@ -462,7 +464,7 @@ class UF1Surface:
                                       tuple(data[5:8]) if len(data) >= 8 else None)
             self.colour_lamp(data[0])
             self.lamps[data[0]] = min(2, data[1])
-            if (self.menu or self.mode == USER) and (data[0] in SOFT_KEYS or data[0] == PAGE_KEY):
+            if (self.menu or self.user) and (data[0] in SOFT_KEYS or data[0] == PAGE_KEY):
                 return                             # the menu / USER mode has these keys for now
             self.paint_lamp(data[0])
             if data[0] in SOFT_KEYS:
@@ -510,6 +512,23 @@ class UF1Surface:
             if self.dev.ready.is_set():
                 self.paint_lamp(bid)
 
+    @property
+    def user(self):
+        """in USER 1-3"""
+        return self.mode in USER_MODES
+
+    @property
+    def uset(self):
+        return max(0, self.mode - 2)
+
+    @property
+    def bank(self):
+        return self.banks[self.uset]
+
+    @bank.setter
+    def bank(self, v):
+        self.banks[self.uset] = v
+
     def tell_mode(self):
         self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x15, self.mode, 0xF7])
 
@@ -531,7 +550,7 @@ class UF1Surface:
 
     def paint_keys(self):
         """the four soft keys and 5-8, for the mode in force"""
-        if self.mode == USER:
+        if self.user:
             self.paint_user()
         else:
             self.paint_soft_row()
@@ -548,28 +567,28 @@ class UF1Surface:
                 self.paint_user()
             return
         i = SOFT_KEYS.index(bid)
-        note = self.bank * 4 + i
+        note = self.uset * 20 + self.bank * 4 + i
         self.midi([0x90 | CH_USER, note, 127 if down else 0])   # for the Mapping Assistant
-        k = self.ukeys[self.bank][i]
+        k = self.ukeys[self.uset][self.bank][i]
         if down:
             self.uheld.add(i)
-            press, shift = SC.user_key(self.bank, i)
+            press, shift = SC.user_key(self.bank, i, self.uset)
             c = shift if self.shift else press
             if c and c[0] == "keys":             # your shortcut (a Cubase command: the script's)
-                keys.send(c[1], "bank %d key %d" % (self.bank + 1, i + 1))
+                keys.send(c[1], "USER %d bank %d key %d" % (self.uset + 1, self.bank + 1, i + 1))
         else:
             self.uheld.discard(i)
         self.dev.send_many(F.key_lamp(bid, 2 if down else 1, k["rgb"]))
 
     def user_label(self, i):
         if time.monotonic() < self.bank_flash:
-            return "BANK %d" % (self.bank + 1) if i == 0 else ""
-        return self.ukeys[self.bank][i]["label"] or "User %d.%d" % (self.bank + 1, i + 1)
+            return ("U%d BANK %d" % (self.uset + 1, self.bank + 1)) if i == 0 else ""
+        return self.ukeys[self.uset][self.bank][i]["label"] or "U%d %d.%d" % (self.uset + 1, self.bank + 1, i + 1)
 
     def paint_user(self):
         for i, k in enumerate(SOFT_KEYS):
             self.dev.send(F.screen(F.SOFTKEY_LABEL, F.indexed_text(i, self.user_label(i))))
-            self.dev.send_many(F.key_lamp(k, 2 if i in self.uheld else 1, self.ukeys[self.bank][i]["rgb"]))
+            self.dev.send_many(F.key_lamp(k, 2 if i in self.uheld else 1, self.ukeys[self.uset][self.bank][i]["rgb"]))
         self.dev.send_many(F.key_lamp(PAGE_KEY, 2 if self.bank else 1,
                                       SC.own_colour("uf1", "USER bank %d" % (self.bank + 1), BANK_RGB[self.bank])))
         self.paint_highlight(0)
@@ -595,11 +614,11 @@ class UF1Surface:
         """put your colours on every lamp again (saved in the app)"""
         for bid in list(self.lamp_src):
             self.colour_lamp(bid)
-            if not ((self.menu or self.mode == USER) and (bid in SOFT_KEYS or bid == PAGE_KEY)):
+            if not ((self.menu or self.user) and (bid in SOFT_KEYS or bid == PAGE_KEY)):
                 self.paint_lamp(bid)
         if self.menu:
             self.paint_menu()
-        elif self.mode == USER:
+        elif self.user:
             self.paint_user()
 
     def paint_lamp(self, bid):
@@ -689,16 +708,16 @@ class UF1Surface:
                 self.paint_menu()
         if self.bank_flash and now_p >= self.bank_flash:
             self.bank_flash = 0.0
-            if self.mode == USER and not self.menu:
+            if self.user and not self.menu:
                 with self.lock:
                     self.paint_user()
         if now_p - self.settings_check >= 2.0:       # settings.json saved: new user keys
             self.settings_check = now_p
             if settings.reload_if_changed():
                 with self.lock:
-                    self.ukeys = settings.user_keys()
+                    self.ukeys = [settings.user_keys(u) for u in range(3)]
                     self.recolour()
-                    if self.mode == USER and not self.menu:
+                    if self.user and not self.menu:
                         self.paint_user()
         if now_p - self.eq_poll >= 0.15:             # ask the script to re-read the EQ
             self.eq_poll = now_p

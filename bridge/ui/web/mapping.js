@@ -1,8 +1,8 @@
 // Mapping pages (mapping.html), beside the controllers view; the sections follow the UF8's
 // layers: DAW Control (#keys, #softkeys, #plugins), Instruments, MIDI CC.
-//   #keys         the UF8's and UF1's key colours and commands -> settings.json (surfaces); keys.js
-//   #softkeys     the UF8's soft-key banks, the UF1's USER keys -> settings.json (surfaces.uf8.banks,
-//                 user_keys); softkeys.js
+//   #keys         Key Mapping: the UF8's and UF1's key colours and commands -> settings.json
+//                 (surfaces); keys.js, with the UF8's soft-key banks and the UF1's USER 1-3 keys
+//                 (surfaces.uf8.banks, user_keys) from softkeys.js (#softkeys comes here)
 //   #plugins      what each insert plug-in puts on the UC1 and the UF8's V-Pots, and how the UF1
 //                 draws it as an EQ                             -> maps.json (uc1, eq)
 //   #instruments  what each instrument plug-in puts on the UF8 on LAYER 2 (five pages x 8 faders,
@@ -62,6 +62,7 @@
 
   // ------------------------------------------------------------ sections and the list
   function route() {
+    if (/^#softkeys/.test(location.hash)) { history.replaceState(null, '', '#keys'); }   // merged into Key Mapping
     var h = (location.hash || '#instruments').slice(1).split('/');
     var s = ['instruments', 'plugins', 'midicc', 'keys', 'softkeys'].indexOf(h[0]) >= 0 ? h[0] : 'instruments';
     var daw = s === 'keys' || s === 'softkeys' || s === 'plugins';     // DAW Control's three tabs
@@ -78,11 +79,11 @@
         instruments: 'UF8 LAYER 2: five pages (SOFT 1\u20135), each with 8 faders, 8 V-Pots and the 8 soft keys above the screens',
         plugins: 'What each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ',
         midicc: 'UF8 LAYER 3: the faders, V-Pots and soft keys as MIDI CC controllers',
-        keys: 'The UF8\u2019s and UF1\u2019s key colours, and what their command keys do',
+        keys: 'The UF8\u2019s and UF1\u2019s keys: colours, commands, the UF8\u2019s soft-key banks and the UF1\u2019s USER 1\u20133 keys',
         softkeys: 'The UF8\u2019s top soft keys in five banks (SOFT 1\u20135), and the UF1\u2019s USER keys' }[s];
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
-      if (s === 'keys') { $('list').innerHTML = ''; window.KeysPage.open($('main'), { api: api, state: state, picker: $('picker') }); return; }
+      if (s === 'keys') { $('list').innerHTML = ''; window.KeysPage.open($('main'), { api: api, state: state, picker: $('picker'), surface: /^uf1$/i.test(h[1] || '') ? 'uf1' : null }); return; }
       if (s === 'softkeys') { $('list').innerHTML = ''; window.SoftKeysPage.open($('main'), { api: api, state: state, picker: $('picker') }); return; }
       loadList().then(function () {
         var go = cid || lastPicked();
@@ -573,7 +574,7 @@
                                                  band: inst.pg().name });
       var wrap = el('div', 'facewrap');
       m.appendChild(wrap);
-      Faces.uf8(wrap, { layer: 2, page: inst.page, pageNames: cur.map.pages.map(function (p) { return p.name; }),
+      Faces.uf8(wrap, { layer: 2, layerFunc: 'instruments', page: inst.page, pageNames: cur.map.pages.map(function (p) { return p.name; }),
                         onPage: function (n) { inst.goPage(n); }, strips: strips });
       var lg = el('div', 'legend');
       lg.innerHTML = 'Drawn as the UF8 shows it on LAYER 2: the <b>soft key</b>\u2019s label in the top zone of the screen, ' +
@@ -934,7 +935,7 @@
     for (var i = 0; i < 8; i++) strips.push({ key: ccCtl('keys', i), vpot: ccCtl('vpots', i), fader: ccCtl('faders', i), band: 'CC' });
     var wrap = el('div', 'facewrap cc');
     m.appendChild(wrap);
-    Faces.uf8(wrap, { layer: 3, page: null, strips: strips });
+    Faces.uf8(wrap, { layer: 3, layerFunc: 'midicc', page: null, strips: strips });
     var lg = el('div', 'legend');
     lg.innerHTML = 'Drawn as the UF8 shows it on LAYER 3. <b>Click</b> a fader, V-Pot or soft key (or its part of the screen) ' +
       'to set its CC and name on the right. A <b>V-Pot</b> without a CC fine-tunes the fader below it. A <b>soft key</b> with a CC ' +

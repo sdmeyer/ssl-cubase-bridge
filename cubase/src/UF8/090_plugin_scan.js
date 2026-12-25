@@ -64,6 +64,44 @@ function tryCall(name, args) {       // optional API methods: use them only if p
     } catch (e) { return undefined }
 }
 
+// one object and everything under it, as scan lines ("OBJECT ..." then "  P ..." per parameter)
+function scanWalk(activeDevice, dd, am, id, depth, path, count) {
+    if (depth > 5 || count.objects > 400) return
+    count.objects++
+    var title = '', n = 0
+    function opt(name, args) { try { return typeof dd[name] === 'function' ? dd[name].apply(dd, args) : undefined } catch (e) { return undefined } }
+    try { title = dd.getObjectTitle(am, id) } catch (e) { }
+    try { n = dd.getNumberOfParameters(am, id) } catch (e) { n = 0 }
+    var extra = []
+    var tn = opt('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
+    var un = opt('getObjectUniqueName', [am, id]); if (un !== undefined) extra.push('unique=' + un)
+    var uid = opt('getObjectUniqueID', [am, id]); if (uid !== undefined) extra.push('uid=' + uid)
+    var p = path ? path + ' > ' + title : title
+    scanLine(activeDevice, 0x21, 'OBJECT depth=' + depth + ' id=' + id + ' params=' + n +
+        ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
+    for (var i = 0; i < n; i++) {
+        var tag = -1, t = '', dv = '', u = '', pv = ''
+        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { }
+        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { }
+        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { }
+        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { }
+        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
+        var steps = opt('getParameterStepCount', [am, id, tag])
+        var flags = opt('getParameterFlags', [am, id, tag])
+        scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
+            ' | ' + u + ' | ' + pv + (steps !== undefined ? ' | steps=' + steps : '') +
+            (flags !== undefined ? ' | flags=' + flags : ''))
+        count.params++
+    }
+    var c = 0
+    try { c = dd.getNumberOfChildObjects(am, id) } catch (e) { c = 0 }
+    for (var j = 0; j < c; j++) {
+        var cid = -1
+        try { cid = dd.getChildObjectID(am, id, j) } catch (e) { continue }
+        scanWalk(activeDevice, dd, am, cid, depth + 1, p, count)
+    }
+}
+
 function scan(activeDevice) {
     send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [2]))
     if (!ensureDirectAccess() || !gMapping) {
@@ -79,46 +117,10 @@ function scan(activeDevice) {
     try { for (var k in da) methods.push(k) } catch (e) { }
     scanLine(activeDevice, 0x21, 'API ' + methods.join(' '))
     var count = { objects: 0, params: 0 }
-
-    function walk(id, depth, path) {
-        if (depth > 5 || count.objects > 400) return
-        count.objects++
-        var title = '', n = 0
-        try { title = da.getObjectTitle(am, id) } catch (e) { }
-        try { n = da.getNumberOfParameters(am, id) } catch (e) { n = 0 }
-        var extra = []
-        var tn = tryCall('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
-        var un = tryCall('getObjectUniqueName', [am, id]); if (un !== undefined) extra.push('unique=' + un)
-        var uid = tryCall('getObjectUniqueID', [am, id]); if (uid !== undefined) extra.push('uid=' + uid)
-        var p = path ? path + ' > ' + title : title
-        scanLine(activeDevice, 0x21, 'OBJECT depth=' + depth + ' id=' + id + ' params=' + n +
-            ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
-        for (var i = 0; i < n; i++) {
-            var tag = -1, t = '', dv = '', u = '', pv = ''
-            try { tag = da.getParameterTagByIndex(am, id, i) } catch (e) { }
-            try { t = da.getParameterTitle(am, id, tag, 128) } catch (e) { }
-            try { dv = da.getParameterDisplayValue(am, id, tag) } catch (e) { }
-            try { u = da.getParameterDisplayUnits(am, id, tag) } catch (e) { }
-            try { pv = Number(da.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
-            var steps = tryCall('getParameterStepCount', [am, id, tag])
-            var flags = tryCall('getParameterFlags', [am, id, tag])
-            scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
-                ' | ' + u + ' | ' + pv + (steps !== undefined ? ' | steps=' + steps : '') +
-                (flags !== undefined ? ' | flags=' + flags : ''))
-            count.params++
-        }
-        var c = 0
-        try { c = da.getNumberOfChildObjects(am, id) } catch (e) { c = 0 }
-        for (var j = 0; j < c; j++) {
-            var cid = -1
-            try { cid = da.getChildObjectID(am, id, j) } catch (e) { continue }
-            walk(cid, depth + 1, p)
-        }
-    }
     var base = -1
     try { base = da.getBaseObjectID(am) } catch (e) { }
     if (base < 0) scanLine(activeDevice, 0x21, 'SCAN FAILED: no base object for the selected track')
-    else walk(base, 0, '')
+    else scanWalk(activeDevice, da, am, base, 0, '', count)
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters')
     send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [1]))
 }

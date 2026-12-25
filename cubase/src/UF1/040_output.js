@@ -40,8 +40,12 @@ midiInput.mOnSysex = function (activeDevice, message) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
         eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
-                                                     // 4 = USER: the bridge draws those keys itself)
-        paintSoftKeys(activeDevice)
+                                                     // 2-4 = USER 1-3: the bridge draws those keys itself)
+        // the bridge drew other things on these keys meanwhile: send the EQ keys again, fresh
+        for (var sk = 0; sk < 4; sk++) { delete cache['skl' + sk]; delete cache['lampSoft ' + (sk + 1)] }
+        delete cache['lamp5-8']
+        if (eqMode && gMapping) eqCheck(activeDevice)
+        else paintSoftKeys(activeDevice)
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {
         potWidth = message[5] === 1                  // the selected track's UF8 strip: width mode
         if (widthActive()) paintWidth(activeDevice)

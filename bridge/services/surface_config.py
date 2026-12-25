@@ -264,10 +264,10 @@ def bank_key(bank, i, src=None):
             "kind": b["kind"]}
 
 
-def user_key(bank, i):
-    """the UF1's USER bank 0-4, key 0-3 -> (press, SHIFT + press), each ("cmd", cat, name) /
-    ("keys", s) / None; SHIFT unset = the press"""
-    k = settings.user_keys()[bank][i]
+def user_key(bank, i, u=0):
+    """the UF1's USER u+1 (0-2), bank 0-4, key 0-3 -> (press, SHIFT + press), each ("cmd", cat,
+    name) / ("keys", s) / None; SHIFT unset = the press"""
+    k = settings.user_keys(u)[bank][i]
     press = ("cmd", k["cubase"][0], k["cubase"][1]) if k["cubase"] else ("keys", k["keys"]) if k["keys"] else None
     return press, _cmd(k["shift"]) or press
 
@@ -287,15 +287,16 @@ def script_banks(surface, src=None):
                     del e["shift"]               # SHIFT as the press: the script falls back to it
                 if e:
                     out["%d.%d" % (b, i)] = e
-    elif surface == "uf1":
-        for b in range(5):
-            for i in range(4):
-                press, shift = user_key(b, i)
-                e = {st: list(c[1:]) for st, c in (("plain", press), ("shift", shift)) if c and c[0] == "cmd"}
-                if e.get("shift") and e.get("shift") == e.get("plain"):
-                    del e["shift"]
-                if e:
-                    out["%d.%d" % (b + 1, i)] = e
+    elif surface == "uf1":                     # "bank.key" for USER 1 (as before), "set.bank.key" for 2-3
+        for u in range(3):
+            for b in range(5):
+                for i in range(4):
+                    press, shift = user_key(b, i, u)
+                    e = {st: list(c[1:]) for st, c in (("plain", press), ("shift", shift)) if c and c[0] == "cmd"}
+                    if e.get("shift") and e.get("shift") == e.get("plain"):
+                        del e["shift"]
+                    if e:
+                        out[("%d.%d" % (b + 1, i)) if u == 0 else ("%d.%d.%d" % (u + 1, b + 1, i))] = e
     return out
 
 
@@ -552,24 +553,32 @@ def softkeys():
                 "keys": [{"label": str(k.get("label") or "")[:BANK_LABEL], "colour": k.get("colour"),
                           "press": _clean_cmd(k.get("press")), "shift": _clean_cmd(k.get("shift"))}
                          for k in b["keys"]]}
-    user = []
-    for row in settings.user_keys():
-        user.append([{"label": k["label"], "colour": None, "press": ({"cubase": k["cubase"]} if k["cubase"] else
-                                                                       {"keys": k["keys"]} if k["keys"] else None),
-                      "shift": _clean_cmd(k["shift"])} for k in row])
     uk = settings.SETTINGS.get("user_keys") or {}
-    for b in range(5):                         # colours as written (a name or [r, g, b])
-        row = uk.get("bank%d" % (b + 1)) or []
-        for i in range(4):
-            if i < len(row) and isinstance(row[i], dict):
-                user[b][i]["colour"] = row[i].get("colour")
+    users = []
+    for u in range(3):                         # USER 1-3
+        user = []
+        for row in settings.user_keys(u):
+            user.append([{"label": k["label"], "colour": None, "press": ({"cubase": k["cubase"]} if k["cubase"] else
+                                                                           {"keys": k["keys"]} if k["keys"] else None),
+                          "shift": _clean_cmd(k["shift"])} for k in row])
+        for b in range(5):                     # colours as written (a name or [r, g, b])
+            row = uk.get(settings.user_bank_key(u, b)) or []
+            for i in range(4):
+                if i < len(row) and isinstance(row[i], dict):
+                    user[b][i]["colour"] = row[i].get("colour")
+        users.append(user)
     return {"banks": [raw(b) for b in banks()], "starting": [raw(b) for b in banks(DEFAULT_BANKS)],
-            "mine": bool(my_banks()), "user": user, "common": [list(c) for c in COMMON], "label_max": BANK_LABEL}
+            "mine": bool(my_banks()), "user": users[0], "users": users, "common": [list(c) for c in COMMON], "label_max": BANK_LABEL}
 
 
-def save_softkeys(bank_list=None, user=None, reset=False):
+def save_softkeys(bank_list=None, user=None, reset=False, users=None):
     """the Soft keys tab's changes into settings.json: surfaces.uf8.banks (reset: the starting
-    ones again) and user_keys bank1-5"""
+    ones again) and the UF1's USER keys: user (USER 1 alone, as before) or users (USER 1-3)"""
+    if users is not None:
+        for u in range(3):
+            if u < len(users) and isinstance(users[u], list):
+                _save_user(users[u], u)
+        user = None
     if reset or bank_list is not None:
         sec = dict(_section("uf8"))
         if reset:
@@ -594,20 +603,25 @@ def save_softkeys(bank_list=None, user=None, reset=False):
             sec["banks"] = out
         settings.put_section("surfaces", "uf8", {k: v for k, v in sec.items() if v})
     if user is not None:
-        for b in range(5):
-            row = user[b] if b < len(user) and isinstance(user[b], list) else []
-            keys = []
-            for i in range(4):
-                k = row[i] if i < len(row) and isinstance(row[i], dict) else {}
-                e = {"label": str(k.get("label") or "")[:13]}
-                if _clean_colour(k.get("colour")):
-                    e["colour"] = k["colour"]
-                c = _clean_cmd(k.get("press"))
-                if c:
-                    e.update(c)                  # {"keys": ...} or {"cubase": [...]}
-                sh = _clean_cmd(k.get("shift"))
-                if sh:
-                    e["shift"] = sh
-                keys.append(e)
-            settings.put_section("user_keys", "bank%d" % (b + 1), keys)
+        _save_user(user, 0)
     return softkeys()
+
+
+def _save_user(user, u):
+    """USER u+1's five banks of four into settings.json (user_keys)"""
+    for b in range(5):
+        row = user[b] if b < len(user) and isinstance(user[b], list) else []
+        keys = []
+        for i in range(4):
+            k = row[i] if i < len(row) and isinstance(row[i], dict) else {}
+            e = {"label": str(k.get("label") or "")[:13]}
+            if _clean_colour(k.get("colour")):
+                e["colour"] = k["colour"]
+            c = _clean_cmd(k.get("press"))
+            if c:
+                e.update(c)                  # {"keys": ...} or {"cubase": [...]}
+            sh = _clean_cmd(k.get("shift"))
+            if sh:
+                e["shift"] = sh
+            keys.append(e)
+        settings.put_section("user_keys", settings.user_bank_key(u, b), keys)

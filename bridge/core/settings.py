@@ -69,8 +69,9 @@ DEFAULTS = {
         "lines": 1
     },
     "user_keys": {
-        "_help": "UF1 USER mode (hold MODE, press key 4): the four keys above the screen are "
-                 "user keys, five banks of four; the 5-8 key steps through the banks (SHIFT + 5-8 "
+        "_help": "UF1 USER 1-3 (hold MODE, press key 2, 3 or 4): the four keys above the screen are "
+                 "user keys, five banks of four in each (USER 1: bank1-bank5, USER 2: user2_bank1-5, "
+                 "USER 3: user3_bank1-5); the 5-8 key steps through the banks (SHIFT + 5-8 "
                  "back). Each key is {\"label\": ..., \"colour\": ..., \"keys\": ...}, or \"cubase\": "
                  "[category, command] for a Cubase command, and \"shift\": {\"keys\" or \"cubase\"} for "
                  "SHIFT + the key (the app's DAW Control > Soft keys edits them). keys = a "
@@ -185,13 +186,20 @@ def colour(v, default=(255, 255, 255)):
     return COLOURS.get(str(v or "").strip().lower(), default)
 
 
-def user_keys():
-    """[bank 0-4][key 0-3] -> {"label", "rgb", "keys" (your shortcut), "cubase" ([category, name]
-    or None), "shift" ({"keys"} / {"cubase"} / {}: SHIFT + the key; unset = as the press)}"""
+def user_bank_key(u, b):
+    """the settings key of USER u+1's bank b+1: USER 1 keeps "bank1"-"bank5" (as before USER 2-3
+    came), USER 2 and 3 are "user2_bank1" ..."""
+    return "bank%d" % (b + 1) if u == 0 else "user%d_bank%d" % (u + 1, b + 1)
+
+
+def user_keys(u=0):
+    """USER u+1 (u 0-2): [bank 0-4][key 0-3] -> {"label", "rgb", "keys" (your shortcut), "cubase"
+    ([category, name] or None), "shift" ({"keys"} / {"cubase"} / {}: SHIFT + the key; unset = as
+    the press)}"""
     uk = SETTINGS.get("user_keys") or {}
     out = []
     for b in range(5):
-        row = uk.get("bank%d" % (b + 1)) or []
+        row = uk.get(user_bank_key(u, b)) or []
         keys = []
         for k in range(4):
             e = row[k] if k < len(row) and isinstance(row[k], dict) else {}

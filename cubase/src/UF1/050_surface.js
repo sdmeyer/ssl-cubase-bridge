@@ -57,15 +57,15 @@ var keys = {}
 for (var k = 0; k < KEYS.length; k++)
     keys[KEYS[k][0]] = makeButton(20 + (k % 8) * 2, Math.floor(k / 8), KEYS[k][1], KEYS[k][0])
 
-// USER mode (hold MODE, key 4): five banks of the four screen keys. The bridge sends
-// them on channel 5, note bank * 4 + key; the script binds nothing to them, so each
-// one is free for Cubase's MIDI Remote Mapping Assistant (rows = banks 1-5,
-// columns = keys 1-4, right of the other keys).
+// USER 1-3 (hold MODE, key 2, 3 or 4): five banks of the four screen keys in each. The
+// bridge sends them on channel 5, note set * 20 + bank * 4 + key; the script binds nothing
+// to them, so each one is free for Cubase's MIDI Remote Mapping Assistant (rows = USER 1
+// banks 1-5, then USER 2's, then USER 3's; columns = keys 1-4, right of the other keys).
 var CH_USER = 4
 var userKeys = []
-for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
-    var u = surface.makeButton(38 + uk * 2, ub, 2, 1)
-    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, ub * 4 + uk)
+for (var us = 0; us < 3; us++) for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
+    var u = surface.makeButton(38 + uk * 2, us * 5 + ub, 2, 1)
+    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + ub * 4 + uk)
     userKeys.push(u)
 }
 

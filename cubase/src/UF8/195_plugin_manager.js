@@ -7,6 +7,8 @@
 //                     type 0)
 //                     0x25 <strip> <slot> <uid>  load <uid> into the slot (the browser)
 //                     0x26 <strip>               send Cubase's plug-in list (0x5B-0x5D)
+//                     0x27 <strip> <slot>        take the plug-in out of the slot (as the test's clears)
+//                     0x2E <strip> <slot>        scan the slot's plug-in (scan lines 0x20-0x23, as the 360 key)
 //   script -> bridge  0x56 <title> test log begins, 0x57 <line>, 0x58 the last line goes on,
 //                     0x59 <summary> it ends; 0x5A <strip> <slot> <0 failed, 1 done> <text>
 //                     0x5B list begins, 0x5C <uid TAB name TAB vendor TAB category TAB collection>
@@ -193,11 +195,40 @@ function pmLoad(activeDevice, i, slot, uid) {
     mixStrip(activeDevice, i)
 }
 
+// take a plug-in out of a slot: Cubase's Plugin Manager with no plug-in, else the slot's effect
+// type set to none; says which worked (0x5A)
+function pmRemove(activeDevice, i, slot) {
+    var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1, pm = pmManager(d), how = ''
+    if (s < 0) how = 'slot ' + slot + ' not found'
+    else {
+        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { }
+        if (pmSlotState(d, am, s).kids > 0) {
+            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { }
+            how = pmSlotState(d, am, s).kids > 0 ? 'still there' : 'removed (effect type)'
+        } else how = 'removed'
+    }
+    send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
+    delete cache['pml' + i]
+    if (mixPick[i] === slot) mixPick[i] = 0
+    mixStrip(activeDevice, i)
+}
+// scan one slot's plug-in, for a plug-in the library has no scan of
+function pmScan(activeDevice, i, slot) {
+    var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1
+    if (s < 0 || pmSlotState(d, am, s).kids < 1) return
+    var track = chTitle[i] || ('Strip ' + (i + 1)), count = { objects: 0, params: 0 }
+    scanLine(activeDevice, 0x20, track)
+    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { }
+    scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters (slot ' + slot + ', from the app\'s Mixer)')
+}
+
 function pmMessage(activeDevice, cmd, message) {
     var i = message[5]
     if (!(i < 8)) return
     if (cmd === 0x24) pmTest(activeDevice, i, message[6], message[7], pmText(message, 8))
     else if (cmd === 0x25) pmLoad(activeDevice, i, message[6], pmText(message, 7))
+    else if (cmd === 0x27) pmRemove(activeDevice, i, message[6])
+    else if (cmd === 0x2E) pmScan(activeDevice, i, message[6])
     else if (cmd === 0x26) {
         var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, 1) : -1
         if (s < 0) { pmLine(activeDevice, 0x5B, ''); pmLine(activeDevice, 0x5D, '0\tno slot to ask on strip ' + (i + 1)); return }

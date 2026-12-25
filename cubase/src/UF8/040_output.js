@@ -83,7 +83,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         if (gMapping) panPoll(activeDevice)
         mixPoll(activeDevice)
         pmPoll(activeDevice)
-    } else if (cmd >= 0x24 && cmd <= 0x26) {           // plug-ins into slots (195_plugin_manager.js)
+    } else if ((cmd >= 0x24 && cmd <= 0x27) || cmd === 0x2E) {           // plug-ins into slots (195_plugin_manager.js)
         pmMessage(activeDevice, cmd, message)
     } else if (cmd >= 0x1C && cmd <= 0x1F) {           // the app's Mixer view (190_mixer_feed.js)
         mixMessage(activeDevice, cmd, message)

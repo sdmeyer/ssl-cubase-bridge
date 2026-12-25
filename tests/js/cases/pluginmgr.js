@@ -36,4 +36,9 @@ module.exports=function(M){
   for(let k=0;k<3;k++) raw(0x14,[0,0]);
   raw(0x24,[0,4,3]);
   console.log('test, clear (effect type) ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  raw(0x27,[0,1]);
+  console.log('remove slot 1 ->', calls.slice(-1)[0], '|', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 5a /));
+  raw(0x2E,[0,2]);
+  const sc=M.sent.slice(sm).map(M.dec).filter(x=>/^sx 2[0-3] /.test(x)); sm=M.sent.length;
+  console.log('scan slot 2 ->', sc.length, 'lines\n    '+sc[0]+'\n    '+sc[1].slice(0,160)+'\n    '+sc[sc.length-1]);
 };

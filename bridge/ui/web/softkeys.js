@@ -1,14 +1,14 @@
-// Soft keys (mapping.html#softkeys, under DAW Control): the UF8's eight top soft keys in five
-// banks, and the UF1's USER keys (five banks of four) -> settings.json surfaces.uf8.banks and
-// user_keys. On the DAW Control layer SOFT 1-5 pick a bank for the keys above the strips (the
+// Soft keys, a card on DAW Control > Key Mapping (keys.js): the UF8's eight top soft keys in
+// five banks, or the UF1's USER 1-3 keys (five banks of four each) -> settings.json
+// surfaces.uf8.banks and user_keys. On the DAW Control layer SOFT 1-5 pick a bank for the keys above the strips (the
 // same SOFT key again, or V-POT: the keys' own job, the track's instrument). Each key has a
 // label (the top of its strip's screen), a colour and what a press and SHIFT + press do: a
 // Cubase command (written into the installed scripts: Cubase then reloads them) or a keyboard
 // shortcut (sent by the bridge). A bank can instead be the channel strip across the strips.
 (function () {
   'use strict';
-  var data = null, host = null, opts = null;
-  var sel = { where: 'uf8', bank: 0, key: null };     // where: 'uf8' | 'uf1'
+  var data = null, host = null, opts = null, hooks = null, surface = 'uf8';
+  var sel = { where: 'uf8', set: 0, bank: 0, key: null };     // where: 'uf8' | 'uf1'; set: USER 1-3 (0-2)
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function hex(c) { return '#' + c.map(function (x) { return ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2); }).join(''); }
@@ -24,7 +24,7 @@
     opts.state('Saving\u2026');
     clearTimeout(timer);
     timer = setTimeout(function () {
-      var body = what === 'reset' ? { reset: true } : what === 'uf1' ? { user: data.user } : { banks: data.banks };
+      var body = what === 'reset' ? { reset: true } : what === 'uf1' ? { users: data.users } : { banks: data.banks };
       opts.api('/api/softkeys', body).then(function (d) {
         data = d;
         opts.state(d.message || 'Saved \u00b7 the controllers show it within a couple of seconds');
@@ -44,7 +44,7 @@
     b.appendChild(el('span', 'skcmd', cmdText(k.press) || 'nothing'));
     if (k.shift) b.appendChild(el('span', 'skshift', '\u21e7 ' + cmdText(k.shift)));
     b.title = n;
-    b.onclick = onClick;
+    b.onclick = function () { onClick(); if (hooks && hooks.onSelect) hooks.onSelect(); else draw(); };
     return b;
   }
 
@@ -56,7 +56,7 @@
     data.banks.forEach(function (b, i) {
       var t = el('button', sel.where === 'uf8' && sel.bank === i ? 'on' : '', 'SOFT ' + (i + 1) + ' \u00b7 ' + b.name);
       t.type = 'button';
-      t.onclick = function () { sel = { where: 'uf8', bank: i, key: null }; draw(); };
+      t.onclick = function () { sel = { where: 'uf8', set: 0, bank: i, key: null }; draw(); };
       tabs.appendChild(t);
     });
     c.appendChild(tabs);
@@ -81,7 +81,7 @@
       (function (i) {
         if (!b.keys[i]) b.keys[i] = { label: '', colour: null, press: null, shift: null };
         keys.appendChild(keyTile(b.keys[i], sel.where === 'uf8' && sel.key === i, 'Strip ' + (i + 1),
-          function () { sel = { where: 'uf8', bank: sel.bank, key: i }; draw(); }));
+          function () { sel = { where: 'uf8', set: 0, bank: sel.bank, key: i }; }));
       })(i);
     }
     c.appendChild(keys);
@@ -95,16 +95,25 @@
     return c;
   }
 
+  var uset = 0;                                   // the USER mode shown
   function uf1Card() {
     var c = el('div', 'card');
-    c.appendChild(el('h3', '', 'UF1: USER keys'));
-    c.appendChild(el('div', 'sub', 'Hold MODE and press key 4 for USER mode: the four keys above the screen, five banks of them (5\u20138 steps through the banks). Keys with nothing on them stay free for Cubase\u2019s Mapping Assistant.'));
-    data.user.forEach(function (row, b) {
+    c.appendChild(el('h3', '', 'UF1: USER 1\u20133 keys'));
+    c.appendChild(el('div', 'sub', 'Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3: the four keys above the screen, five banks of them in each mode (5\u20138 steps through the banks). Keys with nothing on them stay free for Cubase\u2019s Mapping Assistant.'));
+    var tabs = el('div', 'seg skbanks');
+    [0, 1, 2].forEach(function (u) {
+      var t = el('button', uset === u ? 'on' : '', 'USER ' + (u + 1) + ' \u00b7 MODE + key ' + (u + 2));
+      t.type = 'button';
+      t.onclick = function () { uset = u; if (sel.where === 'uf1') sel.key = null; draw(); };
+      tabs.appendChild(t);
+    });
+    c.appendChild(tabs);
+    data.users[uset].forEach(function (row, b) {
       var r = el('div', 'skurow');
       r.appendChild(el('span', 'skbank', 'Bank ' + (b + 1)));
       row.forEach(function (k, i) {
-        r.appendChild(keyTile(k, sel.where === 'uf1' && sel.bank === b && sel.key === i, 'Key ' + (i + 1),
-          function () { sel = { where: 'uf1', bank: b, key: i }; draw(); }));
+        r.appendChild(keyTile(k, sel.where === 'uf1' && sel.set === uset && sel.bank === b && sel.key === i, 'Key ' + (i + 1),
+          function () { sel = { where: 'uf1', set: uset, bank: b, key: i }; }));
       });
       c.appendChild(r);
     });
@@ -112,21 +121,16 @@
   }
 
   function draw() {
+    if (!host) return;
     host.innerHTML = '';
-    var head = el('div', 'head'), h = el('div');
-    h.appendChild(el('h1', '', 'Soft keys'));
-    h.appendChild(el('div', 'meta', 'Banks of commands for the UF8\u2019s keys above the strips and the UF1\u2019s USER keys. Click a key. ' +
-      'Labels, colours and shortcuts reach the controllers within seconds; a Cubase command needs Cubase to reload its scripts (Studio \u203a MIDI Remote Manager \u203a Reload Scripts).'));
-    head.appendChild(h);
-    host.appendChild(head);
-    host.appendChild(uf8Card());
-    host.appendChild(uf1Card());
-    drawPicker();
+    if (!data) { host.appendChild(el('div', 'card', 'Loading\u2026')); return; }
+    host.appendChild(surface === 'uf8' ? uf8Card() : uf1Card());
+    if (sel.key !== null) drawPicker();
   }
 
   // ---------------------------------------------------------------- the key's editor
   function keyTitle(st) {
-    var where = sel.where === 'uf8' ? 'SOFT ' + (sel.bank + 1) + ', strip ' + (sel.key + 1) : 'USER bank ' + (sel.bank + 1) + ', key ' + (sel.key + 1);
+    var where = sel.where === 'uf8' ? 'SOFT ' + (sel.bank + 1) + ', strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' bank ' + (sel.bank + 1) + ', key ' + (sel.key + 1);
     return where + (st === 'shift' ? ' \u00b7 SHIFT + press' : ' \u00b7 press');
   }
   // a key with no label yet takes the command's name, cut to fit
@@ -167,10 +171,10 @@
     var box = opts.picker;
     box.innerHTML = '';
     var uf8 = sel.where === 'uf8';
-    var k = sel.key === null ? null : uf8 ? data.banks[sel.bank].keys[sel.key] : data.user[sel.bank][sel.key];
+    var k = sel.key === null ? null : uf8 ? data.banks[sel.bank].keys[sel.key] : data.users[sel.set][sel.bank][sel.key];
     if (!k) { box.appendChild(el('div', 'empty', 'Click a key to set its label, colour and commands.')); return; }
     var ph = el('div', 'ph');
-    ph.appendChild(el('h3', '', uf8 ? 'SOFT ' + (sel.bank + 1) + ' \u00b7 strip ' + (sel.key + 1) : 'USER bank ' + (sel.bank + 1) + ' \u00b7 key ' + (sel.key + 1)));
+    ph.appendChild(el('h3', '', uf8 ? 'SOFT ' + (sel.bank + 1) + ' \u00b7 strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' \u00b7 bank ' + (sel.bank + 1) + ' \u00b7 key ' + (sel.key + 1)));
     ph.appendChild(el('div', 'sub', uf8 ? data.banks[sel.bank].name : 'UF1'));
     box.appendChild(ph);
     var c = el('div', 'kpick'), where = sel.where;
@@ -199,12 +203,22 @@
     box.appendChild(c);
   }
 
-  // o: { api, state, picker } from mapping.js
+  // the card for the UF8 or UF1 on Key Mapping (keys.js): o { api, state, picker }, h { onSelect }
   window.SoftKeysPage = {
-    open: function (main, o) {
-      host = main; opts = o;
-      o.api('/api/softkeys').then(function (d) { data = d; draw(); })
-        .catch(function () { main.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
-    }
+    card: function (surf, o, h) {
+      surface = surf; opts = o; hooks = h;
+      if (sel.where !== surf) sel = { where: surf, set: uset, bank: surf === 'uf8' ? sel.bank : 0, key: null };
+      host = el('div', 'skcard');
+      if (data) draw();
+      else {
+        draw();
+        o.api('/api/softkeys').then(function (d) { data = d; draw(); })
+          .catch(function () { if (host) host.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
+      }
+      return host;
+    },
+    selected: function () { return sel.key !== null; },
+    clear: function () { sel.key = null; },
+    picker: function () { drawPicker(); }
   };
 })();

@@ -152,6 +152,7 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .pot .l { font-size: 9.5px; color: #c8cacd; white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 .pot .v { font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .pot.side { flex-direction: row; gap: 8px; }
+.pot.bare { width: 100%; }
 .pot.side .lv { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 40px; }
 .pot.side .l { font-size: 9.5px; }
 .panrow { display: flex; justify-content: center; padding-bottom: 5px; border-bottom: 1px solid #2e3034; }
@@ -168,15 +169,15 @@ body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none
 .fleft { display: flex; flex-direction: column; justify-content: space-between; width: 46px; flex: none; }
 .lamps { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.lamp i { width: 28px; height: 22px; border-radius: 3px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
+.lamp i { width: 22px; height: 22px; border-radius: 2px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
 .lamp span { font-size: 9px; color: #c8cacd; }
 .fz { flex: 1; display: flex; justify-content: flex-start; gap: 4px; padding: 0; min-height: 200px; }
 .track { position: relative; width: 52px; cursor: ns-resize; touch-action: none; }
 .track .slotline { position: absolute; left: 22px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #060607; border: 1px solid #45474c; }
 .track .tick { position: absolute; left: 34px; display: flex; align-items: center; gap: 3px; transform: translateY(-50%); font-size: 8.5px; color: #c8cacd; }
 .track .tick i { width: 3px; height: 3px; border-radius: 50%; background: #c8cacd; }
-.track .fcap { position: absolute; left: 10px; width: 28px; height: 52px; transform: translateY(-50%); border-radius: 3px; background: #2b2c30;
-  border: 1px solid #76787e; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 3px; box-shadow: 0 3px 6px rgba(0,0,0,.6); }
+.track .fcap { position: absolute; left: 13px; width: 22px; height: 52px; transform: translateY(-50%); border-radius: 2px; background: #2b2c30;
+  border: 1px solid #76787e; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 2px; box-shadow: 0 3px 6px rgba(0,0,0,.6); }
 .track .fcap i { height: 1px; background: #45474c; display: block; }
 .track .fcap i.c { height: 2px; background: #f2f2f2; }
 .mtr { display: flex; gap: 2px; padding: 1px; background: #0b0c0d; border: 1px solid #2e3034; }
@@ -209,7 +210,7 @@ button.box.empty:hover { border-color: #8a8d93; background: #26282c; }
 .pphead { display: flex; align-items: center; gap: 8px; }
 .pphead b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; font-size: 14px; }
 .x { min-height: 0 !important; width: 28px; height: 28px; padding: 0 !important; font-size: 18px; line-height: 1; }
-#ppQ { height: 36px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--field); color: var(--text); font: inherit; }
+#ppQ { height: 46px; padding: 0 14px; font-size: 15px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--field); color: var(--text); font: inherit; }
 #ppQ:focus { outline: 2px solid var(--sel); outline-offset: 0; }
 .ppkinds { display: flex; flex-wrap: wrap; gap: 5px; }
 .ppkinds button { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 999px; color: var(--muted); }
@@ -238,3 +239,15 @@ button.box.empty:hover { border-color: #8a8d93; background: #26282c; }
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; max-width: min(640px, 90vw); padding: 10px 16px;
   border-radius: 8px; background: #2a2c31; border: 1px solid var(--line-strong); box-shadow: var(--sh2); font-size: 13px; }
 .toast.bad { border-color: #d23b3b; background: #3a1a1a; }
+
+.rem { width: 20px; height: 20px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.rem:hover { color: #fff; border-color: #d23b3b; }
+.rem.sure { background: #5a1414; border-color: #d23b3b; color: #fff; }
+.li .rem { width: 18px; height: 18px; }
+.scope.vu.off { opacity: .55; }
+/* the shown insert's row: three small buttons, so the name keeps its room */
+.slot { gap: 3px; padding: 0 2px 0 5px; }
+.slot .byp, .slot .rep, .slot .rem { width: 17px; height: 17px; border-radius: 3px; }
+.slot .byp svg, .slot .rep svg { width: 10px; height: 10px; }
+.slot .rem svg { width: 9px; height: 9px; }

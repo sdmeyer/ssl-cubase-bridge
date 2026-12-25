@@ -35,3 +35,8 @@ three polls ->
     sx 59 0 s l o t   n o w :   N o   E f f e c t
 test, clear (empty ID) -> trySetSlotPlugin slot 4 "" true
 test, clear (effect type) -> 4 Effect Type 0
+remove slot 1 -> trySetSlotPlugin slot 1 "" true | 1 Effect Type 0 | sx 5a 0 1 0 s t i l l   t h e r e
+scan slot 2 -> 15 lines
+    sx 20 0 V o c a l
+    sx 21 0 O B J E C T   d e p t h = 3   i d = 3   p a r a m s = 1 2   |   V o c a l   >   I n s e r t s   >   2   >   S S L   N a t i v e   B u s   C o m p r e s 
+    sx 22 0 1   o b j e c t s ,   1 2   p a r a m e t e r s   ( s l o t   2 ,   f r o m   t h e   a p p ' s   M i x e r )

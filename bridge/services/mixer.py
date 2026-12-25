@@ -7,7 +7,9 @@ strip's inserts (51), the controls of the insert shown on it (52: the UC1's knob
 plug-in's own value text and parameter name; bK~on for the switches SSL's maps name), the
 send destinations (53), the shown insert's EQ (54, as for the UF1's graph) and whether the
 UF8 is in PLUGIN mode (55: the page shows plug-in controls then, otherwise the sends).
-An insert shows by the name you gave the plug-in on the Plugins page (plugin_names), if any. Levels come
+An insert shows by the name you gave the plug-in on the Plugins page (plugin_names), if any. A
+plug-in the library has no scan of is scanned once (SysEx 2E: its slot only, saved in scans/ as
+the 360 key's scans), so the app can work out its starting map. Levels come
 from the script's meters (05) and gain reduction from SSL's plug-ins (services/sslcore.py):
 Cubase gives scripts no gain-reduction meter, so only SSL's channel strips and bus
 compressors have one.
@@ -23,6 +25,7 @@ http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<actio
   set     strip field value  0 volume, 1 pan, 2-9 sends 1-8 (value 0..1)
   load    strip slot uid    put that plug-in into the slot (Cubase 15.0.20+: its Plugin Manager);
                         the result comes back as STATE["mixer"]["load"]
+  remove  strip slot   take the plug-in out of the slot (answer as for load)
   catalogue  strip      ask Cubase for its plug-in list (kept in cubase_plugins.json)
   probe   strip slot action [uid]   the Plugin Manager test: 0 read, 1 load, 2 clear (empty ID),
                         3 clear (effect type); its log goes to probes/<time> plugin manager.txt
@@ -61,6 +64,7 @@ mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip()
 _probe = None                  # the test log being written: {"title", "lines"}
 _list = None                   # Cubase's plug-in list coming in: [entries]
 _stream = None                 # which of the two 0x58 continues
+_scan_asked = set()            # class IDs asked for a scan this run
 
 
 def attach(uf8):
@@ -110,12 +114,14 @@ def on_script(cmd, s, data):
         for row in _text(data).split("|"):
             f = row.split("~", 4)
             if len(f) == 5 and f[0].isdigit():
+                name, _, cid = f[4].partition("~")       # the class ID after the name (since v0.26)
                 try:
-                    short = plugin_names.short_for(f[4])
+                    short = plugin_names.short_for(name)
                 except Exception:
                     short = None
                 ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1",
-                            "name": f[4], "short": short or f[4]})
+                            "name": name, "short": short or name, "cid": cid.upper()})
+        _scan_unknown(s, ins)
 
     def apply(st):
         m = st["strips"][s]
@@ -324,6 +330,22 @@ def catalogue():
             "taken": cub.get("taken") if cub else None, "plugins": out}
 
 
+def _scan_unknown(s, ins):
+    """ask the script to scan a plug-in on the strip the library knows nothing of (once a run)"""
+    want = [it for it in ins if it["cid"] and it["cid"] not in _scan_asked]
+    if not want:
+        return
+    try:
+        from services import plugin_library
+        known = plugin_library.plugins()
+    except Exception:
+        return
+    for it in want:
+        _scan_asked.add(it["cid"])
+        if it["cid"] not in known:
+            _send(0x2E, s, it["slot"])
+
+
 def _send(cmd, s, *data):
     if _uf8 is not None:
         try:
@@ -364,6 +386,11 @@ def handle(path, body):
             return 400, "application/json", b'{"message":"slot and uid"}'
         _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "loading", "t": time.time()}))
         _send(0x25, s, int(a["slot"]), *[ord(c) & 0x7F for c in uid[:120]])
+    elif act == "remove":
+        if not 1 <= int(a.get("slot", 0)) <= 16:
+            return 400, "application/json", b'{"message":"slot"}'
+        _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "removing", "t": time.time()}))
+        _send(0x27, s, int(a["slot"]))
     elif act == "catalogue":
         _send(0x26, s)
     elif act == "probe":

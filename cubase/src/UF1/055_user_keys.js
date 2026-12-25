@@ -29,17 +29,19 @@ function bindUserKey(name, builtin, when, after) {
     }
 }
 
-// ---- USER mode's five banks of four keys (the app's DAW Control > Soft keys): the Cubase
+// ---- USER 1-3's five banks of four keys (the app's DAW Control > Key Mapping): the Cubase
 // commands on them, written in when the bridge installs this script ({"bank.key": {plain:
 // [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
 var USER_BANKS = {}   // @@USER_BANKS@@
 function bindUserBanks() {               // once the user keys and the page are made (060)
     for (var bk in USER_BANKS) {
         (function (bk) {
-            var p = bk.split('.'), btn = userKeys[(+p[0] - 1) * 4 + (+p[1])], vars = {}
+            var p = bk.split('.')                    // "bank.key" (USER 1) or "set.bank.key" (USER 1-3)
+            if (p.length === 2) p.unshift('1')
+            var btn = userKeys[(+p[0] - 1) * 20 + (+p[1] - 1) * 4 + (+p[2])], vars = {}
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
-                vars[st] = surface.makeCustomValueVariable('userBank' + p[0] + '_' + p[1] + st)
+                vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
                 try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { }
             }
             btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {

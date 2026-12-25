@@ -3,6 +3,19 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.26.0: **DAW Control > Key Mapping** replaces Keys and Soft keys: one page per controller
+  (UF8 / UF1 beside the title) with the key colours and commands and, under the drawing, the
+  UF8's soft-key banks or the UF1's USER keys; the UF8 is drawn as on Instruments. **UF1 USER 1,
+  USER 2, USER 3** (MODE + key 2, 3, 4), five banks of four keys each. The Instruments and MIDI
+  CC drawings light the **LAYER key you set** for them and show your **tracks' colours**; page
+  buttons and switches sit beside the titles instead of far right. Mixer: **× removes** an
+  insert (asks once), a plug-in with no scan is **scanned and auto-mapped**, the "Map on the
+  Plugins page" link opens that plug-in, a **taller search box**, a VU over each compressor's
+  dynamics (dimmed and unprinted without gain reduction) and the EQ curve over the EQ, pan
+  without its label, SOLO / CUT / SEL and the fader cap as on the Controllers page, black gate
+  knobs. Fixed: the UF8 showed the combined panner's text (e.g. "C +100") after switching to a
+  balance panner until the V-Pot moved; the UF1's EQ keys didn't come back after USER mode
+  until another track was selected.
 - v0.25.0: **Add and replace insert plug-ins from the Mixer** (Cubase 15.0.20+: its Plugin
   Manager): click an empty slot box, an Empty row or ⇄ on the shown insert; a browser like the
   command browser finds the plug-in (your names, words in any order, kinds, Recently used),

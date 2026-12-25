@@ -93,7 +93,7 @@ body.full #side, body.full #picker { display: none; }
 .head { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 14px; }
 .head h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .head .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
-.head .actions { margin-left: auto; display: flex; gap: 8px; }
+.head .actions { margin-left: 8px; display: flex; gap: 8px; }   /* beside the title, not far right on a wide screen */
 
 /* page tabs */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
@@ -210,7 +210,7 @@ body.full #side, body.full #picker { display: none; }
 .pagebar .tabs { border-bottom: none; margin-bottom: 0; }
 .pagebar .tab { border: 1px solid var(--line); border-radius: 7px; }
 .pagebar .tab.sel { margin-bottom: 0; }
-.pagebar .opts { margin: 0 0 0 auto; }
+.pagebar .opts { margin: 0 0 0 12px; }
 
 .legend { color: var(--muted); font-size: 13px; margin-top: 12px; line-height: 1.5; }
 .legend b { color: var(--text); font-weight: 600; }
@@ -272,7 +272,11 @@ body.nolist #side { display: none; }
 .ccbar > button { border-style: dashed; padding: 7px 14px; border-radius: 8px; margin-left: 4px; }
 
 /* Keys (keys.js): the UF8 / UF1 key colours and commands */
-.head .ktabs { margin-left: auto; align-self: center; }
+.head .ktabs { margin-left: 0; align-self: center; }
+.titlerow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+/* Key Mapping: the UF8 the size it is on Instruments (whose page has the plug-in list beside it) */
+.facewrap.kwrap { max-width: min(max(420px, calc((100vh - var(--chrome)) * var(--ar, 2.2))), calc(100% - 280px)); }
+.skcard { margin-bottom: 14px; }
 .kwrap { margin-bottom: 8px; }
 .face .kkey { border: 1px solid #4a4c51; border-radius: 2px; background: #1c1d20; color: #111; font-weight: 700;
   display: flex; align-items: center; justify-content: center; line-height: 1; }

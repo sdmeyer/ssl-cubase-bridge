@@ -1,7 +1,7 @@
 // ---- the app's Mixer view (bridge services/mixer.py)
 // Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
-// (0x51) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
+// (0x51: slot~kind~on~mapped~name~class ID) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
 // whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
@@ -67,7 +67,7 @@ function mixStrip(activeDevice, i) {
         try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
-        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name))
+        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
         var it = { slot: ins.slot, name: ins.name, obj: ins.obj, e: e, kind: kind }
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it

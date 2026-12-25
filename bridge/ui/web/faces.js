@@ -93,10 +93,38 @@
   // a key centred on (x, y), drawn (not a control)
   function deadKey(p, x, y, ww, hh, label, o) {
     o = o || {};
-    p.rect(x - ww / 2, y - hh / 2, ww, hh, { rx: 1.4, fill: o.fill || '#1c1d20', stroke: '#4a4c51', 'stroke-width': 0.6 });
-    if (o.icon) p.text(x, y + 2.2, 6, o.icon, { fill: o.iconFill || '#8a8d93' });
+    var r = p.rect(x - ww / 2, y - hh / 2, ww, hh, { rx: 1.4, fill: o.fill || '#1c1d20', stroke: '#4a4c51', 'stroke-width': 0.6 });
+    var t = o.icon ? p.text(x, y + 2.2, 6, o.icon, { fill: o.iconFill || '#8a8d93' }) : null;
     if (label) p.label(x, p.below(y + hh / 2), label);
+    return { r: r, t: t };
   }
+
+  // ------------------------------------------------------------ live: the controllers' own colours
+  // The UF8's track colours (the bridge's mirror, /state) and which LAYER key holds each layer
+  // (/api/layers), every few seconds; the drawings repaint themselves (painters drop out once
+  // their drawing has left the page).
+  var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
+  var PALETTE = { 1: [184, 188, 255], 2: [255, 32, 32], 3: [32, 224, 64], 4: [32, 64, 255], 5: [16, 224, 240], 6: [192, 32, 255],
+                  7: [255, 224, 0], 8: [255, 138, 0], 9: [80, 32, 255], 10: [160, 255, 160], 11: [192, 128, 255], 12: [156, 158, 255] };
+  var live = { layers: null, colours: null }, painters = [];
+  function livePaint() { painters = painters.filter(function (f) { try { return f() !== false; } catch (e) { return false; } }); }
+  function liveLoad() {
+    if (!painters.length && live.layers && live.colours) return;
+    fetch('/api/layers', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.keys && String(d.keys) !== String(live.layers)) { live.layers = d.keys; livePaint(); } }).catch(function () { });
+    fetch(BRIDGE + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
+      var ss = st && st.uf8 && st.uf8.strips;
+      if (!ss) return;
+      var c = ss.map(function (x) { return x.name || x.colour ? x.colour || 0 : 0; });
+      if (String(c) !== String(live.colours)) { live.colours = c; livePaint(); }
+    }).catch(function () { });
+  }
+  liveLoad();
+  setInterval(liveLoad, 3000);
+  function rgbOf(i) { var c = live.colours && PALETTE[live.colours[i]]; return c || null; }
+  function css(c, a) { return a === undefined ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',' + a + ')'; }
+  function bright(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 150; }
+  function onPage(p) { return document.body.contains(p.box); }
   function deadKnob(p, x, y, r, colour) {
     p.circle(x, y + r * 0.08, r * 1.08, { fill: '#050506' });
     p.circle(x, y, r, { fill: colour || 'url(#fc' + p.name + ')', stroke: '#6a6c72', 'stroke-width': 0.6 });
@@ -110,17 +138,17 @@
     if (c.wire && !c.fixed) c.wire(node);
   }
 
-  // ------------------------------------------------------------ UF8
-  // m: { layer: 2 | 3, page: 0..4 | null, pageNames: [...], onPage(i),
-  //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
-  function uf8(host, m) {
-    var p = Panel(host, 'UF8', 52, 275, 785, 482);
+  // the eight strips (screens, V-Pots, SOLO / CUT / SEL, faders), with their controls when the
+  // page maps them (strips: [{ key, vpot, fader, band }] x 8), else drawn only
+  var STATIC = { key: { fixed: true }, vpot: { fixed: true }, fader: { fixed: true } };
+  function uf8Strips(p, strips) {
     p.rect(154, 289, 587, 421, { rx: 4, fill: '#17181a' });   // the dark area behind the eight strips, as on the UF8
     p.rect(158, 322, 579, 79, { rx: 2, fill: '#0b0c0d', stroke: '#45474c' });
     var MARKS = [['12', 500.5], ['6', 519], ['0', 536.5], ['5', 555], ['10', 572.5], ['20', 598.5],
                  ['30', 619], ['40', 638.5], ['60', 657], ['\u221e', 671.5]];
+    var bands = [], sels = [];
     for (var i = 0; i < 8; i++) (function (i) {
-      var dx = i * 69.8, cx = 201.5 + dx, s = m.strips[i];
+      var dx = i * 69.8, cx = 201.5 + dx, s = strips ? strips[i] : STATIC;
       // soft key above the screen
       p.line(cx, 306, cx, 322);
       var k = p.centre(classes('fk fkey', s.key), cx, 300.5, 22, 11);
@@ -139,6 +167,7 @@
       row('zone', s.key, 6.5, 8).textContent = s.key.label || '';
       var band = row('band', null, 5, 7);
       div('n', String(i + 1), band); div('t', s.band || '', band);
+      bands.push(band);
       div('tx', s.fader.label || '', row('name', s.fader, 9.5, 9));   // in a span: long names end in …
       div('tx', s.fader.value || '', row('ro', s.fader, 7, 8));
       var low = row('low', s.vpot, 6, 8);
@@ -154,7 +183,8 @@
       wire(pot, s.vpot);
       p.label(cx, 456, String(i + 1), { fill: '#c8cacd' });
       // SOLO / CUT / SEL (not mapped)
-      deadKey(p, 178 + dx, 485, 15, 15, 'SOLO'); deadKey(p, 178 + dx, 515.5, 15, 15, 'CUT'); deadKey(p, 178 + dx, 544.5, 15, 15, 'SEL');
+      deadKey(p, 178 + dx, 485, 15, 15, 'SOLO'); deadKey(p, 178 + dx, 515.5, 15, 15, 'CUT');
+      sels.push(deadKey(p, 178 + dx, 544.5, 15, 15, 'SEL').r);
       // fader: slot, scale, cap
       MARKS.forEach(function (mk) {
         p.circle(222.5 + dx, mk[1], 0.6, { fill: '#c8cacd' });
@@ -170,13 +200,45 @@
       wire(fz, s.fader);
       if (i < 7) p.line(236.5 + dx, 425, 236.5 + dx, 682, { stroke: '#5a5c61' });
     })(i);
+    // the track colours: the colour band and the SEL key (dim), as the Controllers page shows them
+    painters.push(function () {
+      if (!onPage(p)) return false;
+      for (var k = 0; k < 8; k++) {
+        var c = rgbOf(k), b = bands[k];
+        b.style.background = c ? css(c) : '';
+        b.style.color = c ? (bright(c) ? '#111' : '#f4f4f4') : '';
+        var t = b.querySelector('.t'); if (t) t.style.color = c ? (bright(c) ? '#222' : '#fff') : '';
+        sels[k].setAttribute('fill', c ? css(c.map(function (x) { return Math.round(x * 0.45); })) : '#1c1d20');
+      }
+    });
+    livePaint();
+    return bands;
+  }
+
+  // ------------------------------------------------------------ UF8
+  // m: { layer: 2 | 3, page: 0..4 | null, pageNames: [...], onPage(i),
+  //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
+  function uf8(host, m) {
+    var p = Panel(host, 'UF8', 52, 275, 785, 482);
+    var bands = uf8Strips(p, m.strips);
 
     // left section: LAYER lit for the layer this page maps; the rest drawn only
     p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
+    var lkeys = [];
     for (var j = 0; j < 3; j++) {
-      deadKey(p, 90.5, 315.5 + j * 24.5, 15, 15, '', { icon: String(j + 1), fill: m.layer === j + 1 ? '#e0a030' : null, iconFill: m.layer === j + 1 ? '#111' : null });
+      lkeys.push(deadKey(p, 90.5, 315.5 + j * 24.5, 15, 15, '', { icon: String(j + 1) }));
       deadKey(p, 123, 315.5 + j * 24.5, 15, 15, '', { icon: String(j + 1) });
     }
+    // lit: the LAYER key you gave this page's layer (Controllers bar, Layers), else m.layer
+    painters.push(function () {
+      if (!onPage(p)) return false;
+      var on = m.layerFunc && live.layers ? live.layers.indexOf(m.layerFunc) + 1 : m.layer;
+      lkeys.forEach(function (k, n) {
+        k.r.setAttribute('fill', on === n + 1 ? '#e0a030' : '#1c1d20');
+        if (k.t) k.t.setAttribute('fill', on === n + 1 ? '#111' : '#8a8d93');
+      });
+    });
+    livePaint();
     deadKey(p, 106.5, 391, 15, 15, '360\u00b0');
     p.line(62, 428.5, 150, 428.5);
     p.label(106.5, 441, 'SEND / PLUGIN');
@@ -356,5 +418,5 @@
     return p;
   }
 
-  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob };
+  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Strips: uf8Strips };
 })();

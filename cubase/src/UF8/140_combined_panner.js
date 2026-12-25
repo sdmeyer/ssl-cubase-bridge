@@ -6,6 +6,7 @@
 // mode "W 60%". Each strip reads its panner through its own direct access.
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var stripDa = [], panObj = [], combined = [], widthMode = [], panStale = [], panMask = -1, panPolls = 0
+var potText = [], potValue = [], panBack = []     // Cubase's own pan readout, for when a combined panner goes
 function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 && !csView }
 function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
@@ -35,6 +36,7 @@ function checkPanner(i) {
     if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { }
     combined[i] = panObj[i] >= 0 && /combined/i.test(mode)
     if (!combined[i]) widthMode[i] = false
+    if (was && !combined[i]) panBack[i] = true          // e.g. now a balance panner: show Cubase's readout again
     return combined[i] !== was
 }
 function panEdges(i) {
@@ -145,6 +147,12 @@ function panPoll(activeDevice) {
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+    for (var b = 0; b < 8; b++) if (panBack[b]) {
+        panBack[b] = false
+        if (!panActive() || combinedHere(b)) continue
+        if (potText[b] !== undefined) send(activeDevice, 'low' + b, sysex(0x03, b, ascii(potText[b], 7)))
+        if (potValue[b] !== undefined) send(activeDevice, 'ring' + b, sysex(0x06, b, [Math.round(potValue[b] * 127)]))
+    }
     csPoll(activeDevice)
 }
 

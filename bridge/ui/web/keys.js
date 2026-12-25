@@ -106,25 +106,14 @@
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
     p.fs(b, 6, 7);
     b.textContent = pos[4] || '';
-    b.onclick = function () { selKey = k.name; draw(); };
+    b.onclick = function () { selKey = k.name; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
     if (label) p.label(pos[0], p.below(pos[1] + pos[3] / 2), label);
     return b;
   }
 
   function drawUF8(box) {
     var p = F.Panel(box, 'UF8', 52, 275, 785, 482);
-    // the strips, drawn only
-    p.rect(154, 289, 587, 421, { rx: 4, fill: '#17181a' });   // the dark area behind the eight strips, as on the UF8
-    p.rect(158, 322, 579, 79, { rx: 2, fill: '#0b0c0d', stroke: '#45474c' });
-    for (var i = 0; i < 8; i++) {
-      var dx = i * 69.8, cx = 201.5 + dx;
-      F.deadKey(p, cx, 300.5, 22, 11, '');
-      F.deadKnob(p, cx, 434, 12);
-      F.deadKey(p, 178 + dx, 485, 15, 15, 'SOLO'); F.deadKey(p, 178 + dx, 515.5, 15, 15, 'CUT'); F.deadKey(p, 178 + dx, 544.5, 15, 15, 'SEL');
-      p.rect(208 + dx - 1.6, 487.5, 3.2, 197.5, { rx: 1.6, fill: '#060607', stroke: '#45474c', 'stroke-width': 0.6 });
-      p.rect(208 + dx - 9.75, 600, 19.5, 46, { rx: 2, fill: '#2a2b2e', stroke: '#55575c', 'stroke-width': 0.6 });
-    }
-    p.text(447, 366, 9, 'top soft keys and SEL: the track\u2019s colour', { fill: '#6a6d73' });
+    F.uf8Strips(p);                                   // the strips, drawn only: as on the Instruments page
     p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
     p.label(106.5, 441, 'SEND / PLUGIN'); p.label(106.5, p.below(600), 'PAGE'); p.label(106.5, 670, 'AUTOMATION');
     p.label(786, 299, 'SOFT KEYS'); p.label(786, 469, 'SELECTION MODE'); p.label(786, 583, 'CHANNEL'); p.label(786, p.below(638.5), 'BANK');
@@ -162,18 +151,21 @@
     var m = host;
     m.innerHTML = '';
     var head = el('div', 'head'), h = el('div');
-    h.appendChild(el('h1', '', 'Keys'));
-    h.appendChild(el('div', 'meta', 'Your key colours and commands. Click a key. Colours reach the controllers within a couple of seconds; ' +
+    h.appendChild(el('h1', '', 'Key Mapping'));
+    h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 keys') +
+      '. Click a key. Colours, labels and shortcuts reach the controllers within seconds; ' +
       'a Cubase command needs Cubase to reload its scripts (Studio \u203a MIDI Remote Manager \u203a Reload Scripts).'));
     head.appendChild(h);
     var tabs = el('div', 'seg ktabs');
     [['uf8', 'UF8'], ['uf1', 'UF1']].forEach(function (t) {
       var b = el('button', surface === t[0] ? 'on' : '', t[1]);
       b.type = 'button';
-      b.onclick = function () { if (surface !== t[0]) { surface = t[0]; selKey = null; draw(); } };
+      b.onclick = function () { if (surface !== t[0]) { surface = t[0]; selKey = null; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); } };
       tabs.appendChild(b);
     });
-    head.appendChild(tabs);
+    var tr = el('div', 'titlerow');                   // the UF8 / UF1 switch beside the title, not far right
+    tr.appendChild(h.firstChild); tr.appendChild(tabs);
+    h.insertBefore(tr, h.firstChild);
     m.appendChild(head);
     var wrap = el('div', 'facewrap kwrap');
     m.appendChild(wrap);
@@ -186,14 +178,17 @@
       foot.appendChild(el('span', 'cclbl', 'Footswitches'));
       ['Foot 1', 'Foot 2'].forEach(function (n) {
         var k = keyOf(n), b = el('button', (selKey === n ? 'on' : '') + (changed(k) ? ' custom' : ''), k.label);
-        b.type = 'button'; b.onclick = function () { selKey = n; draw(); };
+        b.type = 'button'; b.onclick = function () { selKey = n; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
         foot.appendChild(b);
       });
       m.appendChild(foot);
     }
+    // the soft-key banks (UF8) or USER 1-3 keys (UF1): softkeys.js
+    if (window.SoftKeysPage) m.appendChild(SoftKeysPage.card(surface, opts, { onSelect: function () { selKey = null; draw(); } }));
     m.appendChild(coloursCard());
     if (surface === 'uf1') m.appendChild(jogCard());
-    drawPicker();
+    if (!selKey && window.SoftKeysPage && SoftKeysPage.selected()) SoftKeysPage.picker();
+    else drawPicker();
   }
 
   function swatch(r, onPick) {
@@ -290,7 +285,7 @@
     box.innerHTML = '';
     var k = selKey && keyOf(selKey);
     if (!k) {
-      box.appendChild(el('div', 'empty', 'Click a key to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does.')));
+      box.appendChild(el('div', 'empty', 'Click a key to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER key below for its label, colour and commands.')));
       return;
     }
     var ph = el('div', 'ph');
@@ -327,6 +322,7 @@
   window.KeysPage = {
     open: function (main, o) {
       F = window.Faces; host = main; opts = o;
+      if (o.surface) surface = o.surface;
       o.api('/api/keys').then(function (d) { data = d; draw(); })
         .catch(function () { main.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
     }

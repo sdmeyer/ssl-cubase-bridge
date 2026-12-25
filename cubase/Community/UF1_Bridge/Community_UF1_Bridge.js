@@ -6,8 +6,8 @@
 // name, colour, dB). The four large-display V-Pots = Cutoff, Reso, Env Amt,
 // Drive on an instrument track, otherwise Focus Quick Controls.
 // Transport keys, the clock and the jog drive Cubase's transport.
-// Hold MODE: the mode menu on the soft keys above the screen (1 = EQ; 2-4 not
-// yet). EQ mode: a key for each EQ insert, named under it, lit while active;
+// Hold MODE: the mode menu on the soft keys above the screen (1 = EQ; 2-4 =
+// USER 1-3, five banks of four keys each, drawn by the bridge). EQ mode: a key for each EQ insert, named under it, lit while active;
 // press = its window, SHIFT + press = bypass.
 // The strip's soft key works as the selected track's top soft key on the
 // UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's
@@ -1382,8 +1382,12 @@ midiInput.mOnSysex = function (activeDevice, message) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
         eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
-                                                     // 4 = USER: the bridge draws those keys itself)
-        paintSoftKeys(activeDevice)
+                                                     // 2-4 = USER 1-3: the bridge draws those keys itself)
+        // the bridge drew other things on these keys meanwhile: send the EQ keys again, fresh
+        for (var sk = 0; sk < 4; sk++) { delete cache['skl' + sk]; delete cache['lampSoft ' + (sk + 1)] }
+        delete cache['lamp5-8']
+        if (eqMode && gMapping) eqCheck(activeDevice)
+        else paintSoftKeys(activeDevice)
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {
         potWidth = message[5] === 1                  // the selected track's UF8 strip: width mode
         if (widthActive()) paintWidth(activeDevice)
@@ -1464,15 +1468,15 @@ var keys = {}
 for (var k = 0; k < KEYS.length; k++)
     keys[KEYS[k][0]] = makeButton(20 + (k % 8) * 2, Math.floor(k / 8), KEYS[k][1], KEYS[k][0])
 
-// USER mode (hold MODE, key 4): five banks of the four screen keys. The bridge sends
-// them on channel 5, note bank * 4 + key; the script binds nothing to them, so each
-// one is free for Cubase's MIDI Remote Mapping Assistant (rows = banks 1-5,
-// columns = keys 1-4, right of the other keys).
+// USER 1-3 (hold MODE, key 2, 3 or 4): five banks of the four screen keys in each. The
+// bridge sends them on channel 5, note set * 20 + bank * 4 + key; the script binds nothing
+// to them, so each one is free for Cubase's MIDI Remote Mapping Assistant (rows = USER 1
+// banks 1-5, then USER 2's, then USER 3's; columns = keys 1-4, right of the other keys).
 var CH_USER = 4
 var userKeys = []
-for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
-    var u = surface.makeButton(38 + uk * 2, ub, 2, 1)
-    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, ub * 4 + uk)
+for (var us = 0; us < 3; us++) for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
+    var u = surface.makeButton(38 + uk * 2, us * 5 + ub, 2, 1)
+    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + ub * 4 + uk)
     userKeys.push(u)
 }
 
@@ -1507,17 +1511,19 @@ function bindUserKey(name, builtin, when, after) {
     }
 }
 
-// ---- USER mode's five banks of four keys (the app's DAW Control > Soft keys): the Cubase
+// ---- USER 1-3's five banks of four keys (the app's DAW Control > Key Mapping): the Cubase
 // commands on them, written in when the bridge installs this script ({"bank.key": {plain:
 // [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
 var USER_BANKS = {}   // @@USER_BANKS@@
 function bindUserBanks() {               // once the user keys and the page are made (060)
     for (var bk in USER_BANKS) {
         (function (bk) {
-            var p = bk.split('.'), btn = userKeys[(+p[0] - 1) * 4 + (+p[1])], vars = {}
+            var p = bk.split('.')                    // "bank.key" (USER 1) or "set.bank.key" (USER 1-3)
+            if (p.length === 2) p.unshift('1')
+            var btn = userKeys[(+p[0] - 1) * 20 + (+p[1] - 1) * 4 + (+p[2])], vars = {}
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
-                vars[st] = surface.makeCustomValueVariable('userBank' + p[0] + '_' + p[1] + st)
+                vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
                 try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { }
             }
             btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {

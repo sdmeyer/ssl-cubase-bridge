@@ -1730,7 +1730,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         if (gMapping) panPoll(activeDevice)
         mixPoll(activeDevice)
         pmPoll(activeDevice)
-    } else if (cmd >= 0x24 && cmd <= 0x26) {           // plug-ins into slots (195_plugin_manager.js)
+    } else if ((cmd >= 0x24 && cmd <= 0x27) || cmd === 0x2E) {           // plug-ins into slots (195_plugin_manager.js)
         pmMessage(activeDevice, cmd, message)
     } else if (cmd >= 0x1C && cmd <= 0x1F) {           // the app's Mixer view (190_mixer_feed.js)
         mixMessage(activeDevice, cmd, message)
@@ -2502,10 +2502,12 @@ function wireStrip(i) {
     }
     s.vpot.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
         if (sendMode()) { sendLevel[i] = String(value); paintSendStrip(activeDevice, i); return }
+        potText[i] = String(value)                        // kept: shown again when a combined panner goes
         if (combinedHere(i)) return                       // the combined panner draws itself
         send(activeDevice, 'low' + i, sysex(0x03, i, ascii(value, 7)))
     }
     s.vpot.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        potValue[i] = value
         if (combinedHere(i)) return
         send(activeDevice, 'ring' + i, sysex(0x06, i, [Math.round(value * 127)]))
     }
@@ -2587,6 +2589,44 @@ function tryCall(name, args) {       // optional API methods: use them only if p
     } catch (e) { return undefined }
 }
 
+// one object and everything under it, as scan lines ("OBJECT ..." then "  P ..." per parameter)
+function scanWalk(activeDevice, dd, am, id, depth, path, count) {
+    if (depth > 5 || count.objects > 400) return
+    count.objects++
+    var title = '', n = 0
+    function opt(name, args) { try { return typeof dd[name] === 'function' ? dd[name].apply(dd, args) : undefined } catch (e) { return undefined } }
+    try { title = dd.getObjectTitle(am, id) } catch (e) { }
+    try { n = dd.getNumberOfParameters(am, id) } catch (e) { n = 0 }
+    var extra = []
+    var tn = opt('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
+    var un = opt('getObjectUniqueName', [am, id]); if (un !== undefined) extra.push('unique=' + un)
+    var uid = opt('getObjectUniqueID', [am, id]); if (uid !== undefined) extra.push('uid=' + uid)
+    var p = path ? path + ' > ' + title : title
+    scanLine(activeDevice, 0x21, 'OBJECT depth=' + depth + ' id=' + id + ' params=' + n +
+        ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
+    for (var i = 0; i < n; i++) {
+        var tag = -1, t = '', dv = '', u = '', pv = ''
+        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { }
+        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { }
+        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { }
+        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { }
+        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
+        var steps = opt('getParameterStepCount', [am, id, tag])
+        var flags = opt('getParameterFlags', [am, id, tag])
+        scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
+            ' | ' + u + ' | ' + pv + (steps !== undefined ? ' | steps=' + steps : '') +
+            (flags !== undefined ? ' | flags=' + flags : ''))
+        count.params++
+    }
+    var c = 0
+    try { c = dd.getNumberOfChildObjects(am, id) } catch (e) { c = 0 }
+    for (var j = 0; j < c; j++) {
+        var cid = -1
+        try { cid = dd.getChildObjectID(am, id, j) } catch (e) { continue }
+        scanWalk(activeDevice, dd, am, cid, depth + 1, p, count)
+    }
+}
+
 function scan(activeDevice) {
     send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [2]))
     if (!ensureDirectAccess() || !gMapping) {
@@ -2602,46 +2642,10 @@ function scan(activeDevice) {
     try { for (var k in da) methods.push(k) } catch (e) { }
     scanLine(activeDevice, 0x21, 'API ' + methods.join(' '))
     var count = { objects: 0, params: 0 }
-
-    function walk(id, depth, path) {
-        if (depth > 5 || count.objects > 400) return
-        count.objects++
-        var title = '', n = 0
-        try { title = da.getObjectTitle(am, id) } catch (e) { }
-        try { n = da.getNumberOfParameters(am, id) } catch (e) { n = 0 }
-        var extra = []
-        var tn = tryCall('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
-        var un = tryCall('getObjectUniqueName', [am, id]); if (un !== undefined) extra.push('unique=' + un)
-        var uid = tryCall('getObjectUniqueID', [am, id]); if (uid !== undefined) extra.push('uid=' + uid)
-        var p = path ? path + ' > ' + title : title
-        scanLine(activeDevice, 0x21, 'OBJECT depth=' + depth + ' id=' + id + ' params=' + n +
-            ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
-        for (var i = 0; i < n; i++) {
-            var tag = -1, t = '', dv = '', u = '', pv = ''
-            try { tag = da.getParameterTagByIndex(am, id, i) } catch (e) { }
-            try { t = da.getParameterTitle(am, id, tag, 128) } catch (e) { }
-            try { dv = da.getParameterDisplayValue(am, id, tag) } catch (e) { }
-            try { u = da.getParameterDisplayUnits(am, id, tag) } catch (e) { }
-            try { pv = Number(da.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
-            var steps = tryCall('getParameterStepCount', [am, id, tag])
-            var flags = tryCall('getParameterFlags', [am, id, tag])
-            scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
-                ' | ' + u + ' | ' + pv + (steps !== undefined ? ' | steps=' + steps : '') +
-                (flags !== undefined ? ' | flags=' + flags : ''))
-            count.params++
-        }
-        var c = 0
-        try { c = da.getNumberOfChildObjects(am, id) } catch (e) { c = 0 }
-        for (var j = 0; j < c; j++) {
-            var cid = -1
-            try { cid = da.getChildObjectID(am, id, j) } catch (e) { continue }
-            walk(cid, depth + 1, p)
-        }
-    }
     var base = -1
     try { base = da.getBaseObjectID(am) } catch (e) { }
     if (base < 0) scanLine(activeDevice, 0x21, 'SCAN FAILED: no base object for the selected track')
-    else walk(base, 0, '')
+    else scanWalk(activeDevice, da, am, base, 0, '', count)
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters')
     send(activeDevice, 'g' + KEY_360, sysex(0x07, KEY_360, [1]))
 }
@@ -3147,6 +3151,7 @@ function latchCallback(activeDevice) {
 // mode "W 60%". Each strip reads its panner through its own direct access.
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var stripDa = [], panObj = [], combined = [], widthMode = [], panStale = [], panMask = -1, panPolls = 0
+var potText = [], potValue = [], panBack = []     // Cubase's own pan readout, for when a combined panner goes
 function panActive() { return vpotMode === 'Pan' && !flipOn && !qcView && !fxView && !layer2 && !csView }
 function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
@@ -3176,6 +3181,7 @@ function checkPanner(i) {
     if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { }
     combined[i] = panObj[i] >= 0 && /combined/i.test(mode)
     if (!combined[i]) widthMode[i] = false
+    if (was && !combined[i]) panBack[i] = true          // e.g. now a balance panner: show Cubase's readout again
     return combined[i] !== was
 }
 function panEdges(i) {
@@ -3286,6 +3292,12 @@ function panPoll(activeDevice) {
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
+    for (var b = 0; b < 8; b++) if (panBack[b]) {
+        panBack[b] = false
+        if (!panActive() || combinedHere(b)) continue
+        if (potText[b] !== undefined) send(activeDevice, 'low' + b, sysex(0x03, b, ascii(potText[b], 7)))
+        if (potValue[b] !== undefined) send(activeDevice, 'ring' + b, sysex(0x06, b, [Math.round(potValue[b] * 127)]))
+    }
     csPoll(activeDevice)
 }
 
@@ -3712,7 +3724,7 @@ host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, 
 // ---- the app's Mixer view (bridge services/mixer.py)
 // Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
-// (0x51) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
+// (0x51: slot~kind~on~mapped~name~class ID) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
 // whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
@@ -3778,7 +3790,7 @@ function mixStrip(activeDevice, i) {
         try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
-        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name))
+        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
         var it = { slot: ins.slot, name: ins.name, obj: ins.obj, e: e, kind: kind }
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it
@@ -3875,6 +3887,8 @@ function mixMessage(activeDevice, cmd, message) {
 //                     type 0)
 //                     0x25 <strip> <slot> <uid>  load <uid> into the slot (the browser)
 //                     0x26 <strip>               send Cubase's plug-in list (0x5B-0x5D)
+//                     0x27 <strip> <slot>        take the plug-in out of the slot (as the test's clears)
+//                     0x2E <strip> <slot>        scan the slot's plug-in (scan lines 0x20-0x23, as the 360 key)
 //   script -> bridge  0x56 <title> test log begins, 0x57 <line>, 0x58 the last line goes on,
 //                     0x59 <summary> it ends; 0x5A <strip> <slot> <0 failed, 1 done> <text>
 //                     0x5B list begins, 0x5C <uid TAB name TAB vendor TAB category TAB collection>
@@ -4061,11 +4075,40 @@ function pmLoad(activeDevice, i, slot, uid) {
     mixStrip(activeDevice, i)
 }
 
+// take a plug-in out of a slot: Cubase's Plugin Manager with no plug-in, else the slot's effect
+// type set to none; says which worked (0x5A)
+function pmRemove(activeDevice, i, slot) {
+    var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1, pm = pmManager(d), how = ''
+    if (s < 0) how = 'slot ' + slot + ' not found'
+    else {
+        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { }
+        if (pmSlotState(d, am, s).kids > 0) {
+            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { }
+            how = pmSlotState(d, am, s).kids > 0 ? 'still there' : 'removed (effect type)'
+        } else how = 'removed'
+    }
+    send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
+    delete cache['pml' + i]
+    if (mixPick[i] === slot) mixPick[i] = 0
+    mixStrip(activeDevice, i)
+}
+// scan one slot's plug-in, for a plug-in the library has no scan of
+function pmScan(activeDevice, i, slot) {
+    var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1
+    if (s < 0 || pmSlotState(d, am, s).kids < 1) return
+    var track = chTitle[i] || ('Strip ' + (i + 1)), count = { objects: 0, params: 0 }
+    scanLine(activeDevice, 0x20, track)
+    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { }
+    scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters (slot ' + slot + ', from the app\'s Mixer)')
+}
+
 function pmMessage(activeDevice, cmd, message) {
     var i = message[5]
     if (!(i < 8)) return
     if (cmd === 0x24) pmTest(activeDevice, i, message[6], message[7], pmText(message, 8))
     else if (cmd === 0x25) pmLoad(activeDevice, i, message[6], pmText(message, 7))
+    else if (cmd === 0x27) pmRemove(activeDevice, i, message[6])
+    else if (cmd === 0x2E) pmScan(activeDevice, i, message[6])
     else if (cmd === 0x26) {
         var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, 1) : -1
         if (s < 0) { pmLine(activeDevice, 0x5B, ''); pmLine(activeDevice, 0x5D, '0\tno slot to ask on strip ' + (i + 1)); return }

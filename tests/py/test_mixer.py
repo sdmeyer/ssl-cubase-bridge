@@ -27,7 +27,7 @@ def test_feed_into_state():
     assert m["vol"][1] == "-6.0" and abs(m["vol"][0] - 0.75) < 0.01
     assert m["sends"][0] == [m["sends"][0][0], "-12.0", "FX Verb"]
     assert [i["slot"] for i in m["inserts"]] == [1, 3]
-    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence"}
+    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": ""}
     assert m["shown"] == 1 and m["controls"]["28"] == [0.38, "-21", "Comp Threshold"]
     assert m["keys"] == {"20": True}
 
@@ -131,3 +131,22 @@ def test_plugin_manager_list_load_and_test_log():
     finally:
         u8.midi = was_midi
         mixer.CUBASE_LIST, mixer.PROBES = was
+
+
+def test_unknown_plugin_is_scanned_once_and_remove():
+    S = build()
+    u8 = S["uf8"]
+    sent, was = [], u8.midi
+    u8.midi = lambda m: sent.append(list(m))
+    try:
+        mixer._scan_asked.clear()
+        row = "1~fx~1~0~Brand New Verb~0123456789ABCDEF0123456789ABCDEF|2~eq~1~1~Known~"
+        u8.on_midi(sx(0x38, 0x51, 3, *T(row)))
+        u8.on_midi(sx(0x38, 0x51, 3, *T(row)))            # again: asked once only
+        assert [m[4:7] for m in sent if m[4] == 0x2E] == [[0x2E, 3, 1]]
+        assert _strip(3)["inserts"][0]["cid"] == "0123456789ABCDEF0123456789ABCDEF"
+        mixer.handle("/mixer/remove", b'{"strip": 3, "slot": 1}')
+        assert sent[-1][4:7] == [0x27, 3, 1]
+        assert mixer.handle("/mixer/remove", b'{"strip": 3, "slot": 0}')[0] == 400
+    finally:
+        u8.midi = was

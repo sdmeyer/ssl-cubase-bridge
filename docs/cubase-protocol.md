@@ -44,7 +44,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `45` | learn_mode | `0|1` | learn mode on / off (relayed to the UC1) |
 | `46` | maps_please |  | send me the learned maps |
 | `50` | mixer_value | `field hi lo <text>` | the app's Mixer: volume (0), pan (1) or send 1-8 (2-9) of the strip, value and text |
-| `51` | mixer_inserts | `<slot~kind~on~mapped~name|...>` | the app's Mixer: the strip's inserts |
+| `51` | mixer_inserts | `<slot~kind~on~mapped~name|...>` | the app's Mixer: the strip's inserts (slot~kind~on~mapped~name~class ID) |
 | `52` | mixer_controls | `slot <knob~value~text~name|bK~on|...>` | the app's Mixer: the shown insert's controls on the UC1's knob numbers (value 0-1000), its switches |
 | `53` | mixer_send_dest | `n <text>` | the app's Mixer: where send n goes |
 | `54` | mixer_eq | `<EQ bytes>` | the app's Mixer: the shown insert's EQ, as SysEx 11 to the UF1 |
@@ -78,12 +78,14 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `24` | pm_test | `slot action [<uid>]` | the plug-in loading test on the strip's slot: 0 read, 1 load <uid>, 2 clear (empty ID), 3 clear (effect type) |
 | `25` | pm_load | `slot <uid>` | put that plug-in into the strip's insert slot (Cubase's Plugin Manager) |
 | `26` | pm_list |  | send Cubase's plug-in list, asked on the strip's first slot |
+| `27` | pm_remove | `slot` | take the plug-in out of the strip's insert slot (answer: 5A) |
 | `28` | imap_begin | `qc <cid>` | an instrument map follows (strip byte 1: faders on Quick Controls) |
 | `29` | imap_control | `page kind idx tag TAB label TAB title` | one control: kind 0 fader, 1 V-Pot, 2 soft key |
 | `2A` | imap_end | `<cid>` | the map is complete |
 | `2B` | imap_none | `<cid>` | no map: the script works the pages out itself |
 | `2C` | imap_changed | `<cid>` | the map was changed in the app: ask again |
 | `2D` | imap_page | `page <name>` | a page's name |
+| `2E` | scan_slot | `slot` | scan the plug-in in the strip's slot (scan lines 20-23), for one the library lacks |
 | `37` | call_back | `token` | the call back asked for with 37 |
 | `41` | map | `cid surface control tag title` | a learned map entry |
 | `43` | maps_begin |  | learned maps follow |

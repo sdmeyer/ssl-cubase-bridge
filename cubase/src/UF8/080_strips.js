@@ -104,10 +104,12 @@ function wireStrip(i) {
     }
     s.vpot.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
         if (sendMode()) { sendLevel[i] = String(value); paintSendStrip(activeDevice, i); return }
+        potText[i] = String(value)                        // kept: shown again when a combined panner goes
         if (combinedHere(i)) return                       // the combined panner draws itself
         send(activeDevice, 'low' + i, sysex(0x03, i, ascii(value, 7)))
     }
     s.vpot.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        potValue[i] = value
         if (combinedHere(i)) return
         send(activeDevice, 'ring' + i, sysex(0x06, i, [Math.round(value * 127)]))
     }
