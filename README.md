@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.24.3). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.24.4). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -273,7 +273,8 @@ treat it.
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it.
-  The strips stretch to fill the window.
+  Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
+  (the knobs above get what's left; double-click it for the default); the app remembers it.
 
 The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
 open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's

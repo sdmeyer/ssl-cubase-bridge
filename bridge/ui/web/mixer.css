@@ -13,7 +13,7 @@ body.mixer { overflow: hidden; }
 @media (max-width: 1150px) { #bankNote { display: none; } }
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; overflow-x: auto; overflow-y: hidden; padding: 3px; }
-#strips { display: flex; gap: 3px; width: 100%; min-width: 1221px; align-items: stretch; height: 100%; }
+#strips { --footH: 400px; display: flex; gap: 3px; width: max-content; align-items: stretch; height: 100%; }
 .foldbar { display: inline-flex; align-items: center; gap: 6px; }
 .foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
@@ -28,7 +28,7 @@ body.mixer { overflow: hidden; }
 .keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .keymenu .pop button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 
-.strip { flex: 1 1 150px; min-width: 150px; max-width: 240px; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
+.strip { width: 150px; flex: none; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 .strip.sel { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
@@ -157,8 +157,14 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .panrow { display: flex; justify-content: center; padding-bottom: 5px; border-bottom: 1px solid #2e3034; }
 
 /* SOLO / CUT / SEL and the fader */
-.foot { flex: none; display: flex; flex-direction: column; padding: 5px 6px 8px; gap: 6px; height: 318px;
+.foot { flex: none; position: relative; display: flex; flex-direction: column; padding: 9px 6px 8px; gap: 6px; height: var(--footH);
   background: #17181a; border-top: 1px solid #55575c; }
+/* the grip on the fader area's top edge: drag to make every strip's fader area taller or shorter */
+.grip { position: absolute; left: 0; right: 0; top: -4px; height: 9px; cursor: ns-resize; touch-action: none; z-index: 2; display: flex; justify-content: center; align-items: center; }
+.grip::before { content: ""; width: 34px; height: 3px; border-radius: 2px; background: #55575c; }
+.grip:hover::before, .grip:focus-visible::before, body.resizing .grip::before { background: var(--sel); }
+.grip:focus-visible { outline: none; }
+body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none; }
 .fleft { display: flex; flex-direction: column; justify-content: space-between; width: 46px; flex: none; }
 .lamps { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; }

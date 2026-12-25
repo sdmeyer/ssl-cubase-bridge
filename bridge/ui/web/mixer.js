@@ -305,7 +305,7 @@
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
       '<div class="sec ins"><div class="cap">INSERTS</div>' + slotsHtml(m, rows) + '</div>' +
       '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
-      '<div class="foot"><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, true) + '</div>' +
+      '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, true) + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
@@ -380,6 +380,39 @@
 
   var zoneH = 0;
   function fitZones() { }                          // the strips share the window's height; the middle scrolls
+
+  // ---------------------------------------------------------------- the fader area's height
+  // one height for every strip, kept in this browser; the knobs above get what's left
+  var FOOT_DEFAULT = 400, FOOT_MIN = 280;
+  var footH = load('mixer.footH', FOOT_DEFAULT);
+  function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300); }   // leave the screen, inserts and some knobs
+  function setFoot(h, keep) {
+    footH = Math.round(Math.max(FOOT_MIN, Math.min(footMax(), h)));
+    stripsEl.style.setProperty('--footH', footH + 'px');
+    if (keep) save('mixer.footH', footH);
+  }
+  setFoot(footH);
+  window.addEventListener('resize', function () { setFoot(footH); });
+  stripsEl.addEventListener('pointerdown', function (e) {
+    var g = e.target.closest('.grip');
+    if (!g) return;
+    e.preventDefault(); e.stopPropagation();
+    var y0 = e.clientY, h0 = footH;
+    document.body.classList.add('resizing');
+    try { g.setPointerCapture(e.pointerId); } catch (x) { }
+    function move(ev) { setFoot(h0 + (y0 - ev.clientY)); }
+    function up() {
+      g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      document.body.classList.remove('resizing'); setFoot(footH, true);
+    }
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  }, true);
+  stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) setFoot(FOOT_DEFAULT, true); });
+  stripsEl.addEventListener('keydown', function (e) {
+    if (!e.target.closest || !e.target.closest('.grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault(); e.stopPropagation();
+    setFoot(footH + (e.key === 'ArrowUp' ? 20 : -20), true);
+  });
 
   // ---------------------------------------------------------------- input
   var pending = {};

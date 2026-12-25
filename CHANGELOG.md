@@ -3,9 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.24.4: Mixer: strips back to 150 px wide (they no longer stretch); the fader area is taller
+  and **resizable** from the grip on its top edge, every strip together (double-click: default),
+  remembered by the app.
 - v0.24.3: Mixer: values show at most **two decimals**; **SOLO / CUT / SEL down the left of the
   fader** as on the UF8, with a smaller dB readout under them at the fader's foot; pan's label
-  and value beside its V-Pot; the strips fill the window with a 3 px margin; **Insert list**
+  and value beside its V-Pot; a 3 px margin round the strips; **Insert list**
   (key I) brings back the full list as a view; a section the plug-in switches off (**DYN IN /
   EQ IN**) folds by itself and opens again when switched on; scrolling the knobs survives
   value changes.
