@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.24.2). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.24.3). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -246,7 +246,9 @@ treat it.
   when bypassed); the one shown in the strip has a purple outline. Click a box to show that
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: its slot number, the name
   you gave the plug-in on the Plugins page (its own name otherwise) and its power button. Plug-in
-  names never wrap: they're cut off where they would.
+  names never wrap: they're cut off where they would. **Insert list** in the bar (key **I**)
+  shows the full list instead: every slot up to the fullest track's last, each with its power
+  button.
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row:
@@ -263,11 +265,15 @@ treat it.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. **Dynamics** and **EQ** in the top bar (or a click on a section's
     heading) show or hide that section on every strip; keys **D** and **E** do the same, and
-    **Keys** in the bar sets other keys. The app remembers both.
-- On the hardware's dark strip panel: **pan**, **SOLO / CUT / SEL** as the UF8 lights them, the
-  **fader** on the UF8's scale with the channel's level meter and, for SSL's channel strips and
-  bus compressors, an **inverted gain-reduction meter** beside it (falling from the top, as in
-  Pro Tools or Mixbus). Drag pan or the fader to move it.
+    **Keys** in the bar sets other keys. The app remembers both. A section the plug-in has
+    switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
+    click its heading to open it anyway. No value shows more than two decimals.
+- On the hardware's dark strip panel: **pan** (its value beside the V-Pot), then as on the UF8
+  **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them) with the dB
+  readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
+  meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
+  beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it.
+  The strips stretch to fill the window.
 
 The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
 open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's

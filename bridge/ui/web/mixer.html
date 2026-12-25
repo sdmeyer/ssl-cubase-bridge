@@ -16,11 +16,13 @@
   </nav>
   <span class="sep"></span>
   <span id="bankNote">The eight tracks on the UF8: bank them there</span>
-  <span id="foldBar" class="foldbar" aria-label="Show or hide knob sections">
+  <span id="foldBar" class="foldbar" aria-label="Mixer view">
+    <button type="button" data-foldall="ins" aria-pressed="false" title="The full insert list instead of the slot boxes">Insert list <kbd>I</kbd></button>
     <button type="button" data-foldall="dyn" aria-pressed="true">Dynamics <kbd>D</kbd></button>
     <button type="button" data-foldall="eq" aria-pressed="true">EQ <kbd>E</kbd></button>
     <details class="keymenu"><summary title="Change the keys">Keys</summary>
-      <div class="pop"><p>The key that shows or hides each section on every strip.</p>
+      <div class="pop"><p>The keys for the insert list and for showing or hiding each section on every strip.</p>
+        <div><span>Insert list</span><button type="button" data-setkey="ins">Change key</button></div>
         <div><span>Dynamics</span><button type="button" data-setkey="dyn">Change key</button></div>
         <div><span>EQ</span><button type="button" data-setkey="eq">Change key</button></div>
         <p class="hint">Click Change key, then press a letter or key. Backspace clears it, Esc keeps it.</p></div></details>

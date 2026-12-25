@@ -4,7 +4,8 @@
 // colours (the shown one outlined) and a row for the shown insert (your name for the plug-in,
 // on / bypass); then as the UF8's PLUGIN key says: on, the shown insert's controls on the
 // channel strip's knobs (the UC1's knob numbers, three to a row; DYNAMICS and EQ fold away,
-// keys D and E by default, settable in the bar); off, the sends. That middle part scrolls; the
+// keys D and E by default, settable in the bar, and a section the plug-in switches off folds by
+// itself); off, the sends. Key I swaps the slot boxes for the full insert list. That middle part scrolls; the
 // bottom, on the hardware's dark panel, always shows: pan, SOLO / CUT / SEL, the fader with its
 // level and, for SSL's plug-ins, a gain-reduction meter.
 // Controls send POST /mixer/<action> to the bridge (see services/mixer.py).
@@ -67,35 +68,42 @@
     for (var i = 0; i < m.inserts.length; i++) if (m.inserts[i].slot === m.shown) return m.inserts[i];
     return null;
   }
-  function plain(t) { return String(t || '').replace(/\s*dB\s*$/i, ''); }
+  function plain(t) { return dec2(String(t || '').replace(/\s*dB\s*$/i, '')); }
+  // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
+  function dec2(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{3,})/g, function (a) { return (+a).toFixed(2); }); }
   // ---------------------------------------------------------------- DYNAMICS / EQ folding
   // one setting for every strip, kept in this browser; a key folds / unfolds (D and E to start)
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (x) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { } }
   var fold = load('mixer.fold', { dyn: false, eq: false });
-  var keysFor = load('mixer.foldKeys', { dyn: 'd', eq: 'e' });
-  function foldHead(which, title, keys) {
-    return '<div class="bhead"><button type="button" class="fold" data-fold="' + which + '" aria-expanded="' + !fold[which] + '" title="' + (fold[which] ? 'Show' : 'Hide') +
+  var keysFor = load('mixer.foldKeys', { dyn: 'd', eq: 'e', ins: 'i' });
+  if (keysFor.ins === undefined) keysFor.ins = 'i';
+  var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes
+  // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
+  // when it's switched on; clicking its heading opens it anyway until its switch changes
+  var IN_KEY = { dyn: '22', eq: '10' }, openAnyway = {}, lastIn = {};
+  function autoOff(w, m) { return m.keys && m.keys[IN_KEY[w]] === false; }
+  function isFolded(i, w, m) { return openAnyway[i + w] ? false : !!(fold[w] || autoOff(w, m)); }
+  function foldHead(which, title, keys, folded) {
+    return '<div class="bhead"><button type="button" class="fold" data-fold="' + which + '" aria-expanded="' + !folded + '" title="' + (folded ? 'Show' : 'Hide') +
       ' (' + keyName(keysFor[which]) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>' +
       esc(title) + '</b></button><span class="keys">' + (keys || '') + '</span></div>';
   }
   function keyName(k) { return !k ? 'no key' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k; }
+  function redraw() { sig = []; render(); }
   function setFold(which, on) {
     fold[which] = on; save('mixer.fold', fold);
-    stripsEl.querySelectorAll('[data-fold="' + which + '"]').forEach(function (b) {
-      b.closest('.block').classList.toggle('folded', on);
-      b.setAttribute('aria-expanded', String(!on));
-      b.title = (on ? 'Show' : 'Hide') + ' (' + keyName(keysFor[which]) + ')';
-    });
-    paintFoldBar();
+    for (var k in openAnyway) if (k.slice(1) === which) delete openAnyway[k];
+    paintFoldBar(); redraw();
   }
+  function setList(on) { view.list = on; save('mixer.view', view); paintFoldBar(); redraw(); }
   var foldBar = document.getElementById('foldBar');
   function paintFoldBar() {
     if (!foldBar) return;
     foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall');
-      b.classList.toggle('on', !fold[w]);
-      b.setAttribute('aria-pressed', String(!fold[w]));
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : !fold[w];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
     });
   }
@@ -109,7 +117,7 @@
         k.textContent = 'press a key\u2026';
         return;
       }
-      if (b) setFold(b.getAttribute('data-foldall'), !fold[b.getAttribute('data-foldall')]);
+      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else setFold(w, !fold[w]); }
     });
     paintFoldBar();
   }
@@ -118,8 +126,7 @@
       e.preventDefault();
       if (e.key !== 'Escape') {
         var k = e.key === 'Backspace' || e.key === 'Delete' ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        var other = capturing === 'dyn' ? 'eq' : 'dyn';
-        if (k && keysFor[other] === k) keysFor[other] = '';            // one key, one job
+        ['dyn', 'eq', 'ins'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
         keysFor[capturing] = k; save('mixer.foldKeys', keysFor);
       }
       var el = foldBar.querySelector('[data-setkey="' + capturing + '"]');
@@ -132,6 +139,7 @@
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     ['dyn', 'eq'].forEach(function (w) { if (keysFor[w] && key === keysFor[w]) { e.preventDefault(); setFold(w, !fold[w]); } });
+    if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); setList(!view.list); }
   });
 
   function nameOf(it) { return it ? it.short || it.name : ''; }      // your name for the plug-in, if any
@@ -147,10 +155,10 @@
     var cap = 'radial-gradient(circle at 36% 30%, rgba(255,255,255,.38), rgba(255,255,255,0) 46%), ' + CAP[colour];
     var ring = 'conic-gradient(from 225deg, #f0a030 0deg ' + a + 'deg, #3a2a18 ' + a + 'deg 270deg, transparent 270deg 360deg)';
     var ptr = (colour === 'flt' || colour === 'comp') ? '#111214' : '#f4f4f4';
-    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
+    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(dec2(c[1])) +
       '" data-knob="' + k + '" style="background:' + ring + '"><div><div class="capk" style="background:' + cap + ';transform:rotate(' + (a - 135) +
       'deg)"><i style="background:' + ptr + '"></i></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
-      '</div><div class="v">' + esc(c[1]) + '</div></div>';
+      '</div><div class="v">' + esc(dec2(c[1])) + '</div></div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
@@ -204,18 +212,19 @@
       '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="#c8f03c" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
   }
   var potN = 0;
-  function potHtml(field, label, v, text, wide) {
+  function potHtml(field, label, v, text, side) {
     var gid = 'vc' + (potN++);
     var r = (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(0);
-    return '<div class="pot' + (wide ? ' wide' : '') + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
+    text = dec2(text);
+    return '<div class="pot' + (side ? ' side' : '') + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
       '<defs><radialGradient id="' + gid + '" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#4a4c51"/><stop offset="1" stop-color="#08090a"/></radialGradient></defs>' +
       '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="21" r="13" fill="#050506"/>' +
       '<circle cx="20" cy="20" r="12" fill="url(#' + gid + ')" stroke="#6a6c72"/><line x1="20" y1="9" x2="20" y2="14" stroke="#e8e8e8" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
-      '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div></div>';
+      (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '') + '</div>';
   }
 
   // ---------------------------------------------------------------- one strip
-  function zoneHtml(m) {
+  function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
     if (!ins) return '<div class="znote">No inserts</div>';
     var mapped = Object.keys(m.controls).length > 0;
@@ -225,11 +234,12 @@
     if (isBc && m.gr && (m.gr.bus != null || m.gr.comp != null)) out += vuSvg();
     else if (m.eq) out += curveSvg(m.eq);
     var dyn = rowsHtml(isBc ? BC_DYN : CS_DYN, m, named);
-    if (dyn) out += '<div class="block' + (fold.dyn ? ' folded' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys)) + '<div class="brows">' + dyn + '</div></div>';
+    var fd = isFolded(i, 'dyn', m), fe = isFolded(i, 'eq', m);
+    if (dyn) out += '<div class="block' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + dyn + '</div></div>';
     var eq = rowsHtml(EQ, m, named);
     if (eq) {
       var tk = headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys);
-      out += '<div class="block' + (fold.eq ? ' folded' : '') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk) + '<div class="brows">' + eq + '</div></div>';
+      out += '<div class="block' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) + '<div class="brows">' + eq + '</div></div>';
     }
     return out;
   }
@@ -246,7 +256,23 @@
     return out + '</div></div>';
   }
   var KIND_COL = { strip: '#4fd1da', eq: '#7db3ff', comp: '#6fdc82', fx: '#c89cff', other: '#f2f2f2' };
-  function slotsHtml(m) {
+  function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last
+    var by = {}, out = '<div class="list">';
+    m.inserts.forEach(function (it) { by[it.slot] = it; });
+    for (var n = 1; n <= rows; n++) {
+      var it = by[n];
+      if (!it) { out += '<div class="li none" aria-hidden="true"><span class="n">' + n + '</span><span class="nm">Empty</span></div>'; continue; }
+      out += '<div class="li' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '"><button type="button" class="pick" data-slot="' + it.slot + '" title="' + esc(it.name) + '">' +
+        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + bypassBtn(it) + '</div>';
+    }
+    return out + '</div>';
+  }
+  function bypassBtn(it) {
+    return '<button type="button" class="byp' + (it.on ? '' : ' off') + '" data-bypass="' + it.slot + '" aria-label="' + (it.on ? 'Bypass' : 'Turn on') + ' ' + esc(nameOf(it)) + '" title="' + (it.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>';
+  }
+  function slotsHtml(m, rows) {
+    if (view.list) return listHtml(m, rows);
     var by = {}, out = '<div class="boxes">', ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
     for (var n = 1; n <= 8; n++) {
@@ -269,6 +295,7 @@
     var lamps = ['solo', 'cut', 'sel'].map(function (k) {
       return '<div class="lamp"><i style="background:' + (m[k] ? LAMP[k] : '#1c1d20') + '"></i><span>' + k.toUpperCase() + '</span></div>';
     }).join('');
+    var db = plain(m.vol[1]) || '-\u221e';
     return '<div class="lcdwrap"><div class="lcd">' +
       '<div class="zone">' + esc(plug && ins ? nameOf(ins) : '') + '</div>' +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
@@ -276,14 +303,14 @@
       '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
-      '<div class="sec ins"><div class="cap">INSERTS</div>' + slotsHtml(m) + '</div>' +
-      '<div class="sec izone">' + (plug ? zoneHtml(m) : sendsHtml(m, nSends)) + '</div>' +
-      '<div class="foot"><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, true) + '</div><div class="lamps">' + lamps + '</div>' +
-      '<div class="fz"><div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
+      '<div class="sec ins"><div class="cap">INSERTS</div>' + slotsHtml(m, rows) + '</div>' +
+      '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
+      '<div class="foot"><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, true) + '</div>' +
+      '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
+      '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
       '<div class="mtr"><div class="col" data-lv="0">' + new Array(25).join('<i></i>') + '</div><div class="col" data-lv="1">' + new Array(25).join('<i></i>') + '</div></div>' +
-      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
-      '<div class="dbro">' + esc(plain(m.vol[1]) || '-\u221e') + ' dB</div></div>';
+      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div></div>';
   }
 
   // ---------------------------------------------------------------- meters, every update
@@ -329,11 +356,19 @@
         wire(built[i], i);
         stripsEl.appendChild(built[i]);
       }
+      ['dyn', 'eq'].forEach(function (w) {
+        var now = autoOff(w, m);
+        if (lastIn[i + w] !== undefined && lastIn[i + w] !== now) delete openAnyway[i + w];
+        lastIn[i + w] = now;
+      });
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, plug, nSends]);
+                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq']]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
+        var zold = built[i].querySelector('.izone'), top = zold ? zold.scrollTop : 0;
         built[i].innerHTML = stripHtml(i, m, u, rows, plug, nSends);
+        var znew = built[i].querySelector('.izone');
+        if (znew && top) znew.scrollTop = top;       // a value changing doesn't scroll you back up
         built[i].classList.toggle('sel', !!m.sel);
         built[i].classList.toggle('empty', !m.name);
       }
@@ -364,7 +399,12 @@
     var m = function () { return state.mixer.strips[i]; };
     el.addEventListener('click', function (e) {
       var fb = e.target.closest('[data-fold]');
-      if (fb) { setFold(fb.getAttribute('data-fold'), !fold[fb.getAttribute('data-fold')]); return; }
+      if (fb) {
+        var w = fb.getAttribute('data-fold'), mm = m();
+        if (autoOff(w, mm) && !fold[w]) { if (openAnyway[i + w]) delete openAnyway[i + w]; else openAnyway[i + w] = true; sig[i] = null; render(); }
+        else setFold(w, !fold[w]);
+        return;
+      }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
       if (t.hasAttribute('data-slot')) post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: +t.getAttribute('data-slot') });
