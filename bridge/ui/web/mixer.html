@@ -27,12 +27,39 @@
         <div><span>EQ</span><button type="button" data-setkey="eq">Change key</button></div>
         <p class="hint">Click Change key, then press a letter or key. Backspace clears it, Esc keeps it.</p></div></details>
   </span>
+  <button type="button" id="ptOpen" class="ghost" title="Test loading plug-ins into slots with this Cubase">Plug-in loading test</button>
   <span id="legend" aria-label="Plug-in kinds">
     <span><i class="k-strip"></i>Channel strip</span><span><i class="k-eq"></i>EQ</span><span><i class="k-comp"></i>Compressor</span><span><i class="k-fx"></i>Reverb, delay, mod</span><span><i class="k-other"></i>Other</span>
   </span>
   <span id="status" class="pill"><i id="dot"></i><b id="statusText">Connecting…</b></span>
 </header>
 <main id="mixer"><div id="strips"></div></main>
+<div id="pp" class="modal" hidden>
+  <div class="ppbox" role="dialog" aria-modal="true" aria-labelledby="ppTitle">
+    <div class="pphead"><b id="ppTitle">Plug-in</b><button type="button" id="ppClose" class="x" aria-label="Close">×</button></div>
+    <input id="ppQ" type="search" placeholder="Search plug-ins: name, your name, maker, kind" autocomplete="off" spellcheck="false"
+      role="combobox" aria-expanded="true" aria-controls="ppList" aria-label="Search plug-ins">
+    <div id="ppKinds" class="ppkinds" aria-label="Kinds"></div>
+    <div id="ppList" class="pplist" role="listbox" aria-label="Plug-ins"></div>
+    <div class="ppfoot"><span id="ppNote"></span><button type="button" id="ppRead">Read Cubase’s list</button></div>
+  </div>
+</div>
+<div id="pt" class="modal" hidden>
+  <div class="ptbox" role="dialog" aria-modal="true" aria-labelledby="ptTitle">
+    <div class="pphead"><b id="ptTitle">Plug-in loading test</b><button type="button" id="ptClose" class="x" aria-label="Close">×</button></div>
+    <p>Checks what this Cubase lets the bridge do with insert slots (Cubase 15.0.20 or later). <b>Use a test track:</b> Load and Clear change the slot in your project (Cubase's Undo puts it back).</p>
+    <div class="ptrow"><label>Strip <select id="ptStrip"></select></label><label>Slot <select id="ptSlot"></select></label></div>
+    <div class="ptrow">
+      <button type="button" data-run="0">Read the slot and Cubase’s list</button>
+      <button type="button" data-run="1">Load a plug-in…</button>
+      <button type="button" data-run="2">Clear (empty ID)</button>
+      <button type="button" data-run="3">Clear (effect type)</button>
+    </div>
+    <pre id="ptLog" class="ptlog" aria-live="polite">Pick a strip and slot, then Read.</pre>
+    <div id="ptFile" class="ptfile"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
 <div id="offline" hidden><p id="offlineText">The bridge isn't running. Start it on the Controllers page.</p></div>
 <script src="mixer.js"></script>
 </body>

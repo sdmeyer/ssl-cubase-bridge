@@ -16,6 +16,8 @@ __pycache__/
 /vst3_inventory.json
 /cc_scan.json
 /scans/
+/probes/
+/cubase_plugins.json
 /sessions/
 
 # Raw plug-in scans: they list your project's tracks; share the rebuilt library instead

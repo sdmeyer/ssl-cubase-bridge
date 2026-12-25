@@ -135,6 +135,7 @@
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.querySelector('.modal:not([hidden])')) return;
     var t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -261,11 +262,15 @@
     m.inserts.forEach(function (it) { by[it.slot] = it; });
     for (var n = 1; n <= rows; n++) {
       var it = by[n];
-      if (!it) { out += '<div class="li none" aria-hidden="true"><span class="n">' + n + '</span><span class="nm">Empty</span></div>'; continue; }
+      if (!it) { out += '<button type="button" class="li none" data-add="' + n + '" title="Add a plug-in to slot ' + n + '"><span class="n">' + n + '</span><span class="nm">Empty</span><span class="plus" aria-hidden="true">+</span></button>'; continue; }
       out += '<div class="li' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '"><button type="button" class="pick" data-slot="' + it.slot + '" title="' + esc(it.name) + '">' +
-        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + bypassBtn(it) + '</div>';
+        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + '</div>';
     }
     return out + '</div>';
+  }
+  function replaceBtn(it) {
+    return '<button type="button" class="rep" data-replace="' + it.slot + '" aria-label="Replace ' + esc(nameOf(it)) + '" title="Replace with another plug-in">' +
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></button>';
   }
   function bypassBtn(it) {
     return '<button type="button" class="byp' + (it.on ? '' : ' off') + '" data-bypass="' + it.slot + '" aria-label="' + (it.on ? 'Bypass' : 'Turn on') + ' ' + esc(nameOf(it)) + '" title="' + (it.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
@@ -277,15 +282,14 @@
     m.inserts.forEach(function (it) { by[it.slot] = it; });
     for (var n = 1; n <= 8; n++) {
       var it = by[n];
-      if (!it) { out += '<i class="box" aria-hidden="true"></i>'; continue; }
+      if (!it) { out += '<button type="button" class="box empty" data-add="' + n + '" title="' + n + ': empty \u2013 click to add a plug-in" aria-label="Slot ' + n + ': empty, add a plug-in"></button>'; continue; }
       out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
-    return out + '<div class="slot on' + (ins.on ? '' : ' off') + '" title="' + esc(ins.name) + '"><span class="n">' + ins.slot + '</span><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
-      '<button type="button" class="byp' + (ins.on ? '' : ' off') + '" data-bypass="' + ins.slot + '" aria-label="' + (ins.on ? 'Bypass' : 'Turn on') + '" title="' + (ins.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
-      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button></div>';
+    return out + '<div class="slot on' + (ins.on ? '' : ' off') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
+      replaceBtn(ins) + bypassBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
@@ -438,6 +442,12 @@
         else setFold(w, !fold[w]);
         return;
       }
+      var ad = e.target.closest('[data-add],[data-replace]');
+      if (ad) {
+        var sl = +(ad.getAttribute('data-add') || ad.getAttribute('data-replace'));
+        Browser.open({ strip: i, slot: sl, onPick: function (p) { loadPlugin(i, sl, p); } });
+        return;
+      }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
       if (t.hasAttribute('data-slot')) post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: +t.getAttribute('data-slot') });
@@ -495,6 +505,168 @@
     });
   }
 
+  // ---------------------------------------------------------------- the plug-in browser
+  // Every insert plug-in the bridge knows (GET /mixer/plugins: Cubase's own list once it has sent
+  // one, else your scans and the VST3 folders), by your names, searched by words in any order
+  // (name, your name, maker, kind), or by kind; Recently used first. Arrows move, Enter picks,
+  // Esc closes.
+  var KINDS = [['all', 'All'], ['recent', 'Recently used'], ['strip', 'Channel strip'], ['eq', 'EQ'], ['comp', 'Dynamics'], ['fx', 'Reverb, delay, mod'], ['other', 'Other']];
+  var KIND_WORD = { strip: 'channel strip console', eq: 'eq equalizer', comp: 'dynamics compressor limiter gate', fx: 'reverb delay modulation', other: '' };
+  var Browser = (function () {
+    var box = document.getElementById('pp'), q = document.getElementById('ppQ'), list = document.getElementById('ppList');
+    var chips = document.getElementById('ppKinds'), title = document.getElementById('ppTitle'), note = document.getElementById('ppNote');
+    var data = null, opts = null, kind = 'all', hits = [], at = 0, lastFocus = null;
+    function recent() { return load('pluginRecent', []); }
+    function remember(p) { var r = recent().filter(function (u) { return u !== p.uid; }); r.unshift(p.uid); save('pluginRecent', r.slice(0, 16)); }
+    function fetchData(force) {
+      if (data && !force) return Promise.resolve(data);
+      return fetch(BRIDGE + '/mixer/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        d.plugins.forEach(function (p) {
+          p.hay = [p.short, p.name, p.vendor, p.category, KIND_WORD[p.kind] || ''].join(' ').toLowerCase();
+        });
+        data = d; return d;
+      });
+    }
+    function paintNote() {
+      if (!data) { note.textContent = 'Loading\u2026'; return; }
+      note.textContent = data.source === 'cubase'
+        ? data.plugins.length + ' plug-ins from Cubase\u2019s list (' + data.taken + ')'
+        : data.plugins.length + ' plug-ins from your scans and VST3 folders. Read Cubase\u2019s list for all of them, Cubase\u2019s own included.';
+    }
+    function filter() {
+      var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), r = recent(), pool = data ? data.plugins : [];
+      if (kind === 'recent') pool = r.map(function (u) { return pool.filter(function (p) { return p.uid === u; })[0]; }).filter(Boolean);
+      else if (kind !== 'all') pool = pool.filter(function (p) { return p.kind === kind; });
+      hits = pool.filter(function (p) { return words.every(function (w) { return p.hay.indexOf(w) >= 0; }); });
+      if (kind === 'all' && !words.length) {                     // recently used first
+        var rec = r.map(function (u) { return hits.filter(function (p) { return p.uid === u; })[0]; }).filter(Boolean);
+        hits = rec.concat(hits.filter(function (p) { return rec.indexOf(p) < 0; }));
+      }
+      at = Math.min(at, Math.max(0, hits.length - 1));
+      paint();
+    }
+    function paint() {
+      chips.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-k') === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      if (!data) { list.innerHTML = '<div class="ppempty">Loading the plug-ins\u2026</div>'; return; }
+      if (!hits.length) { list.innerHTML = '<div class="ppempty">No plug-in matches.</div>'; return; }
+      var html = '', r = recent();
+      hits.slice(0, 300).forEach(function (p, n) {
+        html += '<div class="pprow' + (n === at ? ' at' : '') + '" role="option" id="ppo' + n + '" aria-selected="' + (n === at) + '" data-n="' + n + '">' +
+          '<span class="dot" style="background:' + KIND_COL[p.kind] + '"></span><span class="nm">' + esc(p.short || p.name) + '</span>' +
+          '<span class="sub">' + esc([p.short ? p.name : '', p.vendor].filter(Boolean).join(' \u00b7 ')) + '</span>' +
+          (r.indexOf(p.uid) >= 0 && kind !== 'recent' ? '<span class="tag">recent</span>' : '') + '</div>';
+      });
+      if (hits.length > 300) html += '<div class="ppempty">' + (hits.length - 300) + ' more: type to narrow</div>';
+      list.innerHTML = html;
+      q.setAttribute('aria-activedescendant', 'ppo' + at);
+      var a = list.querySelector('.at');
+      if (a) a.scrollIntoView({ block: 'nearest' });
+    }
+    function pick(n) {
+      var p = hits[n];
+      if (!p || !opts) return;
+      remember(p);
+      var o = opts;
+      close();
+      o.onPick(p);
+    }
+    function close() { box.hidden = true; opts = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+    chips.innerHTML = KINDS.map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="false">' + k[1] + '</button>'; }).join('');
+    chips.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) { kind = b.getAttribute('data-k'); at = 0; filter(); q.focus(); } });
+    q.addEventListener('input', function () { at = 0; filter(); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(hits.length - 1, at + 1); paint(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, at - 1); paint(); }
+      else if (e.key === 'Enter') { e.preventDefault(); pick(at); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    list.addEventListener('click', function (e) { var r = e.target.closest('[data-n]'); if (r) pick(+r.getAttribute('data-n')); });
+    box.addEventListener('mousedown', function (e) { if (e.target === box) close(); });
+    document.getElementById('ppClose').addEventListener('click', close);
+    document.getElementById('ppRead').addEventListener('click', function () {
+      note.textContent = 'Asking Cubase\u2026';
+      post('catalogue', { strip: opts ? opts.strip : 0 });
+      var tries = 0, was = state && state.mixer && state.mixer.catalogue ? state.mixer.catalogue.taken : null;
+      (function wait() {                                         // until the bridge has it, ~10 s at most
+        var c = state && state.mixer && state.mixer.catalogue;
+        if (c && c.taken !== was) {
+          if (!c.count) { note.textContent = 'Cubase sent no plug-ins: ' + (c.note || 'no reason given') + '. Kept your scans\u2019 list.'; return; }
+          fetchData(true).then(function () { paintNote(); filter(); });
+          return;
+        }
+        if (++tries > 40) { note.textContent = 'No answer from Cubase. Is it running with the UF8 script?'; return; }
+        setTimeout(wait, 250);
+      })();
+    });
+    return {
+      open: function (o) {
+        opts = o; lastFocus = document.activeElement;
+        var m = state && state.mixer ? state.mixer.strips[o.strip] : null, cur = null;
+        if (m) m.inserts.forEach(function (it) { if (it.slot === o.slot) cur = it; });
+        title.textContent = (o.test ? 'Test load: ' : '') + 'Strip ' + (o.strip + 1) + (m && m.name ? ' \u00b7 ' + m.name : '') + ' \u00b7 slot ' + o.slot +
+          (cur ? ' \u00b7 replaces ' + nameOf(cur) : '');
+        q.value = ''; at = 0; box.hidden = false; q.focus();
+        paintNote(); filter();
+        fetchData().then(function () { paintNote(); filter(); }).catch(function () { note.textContent = 'Couldn\u2019t read the plug-ins from the bridge.'; });
+      }
+    };
+  })();
+
+  var toastEl = document.getElementById('toast'), toastT = 0, waitLoad = null;
+  function toast(text, bad) {
+    toastEl.textContent = text; toastEl.className = 'toast' + (bad ? ' bad' : ''); toastEl.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, bad ? 7000 : 3500);
+  }
+  function loadPlugin(i, slot, p) {
+    waitLoad = { strip: i, slot: slot, name: p.short || p.name, t: Date.now() };
+    toast('Loading ' + waitLoad.name + ' into slot ' + slot + '\u2026');
+    post('load', { strip: i, slot: slot, uid: p.uid });
+  }
+  function watchLoad() {                                         // the script's answer (STATE.mixer.load)
+    var l = state && state.mixer && state.mixer.load;
+    if (!waitLoad || !l || l.ok === null || l.ok === undefined || l.strip !== waitLoad.strip || l.slot !== waitLoad.slot || l.t * 1000 < waitLoad.t - 2000) return;
+    if (l.ok) toast(waitLoad.name + ' is in slot ' + waitLoad.slot);
+    else toast('Couldn\u2019t load ' + waitLoad.name + ': ' + (l.text || 'Cubase said no') + '. Try the plug-in loading test.', true);
+    waitLoad = null;
+  }
+
+  // ---------------------------------------------------------------- the Plugin Manager test
+  var Test = (function () {
+    var box = document.getElementById('pt'), sSel = document.getElementById('ptStrip'), lSel = document.getElementById('ptSlot');
+    var logEl = document.getElementById('ptLog'), fileEl = document.getElementById('ptFile');
+    function fill() {
+      var mx = state && state.mixer ? state.mixer.strips : [], si = +sSel.value || 0, li = +lSel.value || 1;
+      sSel.innerHTML = mx.map(function (m, k) { return '<option value="' + k + '">' + (k + 1) + (m.name ? ' \u00b7 ' + esc(m.name) : '') + '</option>'; }).join('');
+      sSel.value = String(si);
+      var m = mx[si] || { inserts: [] }, by = {};
+      m.inserts.forEach(function (it) { by[it.slot] = it; });
+      var o = '';
+      for (var n = 1; n <= 8; n++) o += '<option value="' + n + '">' + n + ' \u00b7 ' + (by[n] ? esc(nameOf(by[n])) : 'empty') + '</option>';
+      lSel.innerHTML = o; lSel.value = String(li);
+    }
+    function run(action, uid) { post('probe', { strip: +sSel.value, slot: +lSel.value, action: action, uid: uid || '' }); logEl.textContent = 'Running\u2026'; }
+    function paintLog() {
+      var p = state && state.mixer && state.mixer.probe;
+      if (!p) return;
+      logEl.textContent = [p.title].concat(p.tail || []).concat(p.running ? ['\u2026'] : []).join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+      fileEl.textContent = p.file ? 'Saved: ' + p.file : '';
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-run]');
+      if (b) {
+        var a = +b.getAttribute('data-run');
+        if (a === 1) Browser.open({ strip: +sSel.value, slot: +lSel.value, test: true, onPick: function (p) { run(1, p.uid); } });
+        else run(a);
+      }
+      if (e.target === box || e.target.closest('#ptClose')) box.hidden = true;
+    });
+    sSel.addEventListener('change', fill);
+    document.getElementById('ptOpen').addEventListener('click', function () { box.hidden = false; fill(); paintLog(); sSel.focus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden && document.getElementById('pp').hidden) box.hidden = true; });
+    return { update: function () { if (!box.hidden) paintLog(); } };
+  })();
+
   // ---------------------------------------------------------------- connection
   var dot = document.getElementById('dot'), stText = document.getElementById('statusText'), off = document.getElementById('offline');
   function online(on) {
@@ -509,6 +681,8 @@
       try { state = JSON.parse(ev.data); } catch (e) { return; }
       online(true);
       render();
+      watchLoad();
+      Test.update();
     };
     es.onerror = function () { online(false); };
   }

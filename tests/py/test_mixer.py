@@ -83,3 +83,51 @@ def test_actions_to_script():
     assert [0x1D, 3, 2, 0] in body and [0x1D, 3, 2, 1] in body
     assert [0x1E, 0, 28, 59] in body and [0x1E, 0, 84, 64] in body
     assert [0x1F, 7, 1, 64, 0] in body
+
+
+def test_plugin_manager_list_load_and_test_log():
+    """Cubase's plug-in list becomes the browser's; a load goes to the script and its answer to
+    the page; the test's log is saved with how Cubase's IDs compare with the library's"""
+    import os
+    import tempfile
+    S = build()
+    u8 = S["uf8"]
+    tmp = tempfile.mkdtemp()
+    was = (mixer.CUBASE_LIST, mixer.PROBES)
+    mixer.CUBASE_LIST, mixer.PROBES = os.path.join(tmp, "cubase_plugins.json"), os.path.join(tmp, "probes")
+    sent, was_midi = [], u8.midi
+    u8.midi = lambda m: sent.append(list(m))
+    try:
+        lib = mixer.catalogue()
+        assert lib["source"] == "library" and lib["plugins"]
+        cid = lib["plugins"][0]["uid"]
+        u8.on_midi(sx(0x38, 0x5B, 0))
+        u8.on_midi(sx(0x38, 0x5C, 0, *T(cid + "\\u0009Some Strip\\u0009Maker\\u0009Fx|Channel Strip\\u0009All")))
+        u8.on_midi(sx(0x38, 0x5C, 0, *T("ABCDEF0123456789ABCDEF0123456789\\u0009Frequency\\u0009Steinberg\\u0009Fx|EQ\\u0009All")))
+        u8.on_midi(sx(0x38, 0x5C, 0, *T("00000000000000000000000000000001\\u0009Some Synth\\u0009X\\u0009Instrument|Synth\\u0009All")))
+        u8.on_midi(sx(0x38, 0x5D, 0, *T("3\\u00091 collections")))
+        cat = mixer.catalogue()
+        assert cat["source"] == "cubase"
+        assert [(p["name"], p["kind"]) for p in sorted(cat["plugins"], key=lambda p: p["name"])] == [("Frequency", "eq"), ("Some Strip", "strip")]
+        assert json.loads(mirror.snapshot()[0])["mixer"]["catalogue"]["count"] == 3
+        mixer.handle("/mixer/load", json.dumps({"strip": 2, "slot": 5, "uid": "ABCDEF0123456789ABCDEF0123456789"}).encode())
+        assert sent[-1][4:7] == [0x25, 2, 5] and bytes(sent[-1][7:-1]).decode() == "ABCDEF0123456789ABCDEF0123456789"
+        u8.on_midi(sx(0x38, 0x5A, 2, 5, 1, *T("true")))
+        ld = json.loads(mirror.snapshot()[0])["mixer"]["load"]
+        assert (ld["strip"], ld["slot"], ld["ok"], ld["text"]) == (2, 5, True, "true")
+        mixer.handle("/mixer/probe", b'{"strip": 0, "slot": 4, "action": 0}')
+        assert sent[-1][4:8] == [0x24, 0, 4, 0]
+        u8.on_midi(sx(0x38, 0x56, 0, *T("strip 1 slot 4 action read")))
+        u8.on_midi(sx(0x38, 0x57, 0, *T("collections: 1")))
+        u8.on_midi(sx(0x38, 0x58, 0, *T(" (more)")))
+        u8.on_midi(sx(0x38, 0x5B, 0))
+        u8.on_midi(sx(0x38, 0x5C, 0, *T(cid + "\\u0009Some Strip\\u0009\\u0009\\u0009All")))
+        u8.on_midi(sx(0x38, 0x5D, 0, *T("1\\u00091 collections")))
+        u8.on_midi(sx(0x38, 0x59, 0, *T("read: 1 collections")))
+        pr = json.loads(mirror.snapshot()[0])["mixer"]["probe"]
+        assert not pr["running"] and pr["file"] and pr["summary"] == "read: 1 collections"
+        log = open(pr["file"]).read()
+        assert "collections: 1 (more)" in log and "1 of them match the library's class IDs" in log
+    finally:
+        u8.midi = was_midi
+        mixer.CUBASE_LIST, mixer.PROBES = was

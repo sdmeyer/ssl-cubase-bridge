@@ -37,11 +37,16 @@ def used_in_code():
         for b, c in re.findall(r"0x7D, 0x55, (0x[0-9A-Fa-f]{2}), (0x[0-9A-Fa-f]{2})", py):
             used.add((UNIT_OF_BYTE[int(b, 16)], C.TO_SCRIPT, int(c, 16)))
         js = _read(ROOT, "cubase", "Community", "%s_Bridge" % unit, "Community_%s_Bridge.js" % unit)
-        for c in re.findall(r"(?:sysex|bridgeMsg|scanLine)\((?:activeDevice, )?(0x[0-9A-Fa-f]{2})", js):
+        for c in re.findall(r"(?:sysex|bridgeMsg|scanLine|pmLine)\((?:activeDevice, )?(0x[0-9A-Fa-f]{2})", js):
             used.add((unit, C.TO_BRIDGE, int(c, 16)))
         handler = _block(js, r"mOnSysex = function", r"\n}\n")
         for c in re.findall(r"cmd === (0x4[134])", js):   # the shared learned-maps receiver
             used.add((unit, C.TO_SCRIPT, int(c, 16)))
+        for c in re.findall(r"at === 0 \? cmd : (0x[0-9A-Fa-f]{2})", js):   # a long line's continuation
+            used.add((unit, C.TO_BRIDGE, int(c, 16)))
+        if "function pmMessage" in js:                    # plug-ins into slots
+            for c in re.findall(r"cmd === (0x[0-9A-Fa-f]{2})", _block(js, r"function pmMessage", r"\n}\n")):
+                used.add((unit, C.TO_SCRIPT, int(c, 16)))
         if "function imapMessage" in js:                  # LAYER 2 instrument maps
             for c in re.findall(r"cmd === (0x[0-9A-Fa-f]{2})", _block(js, r"function imapMessage", r"\n}\n")):
                 used.add((unit, C.TO_SCRIPT, int(c, 16)))

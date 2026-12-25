@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.24.4). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.25.0). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -275,6 +275,22 @@ treat it.
   beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
+
+**Adding and replacing plug-ins** (Cubase 15.0.20 or later, whose scripts can put a plug-in in a
+slot through Cubase's Plugin Manager): click an empty slot box (or an Empty row in the insert
+list) to add one, or the ⇄ button on the shown insert to replace it. The browser lists the
+insert plug-ins by the names you gave them, searched by words in any order (name, your name,
+maker, kind) or by kind (channel strip, EQ, dynamics, reverb / delay / mod, other), with
+Recently used; arrows move, Enter picks, Esc closes. At first it lists your scans and VST3
+folders; **Read Cubase's list** swaps in the plug-ins Cubase itself lists (its own included),
+kept in `cubase_plugins.json`. A message says whether the load worked.
+
+This part of Cubase is new and thinly documented, so the bar has a **Plug-in loading test**: pick
+a strip and slot, then **Read** (what the slot holds, Cubase's plug-in collections and how
+their IDs compare with the library's), **Load a plug-in…**, **Clear (empty ID)** or **Clear
+(effect type)**. Use a test track: Load and Clear change the project (Cubase's Undo puts it
+back). Each run is saved to `probes/<time> plugin manager.txt`; send that file when reporting
+what works.
 
 The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
 open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's
@@ -867,6 +883,9 @@ Run `python3 tests/run.py` before sending a change.
   tell scripts), so they stay dim.
 - Cubase doesn't let scripts set Quick Control assignments, so the synth pages drive the
   instrument's parameters directly.
+- Loading plug-ins into slots needs Cubase 15.0.20 or later and isn't tested in Cubase yet:
+  run the Mixer's Plug-in loading test first. Cubase's scripts can't remove or reorder
+  plug-ins (as far as is known), create tracks or set routing.
 - The Mixer page shows gain reduction only for SSL's plug-ins (Cubase doesn't give scripts
   any other plug-in's gain reduction).
 - FOCUS and timeline scrolling send mouse-wheel events, which needs macOS Accessibility
@@ -893,7 +912,8 @@ bridge/
                      UF1 key colours and commands), plugin_library,
                      instrument_maps (LAYER 2), plugin_names, plugin_kinds, vst3_inventory,
                      sslcore (SSL plug-ins' own meters), ssl_presets, eq_curve,
-                     mixer (the Mixer page's state and its actions to the UF8 script)
+                     mixer (the Mixer page's state, its actions to the UF8 script, the
+                     plug-in browser's list and the plug-in loading test)
   ui/                mirror.py (state decoded from the frames, served on 127.0.0.1:8760),
                      session.py (recording sessions; exports)
                      and web/ (the mirror page; mapping.html: DAW Control (Keys: keys.js, Soft

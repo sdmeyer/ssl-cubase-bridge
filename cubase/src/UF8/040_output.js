@@ -82,6 +82,9 @@ midiInput.mOnSysex = function (activeDevice, message) {
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
         mixPoll(activeDevice)
+        pmPoll(activeDevice)
+    } else if (cmd >= 0x24 && cmd <= 0x26) {           // plug-ins into slots (195_plugin_manager.js)
+        pmMessage(activeDevice, cmd, message)
     } else if (cmd >= 0x1C && cmd <= 0x1F) {           // the app's Mixer view (190_mixer_feed.js)
         mixMessage(activeDevice, cmd, message)
     } else if (cmd === 0x17 && message.length >= 8) {   // the UF1's pot push: width mode of the selected track

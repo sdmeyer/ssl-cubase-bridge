@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.25.0: **Add and replace insert plug-ins from the Mixer** (Cubase 15.0.20+: its Plugin
+  Manager): click an empty slot box, an Empty row or ⇄ on the shown insert; a browser like the
+  command browser finds the plug-in (your names, words in any order, kinds, Recently used),
+  from your scans and VST3 folders or **Cubase's own list** (Read Cubase's list). A **Plug-in
+  loading test** in the Mixer's bar reads a slot and Cubase's collections, loads and clears,
+  and saves its log in `probes/` for checking what this Cubase allows. New SysEx 0x24–0x26 to
+  the UF8 script, 0x56–0x5D from it. Not yet tried in Cubase.
 - v0.24.4: Mixer: strips back to 150 px wide (they no longer stretch); the fader area is taller
   and **resizable** from the grip on its top edge, every strip together (double-click: default),
   remembered by the app.

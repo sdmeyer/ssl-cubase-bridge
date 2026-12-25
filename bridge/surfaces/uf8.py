@@ -464,7 +464,7 @@ class UF8Surface:
         if len(msg) < 7:
             return
         s, data = msg[5], list(msg[6:-1])
-        if 0x50 <= cmd <= 0x55:              # the app's Mixer view (services/mixer.py)
+        if 0x50 <= cmd <= 0x5D:              # the app's Mixer view (services/mixer.py)
             mixer.on_script(cmd, s, data)
             return
         if 0x40 <= cmd <= 0x46 and cmd != 0x45:   # learned maps (see maps.py)

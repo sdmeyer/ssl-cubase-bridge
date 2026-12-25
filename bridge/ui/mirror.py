@@ -569,6 +569,12 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == "/state":
             self._send(200, "application/json", snapshot()[0].encode())
+        elif path == "/mixer/plugins":                # the Mixer's plug-in browser (services/mixer.py)
+            try:
+                from services import mixer
+                self._send(200, "application/json", json.dumps(mixer.catalogue()).encode())
+            except Exception as e:
+                self._send(500, "application/json", json.dumps({"message": str(e)}).encode())
         elif path == "/events":
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
