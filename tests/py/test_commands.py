@@ -49,6 +49,8 @@ def used_in_code():
         used.add(("UF8", C.TO_SCRIPT, int(c, 16)))
         for c in re.findall(r"(?:cmd|message\[4\]) === (0x[0-9A-Fa-f]{2})", handler):
             used.add((unit, C.TO_SCRIPT, int(c, 16)))
+    for c in re.findall(r"_send\((0x[0-9A-Fa-f]{2})", _read(BRIDGE, "services", "mixer.py")):
+        used.add(("UF8", C.TO_SCRIPT, int(c, 16)))
     return used
 
 

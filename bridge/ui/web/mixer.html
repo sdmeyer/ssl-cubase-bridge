@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Bridge · Mixer</title>
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="mixer.css">
+<link rel="icon" href="data:,">
+</head>
+<body class="mixer">
+<header id="bar">
+  <span class="brand">SSL Bridge</span>
+  <nav id="sections" class="sections" aria-label="Sections">
+    <a href="index.html">Controllers</a><a class="on" aria-current="page" href="mixer.html">Mixer</a><a href="mapping.html#keys">DAW Control</a><a href="mapping.html#instruments">Instruments</a><a href="mapping.html#midicc">MIDI CC</a>
+  </nav>
+  <span class="sep"></span>
+  <span id="bankNote">The eight tracks on the UF8: bank them there</span>
+  <span id="legend" aria-label="Plug-in kinds">
+    <span><i class="k-strip"></i>Channel strip</span><span><i class="k-eq"></i>EQ</span><span><i class="k-comp"></i>Compressor</span><span><i class="k-fx"></i>Reverb, delay, mod</span><span><i class="k-other"></i>Other</span>
+  </span>
+  <span id="status" class="pill"><i id="dot"></i><b id="statusText">Connecting…</b></span>
+</header>
+<main id="mixer"><div id="strips"></div></main>
+<div id="offline" hidden><p id="offlineText">The bridge isn't running. Start it on the Controllers page.</p></div>
+<script src="mixer.js"></script>
+</body>
+</html>

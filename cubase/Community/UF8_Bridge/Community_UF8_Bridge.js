@@ -1728,6 +1728,9 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
+        mixPoll(activeDevice)
+    } else if (cmd >= 0x1C && cmd <= 0x1F) {           // the app's Mixer view (190_mixer_feed.js)
+        mixMessage(activeDevice, cmd, message)
     } else if (cmd === 0x17 && message.length >= 8) {   // the UF1's pot push: width mode of the selected track
         var ws = selectedStrip()
         if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
@@ -3701,4 +3704,154 @@ function updateColours(activeDevice) {
 }
 host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
     send(activeDevice, 'selcol', sysex(0x36, 0, [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]))
+}
+// ---- the app's Mixer view (bridge services/mixer.py)
+// Every strip's volume, pan and sends 1-2 go to the bridge whatever the UF8 shows (0x50).
+// While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
+// (0x51) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
+// found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
+// what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54).
+// From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan or a send.
+var mixOn = false
+var mixPick = [0, 0, 0, 0, 0, 0, 0, 0]          // slot number the app shows per strip; 0: the first mapped
+var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
+var mixVars = []                                 // strip -> [volume, pan, send 1, send 2] variables
+var mixKinds = {}                                // 'strip:obj' -> { name, kind }
+
+function mixWire(i) {
+    var ch = strips[i].ch, vars = []
+    var hv = [ch.mValue.mVolume, ch.mValue.mPan, ch.mSends.getByIndex(0).mLevel, ch.mSends.getByIndex(1).mLevel]
+    for (var f = 0; f < 4; f++) (function (f) {
+        var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
+        page.makeValueBinding(v, hv[f])
+        v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
+        v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
+        vars.push(v)
+    })(f)
+    mixVars[i] = vars
+}
+for (var mj = 0; mj < 8; mj++) mixWire(mj)
+
+function mixValue(activeDevice, i, f, st) {
+    var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
+    send(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
+}
+function mixClean(s) { return String(s || '').replace(/[|~]/g, '/') }
+
+// the slot colours' kinds (as slotKind, for any strip)
+function mixKind(i, d, am, ins, e) {
+    var key = i + ':' + ins.obj, c = mixKinds[key]
+    if (c && c.name === ins.name) return c.kind
+    var kind = 'other'
+    try {
+        if (e && e.kind === 'cs') {
+            kind = 'eq'
+            for (var k in e.knob) if (/^(23|25|26|27|28|29)$/.test(k)) kind = 'strip'
+        } else if (e && e.kind === 'bc') kind = 'comp'
+        else {
+            var params = PluginRoles.params(d, am, ins.obj), rate = false, depth = false
+            for (var p = 0; p < params.length; p++) {
+                if (/rate|speed/i.test(params[p].title)) rate = true
+                if (/depth|intensity/i.test(params[p].title)) depth = true
+            }
+            if (/verb|delay|echo/i.test(ins.name) || MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
+        }
+    } catch (x) { }
+    mixKinds[key] = { name: ins.name, kind: kind }
+    return kind
+}
+
+function mixStrip(activeDevice, i) {
+    var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
+    if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
+    var shown = null, first = null
+    for (var n = 0; n < list.length; n++) {
+        var ins = list[n], e = null, on = true
+        try { e = csEntry(d, am, ins) } catch (x) { e = null }
+        try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
+        var kind = mixKind(i, d, am, ins, e), any = false
+        if (e) for (var k in e.knob) { any = true; break }
+        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name))
+        var it = { slot: ins.slot, name: ins.name, obj: ins.obj, e: e, kind: kind }
+        if (mixPick[i] === ins.slot) shown = it
+        if (!first && any) first = it
+    }
+    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : null)
+    mixShown[i] = shown
+    send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
+    mixControls(activeDevice, i)
+}
+
+// the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
+function mixControls(activeDevice, i) {
+    var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
+    if (x && x.e && d && am) {
+        for (var k in x.e.knob) {
+            var tag = x.e.knob[k], v = 0, t = '', title = ''
+            try { v = d.getParameterProcessValue(am, x.obj, tag) } catch (er) { }
+            if (x.e.invert[k]) v = 1 - v
+            try { t = String(PluginRoles.shown(d, am, x.obj, tag)).substring(0, 10) } catch (er) { }
+            try { title = String(d.getParameterTitle(am, x.obj, tag, 16)) } catch (er) { }
+            items.push(k + '~' + Math.round(v * 1000) + '~' + mixClean(t) + '~' + mixClean(title))
+        }
+        if (x.keys === undefined) {
+            x.keys = {}
+            try { var c = exactMap(x.name, PluginRoles.params(d, am, x.obj)); if (c) x.keys = c.key } catch (er) { }
+        }
+        for (var b in x.keys) {
+            var on = 0
+            try { on = d.getParameterProcessValue(am, x.obj, x.keys[b]) > 0.5 ? 1 : 0 } catch (er) { }
+            items.push('b' + b + '~' + on)
+        }
+    }
+    send(activeDevice, 'mc' + i, sysex(0x52, i, [x ? x.slot : 0].concat(ascii(items.join('|'), 600))))
+    var model = null
+    if (x && d && am && (x.kind === 'eq' || x.kind === 'strip'))
+        try { model = PluginRoles.eqModelFor(x.name, PluginRoles.cid(d, am, x.obj), PluginRoles.params(d, am, x.obj),
+                                             function (q) { return PluginRoles.shown(d, am, x.obj, q.tag) }) } catch (er) { model = null }
+    send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(model)))
+    for (var sn = 0; sn < 2; sn++)
+        send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
+}
+
+function mixPoll(activeDevice) {
+    if (!mixOn || !gMapping) return
+    for (var i = 0; i < 8; i++) mixStrip(activeDevice, i)
+}
+
+function mixMessage(activeDevice, cmd, message) {
+    var i = message[5], a = message[6], b = message[7]
+    if (cmd === 0x1C) {
+        mixOn = a === 1
+        if (mixOn) mixPoll(activeDevice)
+        return
+    }
+    if (!(i < 8)) return
+    if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
+        if (b === 1) {
+            var d = stripAccess(i), list = []
+            try { list = PluginRoles.inserts(d, gMapping) } catch (x) { }
+            for (var n = 0; n < list.length; n++) if (list[n].slot === a) try {
+                var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
+                d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
+            } catch (x) { }
+        } else mixPick[i] = a
+        mixStrip(activeDevice, i)
+    } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
+        var x = mixShown[i], dd = stripDa[i]
+        if (!x || !x.e || !dd) return
+        lastOwnWrite = new Date().getTime()
+        try {
+            if (a >= 64) {
+                var tg = x.keys && x.keys[a - 64]
+                if (tg !== undefined) dd.setParameterProcessValue(gMapping, x.obj, tg, dd.getParameterProcessValue(gMapping, x.obj, tg) > 0.5 ? 0 : 1)
+            } else if (x.e.knob[a] !== undefined) {
+                var step = (b - 64) * 0.005
+                PluginRoles.nudge(dd, gMapping, x.obj, x.e.knob[a], x.e.invert[a] ? -step : step, true)
+            }
+        } catch (er) { }
+        mixControls(activeDevice, i)
+    } else if (cmd === 0x1F && message.length >= 10 && a < 4) {   // <field> <hi> <lo>
+        mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
+    }
 }

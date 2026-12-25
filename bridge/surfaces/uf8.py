@@ -57,6 +57,7 @@ from services import scroll
 from services import lights
 from services import maps
 from services import instrument_maps
+from services import mixer
 from core import settings
 from services import surface_config as SC
 
@@ -180,6 +181,7 @@ class UF8Surface:
     def __init__(self, trace=False):
         self.dev = UF8Device(self.on_uf8_frame, trace)
         self.dev.on_ready = self.repaint
+        mixer.attach(self)
         self.lock = threading.RLock()
         self.touched = [False] * 8
         self.motor_on = [True] * 8
@@ -462,6 +464,9 @@ class UF8Surface:
         if len(msg) < 7:
             return
         s, data = msg[5], list(msg[6:-1])
+        if 0x50 <= cmd <= 0x54:              # the app's Mixer view (services/mixer.py)
+            mixer.on_script(cmd, s, data)
+            return
         if 0x40 <= cmd <= 0x46 and cmd != 0x45:   # learned maps (see maps.py)
             maps.handle(cmd, "".join(chr(c) for c in data), self.peers)
             return
@@ -969,6 +974,7 @@ class UF8Surface:
 
     def tick(self):
         """Called by the supervisor at ~30 Hz."""
+        mixer.tick()
         self.commit_releases(time.monotonic())
         if self.callbacks:
             now = time.monotonic()

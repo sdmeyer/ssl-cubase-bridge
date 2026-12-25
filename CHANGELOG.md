@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.24.0: A **Mixer** page in the app: the UF8's eight strips as SSL channel strips. Each has
+  the UF8's screen, the insert list (only as many rows as the fullest track uses; click to
+  show a plug-in, power button to bypass), the shown plug-in's controls in SSL 360°'s channel
+  strip layout (dynamics, then EQ; other plug-ins through their UC1 map, so compressors and
+  EQs land on the same knobs), an EQ curve or a gain-reduction VU above them, sends and pan
+  V-Pots, SOLO / CUT / SEL, and the fader with its meter and an inverted gain-reduction meter.
+  Knobs, switches, V-Pots and the fader can be moved from the page. Gain reduction shows for
+  SSL's plug-ins only. New SysEx: 0x50–0x54 from the UF8 script, 0x1C–0x1F to it.
 - v0.23.1: A **command browser** for every Cubase command: read from Cubase's own Key Commands
   file (all 2,400-odd commands, with your keys and macros), searched by words or key, browsed
   by category, with Suggested and Recently used; it replaces the two text boxes. A **medium-dark

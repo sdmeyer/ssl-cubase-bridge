@@ -43,6 +43,11 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `42` | map_forget | `cid` | learned map: forget the plug-in |
 | `45` | learn_mode | `0|1` | learn mode on / off (relayed to the UC1) |
 | `46` | maps_please |  | send me the learned maps |
+| `50` | mixer_value | `field hi lo <text>` | the app's Mixer: volume (0), pan (1), send 1 (2) or send 2 (3) of the strip, value and text |
+| `51` | mixer_inserts | `<slot~kind~on~mapped~name|...>` | the app's Mixer: the strip's inserts |
+| `52` | mixer_controls | `slot <knob~value~text~name|bK~on|...>` | the app's Mixer: the shown insert's controls on the UC1's knob numbers (value 0-1000), its switches |
+| `53` | mixer_send_dest | `n <text>` | the app's Mixer: where send n goes |
+| `54` | mixer_eq | `<EQ bytes>` | the app's Mixer: the shown insert's EQ, as SysEx 11 to the UF1 |
 | `7F` | hello |  | repaint request |
 
 ## UF8: bridge → Cubase script
@@ -57,6 +62,10 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `18` | synth_fader_move | `strip lo hi` | LAYER 2: a fader moved |
 | `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-5) and its kind (0 keys, 1 channel strip) |
 | `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
+| `1C` | mixer_on | `on` | the app's Mixer page is open (1) or closed (0) |
+| `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0) or bypass it on / off (1) |
+| `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
+| `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan, send 1 or send 2 |
 | `28` | imap_begin | `qc <cid>` | an instrument map follows (strip byte 1: faders on Quick Controls) |
 | `29` | imap_control | `page kind idx tag TAB label TAB title` | one control: kind 0 fader, 1 V-Pot, 2 soft key |
 | `2A` | imap_end | `<cid>` | the map is complete |

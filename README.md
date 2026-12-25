@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.23.1). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.24.0). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -203,7 +203,7 @@ Google Chrome and run `./setup.sh demo` again.
 
 The app has a medium-dark look with larger controls. The top bar has four sections, one for each thing the UF8's layers do:
 **Controllers** (the mirror), **DAW Control** (its tabs: **Keys**, **Soft keys** and
-**Plugins**), **Instruments** and **MIDI CC**.
+**Plugins**), **Instruments** and **MIDI CC**, then **Mixer** (below).
 
 **Layers** on the Controllers bar sets what the UF8's LAYER 1, 2 and 3 keys hold: DAW
 Control (the mixer), Instruments (LAYER 2 below) or MIDI CC (LAYER 3 below). Each one sits on
@@ -235,6 +235,33 @@ Plugins** at the top; an installed one, **It's an instrument** / **It's an
 effect** (and **As its bundle says** to undo). Kept in `plugin_kinds.json`. This
 only sorts the app's lists: what Cubase loads it as decides how the controllers
 treat it.
+
+### Mixer (the UF8's eight strips on screen)
+
+**Mixer** shows the eight channels on the UF8's strips, each laid out like an SSL channel strip:
+
+- **The UF8's screen** at the top: name, track colour, fader readout, level and, for SSL's
+  plug-ins, gain-reduction dots.
+- **Inserts**: the track's insert slots, coloured by plug-in category. Only as many rows show as
+  the fullest track uses (if no track has a plug-in past slot 5, there are five rows). Click a
+  slot to show its plug-in in the strip; its power button (or Alt-click) bypasses it.
+- **The shown plug-in's controls**, placed the way SSL 360° lays out a channel strip: dynamics
+  (compressor and gate with their switches) above the EQ (filters, HF, HMF, LMF, LF with BELL
+  keys, then IN / OUT). Any other plug-in uses its UC1 map, so its controls land on the same
+  knobs: a compressor on the compressor's knobs (with the controls the channel strip doesn't
+  have in their own row), an EQ on the EQ's, and an effect as rows named after its own
+  parameters. A plug-in with no UC1 map asks you to map it. Drag or scroll a knob to turn it;
+  click a switch.
+- Above the knobs, an **EQ curve** when the shown plug-in has an EQ, or a **gain-reduction VU**
+  (the same size) for a bus compressor.
+- **Sends 1 and 2** (with where they go) and **pan** as V-Pots, **SOLO / CUT / SEL** as the UF8
+  lights them, the **fader** on the UF8's scale with the channel's level meter and, for SSL's
+  channel strips and bus compressors, an **inverted gain-reduction meter** beside it (falling
+  from the top, as in Pro Tools or Mixbus). Drag a V-Pot or the fader to move it.
+
+The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
+open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's
+channel strips and bus compressors: Cubase gives scripts no gain reduction for other plug-ins.
 
 ### Instruments (UF8 LAYER 2)
 
@@ -823,6 +850,8 @@ Run `python3 tests/run.py` before sending a change.
   tell scripts), so they stay dim.
 - Cubase doesn't let scripts set Quick Control assignments, so the synth pages drive the
   instrument's parameters directly.
+- The Mixer page shows gain reduction only for SSL's plug-ins (Cubase doesn't give scripts
+  any other plug-in's gain reduction).
 - FOCUS and timeline scrolling send mouse-wheel events, which needs macOS Accessibility
   permission for the program running the bridge.
 
@@ -846,11 +875,13 @@ bridge/
                      maps (plug-in maps: learned and from the app), cubase_commands (Cubase's command list, for the app), surface_config (your UF8 /
                      UF1 key colours and commands), plugin_library,
                      instrument_maps (LAYER 2), plugin_names, plugin_kinds, vst3_inventory,
-                     sslcore (SSL plug-ins' own meters), ssl_presets, eq_curve
+                     sslcore (SSL plug-ins' own meters), ssl_presets, eq_curve,
+                     mixer (the Mixer page's state and its actions to the UF8 script)
   ui/                mirror.py (state decoded from the frames, served on 127.0.0.1:8760),
                      session.py (recording sessions; exports)
                      and web/ (the mirror page; mapping.html: DAW Control (Keys: keys.js, Soft
-                     keys: softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js)
+                     keys: softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js;
+                     mixer.html / mixer.js / mixer.css: the Mixer page)
 cubase/src/UF8|UF1|UC1/   the three MIDI Remote scripts in parts (NNN_<part>.js, joined in name
                      order); edit these
 cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include;

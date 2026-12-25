@@ -1,0 +1,364 @@
+// Mixer view: the eight tracks on the UF8, read from the bridge (127.0.0.1:8760/events,
+// STATE.mixer from services/mixer.py, SOLO / CUT / SEL lamps from STATE.uf8).
+// Each strip: its UF8 screen, its inserts (as many rows as the fullest strip uses), the shown
+// insert's controls on the channel strip's knobs (the UC1's knob numbers), sends 1-2, pan,
+// the fader with its level and, for SSL's plug-ins, a gain-reduction meter.
+// Controls send POST /mixer/<action> to the bridge (see services/mixer.py).
+(function () {
+  'use strict';
+  var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
+  var stripsEl = document.getElementById('strips');
+  var state = null, built = [], sig = [], busy = [], rowsShown = 0;
+
+  // ---------------------------------------------------------------- layouts
+  // rows of the channel strip's knobs: [label, colour key, [[knob, label] | 'key:N:LABEL'], meter]
+  var CS_DYN = [['COMPRESSOR', 'comp', [[29, 'Ratio'], [28, 'Thresh'], [27, 'Release'], 'keys:20:FAST:21:PEAK'], 'comp'],
+                ['GATE / EXP', 'gate', [[26, 'Range'], [25, 'Thresh'], [23, 'Release'], [24, 'Hold']], 'gate'],
+                ['', '', ['keys:22:DYN IN', 'keys:23:EXP', 'keys:24:FAST', 'keys:26:S/C'], null]];
+  var BC_DYN = [['COMPRESSOR', 'comp', [[14, 'Ratio'], [18, 'Thresh'], [17, 'Release']], 'bus'],
+                ['MORE FROM THIS PLUG-IN', 'add', [[16, 'Attack'], [19, 'Makeup'], [20, 'Mix'], [15, 'SC HPF']], null]];
+  var EQ = [['FILTERS', 'flt', [[1, 'HPF'], [0, 'LPF']], null],
+            ['HF', 'hf', [[2, 'Gain'], [3, 'Freq'], 'keys:8:BELL'], null],
+            ['HMF', 'hmf', [[4, 'Gain'], [5, 'Freq'], [6, 'Q']], null],
+            ['LMF', 'lmf', [[7, 'Gain'], [8, 'Freq'], [9, 'Q']], null],
+            ['LF', 'lf', [[11, 'Gain'], [10, 'Freq'], 'keys:11:BELL'], null],
+            ['IN / OUT', 'add', [[12, 'In'], [22, 'Out']], null]];
+  var CAP = { flt: '#c9cbd0', comp: '#9da0a6', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#2b2c30', add: '#6b6e75' };
+  var DOT = { flt: '#c9cbd0', comp: '#d6d8dc', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#8a8d93', add: '#8a8d93' };
+  var TYP = { strip: 'CS', eq: 'EQ', comp: 'DYN', fx: 'FX', other: '' };
+  var MARKS = [['12', 0], ['6', 10.8], ['0', 21.1], ['5', 31.9], ['10', 42.1], ['20', 57.3], ['30', 69.3], ['40', 80.7], ['60', 91.5], ['\u221e', 100]];
+
+  // where the fader cap sits: from the dB Cubase prints, on the UF8's printed scale, so it
+  // always agrees with the scale whatever curve Cubase's volume follows
+  var MARK_DB = [12, 6, 0, -5, -10, -20, -30, -40, -60];
+  function capTop(vol) {
+    var t = String(vol[1] || '').replace(/\s/g, '');
+    if (/inf|\u221e|oo/i.test(t)) return 100;
+    var db = parseFloat(t);
+    if (isNaN(db)) return (1 - vol[0]) * 100;
+    if (db >= 12) return 0;
+    if (db <= -60) return 91.5 + Math.min(8.5, (-60 - db) / 20 * 8.5);
+    for (var j = 1; j < MARK_DB.length; j++) {
+      if (db >= MARK_DB[j]) {
+        var a = MARK_DB[j - 1], b = MARK_DB[j], pa = MARKS[j - 1][1], pb = MARKS[j][1];
+        return pa + (a - db) / (a - b) * (pb - pa);
+      }
+    }
+    return 100;
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+  function lit(c) { return c && (c[0] + c[1] + c[2]) > 24; }
+  function luma(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }
+  function post(action, body) {
+    return fetch(BRIDGE + '/mixer/' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body || {}) }).catch(function () { });
+  }
+  function shownInsert(m) {
+    for (var i = 0; i < m.inserts.length; i++) if (m.inserts[i].slot === m.shown) return m.inserts[i];
+    return null;
+  }
+  function plain(t) { return String(t || '').replace(/\s*dB\s*$/i, ''); }
+
+  // ---------------------------------------------------------------- pieces
+  function knobHtml(s, k, label, c, colour, useTitle) {
+    if (!c) return '<div class="cell"><div class="hole" aria-hidden="true"></div></div>';
+    var v = Math.max(0, Math.min(1, c[0])), a = Math.round(v * 270), lab = useTitle && c[2] ? c[2] : label;
+    var cap = 'radial-gradient(circle at 36% 30%, rgba(255,255,255,.38), rgba(255,255,255,0) 46%), ' + CAP[colour];
+    var ring = 'conic-gradient(from 225deg, #f0a030 0deg ' + a + 'deg, #3a2a18 ' + a + 'deg 270deg, transparent 270deg 360deg)';
+    var ptr = (colour === 'flt' || colour === 'comp') ? '#111214' : '#f4f4f4';
+    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
+      '" data-knob="' + k + '" style="background:' + ring + '"><div><div class="capk" style="background:' + cap + ';transform:rotate(' + (a - 135) +
+      'deg)"><i style="background:' + ptr + '"></i></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '</div><div class="v">' + esc(c[1]) + '</div></div>';
+  }
+  function keysHtml(spec, keys) {
+    var p = spec.split(':'), out = [];
+    for (var i = 1; i + 1 < p.length; i += 2) if (keys[p[i]] !== undefined)
+      out.push('<button type="button" class="sw' + (keys[p[i]] ? ' on' : '') + '" data-key="' + p[i] + '" aria-pressed="' + !!keys[p[i]] +
+               '"><i></i><span>' + esc(p[i + 1]) + '</span></button>');
+    return out.length ? '<div class="cell"><div class="swcol">' + out.join('') + '</div></div>' : '';
+  }
+  function ladder(db, colour, s, which) {
+    var n = Math.round(Math.max(0, Math.min(10, (db || 0) / 2)));
+    var cells = '';
+    for (var i = 0; i < 10; i++) cells += '<i style="background:' + (i < n ? colour : '#161718') + '"></i>';
+    return '<div class="ladder" data-ladder="' + which + '"><div>' + cells + '</div><span>GR</span></div>';
+  }
+  function rowsHtml(rows, m, useTitle) {
+    var out = [], any = false;
+    rows.forEach(function (r) {
+      var items = r[2], has = false, html = '';
+      items.forEach(function (it) {
+        if (typeof it === 'string') { var kh = keysHtml(it, m.keys); if (kh) { html += kh; } return; }
+        if (m.controls[it[0]]) has = true;
+        html += knobHtml(m, it[0], it[1], m.controls[it[0]], r[1], useTitle);
+      });
+      if (r[0] ? !has : !html) return;              // a knob row with none mapped; a switch row with none
+      any = true;
+      var meter = r[3] ? ladder(grOf(m, r[3]), r[3] === 'gate' ? '#5fd17a' : '#f0a030', m, r[3]) : '';
+      out.push('<div class="row">' + (r[0] ? '<div class="rlab"><i style="background:' + DOT[r[1]] + '"></i>' + esc(r[0]) + '</div>' : '') +
+               '<div class="ritems">' + html + meter + '</div></div>');
+    });
+    return any ? out.join('') : '';
+  }
+  function grOf(m, which) {
+    if (!m.gr) return 0;
+    if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
+    return m.gr[which] || 0;
+  }
+  function curveSvg(pts) {
+    var d = '', f = 'M0 35';
+    pts.forEach(function (db, i) {
+      var x = (i / (pts.length - 1) * 172).toFixed(1), y = (35 - db * 35 / 18).toFixed(1);
+      d += (i ? ' L' : 'M') + x + ' ' + y; f += ' L' + x + ' ' + y;
+    });
+    return '<svg class="scope" viewBox="0 0 172 70" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#1d2410"/>' +
+      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="#c8f03c" stroke-width="2"/></svg>';
+  }
+  function vuSvg() {
+    // a moving-coil gain-reduction meter: 0 at the right, 20 dB at the left
+    var ticks = '', marks = [0, 2, 4, 6, 10, 14, 20];
+    marks.forEach(function (db) {
+      var a = (40 - db * 4) * Math.PI / 180, x1 = 86 + 56 * Math.sin(a), y1 = 66 - 56 * Math.cos(a), x2 = 86 + 62 * Math.sin(a), y2 = 66 - 62 * Math.cos(a);
+      ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#2b2c30" stroke-width="1.2"/>' +
+               '<text x="' + (86 + 48 * Math.sin(a)).toFixed(1) + '" y="' + (69 - 48 * Math.cos(a)).toFixed(1) + '" font-size="7" text-anchor="middle" fill="#2b2c30">' + db + '</text>';
+    });
+    return '<svg class="scope vu" viewBox="0 0 172 70" role="img" aria-label="Gain reduction" style="background:#e9e2c8">' +
+      '<path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#2b2c30" stroke-width="1"/>' + ticks +
+      '<text x="86" y="44" font-size="7" text-anchor="middle" fill="#2b2c30">GAIN REDUCTION</text>' +
+      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="#c0392b" stroke-width="1.4"/><circle cx="86" cy="66" r="4" fill="#2b2c30"/></svg>';
+  }
+  function potHtml(field, label, v, text, wide) {
+    var r = (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(0);
+    return '<div class="pot' + (wide ? ' wide' : '') + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
+      '<defs><radialGradient id="vc' + field + '" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#4a4c51"/><stop offset="1" stop-color="#08090a"/></radialGradient></defs>' +
+      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="21" r="13" fill="#050506"/>' +
+      '<circle cx="20" cy="20" r="12" fill="url(#vc' + field + ')" stroke="#6a6c72"/><line x1="20" y1="9" x2="20" y2="14" stroke="#e8e8e8" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
+      '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div></div>';
+  }
+
+  // ---------------------------------------------------------------- one strip
+  function zoneHtml(m) {
+    var ins = shownInsert(m);
+    if (!ins) return '<div class="zhead"><span class="t" style="color:#8f939a">No inserts</span></div>';
+    var head = '<div class="zhead"><span class="dot k-' + esc(ins.kind) + '"></span><span class="t">' + esc(ins.name) + '</span>' +
+      '<button type="button" class="byp' + (ins.on ? '' : ' off') + '" data-bypass="' + ins.slot + '" aria-label="' + (ins.on ? 'Bypass' : 'Turn on') + '" title="' + (ins.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button></div>';
+    var mapped = Object.keys(m.controls).length > 0;
+    if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins">Map on the Plugins page</a></div>';
+    var named = ins.kind === 'fx' || ins.kind === 'other', out = head;
+    var isBc = m.controls['14'] || m.controls['18'] || m.controls['16'];
+    if (isBc && m.gr && (m.gr.bus != null || m.gr.comp != null)) out += vuSvg();
+    else if (m.eq) out += curveSvg(m.eq);
+    var dyn = rowsHtml(isBc ? BC_DYN : CS_DYN, m, named);
+    if (dyn) out += '<div class="block"><div class="bhead"><b>DYNAMICS</b></div>' + dyn + '</div>';
+    var eq = rowsHtml(EQ, m, named);
+    if (eq) {
+      var tk = '';
+      if (m.keys['10'] !== undefined) tk += '<button type="button" class="sw' + (m.keys['10'] ? ' on' : '') + '" data-key="10"><i></i><span>EQ IN</span></button>';
+      if (m.keys['9'] !== undefined) tk += '<button type="button" class="sw' + (m.keys['9'] ? ' on' : '') + '" data-key="9"><i></i><span>' + (m.keys['9'] ? 'G' : 'E') + '</span></button>';
+      out += '<div class="block"><div class="bhead"><b>' + (named ? 'UC1 MAP' : 'EQ') + '</b><span class="keys">' + tk + '</span></div>' + eq + '</div>';
+    }
+    return out;
+  }
+  function slotsHtml(m, rows) {
+    var by = {}, out = '';
+    m.inserts.forEach(function (it) { by[it.slot] = it; });
+    for (var n = 1; n <= rows; n++) {
+      var it = by[n];
+      if (!it) { out += '<div class="slot none" aria-hidden="true"><span class="nm">Empty</span></div>'; continue; }
+      out += '<button type="button" class="slot' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '" data-slot="' + it.slot + '" title="' + esc(it.name) +
+        (it.on ? '' : ' (bypassed)') + '"><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(it.name) + '</span></button>';
+    }
+    return out;
+  }
+  function stripHtml(i, m, u, rows) {
+    var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
+    var sel = m.sel, pan = m.pan[1] || 'C';
+    var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
+    var LAMP = { solo: '#ffe000', cut: '#ff2020', sel: m.name ? rgb(col) : '#f2f2f2' };
+    var lamps = ['solo', 'cut', 'sel'].map(function (k) {
+      return '<div class="lamp"><i style="background:' + (m[k] ? LAMP[k] : '#1c1d20') + '"></i><span>' + k.toUpperCase() + '</span></div>';
+    }).join('');
+    return '<div class="lcdwrap"><div class="lcd">' +
+      '<div class="zone">' + esc(ins ? ins.name : '') + '</div>' +
+      '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
+      '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
+      '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' +
+      '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
+      '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
+      '<div class="sec ins" style="height:' + (34 + rows * 30) + 'px"><div class="cap">INSERTS</div>' + slotsHtml(m, rows) + '</div>' +
+      '<div class="sec izone">' + zoneHtml(m) + '</div>' +
+      '<div class="sec pots">' + potHtml(2, m.sends[0][2] || 'Send 1', m.sends[0][0], plain(m.sends[0][1])) + potHtml(3, m.sends[1][2] || 'Send 2', m.sends[1][0], plain(m.sends[1][1])) +
+        potHtml(1, 'Pan', m.pan[0], pan, true) + '</div>' +
+      '<div class="foot"><div class="lamps">' + lamps + '</div>' +
+      '<div class="fz"><div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
+      '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
+      '<div class="mtr"><div class="col" data-lv="0">' + new Array(25).join('<i></i>') + '</div><div class="col" data-lv="1">' + new Array(25).join('<i></i>') + '</div></div>' +
+      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
+      '<div class="dbro">' + esc(plain(m.vol[1]) || '-\u221e') + ' dB</div></div>';
+  }
+
+  // ---------------------------------------------------------------- meters, every update
+  function lvColour(i, n) { return i > n * 0.86 ? '#e0524f' : i > n * 0.68 ? '#e0b030' : '#3fbf5f'; }
+  function meters(el, m) {
+    var lv = Math.max(0, Math.min(1, (m.level + 60) / 60));
+    el.querySelectorAll('.seg').forEach(function (s) {
+      var n = Math.round(lv * 16), c = s.children;
+      for (var k = 0; k < c.length; k++) c[k].className = k < n ? 'on' : '';
+    });
+    el.querySelectorAll('.mtr .col').forEach(function (s, j) {
+      var n = Math.round(lv * 24) - j, c = s.children;
+      for (var k = 0; k < c.length; k++) c[k].style.background = k < n ? lvColour(k, 24) : '#161718';
+    });
+    ['comp', 'gate'].forEach(function (w) {
+      var d = el.querySelector('[data-dots="' + w + '"]'), db = m.gr ? (w === 'comp' ? (m.gr.comp != null ? m.gr.comp : m.gr.bus) : m.gr.gate) : 0;
+      if (!d) return;
+      var n = !db ? 0 : db < 1 ? 1 : db < 3 ? 2 : db < 6 ? 3 : db < 10 ? 4 : 5;
+      for (var k = 0; k < 5; k++) d.children[k].className = k < n ? 'on' : '';
+    });
+    el.querySelectorAll('[data-ladder]').forEach(function (l) {
+      var w = l.getAttribute('data-ladder'), db = grOf(m, w), n = Math.round(Math.max(0, Math.min(10, db / 2))), c = l.firstChild.children;
+      for (var k = 0; k < c.length; k++) c[k].style.background = k < n ? (w === 'gate' ? '#5fd17a' : '#f0a030') : '#161718';
+    });
+    var g = el.querySelector('[data-grm]');
+    if (g) g.style.height = (Math.max(0, Math.min(20, grOf(m, 'bus'))) / 20 * 98).toFixed(1) + '%';
+    var nd = el.querySelector('.needle');
+    if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' 86 66)');
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    if (!state || !state.mixer) return;
+    var mx = state.mixer.strips, uf8 = state.uf8 ? state.uf8.strips : [];
+    var rows = 1, changed = false;
+    mx.forEach(function (m) { m.inserts.forEach(function (it) { if (it.slot > rows) rows = it.slot; }); });
+    for (var i = 0; i < 8; i++) {
+      var m = mx[i], u = uf8[i];
+      if (!built[i]) {
+        built[i] = document.createElement('section');
+        built[i].className = 'strip';
+        built[i].setAttribute('aria-label', 'Strip ' + (i + 1));
+        wire(built[i], i);
+        stripsEl.appendChild(built[i]);
+      }
+      var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
+                              m.solo, m.cut, m.sel, rows]);
+      if (s !== sig[i] && !busy[i]) {
+        sig[i] = s; changed = true;
+        built[i].innerHTML = stripHtml(i, m, u, rows);
+        built[i].classList.toggle('sel', !!m.sel);
+        built[i].classList.toggle('empty', !m.name);
+      }
+      meters(built[i], m);
+    }
+    rowsShown = rows;
+    if (changed) fitZones();
+  }
+
+  // every insert zone as tall as the tallest one, so the sends and faders line up
+  var zoneH = 0;
+  function fitZones() {
+    var zs = stripsEl.querySelectorAll('.izone'), h = 0;
+    zs.forEach(function (z) { z.style.height = 'auto'; h = Math.max(h, z.scrollHeight); });
+    h = Math.max(h, 420);
+    zs.forEach(function (z) { z.style.height = h + 'px'; });
+    zoneH = h;
+  }
+
+  // ---------------------------------------------------------------- input
+  var pending = {};
+  function flush() {
+    for (var key in pending) {
+      var p = pending[key];
+      if (p.steps) post('turn', { strip: p.strip, knob: p.knob, steps: p.steps });
+      else if (p.value !== undefined) post('set', { strip: p.strip, field: p.field, value: p.value });
+    }
+    pending = {};
+  }
+  setInterval(flush, 50);
+  function hold(i) { busy[i] = (busy[i] || 0) + 1; }
+  function release(i) { setTimeout(function () { busy[i] = Math.max(0, (busy[i] || 1) - 1); if (!busy[i]) { sig[i] = null; render(); } }, 350); }
+
+  function wire(el, i) {
+    var m = function () { return state.mixer.strips[i]; };
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
+      if (!t) return;
+      if (t.hasAttribute('data-slot')) post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: +t.getAttribute('data-slot') });
+      else if (t.hasAttribute('data-bypass')) post('bypass', { strip: i, slot: +t.getAttribute('data-bypass') });
+      else post('key', { strip: i, key: +t.getAttribute('data-key') });
+    });
+    el.addEventListener('pointerdown', function (e) {
+      var k = e.target.closest('.knob'), p = e.target.closest('[data-field]'), f = e.target.closest('[data-fader]');
+      if (!k && !p && !f) return;
+      e.preventDefault();
+      var tgt = k || p || f, y0 = e.clientY, acc = 0, start = 0, rect = f ? f.getBoundingClientRect() : null;
+      if (p) start = p.getAttribute('data-field') === '1' ? m().pan[0] : m().sends[+p.getAttribute('data-field') - 2][0];
+      var top0 = 0;
+      if (f) { start = m().vol[0]; top0 = capTop(m().vol); }
+      hold(i);
+      try { tgt.setPointerCapture(e.pointerId); } catch (x) { }
+      function move(ev) {
+        if (k) {
+          var steps = Math.trunc((y0 - ev.clientY) / 3);
+          if (steps) {
+            y0 -= steps * 3;
+            var key = i + 'k' + k.getAttribute('data-knob');
+            pending[key] = { strip: i, knob: +k.getAttribute('data-knob'), steps: ((pending[key] || {}).steps || 0) + steps * (ev.shiftKey ? 1 : 2) };
+          }
+        } else if (p) {
+          var v = Math.max(0, Math.min(1, start + (y0 - ev.clientY) / 200));
+          pending[i + 'f' + p.getAttribute('data-field')] = { strip: i, field: +p.getAttribute('data-field'), value: v };
+          var line = p.querySelector('line');
+          if (line) line.setAttribute('transform', 'rotate(' + (-135 + 270 * v).toFixed(0) + ' 20 20)');
+        } else {
+          // relative, like a real fader grabbed where it is: the cap follows the pointer
+          var dy = (y0 - ev.clientY) / rect.height, fv = Math.max(0, Math.min(1, start + dy));
+          pending[i + 'f0'] = { strip: i, field: 0, value: fv };
+          f.querySelector('.fcap').style.top = Math.max(0, Math.min(100, top0 - dy * 100)).toFixed(1) + '%';
+        }
+      }
+      function up() {
+        tgt.removeEventListener('pointermove', move); tgt.removeEventListener('pointerup', up); tgt.removeEventListener('pointercancel', up);
+        release(i);
+      }
+      tgt.addEventListener('pointermove', move); tgt.addEventListener('pointerup', up); tgt.addEventListener('pointercancel', up);
+    });
+    el.addEventListener('wheel', function (e) {
+      var k = e.target.closest('.knob');
+      if (!k) return;
+      e.preventDefault();
+      var key = i + 'k' + k.getAttribute('data-knob'), st = e.deltaY < 0 ? 2 : -2;
+      pending[key] = { strip: i, knob: +k.getAttribute('data-knob'), steps: ((pending[key] || {}).steps || 0) + st };
+    }, { passive: false });
+    el.addEventListener('keydown', function (e) {
+      var k = e.target.closest('.knob');
+      if (!k || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      post('turn', { strip: i, knob: +k.getAttribute('data-knob'), steps: e.key === 'ArrowUp' ? 2 : -2 });
+    });
+  }
+
+  // ---------------------------------------------------------------- connection
+  var dot = document.getElementById('dot'), stText = document.getElementById('statusText'), off = document.getElementById('offline');
+  function online(on) {
+    dot.className = on ? 'on' : 'off';
+    stText.textContent = on ? 'Bridge running' : 'Bridge stopped';
+    off.hidden = on;
+  }
+  var es = null;
+  function connect() {
+    try { es = new EventSource(BRIDGE + '/events'); } catch (e) { online(false); return; }
+    es.onmessage = function (ev) {
+      try { state = JSON.parse(ev.data); } catch (e) { return; }
+      online(true);
+      render();
+    };
+    es.onerror = function () { online(false); };
+  }
+  setInterval(function () { post('open'); }, 2000);
+  post('open');
+  connect();
+})();

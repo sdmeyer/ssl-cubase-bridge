@@ -552,6 +552,14 @@ class _Handler(BaseHTTPRequestHandler):
         return True
 
     def do_POST(self):
+        if self.path.startswith("/mixer/"):          # the app's Mixer view (services/mixer.py)
+            try:
+                from services import mixer
+                n = int(self.headers.get("Content-Length") or 0)
+                self._send(*mixer.handle(self.path.split("?")[0], self.rfile.read(n) if n else b""))
+            except Exception as e:
+                self._send(500, "application/json", json.dumps({"message": str(e)}).encode())
+            return
         if not self._session("POST"):
             self._send(404, "text/plain", b"not found")
 
