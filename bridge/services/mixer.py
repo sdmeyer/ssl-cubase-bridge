@@ -51,6 +51,9 @@ _on = False
 _next_meter = 0.0
 _last_on = 0.0                 # when the feed was last told "on" (it is told again every few seconds)
 KEEP_ON = 3.0
+_burst_until = 0.0             # after a load or removal: the strips re-read quickly for a moment
+_last_burst = 0.0
+BURST = 3.0
 _lock = threading.Lock()
 
 
@@ -332,6 +335,11 @@ def catalogue():
             "taken": cub.get("taken") if cub else None, "plugins": out}
 
 
+def _burst():
+    global _burst_until
+    _burst_until = time.monotonic() + BURST
+
+
 def hello():
     """the UF8 script (re)started (its 7F): if the page is open, the feed again, fresh"""
     global _last_on
@@ -396,11 +404,13 @@ def handle(path, body):
             return 400, "application/json", b'{"message":"slot and uid"}'
         _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "loading", "t": time.time()}))
         _send(0x25, s, int(a["slot"]), *[ord(c) & 0x7F for c in uid[:120]])
+        _burst()
     elif act == "remove":
         if not 1 <= int(a.get("slot", 0)) <= 16:
             return 400, "application/json", b'{"message":"slot"}'
         _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "removing", "t": time.time()}))
         _send(0x27, s, int(a["slot"]))
+        _burst()
     elif act == "catalogue":
         _send(0x26, s)
     elif act == "probe":
@@ -414,7 +424,7 @@ def handle(path, body):
 def tick(force=False):
     """from the UF8's tick (~30 Hz): the feed on / off as the page comes and goes;
     names, colours, levels and gain reduction ~15 times a second while it is open"""
-    global _on, _next_meter, _last_on
+    global _on, _next_meter, _last_on, _last_burst
     now = time.monotonic()
     want = now - _last_open < OPEN_FOR
     if want != _on or force:
@@ -422,6 +432,9 @@ def tick(force=False):
         _last_on = now
         _send(0x1C, 0, 1 if want else 0, 1)          # on: everything, fresh
         _update(lambda st: st.__setitem__("open", want))
+    elif _on and now < _burst_until and now - _last_burst >= 0.12:
+        _last_burst = _last_on = now                 # Cubase loads / removes a moment later: look again soon
+        _send(0x1C, 0, 1, 0)
     elif _on and now - _last_on >= KEEP_ON:
         # again while the page is open: a script Cubase has just reloaded starts with the feed
         # off and would never hear that the page is open

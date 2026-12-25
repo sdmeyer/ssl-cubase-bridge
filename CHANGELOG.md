@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.26.2: Mixer: a removed plug-in goes, and a picked one shows in its slot (pulsing, "Loading
+  …"), at once, until Cubase confirms; the second click on × no longer waits out the 3 s it
+  allows for it; after a load or removal the bridge re-reads the strips ~8 times a second for a
+  few seconds. The plug-in browser's search box is taller (it was squeezed by the list, and
+  macOS drew it as its small search field).
 - v0.26.1: The mapping pages put the controller on the left with its editing panel right beside
   it (not at the far edge of a wide window). Key Mapping's soft-key banks / USER keys and
   colours moved into that panel, a key a row. Mixer: the plug-in info comes at once after

@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.26.1). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.26.2). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -288,7 +288,8 @@ insert plug-ins by the names you gave them, searched by words in any order (name
 maker, kind) or by kind (channel strip, EQ, dynamics, reverb / delay / mod, other), with
 Recently used; arrows move, Enter picks, Esc closes. At first it lists your scans and VST3
 folders; **Read Cubase's list** swaps in the plug-ins Cubase itself lists (its own included),
-kept in `cubase_plugins.json`. A message says whether the load worked. A plug-in the library
+kept in `cubase_plugins.json`. The plug-in shows in its slot at once (pulsing until Cubase has
+loaded it), and a message says whether the load worked. A plug-in the library
 has no scan of is scanned when it shows up in a slot (saved in `scans/`, as the 360 key's
 scans), and gets its starting map within seconds while the app is open. **No UC1 map** on a
 strip links to the Plugins page with that plug-in picked.

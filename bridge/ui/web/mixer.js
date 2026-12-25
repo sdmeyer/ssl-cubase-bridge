@@ -239,6 +239,7 @@
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
     if (!ins) return '<div class="znote">No inserts</div>';
+    if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
     if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
     var named = ins.kind === 'fx' || ins.kind === 'other', out = head;
@@ -300,12 +301,12 @@
     for (var n = 1; n <= 8; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="box empty" data-add="' + n + '" title="' + n + ': empty \u2013 click to add a plug-in" aria-label="Slot ' + n + ': empty, add a plug-in"></button>'; continue; }
-      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
+      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
-    return out + '<div class="slot on' + (ins.on ? '' : ' off') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
+    return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
       replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
@@ -358,6 +359,33 @@
     if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' 86 66)');
   }
 
+  // ---------------------------------------------------------------- pending loads and removals
+  // shown at once; dropped when the bridge's state shows the change (or after 12 s, or when the
+  // script says it didn't work)
+  var pend = {};
+  function settle(i, m) {
+    var p = pend[i];
+    if (!p) return;
+    var at = null;
+    m.inserts.forEach(function (it) { if (it.slot === p.slot) at = it; });
+    if (Date.now() - p.t > 12000 || (p.kind === 'remove' && !at) || (p.kind === 'load' && at && at.name !== p.was)) delete pend[i];
+  }
+  function viewOf(i, m) {
+    var p = pend[i];
+    if (!p) return m;
+    var v = {}, k;
+    for (k in m) v[k] = m[k];
+    v.inserts = m.inserts.filter(function (it) { return it.slot !== p.slot; });
+    if (p.kind === 'load') {
+      v.inserts.push({ slot: p.slot, kind: p.pkind, on: true, mapped: false, name: p.name, short: p.short, cid: '', pending: true });
+      v.inserts.sort(function (a, b) { return a.slot - b.slot; });
+      v.shown = p.slot;
+    } else if (m.shown === p.slot) {
+      v.shown = v.inserts.length ? v.inserts[0].slot : 0;
+    }
+    return v;
+  }
+
   // ---------------------------------------------------------------- render
   function render() {
     if (!state || !state.mixer) return;
@@ -382,12 +410,14 @@
         if (lastIn[i + w] !== undefined && lastIn[i + w] !== now) delete openAnyway[i + w];
         lastIn[i + w] = now;
       });
+      settle(i, m);
+      var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq']]);
+                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         var zold = built[i].querySelector('.izone'), top = zold ? zold.scrollTop : 0;
-        built[i].innerHTML = stripHtml(i, m, u, rows, plug, nSends);
+        built[i].innerHTML = stripHtml(i, mv, u, rows, plug, nSends);
         var znew = built[i].querySelector('.izone');
         if (znew && top) znew.scrollTop = top;       // a value changing doesn't scroll you back up
         built[i].classList.toggle('sel', !!m.sel);
@@ -467,11 +497,14 @@
           var nm = '';
           m().inserts.forEach(function (it) { if (it.slot === rs) nm = nameOf(it); });
           toast('Click \u00d7 again to remove ' + (nm || 'the plug-in') + ' from slot ' + rs);
-          setTimeout(function () { rm.classList.remove('sure'); release(i); }, 3000);
+          rm._t = setTimeout(function () { rm.classList.remove('sure'); release(i); }, 3000);
           return;
         }
+        clearTimeout(rm._t);
         waitLoad = { strip: i, slot: rs, name: 'the plug-in', t: Date.now(), remove: true };
+        pend[i] = { kind: 'remove', slot: rs, t: Date.now() };
         post('remove', { strip: i, slot: rs });
+        busy[i] = 0; sig[i] = null; render();       // shown at once, not after the 3 s it waits for a second click
         return;
       }
       var ad = e.target.closest('[data-add],[data-replace]');
@@ -650,6 +683,10 @@
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, bad ? 7000 : 3500);
   }
   function loadPlugin(i, slot, p) {
+    var m = state.mixer.strips[i], was = '';
+    m.inserts.forEach(function (it) { if (it.slot === slot) was = it.name; });
+    pend[i] = { kind: 'load', slot: slot, name: p.name, short: p.short || p.name, pkind: p.kind || 'other', was: was, t: Date.now() };
+    sig[i] = null; render();
     waitLoad = { strip: i, slot: slot, name: p.short || p.name, t: Date.now() };
     toast('Loading ' + waitLoad.name + ' into slot ' + slot + '\u2026');
     post('load', { strip: i, slot: slot, uid: p.uid });
@@ -657,6 +694,7 @@
   function watchLoad() {                                         // the script's answer (STATE.mixer.load)
     var l = state && state.mixer && state.mixer.load;
     if (!waitLoad || !l || l.ok === null || l.ok === undefined || l.strip !== waitLoad.strip || l.slot !== waitLoad.slot || l.t * 1000 < waitLoad.t - 2000) return;
+    if (!l.ok) { delete pend[waitLoad.strip]; sig[waitLoad.strip] = null; render(); }
     if (waitLoad.remove) {
       if (l.ok) toast('Slot ' + waitLoad.slot + ' is empty');
       else toast('Couldn\u2019t remove it (' + (l.text || 'Cubase said no') + '). The plug-in loading test\u2019s Clear buttons show what this Cubase allows.', true);

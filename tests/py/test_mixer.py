@@ -174,3 +174,27 @@ def test_feed_told_again_and_after_a_script_reload():
         assert [m[5:8] for m in sent if m[4] == 0x1C] == [[0, 1, 1]]
     finally:
         u8.midi = was
+
+
+def test_quick_rereads_after_a_load():
+    """after a load or removal the bridge asks for the strips ~8 times a second for a few
+    seconds (Cubase makes the change a moment later), then back to every 3 s"""
+    import time as _t
+    S = build()
+    u8 = S["uf8"]
+    sent, was = [], u8.midi
+    u8.midi = lambda m: sent.append(list(m))
+    try:
+        mixer._on = True
+        mixer._last_open = _t.monotonic()
+        mixer.handle("/mixer/remove", b'{"strip": 0, "slot": 2}')
+        sent.clear()
+        mixer._last_burst = 0.0
+        mixer.tick()
+        assert [m[5:8] for m in sent if m[4] == 0x1C] == [[0, 1, 0]]
+        sent.clear()
+        mixer.tick()                                           # too soon for another
+        assert not [m for m in sent if m[4] == 0x1C]
+        mixer._burst_until = 0.0
+    finally:
+        u8.midi = was

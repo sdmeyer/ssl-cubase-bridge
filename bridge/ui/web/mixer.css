@@ -210,7 +210,12 @@ button.box.empty:hover { border-color: #8a8d93; background: #26282c; }
 .pphead { display: flex; align-items: center; gap: 8px; }
 .pphead b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; font-size: 14px; }
 .x { min-height: 0 !important; width: 28px; height: 28px; padding: 0 !important; font-size: 18px; line-height: 1; }
-#ppQ { height: 46px; padding: 0 14px; font-size: 15px; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--field); color: var(--text); font: inherit; }
+/* the search box: never squeezed by a long list, and drawn by us, not as macOS's small search field */
+#ppQ { flex: none; box-sizing: border-box; height: 50px; min-height: 50px; padding: 0 16px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--field); color: var(--text); font: inherit; font-size: 16px;
+  -webkit-appearance: none; appearance: none; }
+#ppQ::-webkit-search-decoration { -webkit-appearance: none; }
+.ppkinds, .pphead, .ppfoot { flex: none; }
 #ppQ:focus { outline: 2px solid var(--sel); outline-offset: 0; }
 .ppkinds { display: flex; flex-wrap: wrap; gap: 5px; }
 .ppkinds button { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 999px; color: var(--muted); }
@@ -251,3 +256,9 @@ button.box.empty:hover { border-color: #8a8d93; background: #26282c; }
 .slot .byp, .slot .rep, .slot .rem { width: 17px; height: 17px; border-radius: 3px; }
 .slot .byp svg, .slot .rep svg { width: 10px; height: 10px; }
 .slot .rem svg { width: 9px; height: 9px; }
+
+/* a plug-in just picked, until Cubase has it in the slot */
+button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
+.slot.pending .nm { color: #c8cacd; font-style: italic; }
+@keyframes pendpulse { from { opacity: 1; } to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { button.box.pending { animation: none; opacity: .6; } }
