@@ -9,11 +9,26 @@ body.mixer { overflow: hidden; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
 .k-fx { background: #c89cff; } .k-other { background: #f2f2f2; }
-@media (max-width: 1300px) { #legend, #bankNote { display: none; } }
-#mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; overflow: auto; padding: 16px 18px 22px; }
-#strips { display: flex; gap: 10px; width: max-content; align-items: stretch; }
+@media (max-width: 1500px) { #legend { display: none; } }
+@media (max-width: 1150px) { #bankNote { display: none; } }
+/* the strips fill the window's height: the bottom always shows, the middle scrolls */
+#mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; overflow-x: auto; overflow-y: hidden; padding: 12px 12px 12px; }
+#strips { display: flex; gap: 4px; width: max-content; align-items: stretch; height: 100%; }
+.foldbar { display: inline-flex; align-items: center; gap: 6px; }
+.foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.foldbar kbd { font: 600 10px/1 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
+.keymenu { position: relative; }
+.keymenu summary { list-style: none; cursor: pointer; color: var(--muted); padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.keymenu summary::-webkit-details-marker { display: none; }
+.keymenu summary:hover { color: var(--text); background: var(--hover); }
+.keymenu .pop { position: absolute; top: 36px; left: 0; z-index: 20; width: 260px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--sh2); }
+.keymenu .pop p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.keymenu .pop p.hint { margin: 8px 0 0; }
+.keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.keymenu .pop button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 
-.strip { width: 188px; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; user-select: none;
+.strip { width: 150px; flex: none; height: 100%; min-height: 560px; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 .strip.sel { border: 2px solid var(--sel); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
@@ -22,11 +37,11 @@ body.mixer { overflow: hidden; }
 .cap { font-size: 10px; letter-spacing: .08em; color: #abafb7; padding: 0 2px 3px; }
 
 /* the UF8 screen */
-.lcdwrap { padding: 8px; background: #0b0c0d; border-bottom: 1px solid #45474c; }
-.lcd { height: 150px; background: #000; border: 1px solid #2e3034; border-radius: 3px; display: flex; flex-direction: column;
+.lcdwrap { flex: none; padding: 6px; background: #0b0c0d; border-bottom: 1px solid #45474c; }
+.lcd { height: 132px; background: #000; border: 1px solid #2e3034; border-radius: 3px; display: flex; flex-direction: column;
   overflow: hidden; color: #fff; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
-.lcd .zone { height: 17px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700;
-  white-space: nowrap; overflow: hidden; padding: 0 4px; }
+.lcd .zone { height: 17px; display: block; line-height: 17px; text-align: center; font-size: 10.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: clip; padding: 0 4px; }
 .lcd .band { height: 16px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; background: #1a1b1d; }
 .lcd .band b { font-size: 10px; padding: 0 4px; border-radius: 2px; }
 .lcd .band i { font-style: normal; font-size: 9.5px; font-weight: 700; }
@@ -40,46 +55,63 @@ body.mixer { overflow: hidden; }
 .grdots i { width: 5px; height: 5px; border-radius: 50%; border: 1px solid #8a8d93; }
 .grdots i.on { background: #e0e0e0; }
 .lcd .right { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
-.lcd .name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lcd .name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lcd .ro { display: flex; align-items: baseline; gap: 3px; }
-.lcd .ro b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.lcd .ro b { font-size: 13px; font-variant-numeric: tabular-nums; }
 .lcd .ro span { font-size: 9px; }
 .lcd .low { border-top: 1px solid #55575c; padding: 3px 6px 4px; display: flex; flex-direction: column; gap: 3px; }
 .lcd .low div:first-child { display: flex; justify-content: space-between; font-size: 10px; }
 .lcd .bar { height: 6px; background: #0d0e0f; border: 1px solid #3a3c40; position: relative; }
 .lcd .bar i { position: absolute; top: 0; bottom: 0; width: 4%; background: #e8e8e8; }
 
-/* inserts */
-.ins { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-.slot { flex: none; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 7px; border-radius: 6px; font: inherit; font-size: 11.5px;
-  text-align: left; background: #3a3d43; border: 1px solid #4d5058; color: #eceef1; cursor: pointer; }
-.slot:hover { background: #44474e; }
-.slot.on { background: var(--selbg); border-color: var(--sel); }
+/* inserts: the eight slots as boxes in the plug-ins' colours (the shown one outlined), then the
+   shown insert's row. Plug-in names never wrap: cut off where they'd wrap, no ellipsis */
+.ins { flex: none; padding: 6px 7px 7px; display: flex; flex-direction: column; gap: 5px; }
+.boxes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.box { display: block; height: 13px; padding: 0; border-radius: 2px; background: #1c1d20; border: 1px solid #45474c; }
+button.box { background: var(--k); border-color: transparent; cursor: pointer; }
+button.box:hover { filter: brightness(1.15); }
+button.box.off { opacity: .4; }
+button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
+.slot { flex: none; height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 3px 0 6px; border-radius: 6px; font-size: 11.5px;
+  background: var(--selbg); border: 1px solid var(--sel); color: #eceef1; min-width: 0; }
+.slot .n { font-size: 9.5px; color: #abafb7; font-variant-numeric: tabular-nums; }
 .slot.off .nm { color: #8f939a; text-decoration: line-through; }
-.slot.none { background: transparent; border: 1px dashed #4d5058; color: #8f939a; cursor: default; }
-.slot .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot.none { background: transparent; border: 1px dashed #4d5058; color: #8f939a; }
+.slot .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.slot .byp { width: 20px; height: 20px; }
 
 /* the insert zone */
-.izone { box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; border-bottom: 0; }
+.izone { flex: 1 1 0; min-height: 0; box-sizing: border-box; padding: 7px; display: flex; flex-direction: column; gap: 7px;
+  overflow-y: auto; overflow-x: hidden; border-bottom: 0; scrollbar-width: thin; scrollbar-color: #5a5c61 transparent; }
+.izone::-webkit-scrollbar { width: 6px; }
+.izone::-webkit-scrollbar-thumb { background: #5a5c61; border-radius: 3px; }
+.znote { color: #8f939a; font-size: 12px; padding: 4px 2px; }
 .zhead { display: flex; align-items: center; gap: 6px; height: 32px; flex: none; }
-.zhead .t { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.zhead .t { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .byp { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .byp.off { background: #5a1414; border-color: #d23b3b; color: #fff; }
-.scope { flex: none; width: 172px; height: 70px; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
+.scope { flex: none; width: 100%; height: auto; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
 .scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
 .bhead { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #3a3c41; padding-bottom: 3px; }
 .bhead b { font-size: 10px; letter-spacing: .1em; color: #c8cacd; }
+.fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
+.fold svg { transition: transform .12s; }
+.folded .fold svg { transform: rotate(-90deg); }
+.folded .brows { display: none; }
+.brows { display: flex; flex-direction: column; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .fold svg { transition: none; } }
 .bhead .keys { margin-left: auto; display: flex; gap: 8px; }
 .hk { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #c8cacd; font: inherit; }
 .hk i { width: 14px; height: 10px; border-radius: 2px; border: 1px solid #6a6d73; background: #1c1d20; display: block; }
 .hk.on i { background: #f0a030; border-color: #f0a030; }
 .hk span { font-size: 9px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
-.rlab { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .07em; color: #c3c6cc; }
+.rlab { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; }
 .rlab i { width: 6px; height: 6px; border-radius: 50%; }
-.ritems { display: flex; align-items: center; gap: 4px; }
+.ritems { display: flex; align-items: center; gap: 2px; }
 .cell { width: 42px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .knob { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
 .knob > div { width: 30px; height: 30px; border-radius: 50%; background: #26282c; display: flex; align-items: center; justify-content: center; }
@@ -96,10 +128,6 @@ body.mixer { overflow: hidden; }
 .sw i::after { content: ""; position: absolute; right: -8px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; border: 1px solid #111; }
 .sw.on i::after { background: #ffa21f; box-shadow: 0 0 4px #ffa21f; }
 .sw:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
-.ladder { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.ladder div { width: 8px; height: 50px; display: flex; flex-direction: column; gap: 1px; padding: 1px; background: #0b0c0d; border: 1px solid #2e3034; }
-.ladder i { flex: 1; background: #161718; }
-.ladder span { font-size: 8px; color: #abafb7; }
 .nomap { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 6px; }
 .nomap b { font-size: 12px; }
 .nomap p { margin: 0; font-size: 11px; color: #abafb7; line-height: 1.4; }
@@ -117,11 +145,11 @@ body.mixer { overflow: hidden; }
 .panrow { display: flex; justify-content: center; padding-bottom: 4px; border-bottom: 1px solid #2e3034; }
 
 /* SOLO / CUT / SEL and the fader */
-.foot { flex: 1; display: flex; flex-direction: column; padding: 8px 10px 10px; gap: 8px; min-height: 360px;
+.foot { flex: none; display: flex; flex-direction: column; padding: 6px 8px 8px; gap: 6px; height: 372px;
   background: #17181a; border-top: 1px solid #55575c; }
 .lamps { display: flex; justify-content: space-around; }
 .lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.lamp i { width: 30px; height: 22px; border-radius: 3px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
+.lamp i { width: 28px; height: 22px; border-radius: 3px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
 .lamp span { font-size: 9px; color: #c8cacd; }
 .fz { flex: 1; display: flex; justify-content: center; gap: 6px; padding: 4px 0 6px; min-height: 200px; }
 .track { position: relative; width: 52px; cursor: ns-resize; touch-action: none; }

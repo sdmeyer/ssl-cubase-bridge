@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.24.2: Mixer: the inserts are **eight slot boxes** in the plug-ins' colours (the shown one
+  outlined in purple) and one row for the shown insert with its power button; the per-row
+  gain-reduction ladders are gone (the fader's meter and the LCD's dots stay), so the strips
+  are narrower (150 px) and closer together; the strips fill the window and the **bottom
+  section always shows**, the knobs scroll; **Dynamics / EQ** fold on every strip from the bar,
+  a section's heading or keys D and E (set your own under Keys); plug-in names are cut off,
+  never wrapped.
 - v0.24.1: Mixer: inserts show the **name you gave the plug-in**; the UF8's **PLUGIN key** picks
   what the strips show (on: the plug-in's controls; off: the **sends, up to eight**); the sends
   above pan are gone; **at most three controls a row** plus the gain-reduction meter (switches
