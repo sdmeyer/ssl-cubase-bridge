@@ -255,12 +255,12 @@ treat it.
   plug-ins, gain-reduction dots.
 - **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category colour (dim
   when bypassed); the one shown in the strip has a purple outline. Click a box to show that
-  plug-in (Alt-click bypasses it). Under them, the shown insert's row: its slot number, the name
-  you gave the plug-in on the Plugins page (its own name otherwise) and its power button. Plug-in
-  names never wrap: they're cut off where they would. On that row: ⇄ replaces the plug-in, the
-  power button bypasses it and × takes it out of the slot (click × twice). **Insert list** in the bar (key **I**)
-  shows the full list instead: every slot up to the fullest track's last, each with its power
-  button.
+  plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
+  plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
+  Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
+  × twice). Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading
+  (like DYNAMICS and EQ, with a chevron), **Insert list** in the bar or key **I** shows the full
+  list instead: every slot up to the fullest track's last, each with its power button.
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row:
@@ -281,11 +281,15 @@ treat it.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. **Dynamics** and **EQ** in the top bar (or a click on a section's
     heading) show or hide that section on every strip; keys **D** and **E** do the same, and
-    **Keys** in the bar sets other keys. The app remembers both. A section the plug-in has
+    **Shortcuts** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
-    click its heading to open it anyway. No value shows more than two decimals.
+    click its heading to open it anyway. Values show one decimal at most, with the unit on the
+    knob's label instead (**Gain dB**, **Freq Hz**; kilohertz shows as 5.4k). The value of the
+    parameter last turned, on the hardware or here, is in the EQ curve's yellow. Knobs follow a
+    hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
-  **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them) with the dB
+  **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
+  cut or select the track) with the dB
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it;

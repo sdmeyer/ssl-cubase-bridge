@@ -1,4 +1,4 @@
-value handlers wired: 160
+value handlers wired: 208
 volume of strip 1 -> sx 50 0 0 @ 0
     sx 50 0 0 @ 0 - 6 . 0
 poll, mixer closed -> -
@@ -32,6 +32,7 @@ strip 1 shows slot 2 ->
 UF8 opens slot 2 -> strip 1 shows sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t 
 turn Thresh +4 -> SSL Native Bus Compressor 2 Threshold 1 | -
 bypass slot 2 -> 2 Bypass 1
+solo on, cut off, field 13 ignored -> 1 0
 feed told again, nothing changed -> sx 51 0 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
     sx 51 1 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
 fresh (bridge restarted) -> 89 messages

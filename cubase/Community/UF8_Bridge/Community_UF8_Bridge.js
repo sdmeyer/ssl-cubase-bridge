@@ -3161,6 +3161,7 @@ function stripAccess(i) {
     if (stripDa[i] === undefined) {
         try { stripDa[i] = host.makeDirectAccess(strips[i].ch) } catch (e) { stripDa[i] = null }
         try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { }
+        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { }   // the app's Mixer: values at once
     }
     return stripDa[i]
 }
@@ -3733,6 +3734,7 @@ host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, 
 // whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
 // From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan or a send.
 var MIX_SENDS = 8
+var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
 var mixOn = false
 var mixPick = [0, 0, 0, 0, 0, 0, 0, 0]          // slot number the app shows per strip; 0: the first mapped
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
@@ -3743,6 +3745,7 @@ function mixWire(i) {
     var ch = strips[i].ch, vars = []
     var hv = [ch.mValue.mVolume, ch.mValue.mPan]
     for (var sn = 0; sn < MIX_SENDS; sn++) hv.push(ch.mSends.getByIndex(sn).mLevel)
+    hv.push(ch.mValue.mMute, ch.mValue.mSolo, ch.mValue.mSelected)
     for (var f = 0; f < hv.length; f++) (function (f) {
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
         page.makeValueBinding(v, hv[f])
@@ -3755,6 +3758,7 @@ function mixWire(i) {
 for (var mj = 0; mj < 8; mj++) mixWire(mj)
 
 function mixValue(activeDevice, i, f, st) {
+    if (f >= MIX_SWITCH) return                    // the lamps come from the UF8's keys
     var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
     send(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
 }
@@ -3825,6 +3829,20 @@ function mixStrip(activeDevice, i) {
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
+}
+
+// a plug-in parameter changed (any strip's direct access): its strip's controls at once, not at
+// the next poll, so the app's knobs follow a hardware control smoothly (at most ~30 times a second)
+var mixLastCtl = []
+function mixParamChanged(activeDevice, activeMapping, objectID) {
+    if (!mixOn) return
+    var now = new Date().getTime()
+    for (var i = 0; i < 8; i++) {
+        var x = mixShown[i]
+        if (!x || x.obj !== objectID || now - (mixLastCtl[i] || 0) < 33) continue
+        mixLastCtl[i] = now
+        mixControls(activeDevice, i)
+    }
 }
 
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
@@ -3912,7 +3930,7 @@ function mixMessage(activeDevice, cmd, message) {
             }
         } catch (er) { }
         mixControls(activeDevice, i)
-    } else if (cmd === 0x1F && message.length >= 10 && a < 2 + MIX_SENDS) {   // <field> <hi> <lo>
+    } else if (cmd === 0x1F && message.length >= 10 && a < MIX_SWITCH + 3) {   // <field> <hi> <lo>
         mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
     }
 }

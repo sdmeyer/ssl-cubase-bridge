@@ -67,6 +67,23 @@
     return null;
   }
   function plain(t) { return dec2(String(t || '').replace(/\s*dB\s*$/i, '')); }
+  // a knob's or send's value: one decimal at most, its unit moved to the label (Gain dB, Freq Hz);
+  // kilohertz shows as 5.4k under a "Hz" label. A value with no unit (Off) keeps the last unit seen
+  var unitSeen = {};
+  function dec1(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{2,})/g, function (a) { return (+a).toFixed(1); }); }
+  function valUnit(t, key) {
+    var s = String(t == null ? '' : t).trim(), mm = /^([-+]?\d+(?:\.\d+)?)\s*([a-zA-Z\u00b5%]+)$/.exec(s), u = '', v = s;
+    if (mm) {
+      var n = +mm[1], dec = mm[1].indexOf('.') >= 0;
+      u = mm[2];
+      if (/^khz$/i.test(u)) { u = 'Hz'; v = n.toFixed(dec ? 1 : 0) + 'k'; }
+      else if (/^hz$/i.test(u) && Math.abs(n) >= 1000) v = (n / 1000).toFixed(1) + 'k';
+      else v = dec ? n.toFixed(1) : mm[1];
+      if (key) unitSeen[key] = u;
+    } else { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
+    return [v, u];
+  }
+  function withUnit(label, u) { return u && label.slice(-u.length - 1) !== ' ' + u ? label + ' ' + u : label; }
   // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
   function dec2(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{3,})/g, function (a) { return (+a).toFixed(2); }); }
   // ---------------------------------------------------------------- DYNAMICS / EQ folding
@@ -141,6 +158,8 @@
     if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); setList(!view.list); }
   });
 
+  var SW_FIELD = { cut: 10, solo: 11, sel: 12 };                 // the script's mute / solo / select values
+  var SW_TIP = { solo: 'Solo', cut: 'Cut (mute)', sel: 'Select the track' };
   function nameOf(it) { return it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
@@ -150,14 +169,15 @@
   // ---------------------------------------------------------------- pieces
   function knobHtml(s, k, label, c, colour, useTitle) {
     if (!c) return '<div class="cell"><div class="hole" aria-hidden="true"></div></div>';
-    var v = Math.max(0, Math.min(1, c[0])), a = Math.round(v * 270), lab = useTitle && c[2] ? c[2] : label;
-    var ring = 'conic-gradient(from 225deg, #f0a030 0deg ' + a + 'deg, #3a2a18 ' + a + 'deg 270deg, transparent 270deg 360deg)';
+    var v = Math.max(0, Math.min(1, c[0])), a = (v * 270).toFixed(1), lab = useTitle && c[2] ? c[2] : label;
+    var vu = valUnit(c[1], curStrip + ':' + k), hot = hotK && hotK.i === curStrip && hotK.k === String(k);
+    lab = withUnit(lab, vu[1]);
     var light = colour === 'flt' || colour === 'comp';
     // the cap's colour under fixed light from above (it stays put as the pointer turns): see .capk in mixer.css
-    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(dec2(c[1])) +
-      '" data-knob="' + k + '" style="background:' + ring + '"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
-      '"><b style="transform:rotate(' + (a - 135) + 'deg)"><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
-      '</div><div class="v">' + esc(dec2(c[1])) + '</div></div>';
+    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
+      '" data-knob="' + k + '" style="--a:' + a + 'deg"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
+      '"><b><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '</div><div class="v' + (hot ? ' hot' : '') + '">' + esc(vu[0]) + '</div></div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
@@ -223,8 +243,8 @@
   var potN = 0;
   function potHtml(field, label, v, text, side) {
     var gid = 'vc' + (potN++);
-    var r = (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(0);
-    text = dec2(text);
+    var r = (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(1);
+    text = dec1(text);
     var bare = side === 'bare';
     return '<div class="pot' + (bare ? ' bare' : side ? ' side' : '') + '" title="' + esc(label + ': ' + text) + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
       '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4d53"/><stop offset=".55" stop-color="#1d1e21"/><stop offset="1" stop-color="#0c0d0e"/></linearGradient>' +
@@ -232,7 +252,7 @@
       '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="22" r="13" fill="#000" opacity=".55"/>' +
       '<circle cx="20" cy="20" r="12.5" fill="#0a0b0c"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + ')"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + 'h)"/>' +
       '<circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".7" stroke-dasharray="17 52" transform="rotate(-150 20 20)"/>' +
-      '<line x1="20" y1="9.5" x2="20" y2="14.5" stroke="#f2f2f2" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
+      '<line x1="20" y1="9.5" x2="20" y2="14.5" stroke="#f2f2f2" stroke-width="1.8" stroke-linecap="round" style="transform:rotate(' + r + 'deg)"/></svg>' +
       (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 
@@ -317,7 +337,7 @@
     var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
     var LAMP = { solo: '#ffe000', cut: '#ff2020', sel: m.name ? rgb(col) : '#f2f2f2' };
     var lamps = ['solo', 'cut', 'sel'].map(function (k) {
-      return '<div class="lamp"><i style="background:' + (m[k] ? LAMP[k] : '#1c1d20') + '"></i><span>' + k.toUpperCase() + '</span></div>';
+      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i style="background:' + (m[k] ? LAMP[k] : '#1c1d20') + '"></i><span>' + k.toUpperCase() + '</span></button>';
     }).join('');
     var db = plain(m.vol[1]) || '-\u221e';
     return '<div class="lcdwrap"><div class="lcd">' +
@@ -327,7 +347,8 @@
       '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
-      '<div class="sec ins"><div class="cap">INSERTS</div>' + slotsHtml(m, rows) + '</div>' +
+      '<div class="sec ins"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + !!view.list + '" title="' + (view.list ? 'Slot boxes' : 'The full insert list') +
+      ' (' + keyName(keysFor.ins) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>INSERTS</b></button></div>' + slotsHtml(m, rows) + '</div>' +
       '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
       '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
@@ -412,13 +433,15 @@
         lastIn[i + w] = now;
       });
       settle(i, m);
+      noteHot(i, m);
       var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null]);
+                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         // update the strip in place: only what changed (a value, a lamp, a name), never emptied and
         // rebuilt, so nothing flickers and the knob area keeps its scroll, focus and hover
+        curStrip = i;
         tmpl.innerHTML = stripHtml(i, mv, u, rows, plug, nSends);
         morphKids(built[i], tmpl);
         built[i].classList.toggle('sel', !!m.sel);
@@ -428,6 +451,17 @@
     }
     if (changed) fitZones();
     moreHints();
+  }
+  // the parameter last turned, from the hardware or here: its value in the EQ curve's yellow
+  var hotK = null, curStrip = 0, lastCtl = [];
+  function noteHot(i, m) {
+    var was = lastCtl[i], now = {};
+    for (var k in m.controls) {
+      now[k] = m.controls[k] ? m.controls[k][0] : null;
+      if (was && was[k] !== undefined && was[k] !== now[k] && m.shown === was._shown && m.name === was._name) hotK = { i: i, k: k };
+    }
+    now._shown = m.shown; now._name = m.name;
+    lastCtl[i] = now;
   }
   // no scroll bar: a soft fade at the foot of a knob area says there's more below
   function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
@@ -513,6 +547,14 @@
   function wire(el, i) {
     var m = function () { return state.mixer.strips[i]; };
     el.addEventListener('click', function (e) {
+      var sw = e.target.closest('[data-sw]');
+      if (sw) {                                   // CUT / SOLO toggle, SEL selects the track
+        var k = sw.getAttribute('data-sw'), on = !!m()[k];
+        post('set', { strip: i, field: SW_FIELD[k], value: k === 'sel' ? 1 : on ? 0 : 1 });
+        return;
+      }
+      var ia = e.target.closest('[data-foldall="ins"]');
+      if (ia) { setList(!view.list); return; }
       var fb = e.target.closest('[data-fold]');
       if (fb) {
         var w = fb.getAttribute('data-fold'), mm = m();
@@ -576,7 +618,7 @@
           var v = Math.max(0, Math.min(1, start + (y0 - ev.clientY) / 200));
           pending[i + 'f' + p.getAttribute('data-field')] = { strip: i, field: +p.getAttribute('data-field'), value: v };
           var line = p.querySelector('line');
-          if (line) line.setAttribute('transform', 'rotate(' + (-135 + 270 * v).toFixed(0) + ' 20 20)');
+          if (line) line.style.transform = 'rotate(' + (-135 + 270 * v).toFixed(1) + 'deg)';
         } else {
           // relative, like a real fader grabbed where it is: the cap follows the pointer
           var dy = (y0 - ev.clientY) / rect.height, fv = Math.max(0, Math.min(1, start + dy));

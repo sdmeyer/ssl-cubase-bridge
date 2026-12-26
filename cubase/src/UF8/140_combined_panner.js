@@ -13,6 +13,7 @@ function stripAccess(i) {
     if (stripDa[i] === undefined) {
         try { stripDa[i] = host.makeDirectAccess(strips[i].ch) } catch (e) { stripDa[i] = null }
         try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { }
+        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { }   // the app's Mixer: values at once
     }
     return stripDa[i]
 }

@@ -3,6 +3,16 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.30.0: Mixer: **SOLO, CUT and SEL** under each strip are clickable. Values show one decimal
+  at most and their units move to the knob labels (Gain dB, Freq Hz; 5.4k for kilohertz). The
+  parameter last turned shows its value in the EQ curve's yellow. **Smoother knobs** under a
+  hardware control: the UF8 script sends a plug-in's values as soon as they change (at most 30
+  times a second) instead of at the next poll, and the knobs ease between values. **INSERTS** is a
+  heading like DYNAMICS and EQ, with a chevron; clicking it toggles the full insert list (like
+  I). The shown insert's row shows its name and power button; replace and remove appear when you
+  point at it. DYN IN, EQ IN and E / G are square, like the slot boxes. Strip labels a size
+  larger (values unchanged). **Shortcuts** (was Keys) in the bar; a divider between the transport
+  and Insert list. Reload the UF8 script in Cubase (the app updates it).
 - v0.29.1: Mixer: **no more flicker** when a control moves (a UC1 knob, a fader). A strip was
   emptied and redrawn for every change; now only what changed is updated, so its knob area also
   keeps its scroll, focus and hover. The knob areas scroll without a scroll bar; a soft fade at

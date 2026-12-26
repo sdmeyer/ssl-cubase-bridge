@@ -28,7 +28,7 @@ from core.common import log
 from services import lights
 from services import maps
 
-VERSION = "0.29.1"
+VERSION = "0.30.0"
 
 
 def build(names, trace):

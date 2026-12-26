@@ -21,6 +21,8 @@ module.exports=function(M){
     send2(M.ad,1); send2(M.ad,0); msg(0x1D,0,2,0); sx(/./); }
   msg(0x1E,0,18,64+4); console.log('turn Thresh +4 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 52 0 /).slice(0,80));
   msg(0x1D,0,2,1); console.log('bypass slot 2 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  { const n=M.spv.length; msg(0x1F,0,11,127,127); msg(0x1F,0,10,0,0); msg(0x1F,0,13,127,127);
+    console.log('solo on, cut off, field 13 ignored ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' ')); }
   msg(0x1C,0,1,0); console.log('feed told again, nothing changed ->', sx(/^sx 5[0-4] /));
   msg(0x1C,0,1,1); console.log('fresh (bridge restarted) ->', sx(/^sx 5[0-4] /).split('\n').length, 'messages');
   msg(0x1C,0,0); msg(0x14,0); console.log('mixer off, poll ->', sx(/^sx 5[1-4] /));

@@ -47,7 +47,7 @@ body.mixer { overflow: hidden; }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
 .strip.empty { opacity: .45; }
 .sec { border-bottom: 1px solid #4a4c51; }
-.cap { font-size: 10px; letter-spacing: .08em; color: #b9bcc2; padding: 0 2px 3px; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
+.cap { font-size: 11px; letter-spacing: .08em; color: #b9bcc2; padding: 0 2px 3px; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 
 /* the UF8 screen */
 .lcdwrap { flex: none; padding: 6px; background: #0b0c0d; border-bottom: 1px solid #45474c; }
@@ -120,7 +120,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .block { display: flex; flex-direction: column; gap: 6px; }
 .block.out .fold b { color: #8f939a; }
 .bhead { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #3a3c41; padding-bottom: 3px; }
-.bhead b { font-size: 10px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
+.bhead b { font-size: 11px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
 .fold svg { transition: transform .12s; }
 .folded .fold svg { transform: rotate(-90deg); }
@@ -129,11 +129,11 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 @media (prefers-reduced-motion: reduce) { .fold svg { transition: none; } }
 .bhead .keys { margin-left: auto; display: flex; gap: 8px; }
 .hk { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #c8cacd; font: inherit; }
-.hk i { width: 14px; height: 10px; border-radius: 2px; border: 1px solid #6a6d73; background: #1c1d20; display: block; }
+.hk i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #45474c; background: #1c1d20; display: block; box-sizing: border-box; }
 .hk.on i { background: #f0a030; border-color: #f0a030; }
-.hk span { font-size: 9px; font-weight: 600; letter-spacing: .05em; }
+.hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
-.rlab { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
+.rlab { display: flex; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .rlab i { width: 6px; height: 6px; border-radius: 50%; }
 .ritems { display: flex; align-items: center; gap: 2px; }
 .cell { width: 42px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -156,7 +156,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .knob .capk.lt i { background: #121315; box-shadow: none; }
 .knob:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 /* labels printed on the panel (a hair of shadow below, as if engraved); values in a small recessed readout */
-.cell .l { font-size: 9px; color: #c3c6cc; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65);
+.cell .l { font-size: 10px; color: #c3c6cc; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65);
   white-space: nowrap; max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
 .cell .v, .pot .v { font-size: 10px; line-height: 13px; color: #eef0f2; font-variant-numeric: tabular-nums; letter-spacing: .01em;
   padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.30); box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05);
@@ -181,7 +181,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .pot .ph { width: 26px; height: 26px; margin: 7px 0; border-radius: 50%; border: 1px dashed #6a6d73; }
 .pot { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .pot svg { cursor: ns-resize; touch-action: none; }
-.pot .l { font-size: 9.5px; color: #c8cacd; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65); white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+.pot .l { font-size: 10.5px; color: #c8cacd; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65); white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
 .pot .v { max-width: 84px; }
 .pot.side { flex-direction: row; gap: 8px; }
 .pot.bare { width: 100%; }
@@ -200,9 +200,11 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none; }
 .fleft { display: flex; flex-direction: column; justify-content: space-between; width: 46px; flex: none; }
 .lamps { display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.lamp:hover i { border-color: #8a8d93; }
+.lamp:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 3px; }
 .lamp i { width: 22px; height: 22px; border-radius: 2px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
-.lamp span { font-size: 9px; color: #c8cacd; }
+.lamp span { font-size: 10px; color: #c8cacd; }
 .fz { flex: 1; display: flex; justify-content: flex-start; gap: 4px; padding: 0; min-height: 200px; }
 .track { position: relative; width: 52px; cursor: ns-resize; touch-action: none; }
 .track .slotline { position: absolute; left: 22px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #060607; border: 1px solid #45474c; }
@@ -282,3 +284,19 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .slot.pending .nm { color: #c8cacd; font-style: italic; }
 @keyframes pendpulse { from { opacity: 1; } to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { button.box.pending { animation: none; opacity: .6; } }
+
+/* v0.30: knobs follow their value smoothly (the ring's angle is a registered property, so it eases too) */
+@property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.knob { background: conic-gradient(from 225deg, #f0a030 0deg var(--a), #3a2a18 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
+.knob .capk b { transform: rotate(calc(var(--a) - 135deg)); }
+.pot svg line { transform-origin: 20px 20px; transition: transform 80ms linear; }
+@media (prefers-reduced-motion: reduce) { .knob, .pot svg line { transition: none; } }
+/* the parameter last turned: its value in the EQ curve's yellow */
+.cell .v.hot { color: #c8f03c; }
+/* INSERTS heads its section like DYNAMICS and EQ; the chevron points down while the full list shows */
+.sec.ins .bhead { margin-bottom: 4px; }
+.sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
+.sec.ins .fold[aria-expanded="true"] svg { transform: none; }
+/* the shown insert: power and name; replace and remove on hover or keyboard focus */
+.slot.on .rep, .slot.on .rem { display: none; }
+.slot.on:hover .rep, .slot.on:hover .rem, .slot.on:focus-within .rep, .slot.on:focus-within .rem { display: inline-flex; }
