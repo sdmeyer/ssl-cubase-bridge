@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.27.2: Key Mapping draws the UF1 as the Controllers page does: dark square keys with each
+  key's colour on its icon (or a bar under keys without one), larger icons, the pots' rings,
+  the fader with its scale and cap, the NAV ring and the jog wheel's dimple. New cycle and
+  metronome icons on both pages.
 - v0.27.1: Key Mapping: SOFT 1–5 on the UF8 switch the soft-key bank shown; the bank's labels
   and colours are drawn on the UF8's screens and soft keys (click one to edit it); the UF1 shows
   the USER mode's key labels and V-Pot names on its screen. The UF1 drawing matches the

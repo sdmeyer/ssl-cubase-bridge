@@ -94,17 +94,27 @@
 
   // a key centred on (x, y): lit in its lamp's colour; outlined while held.
   // o: { w, h, label (printed below), icon (on the cap), labelSize, light (a white cap) }
+  // key icons that no character draws well (24 x 24 paths; the same in faces.js)
+  var ICON_PATHS = {
+    cycle: 'M17 3.5l3.5 3.5-3.5 3.5M20.5 7H8a4 4 0 0 0-4 4v1M7 20.5L3.5 17 7 13.5M3.5 17H16a4 4 0 0 0 4-4v-1',
+    click: 'M8.5 3.5h7L19 20.5H5zM6.2 15h11.6M12 15L16.5 5.5'
+  };
   function key(p, x, y, o, lampOf, pressName) {
     var w = o.w || 15, h = o.h || w;
     var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
       fill: o.light ? '#d9dadc' : '#1c1d20', stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
-    var icon = o.icon ? p.text(x, y + (o.iconSize || 7) * 0.36, o.iconSize || 7, o.icon,
-                               { fill: o.light ? '#222' : '#9a9da3' }) : null;
+    var icon = null;
+    if (ICON_PATHS[o.icon]) {                     // a drawn icon (cycle, metronome), stroked
+      var sc = p.S(w * 0.72 / 24);
+      icon = el('path', { d: ICON_PATHS[o.icon], fill: 'none', stroke: '#9a9da3', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+                          transform: 'translate(' + (p.X(x) - 12 * sc) + ' ' + (p.Y(y) - 12 * sc) + ') scale(' + sc + ')' }, p.svg);
+      icon.isPath = true;
+    } else if (o.icon) icon = p.text(x, y + (o.iconSize || 7) * 0.36, o.iconSize || 7, o.icon, { fill: o.light ? '#222' : '#9a9da3' });
     if (o.label) p.label(x, p.below(y + h / 2), 0, o.label, { fill: '#c8cacd' });
     p.ups.push(function (st) {
       var c = lampOf ? lampOf(st) : null, on = lit(c);
       if (!o.light) r.setAttribute('fill', on ? rgb(c) : '#1c1d20');
-      if (icon && !o.light) icon.setAttribute('fill', on ? (bright(c) ? '#111' : '#f2f2f2') : '#9a9da3');
+      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? (bright(c) ? '#111' : '#f2f2f2') : '#9a9da3');
       var held = st.pressed && pressName && st.pressed.indexOf(pressName) >= 0;
       r.setAttribute('stroke', held ? '#ffffff' : (o.light ? '#9a9ca0' : '#4a4c51'));
       r.setAttribute('stroke-width', held ? 3 : 1);
@@ -531,7 +541,7 @@
     p.circle(614, 840.5, 78, { fill: '#08090a' });
     knob(p, 614, 840.5, { r: 76, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['6']; } });
     p.circle(644, 807.5, 15, { fill: '#121315', stroke: '#45474c' });
-    [['T <', '\u25c0', 'OFF'], ['T >', '\u25b6', 'READ'], ['CYCLE', '\u27f3', 'WRT'], ['CLICK', '\u266a', 'TRIM'],
+    [['T <', '\u25c0', 'OFF'], ['T >', '\u25b6', 'READ'], ['CYCLE', 'cycle', 'WRT'], ['CLICK', 'click', 'TRIM'],
      ['1', '1', 'LTCH'], ['2', '2', 'TCH'], ['SHIFT', '\u21e7', '']].forEach(function (b, j) {
       k(b[0], 384.5 + j * 47, 948.5, b[2], { icon: b[1] });
     });

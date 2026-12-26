@@ -70,20 +70,21 @@
   var UF8_LABEL = { 'Plugin': 'PLUGIN', 'Channel': 'CHANNEL', 'Flip': 'FLIP', 'Auto Off': 'OFF', 'Read': 'READ', 'Write': 'WRITE',
                     'Trim': 'TRIM', 'Latch': 'LATCH', 'Touch': 'TOUCH', 'Pan': 'PAN', 'Fine': 'FINE', 'Norm': 'NORM', 'Rec': 'REC',
                     'Auto': 'AUTO', 'Nav': 'NAV', 'Nudge': 'NUDGE', 'Focus': 'FOCUS' };
+  // [x, y, w, h, icon, icon size]: as the Controllers page draws the UF1 (mirror.js buildUF1): square keys
   var UF1_POS = {
-    'Channel Soft': [275, 364, 32, 17], 'Solo': [236.5, 651, 25, 18], 'Cut': [236.5, 698.5, 25, 18], 'Sel': [236.5, 744.5, 25, 18],
-    'Flip': [236.5, 901.5, 25, 18], 'Master': [236.5, 949, 25, 18],
-    'Mode': [525.5, 665.5, 24, 18, 'MODE'], '5-8': [572.5, 665.5, 24, 18, '5-8'], 'Left': [620, 665.5, 24, 18, '\u25c0'],
-    'Right': [667, 665.5, 24, 18, '\u25b6'], 'Bank Left': [525.5, 712.5, 24, 18, '\u25c0'], 'Bank Right': [572.5, 712.5, 24, 18, '\u25b6'],
-    '360': [620, 712.5, 24, 18, '360\u00b0'], 'Scrub': [667, 712.5, 24, 18],
-    'Nav Up': [431.5, 798.5, 24, 18, '\u25b2'], 'Nav Left': [390.5, 840.5, 24, 18, '\u25c0'], 'Nav Centre': [431.5, 840.5, 24, 18, '\u25cf'],
-    'Nav Right': [473, 840.5, 24, 18, '\u25b6'], 'Nav Down': [431.5, 881, 24, 18, '\u25bc'],
-    'Rewind': [392, 1009, 39, 22, '\u25c0\u25c0'], 'Forward': [458.5, 1009, 39, 22, '\u25b6\u25b6'], 'Stop': [525, 1009, 39, 22, '\u25a0'],
-    'Play': [591.5, 1009, 39, 22, '\u25b6'], 'Record': [658, 1009, 39, 22, '\u25cf']
+    'Channel Soft': [275, 364, 32, 17], 'Solo': [236.5, 651, 25, 25], 'Cut': [236.5, 698.5, 25, 25], 'Sel': [236.5, 744.5, 25, 25],
+    'Flip': [236.5, 901.5, 25, 25], 'Master': [236.5, 949, 25, 25],
+    'Mode': [525.5, 665.5, 24, 24, 'MODE', 5], '5-8': [572.5, 665.5, 24, 24, '5-8', 6], 'Left': [620, 665.5, 24, 24, '\u25c0'],
+    'Right': [667, 665.5, 24, 24, '\u25b6'], 'Bank Left': [525.5, 712.5, 24, 24, '\u25c0'], 'Bank Right': [572.5, 712.5, 24, 24, '\u25b6'],
+    '360': [620, 712.5, 24, 24, '360\u00b0', 5.5], 'Scrub': [667, 712.5, 24, 24],
+    'Nav Up': [431.5, 798.5, 24, 24, '\u25b2'], 'Nav Left': [390.5, 840.5, 24, 24, '\u25c0'], 'Nav Centre': [431.5, 840.5, 24, 24, '\u25cf'],
+    'Nav Right': [473, 840.5, 24, 24, '\u25b6'], 'Nav Down': [431.5, 881, 24, 24, '\u25bc'],
+    'Rewind': [392, 1009, 39, 39, '\u25c0\u25c0', 11], 'Forward': [458.5, 1009, 39, 39, '\u25b6\u25b6', 11], 'Stop': [525, 1009, 39, 39, '\u25a0', 11],
+    'Play': [591.5, 1009, 39, 39, '\u25b6', 11], 'Record': [658, 1009, 39, 39, '\u25cf', 11]
   };
   [410.5, 490.5, 570, 650.5].forEach(function (x, i) { UF1_POS['Soft ' + (i + 1)] = [x, 364, 32, 17]; });
-  [['T Left', '\u25c0'], ['T Right', '\u25b6'], ['Cycle', '\u27f3'], ['Click', '\u266a'], ['T 1', '1'], ['T 2', '2'], ['Shift', '\u21e7']]
-    .forEach(function (b, j) { UF1_POS[b[0]] = [384.5 + j * 47, 948.5, 24, 18, b[1]]; });
+  [['T Left', '\u25c0'], ['T Right', '\u25b6'], ['Cycle', 'cycle'], ['Click', 'click'], ['T 1', '1'], ['T 2', '2'], ['Shift', '\u21e7']]
+    .forEach(function (b, j) { UF1_POS[b[0]] = [384.5 + j * 47, 948.5, 24, 24, b[1]]; });
   var UF1_LABEL = { 'Solo': 'SOLO', 'Cut': 'CUT', 'Sel': 'SEL', 'Flip': 'FLIP', 'Master': 'MASTER', 'Scrub': 'SCRUB', '360': 'LAYER',
                    'T Left': 'OFF', 'T Right': 'READ', 'Cycle': 'WRT', 'Click': 'TRIM', 'T 1': 'LTCH', 'T 2': 'TCH' };
 
@@ -103,13 +104,18 @@
     var c = keyColour(k), lit = k.roles.length > 0;
     var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : '') + (lit ? '' : ' dark'),
                      pos[0], pos[1], pos[2], pos[3]);
-    if (lit) {                                    // as the Controllers page draws a lit key: its colour, flat
+    var icon = pos[4] || '';
+    if (surface === 'uf1') {                      // dark keys as on the Controllers page; the lamp colour on the icon
+      b.classList.add('flat');
+      b.style.color = lit ? hex(c) : '#6a6d73';
+      if (lit && !icon) { var bar = el('span', 'kbar'); bar.style.background = hex(c); b.appendChild(bar); }
+    } else if (lit) {                             // the UF8: a lit key in its colour
       b.style.background = hex(c);
       b.style.color = (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) > 150 ? '#111' : '#f2f2f2';
     }
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
-    p.fs(b, 6, 7);
-    b.textContent = pos[4] || '';
+    if (F.ICONS && F.ICONS[icon]) b.insertAdjacentHTML('beforeend', F.ICONS[icon]);   // drawn: cycle, metronome
+    else if (icon) { p.fs(b, pos[5] || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(icon)); }
     b.onclick = function () { selKey = k.name; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
     if (label) p.label(pos[0], p.below(pos[1] + pos[3] / 2), label);
     return b;
@@ -161,19 +167,40 @@
     });
   }
 
+  // the open ring round a pot (-135 .. +135 degrees), as on the Controllers page
+  function arc(p, x, y, r) {
+    var len = 2 * Math.PI * r;
+    p.circle(x, y, r, { fill: 'none', stroke: '#9a9da3', 'stroke-width': 0.8,
+                        'stroke-dasharray': (len * 0.75).toFixed(1) + ' ' + (len * 0.25).toFixed(1), transform: 'rotate(135 ' + x + ' ' + y + ')' });
+  }
+
   function drawUF1(box) {
     var p = F.Panel(box, 'UF1', 155, 325, 587.5, 757.5);
     p.rect(209, 334, 133, 696, { rx: 2, fill: '#17181a', stroke: '#6a6d73' });
     p.rect(233.5, 410, 84, 106, { fill: '#0b0c0d', stroke: '#45474c' });
     p.line(275, 372.5, 275, 410, { stroke: '#6a6d73' }); p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
+    arc(p, 275, 572.5, 24);
     F.deadKnob(p, 275, 572.5, 15);
+    // the fader as on the Controllers page: end marks, scale, slot, cap at the bottom
+    p.circle(284, 638, 4, { fill: 'none', stroke: '#8a8d93' }); p.circle(284, 979, 4, { fill: 'none', stroke: '#8a8d93' });
+    [['12', 670], ['6', 698.5], ['0', 726], ['5', 755], ['10', 783.5], ['20', 823.5], ['30', 854.5], ['40', 886], ['60', 914.5], ['\u221e', 937.5]]
+      .forEach(function (m) {
+        p.circle(307.5, m[1], 0.8, { fill: '#c8cacd' });
+        p.label(310, m[1] + 3, m[0], { 'text-anchor': 'start', fill: '#c8cacd' });
+      });
     p.rect(282.4, 650, 3.2, 315, { rx: 1.6, fill: '#060607', stroke: '#45474c', 'stroke-width': 0.6 });
+    var cap = p.centre('cap dead', 284, 937.5, 32, 71);
+    for (var r = 1; r < 8; r++) { var ln = el('div', r === 4 ? 'ln mid' : 'ln'); ln.style.top = (r * 12.5) + '%'; cap.appendChild(ln); }
     p.rect(391, 403.5, 279, 160, { fill: '#000', stroke: '#45474c' });
     uf1Screen(p);
     [410.5, 490.5, 570, 650.5].forEach(function (x) { F.deadKnob(p, x, 605, 16); });   // the four V-Pots under the screen
+    arc(p, 431.5, 699, 47.5);
     F.deadKnob(p, 431.5, 699, 31); p.label(431.5, 744, 'CHANNEL');
-    p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73' });
+    p.line(518, 689, 678, 689, { stroke: '#8a8d93' });
+    p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': '48 18', 'stroke-dashoffset': '9' });
+    p.circle(614, 840.5, 78, { fill: '#08090a' });
     F.deadKnob(p, 614, 840.5, 76);
+    p.circle(644, 807.5, 15, { fill: '#121315', stroke: '#45474c' });   // the jog wheel's finger dimple
     p.label(549, p.below(724.5), 'BANK');
     S().keys.forEach(function (k) {
       var pos = UF1_POS[k.name];
