@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.2: Mixer fixes found making the demo film: the strips no longer jump back up while a
+  hardware control changes a value during a scroll, and a smooth (trackpad) scroll isn't cut
+  short by keeping the strips together. On the shown insert's row the power button stays put
+  when ⇄ and × appear (they now come in to its left), so a click meant for it can't land on ×.
 - v0.33.1: Mixer: **CS** moves to the INSERTS heading line (as IN on DYNAMICS), leaving the
   row to the eight slot boxes (the insert list no longer has a Cubase Channel row either).
   **Faders** in the top bar after EQ (key F); the Shortcuts menu calls it Faders. A filter that's

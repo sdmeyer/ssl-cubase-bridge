@@ -365,7 +365,7 @@
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
     if (ins.slot === 0) return out + cubeRow(m, ins, 'slot');
     return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
-      replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
+      replaceBtn(ins) + removeBtn(ins) + bypassBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
     potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
@@ -506,7 +506,12 @@
   function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), moreHint); }
   stripsEl.addEventListener('scroll', function (e) {
     if (!e.target.classList || !e.target.classList.contains('izone')) return;
-    if (!syncing) syncScroll(e.target, e.target.scrollTop);
+    var z = e.target;
+    // a scroll this page set to keep them together isn't a hand's: following it would stop the
+    // strip being scrolled in the middle of its (smooth) scroll
+    if (z._mine !== undefined && Math.abs(z.scrollTop - z._mine) < 1.5) { delete z._mine; moreHints(); return; }
+    delete z._mine;
+    if (!syncing) { scrollTopNow = z.scrollTop; syncScroll(z, scrollTopNow); }
     moreHints();
   }, true);
   window.addEventListener('resize', moreHints);
@@ -541,6 +546,7 @@
   // headings share a line, and every area as tall to scroll, so they scroll together
   function fitZones() {
     var dyn = stripsEl.querySelectorAll('.izone .dynb'), zones = stripsEl.querySelectorAll('.izone'), h = 0, sh = 0;
+    var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)
     Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = ''; });
     Array.prototype.forEach.call(dyn, function (d) { h = Math.max(h, d.offsetHeight); });
     Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = h + 'px'; });
@@ -549,14 +555,15 @@
     lasts.forEach(function (l) { if (l) l.style.marginBottom = ''; });
     Array.prototype.forEach.call(zones, function (z) { sh = Math.max(sh, z.scrollHeight); });
     Array.prototype.forEach.call(zones, function (z, n) { var d = sh - z.scrollHeight; if (d > 0 && lasts[n]) lasts[n].style.marginBottom = d + 'px'; });
-    if (zones.length) syncScroll(zones[0], zones[0].scrollTop);
+    Array.prototype.forEach.call(zones, function (z) { if (Math.abs(z.scrollTop - top) > 0.5) { z._mine = top; z.scrollTop = top; } });
+    if (zones.length) scrollTopNow = zones[0].scrollTop;   // as far as it can go now
   }
   // one scroll for all: turning the wheel over any strip's knobs moves every strip's
-  var syncing = false;
+  var syncing = false, scrollTopNow = 0;
   function syncScroll(from, top) {
     if (syncing) return;
     syncing = true;
-    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) z.scrollTop = top; });
+    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) { z._mine = top; z.scrollTop = top; } });
     syncing = false;
   }
 

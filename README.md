@@ -258,7 +258,7 @@ treat it.
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
-  × twice).
+  × twice); they appear to the left of the power button, which stays where it is.
 - **CS** (a switch on the INSERTS heading line, as IN is on DYNAMICS) shows the track's own Cubase channel:
   its pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its
   four-band EQ (gain, frequency and Q, each band with its on switch), with the EQ curve. It shows
