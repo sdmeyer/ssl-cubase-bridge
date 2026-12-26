@@ -3,6 +3,7 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.4: README: the videos link goes to the SSL Bridge playlist on YouTube.
 - v0.33.3: Documentation: screenshots of every page (`docs/images/`) in the README, with a
   Screens gallery at the top; the README's summary mentions the Mixer; updating is now a
   `git pull` (with the steps to turn a zip install into a git checkout). Mixer: the plug-in

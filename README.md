@@ -4,8 +4,8 @@
 
 ![The Mixer page: eight strips with their inserts, plug-in controls and faders](docs/images/mixer.png)
 
-**Demo video:** [SSL Cubase Bridge on YouTube](https://www.youtube.com/watch?v=wp7SDDcUdGU).
-More of the app in [Screens](#screens) below.
+**Videos:** [the SSL Bridge playlist on YouTube](https://www.youtube.com/playlist?list=PLc6wHvnLZdnQ):
+demos of the bridge, the app and the Mixer. More of the app in [Screens](#screens) below.
 
 The bridge talks to the controllers over USB and to Cubase through three MIDI Remote
 scripts, so each controller does what it's best at:
@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **experimental** (v0.33.3). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.33.4). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
