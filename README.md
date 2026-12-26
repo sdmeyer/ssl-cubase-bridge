@@ -1,8 +1,11 @@
 # SSL Cubase Bridge
 
-DEMO Video: https://www.youtube.com/watch?v=wp7SDDcUdGU
-
 **SSL's UF8, UF1 and UC1 integrated with Cubase (macOS), with no MCU and no SSL 360°.**
+
+![The Mixer page: eight strips with their inserts, plug-in controls and faders](docs/images/mixer.png)
+
+**Demo video:** [SSL Cubase Bridge on YouTube](https://www.youtube.com/watch?v=wp7SDDcUdGU).
+More of the app in [Screens](#screens) below.
 
 The bridge talks to the controllers over USB and to Cubase through three MIDI Remote
 scripts, so each controller does what it's best at:
@@ -21,13 +24,27 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   modulation, voicing on soft-key pages); sampled instruments on LAYER 3, with the faders
   sending MIDI CCs (dynamics, expression, vibrato and more) and built-in profiles for
   Spitfire Audio and others.
-- **The SSL Bridge app:** Start / Stop, a live mirror of the three controllers, mapping pages
-  for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
-  session recording with playback and video export.
+- **The SSL Bridge app:** Start / Stop, a live mirror of the three controllers, a **Mixer** page
+  (the UF8's eight strips with each track's inserts and plug-in controls, which you can bypass,
+  add, replace and remove, and Cubase's own channel EQ), mapping pages for instruments, plug-ins
+  and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
+  playback and video export.
 
-Status: **experimental** (v0.29.1). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.33.3). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
+
+## Screens
+
+Click a picture for full size. Each page is described under
+[Mapping in the app](#mapping-in-the-app-controllers-daw-control-instruments-midi-cc).
+
+| | |
+|---|---|
+| **Controllers**: the UF8, UF1 and UC1 mirrored live<br>[![Controllers](docs/images/controllers.png)](docs/images/controllers.png) | **Mixer**: inserts, plug-in controls, faders<br>[![Mixer](docs/images/mixer.png)](docs/images/mixer.png) |
+| **DAW Control > Key Mapping**: UF8 keys and soft-key banks<br>[![Key Mapping, UF8](docs/images/daw-control-key-mapping.png)](docs/images/daw-control-key-mapping.png) | **DAW Control > Key Mapping**: UF1 keys and USER modes<br>[![Key Mapping, UF1](docs/images/daw-control-key-mapping-uf1.png)](docs/images/daw-control-key-mapping-uf1.png) |
+| **DAW Control > Plugins**: what each plug-in puts on the UC1 and the UF1's EQ graph<br>[![Plugins](docs/images/daw-control-plugins.png)](docs/images/daw-control-plugins.png) | **Instruments**: UF8 LAYER 2, synth pages<br>[![Instruments](docs/images/instruments.png)](docs/images/instruments.png) |
+| **MIDI CC**: UF8 LAYER 3, CC profiles<br>[![MIDI CC](docs/images/midi-cc.png)](docs/images/midi-cc.png) | |
 
 ## Requirements
 
@@ -65,16 +82,31 @@ explain each part.
 
 ## Updating from an earlier version
 
-1. Quit Cubase. If the bridge runs in the background, stop it with
-   `./agent.sh uninstall`. Otherwise press Ctrl-C in its Terminal.
-2. Pull the latest version (`git pull`), or unzip a release over the old folder. `settings.json` and `maps.json` (your
-   learned plug-in maps) are kept. Your `settings.json`, if you've edited
-   it, is kept.
-3. Run `./setup.sh`. It reuses the Python environment and replaces all three
-   Cubase scripts. (From v0.29.0 the app updates the scripts itself when you press Start, so
-   after the first `./setup.sh` you only need it again when it tells you to.)
-4. Start the bridge again (`./agent.sh install`, or `./run.sh`), then open
-   Cubase.
+If you cloned with git, updating is a pull. Your settings, maps, scans and the Cubase script
+links (`cubase/Live/`) aren't part of the repository, so an update never touches them.
+
+1. Quit the SSL Bridge app (or stop the background bridge: `./agent.sh uninstall`).
+2. In the bridge folder: `git pull`.
+3. Open the app and press **Start**: it updates the three Cubase scripts by itself. When the
+   release notes (CHANGELOG.md) say a version changed the scripts, reload them in Cubase
+   (**Studio > MIDI Remote Manager > Reload Scripts**). Run `./setup.sh` again only when they
+   say so.
+
+If you installed from a zip, you can turn the folder into a git checkout once, keeping your
+files, and pull from then on:
+
+```
+cd ~/ssl-cubase-bridge
+git init -b main
+git remote add origin https://github.com/sdmeyer/ssl-cubase-bridge.git
+git fetch origin
+git reset origin/main
+git checkout -- .
+git branch -u origin/main
+```
+
+Don't delete `cubase/Live/`: it's how the app updates the scripts in Cubase's folder (see
+[The SSL Bridge app](#the-ssl-bridge-app-start--stop-and-an-on-screen-mirror)).
 
 ## Step 1: hardware self test (no Cubase)
 
@@ -147,6 +179,8 @@ symbolic link). From then on the app updates the scripts through those names whe
 **Start** or save a Cubase command, without touching Documents: after an update, open the app,
 press Start and reload the scripts in Cubase. If something else replaces Cubase's copies, the
 app says the link is broken: run `./setup.sh` once to link them again.
+![Controllers page](docs/images/controllers.png)
+
 `./setup.sh` installs **SSL Bridge** in `~/Applications` (open it from Finder or
 Spotlight). Its window has **Start bridge** / **Stop bridge** and draws the UF8,
 UF1 and UC1 side by side, mirroring them live: screens, key lamps, V-Pot and knob
@@ -249,6 +283,8 @@ treat it.
 
 ### Mixer (the UF8's eight strips on screen)
 
+![Mixer page](docs/images/mixer.png)
+
 **Mixer** shows the eight channels on the UF8's strips, each laid out like an SSL channel strip:
 
 - **The UF8's screen** at the top: name, track colour, fader readout, level and, for SSL's
@@ -334,6 +370,8 @@ channel strips and bus compressors: Cubase gives scripts no gain reduction for o
 
 ### Instruments (UF8 LAYER 2)
 
+![Instruments page](docs/images/instruments.png)
+
 The **QC** badge marks instruments whose faders hold Quick Controls, **EDITED**
 your own maps.
 
@@ -357,6 +395,8 @@ your own maps.
 
 ### DAW Control > Plugins (UC1, the UF1's EQ graph, the UF8's pages)
 
+![DAW Control > Plugins page](docs/images/daw-control-plugins.png)
+
 **CS** / **BC** badges show where a plug-in lands on the UC1, **EQ** that the UF1
 draws it. The **UF8** card under them shows its UC1 controls as the UF8's V-Pots show them,
 page by page (see Plug-in mode); click one to change what it works, as on the UC1.
@@ -377,6 +417,8 @@ page by page (see Plug-in mode); click one to change what it works, as on the UC
   plug-in.
 
 ### MIDI CC (UF8 LAYER 3)
+
+![MIDI CC page](docs/images/midi-cc.png)
 
 The faders', V-Pots' and soft keys' CC numbers and names for each profile, see
 *LAYER 3* below. Each profile has a button; the suggested ones, made from your
@@ -433,6 +475,8 @@ command typed in. Without that file the browser lists the bridge's common comman
 is only read, when the browser opens; nothing of it is copied.
 
 ### DAW Control > Key Mapping (keys, soft-key banks, USER modes)
+
+![DAW Control > Key Mapping, UF8](docs/images/daw-control-key-mapping.png)
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
 drawn as on the Instruments page (the UF8's strips show your tracks' colours), and right
@@ -998,7 +1042,8 @@ cubase/src/UF8|UF1|UC1/   the three MIDI Remote scripts in parts (NNN_<part>.js,
 cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include;
                      ssl_plugin_maps.js, SSL's plug-ins knob by knob (the UC1 and UF8 include it)
 cubase/Community/*/  the built scripts Cubase loads (tools/build_scripts.py; don't edit)
-docs/                cubase-protocol.md, written from protocol/commands.py
+docs/                cubase-protocol.md, written from protocol/commands.py; images/, the
+                     screenshots in this README
 library/             plugins/ (each plug-in's controls, by class ID), instrument_defaults.json
                      (LAYER 2 starting maps), plugin_defaults.json (what the UC1 and the EQ
                      graph do by themselves), cc_presets.json (MIDI CC profiles), baseline/

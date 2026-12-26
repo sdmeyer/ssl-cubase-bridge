@@ -18,7 +18,7 @@ __pycache__/
 /scans/
 /probes/
 /cubase_plugins.json
-/cubase/Live/              # left by v0.28.3 (safe to delete)
+/cubase/Live/              # second names for the scripts in Cubase's folder (v0.29.0); keep it
 /sessions/
 
 # Raw plug-in scans: they list your project's tracks; share the rebuilt library instead

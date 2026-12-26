@@ -14,7 +14,7 @@ body.mixer { overflow: hidden; }
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "SF Mono", Menlo, monospace; font-size: 16px;
   font-weight: 600; color: #e9eaec; letter-spacing: .04em; }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; }
-#legend { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+#legend { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }

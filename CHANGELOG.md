@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.3: Documentation: screenshots of every page (`docs/images/`) in the README, with a
+  Screens gallery at the top; the README's summary mentions the Mixer; updating is now a
+  `git pull` (with the steps to turn a zip install into a git checkout). Mixer: the plug-in
+  kind legend in the bar fits at 1920 pixels again (Cubase channel left out now that CS is a
+  switch; "Effects" for reverb, delay and mod). `.gitignore` no longer calls `cubase/Live/`
+  safe to delete: since v0.29.0 it holds the links the app updates Cubase's scripts through.
 - v0.33.2: Mixer fixes found making the demo film: the strips no longer jump back up while a
   hardware control changes a value during a scroll, and a smooth (trackpad) scroll isn't cut
   short by keeping the strips together. On the shown insert's row the power button stays put
