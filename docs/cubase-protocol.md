@@ -117,6 +117,8 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `18` | pot_sysex | `0|1` | the pot's turns as SysEx 18 (combined panner) |
 | `1A` | pot_push | `0|1` | pot push: width mode (relayed as UF8 17) |
 | `1B` | ch_soft | `<text>` | label of the SOFT key above the channel display |
+| `1C` | user_vpot_text | `slot <label> 09 <value>` | what USER V-Pot slot (set * 8 + n) is mapped to in Cubase; no label = nothing |
+| `1D` | user_vpot_bar | `slot pos empty` | a USER V-Pot slot's value |
 | `7F` | hello |  | repaint request |
 
 ## UF1: bridge → Cubase script
@@ -126,7 +128,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `10` | vpot_turn | `i d+64` | V-Pot i turned, while 0E is on |
 | `12` | poll |  | poll (~7 a second): re-read the EQ, panner, master |
 | `14` | flip | `on send` | the UF8's FLIP, relayed |
-| `15` | mode | `mode` | MODE chosen: 0 none, 1 EQ, 4 USER |
+| `15` | mode | `mode` | MODE chosen: 0 none, 1 EQ, 2-4 USER 1-3 |
 | `18` | pot_turn | `d+64` | the pot turned, while it sets the width |
 | `19` | width_mode | `0|1` | the selected UF8 strip's width mode, relayed |
 | `41` | map | `cid surface control tag title` | a learned map entry |

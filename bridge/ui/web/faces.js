@@ -121,6 +121,38 @@
   }
   liveLoad();
   setInterval(liveLoad, 3000);
+  // ------------------------------------------------------------ touch to select
+  // The bridge's mirror reports the last control a hand used (state.bridge.hand: dev uf8 / uf1 /
+  // uc1, kind key / pot / fader, id); the mapping pages select it. Follow is on unless turned off
+  // (localStorage mapping.follow = '0').
+  var hands = [], handSeq = null, handES = null;
+  function follow() { try { return localStorage.getItem('mapping.follow') !== '0'; } catch (e) { return true; } }
+  function handStart() {
+    if (handES || !window.EventSource) return;
+    try { handES = new EventSource(BRIDGE + '/events'); } catch (e) { return; }
+    handES.onmessage = function (e) {
+      var st; try { st = JSON.parse(e.data); } catch (x) { return; }
+      var h = st && st.bridge && st.bridge.hand;
+      if (!h) { if (handSeq === null) handSeq = 0; return; }
+      if (handSeq === null || h.seq < handSeq) { handSeq = h.seq; return; }   // what was there before we came
+      if (h.seq === handSeq) return;
+      handSeq = h.seq;
+      if (!follow() || Date.now() / 1000 - h.t > 3) return;
+      hands = hands.filter(function (f) { try { return f(h, st) !== false; } catch (x) { return true; } });
+    };
+  }
+  // fn(hand, state): return false to stop listening
+  function onHand(fn) { hands.push(fn); handStart(); }
+  function followToggle() {                     // "Follow the controller" for a page's head
+    var l = document.createElement('label'); l.className = 'follow';
+    l.title = 'Touch a fader, turn a V-Pot or press a key on the controller to pick it here';
+    var c = document.createElement('input'); c.type = 'checkbox'; c.checked = follow();
+    c.onchange = function () { setFollow(c.checked); };
+    l.appendChild(c); l.appendChild(document.createTextNode(' Follow the controller'));
+    return l;
+  }
+  function setFollow(on) { try { localStorage.setItem('mapping.follow', on ? '1' : '0'); } catch (e) { } }
+
   function rgbOf(i) { var c = live.colours && PALETTE[live.colours[i]]; return c || null; }
   function css(c, a) { return a === undefined ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',' + a + ')'; }
   function bright(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 150; }
@@ -418,5 +450,6 @@
     return p;
   }
 
-  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Strips: uf8Strips };
+  window.Faces = { uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Strips: uf8Strips,
+                   onHand: onHand, follow: follow, setFollow: setFollow, followToggle: followToggle };
 })();

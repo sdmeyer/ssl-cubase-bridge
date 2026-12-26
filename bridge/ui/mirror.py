@@ -471,6 +471,30 @@ def touch(dev_name, strip, on):
                 STATE["uf8"]["strips"][strip]["touched"] = on
             else:
                 STATE["uf1"]["touched"] = on
+            if on:
+                _hand("uf8" if dev_name == "UF8" else "uf1", "fader", strip)
+            _bump()
+    except Exception:
+        pass
+
+
+_hand_seq = [0]
+
+
+def _hand(key, kind, ident):
+    """the last control a hand used (under _lock): the mapping pages select it (touch to select)"""
+    _hand_seq[0] += 1
+    h = {"seq": _hand_seq[0], "dev": key, "kind": kind, "id": ident, "t": time.time()}
+    if key == "uf1" and STATE["uf1"].get("usermode"):
+        h["user"] = STATE["uf1"]["usermode"]
+    STATE["bridge"]["hand"] = h
+
+
+def uf1_mode(uset, page):
+    """the UF1's USER mode (0-2) and V-Pot page, or uset None outside USER 1-3"""
+    try:
+        with _lock:
+            STATE["uf1"]["usermode"] = None if uset is None else [uset, page]
             _bump()
     except Exception:
         pass
@@ -493,6 +517,8 @@ def press(dev_name, ident, pressed):
             name = "0x%02X" % ident
         with _lock:
             lst = STATE[key]["pressed"]
+            if pressed:
+                _hand(key, "key", ident)
             if pressed and name not in lst:
                 lst.append(name)
             elif not pressed and name in lst:
@@ -507,6 +533,11 @@ def turned(dev_name, ident):
     try:
         key = _DECODE[dev_name][0]
         with _lock:
+            h = STATE["bridge"].get("hand")
+            if not (h and h["dev"] == key and h["kind"] == "pot" and h["id"] == ident and time.time() - h["t"] < 0.4):
+                _hand(key, "pot", ident)       # a new turn (not every step of the same one)
+            elif h:
+                h["t"] = time.time()
             if key == "uc1":
                 STATE["uc1"]["turned"][UC1_KNOB_NAMES.get(ident, str(ident))] = time.time()
             elif key == "uf8" and ident < 8:
@@ -514,6 +545,17 @@ def turned(dev_name, ident):
             else:
                 STATE["uf1"].setdefault("turned", {})[str(ident)] = time.time()
             _bump()
+    except Exception:
+        pass
+
+
+def uf1_user(names):
+    """what USER 1-3's 24 V-Pots are mapped to in Cubase ("" = nothing), for Key Mapping"""
+    try:
+        with _lock:
+            if STATE["uf1"].get("user") != names:
+                STATE["uf1"]["user"] = list(names)
+                _bump()
     except Exception:
         pass
 

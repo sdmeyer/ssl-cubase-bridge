@@ -231,14 +231,14 @@ def test_bridge_soft_key_banks():
 
 def test_uf1_user_banks():
     with Mine() as s:
-        s["user_keys"] = {"bank2": [{"label": "Bounce", "cubase": ["Audio", "Bounce"], "shift": {"keys": "cmd+b"}},
+        s["user_keys"] = {"bank1": [{"label": "Bounce", "cubase": ["Audio", "Bounce"], "shift": {"keys": "cmd+b"}},
                                     {"label": "Find", "keys": "cmd+f", "shift": {"cubase": ["Edit", "Find"]}}]}
-        assert SC.user_key(1, 0) == (("cmd", "Audio", "Bounce"), ("keys", "cmd+b"))
-        assert SC.user_key(1, 1) == (("keys", "cmd+f"), ("cmd", "Edit", "Find"))
-        assert SC.user_key(0, 0) == (None, None)
-        assert SC.script_banks("uf1") == {"2.0": {"plain": ["Audio", "Bounce"]}, "2.1": {"shift": ["Edit", "Find"]}}
+        assert SC.user_key(0, 0) == (("cmd", "Audio", "Bounce"), ("keys", "cmd+b"))
+        assert SC.user_key(0, 1) == (("keys", "cmd+f"), ("cmd", "Edit", "Find"))
+        assert SC.user_key(0, 2) == (None, None)
+        assert SC.script_banks("uf1") == {"1.0": {"plain": ["Audio", "Bounce"]}, "1.1": {"shift": ["Edit", "Find"]}}
         built = open(os.path.join(ROOT, "cubase", "Community", "UF1_Bridge", "Community_UF1_Bridge.js")).read()
-        assert 'var USER_BANKS = {"2.0": {"plain": ["Audio", "Bounce"]}' in SC.render("uf1", built)
+        assert 'var USER_BANKS = {"1.0": {"plain": ["Audio", "Bounce"]}' in SC.render("uf1", built)
 
 
 def test_uf8_pages_match_the_app():

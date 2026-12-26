@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.27.0: **UF1 USER 1–3 reworked**: each mode now has **eight V-Pots** (two pages of four,
+  5-8 flips the page) and **four keys**, in place of five banks of keys. Map the V-Pots to
+  anything in Cubase's MIDI Remote Mapping Assistant; the UF1's screen shows what each one is
+  mapped to and its value. Key Mapping lists the eight V-Pots per mode (mapped or free) and
+  takes your own short names. Bank 1's keys carry over. **Follow the controller** on Key
+  Mapping, Instruments and MIDI CC: touch a fader, turn a V-Pot or press a key and the page
+  picks it (SOFT 1–5 pick the Instruments page); a tick box beside the title turns it off.
 - v0.26.2: Mixer: a removed plug-in goes, and a picked one shows in its slot (pulsing, "Loading
   …"), at once, until Cubase confirms; the second click on × no longer waits out the 3 s it
   allows for it; after a load or removal the bridge re-reads the strips ~8 times a second for a

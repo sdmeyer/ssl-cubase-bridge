@@ -7,7 +7,7 @@
 // Drive on an instrument track, otherwise Focus Quick Controls.
 // Transport keys, the clock and the jog drive Cubase's transport.
 // Hold MODE: the mode menu on the soft keys above the screen (1 = EQ; 2-4 =
-// USER 1-3, five banks of four keys each, drawn by the bridge). EQ mode: a key for each EQ insert, named under it, lit while active;
+// USER 1-3, eight V-Pots (two pages of four) and four keys each, for the Mapping Assistant). EQ mode: a key for each EQ insert, named under it, lit while active;
 // press = its window, SHIFT + press = bypass.
 // The strip's soft key works as the selected track's top soft key on the
 // UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's
@@ -1388,7 +1388,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
         eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
-                                                     // 2-4 = USER 1-3: the bridge draws those keys itself)
+                                                     // 2-4 = USER 1-3: the bridge draws those keys and V-Pots itself)
         // the bridge drew other things on these keys meanwhile: send the EQ keys again, fresh
         for (var sk = 0; sk < 4; sk++) { forget('skl' + sk); forget('lampSoft ' + (sk + 1)) }
         forget('lamp5-8')
@@ -1474,18 +1474,43 @@ var keys = {}
 for (var k = 0; k < KEYS.length; k++)
     keys[KEYS[k][0]] = makeButton(20 + (k % 8) * 2, Math.floor(k / 8), KEYS[k][1], KEYS[k][0])
 
-// USER 1-3 (hold MODE, key 2, 3 or 4): five banks of the four screen keys in each. The
-// bridge sends them on channel 5, note set * 20 + bank * 4 + key; the script binds nothing
-// to them, so each one is free for Cubase's MIDI Remote Mapping Assistant (rows = USER 1
-// banks 1-5, then USER 2's, then USER 3's; columns = keys 1-4, right of the other keys).
+// USER 1-3 (hold MODE, key 2, 3 or 4): eight V-Pots in each (two pages of four: 5-8 flips the
+// page) and the four screen keys. The bridge sends the keys on channel 5, note set * 20 + key,
+// and the V-Pots on channel 5, CC 16 + set * 8 + n (relative). The script binds nothing to
+// them, so each one is free for Cubase's MIDI Remote Mapping Assistant (keys: rows USER 1-3,
+// columns 1-4; V-Pots: two rows of four for each USER mode, right of the keys). Whatever you
+// map to a V-Pot is named on the large screen (SysEx 1C / 1D to the bridge).
 var CH_USER = 4
 var userKeys = []
-for (var us = 0; us < 3; us++) for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
-    var u = surface.makeButton(38 + uk * 2, us * 5 + ub, 2, 1)
-    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + ub * 4 + uk)
+for (var us = 0; us < 3; us++) for (var uk = 0; uk < 4; uk++) {
+    var u = surface.makeButton(38 + uk * 2, us * 4, 2, 1)
+    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + uk)
     userKeys.push(u)
 }
-
+var userPots = []
+function makeUserPot(slot) {
+    var kn = surface.makeKnob(47 + (slot % 4) * 2, Math.floor(slot / 8) * 4 + Math.floor((slot % 8) / 4) * 2, 2, 2)
+    kn.mSurfaceValue.mMidiBinding.setInputPort(midiInput)
+        .bindToControlChange(CH_USER, 16 + slot).setTypeRelativeSignedBit()
+    var title = '', shown = ''
+    function paint(activeDevice) {
+        send(activeDevice, 'uvl' + slot, sysex(0x1C, title ? [slot].concat(ascii(title, 20), [9], ascii(shown, 10)) : [slot]))
+    }
+    kn.mSurfaceValue.mOnTitleChange = function (activeDevice, objectTitle, valueTitle) {
+        title = String(valueTitle || objectTitle || '')
+        paint(activeDevice)
+        if (!title) send(activeDevice, 'uvb' + slot, sysex(0x1D, [slot, 0, 1]))
+    }
+    kn.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+        shown = String(value) + (units ? ' ' + units : '')
+        if (title) paint(activeDevice)
+    }
+    kn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        if (title) send(activeDevice, 'uvb' + slot, sysex(0x1D, [slot, Math.round(value * 127), 0]))
+    }
+    return kn
+}
+for (var up = 0; up < 24; up++) userPots.push(makeUserPot(up))
 
 // ---- Your key commands (the app's Keys page; settings.json "surfaces"). The bridge writes them
 // in when it installs this script; as built there are none. Per key you changed, a plain and a
@@ -1517,16 +1542,17 @@ function bindUserKey(name, builtin, when, after) {
     }
 }
 
-// ---- USER 1-3's five banks of four keys (the app's DAW Control > Key Mapping): the Cubase
-// commands on them, written in when the bridge installs this script ({"bank.key": {plain:
-// [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
+// ---- USER 1-3's four keys each (the app's DAW Control > Key Mapping): the Cubase commands on
+// them, written in when the bridge installs this script ({"1.key" (USER 1) or "set.1.key":
+// {plain: [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
 var USER_BANKS = {}   // @@USER_BANKS@@
 function bindUserBanks() {               // once the user keys and the page are made (060)
     for (var bk in USER_BANKS) {
         (function (bk) {
-            var p = bk.split('.')                    // "bank.key" (USER 1) or "set.bank.key" (USER 1-3)
+            var p = bk.split('.')                    // "1.key" (USER 1) or "set.1.key" (USER 1-3)
             if (p.length === 2) p.unshift('1')
-            var btn = userKeys[(+p[0] - 1) * 20 + (+p[1] - 1) * 4 + (+p[2])], vars = {}
+            if (+p[1] !== 1) return                   // banks 2-5 (before v0.27): gone
+            var btn = userKeys[(+p[0] - 1) * 4 + (+p[2])], vars = {}
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
                 vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)

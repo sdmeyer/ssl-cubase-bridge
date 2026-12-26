@@ -1,7 +1,7 @@
 // Mapping pages (mapping.html), beside the controllers view; the sections follow the UF8's
 // layers: DAW Control (#keys, #softkeys, #plugins), Instruments, MIDI CC.
 //   #keys         Key Mapping: the UF8's and UF1's key colours and commands -> settings.json
-//                 (surfaces); keys.js, with the UF8's soft-key banks and the UF1's USER 1-3 keys
+//                 (surfaces); keys.js, with the UF8's soft-key banks and the UF1's USER 1-3 modes
 //                 (surfaces.uf8.banks, user_keys) from softkeys.js (#softkeys comes here)
 //   #plugins      what each insert plug-in puts on the UC1 and the UF8's V-Pots, and how the UF1
 //                 draws it as an EQ                             -> maps.json (uc1, eq)
@@ -80,7 +80,7 @@
         instruments: 'UF8 LAYER 2: five pages (SOFT 1\u20135), each with 8 faders, 8 V-Pots and the 8 soft keys above the screens',
         plugins: 'What each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ',
         midicc: 'UF8 LAYER 3: the faders, V-Pots and soft keys as MIDI CC controllers',
-        keys: 'The UF8\u2019s and UF1\u2019s keys: colours, commands, the UF8\u2019s soft-key banks and the UF1\u2019s USER 1\u20133 keys',
+        keys: 'The UF8\u2019s and UF1\u2019s keys: colours, commands, the UF8\u2019s soft-key banks and the UF1\u2019s USER 1\u20133 modes (V-Pots and keys)',
         softkeys: 'The UF8\u2019s top soft keys in five banks (SOFT 1\u20135), and the UF1\u2019s USER keys' }[s];
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
@@ -568,6 +568,7 @@
         seg.appendChild(b);
       });
       opts.appendChild(seg);
+      if (window.Faces && Faces.followToggle) opts.appendChild(Faces.followToggle());
       bar.appendChild(opts);
       m.appendChild(bar);
       var strips = [];
@@ -892,6 +893,27 @@
     api('/api/cclayer').then(function (d) { ccData = d; drawCC(); })
       .catch(function () { $('main').innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
   }
+  // touch to select: a UF8 fader touched, V-Pot turned or soft key pressed picks it on the page
+  // shown (Instruments, MIDI CC); SOFT 1-5 on the Instruments page pick its page
+  function handCtl(h) {
+    if (h.dev !== 'uf8') return null;
+    if (h.kind === 'fader' && h.id < 8) return ['faders', h.id];
+    if (h.kind === 'pot' && h.id < 8) return ['vpots', h.id];
+    if (h.kind === 'key' && h.id >= 0x18 && h.id <= 0x1F) return ['keys', h.id - 0x18];
+    if (h.kind === 'key' && h.id >= 0x08 && h.id <= 0x0F) return ['vpots', h.id - 0x08];
+    return null;
+  }
+  function onHand(h) {
+    if (sec === 'instruments' && cur && cur.map) {
+      if (h.dev === 'uf8' && h.kind === 'key' && h.id >= 0x69 && h.id <= 0x6D && cur.map.pages[h.id - 0x69]) { inst.goPage(h.id - 0x69); return; }
+      var c = handCtl(h);
+      if (c) inst.select(c[0], c[1]);
+    } else if (sec === 'midicc' && ccData) {
+      var c2 = handCtl(h);
+      if (c2) { ccSel = { kind: c2[0], idx: c2[1] }; drawCC(); }
+    }
+  }
+  if (window.Faces && Faces.onHand) Faces.onHand(onHand);
   function drawCC() {
     var m = $('main'), d = ccData, prof = d.profile;
     m.innerHTML = '';
@@ -899,6 +921,7 @@
     h.appendChild(el('h1', '', 'MIDI CC layer'));
     h.appendChild(el('div', 'meta', 'UF8 LAYER 3: the faders, V-Pots and soft keys send MIDI CCs on the \u201c' + d.port +
       '\u201d port, channel ' + d.channel + '. Record-enable the instrument track in Cubase.'));
+    if (window.Faces && Faces.followToggle) { var fr = el('div', 'titlerow'); fr.appendChild(h.firstChild); fr.appendChild(Faces.followToggle()); h.insertBefore(fr, h.firstChild); }
     head.appendChild(h); m.appendChild(head);
     // every profile on a button: yours and the suggested ones (library/cc_presets.json)
     var presets = d.presets || {};

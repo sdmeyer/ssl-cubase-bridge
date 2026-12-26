@@ -153,7 +153,7 @@
     document.body.classList.toggle('uf1face', surface === 'uf1');
     var head = el('div', 'head'), h = el('div');
     h.appendChild(el('h1', '', 'Key Mapping'));
-    h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 keys') +
+    h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 V-Pots and keys') +
       '. Click a key. Colours, labels and shortcuts reach the controllers within seconds; ' +
       'a Cubase command needs Cubase to reload its scripts (Studio \u203a MIDI Remote Manager \u203a Reload Scripts).'));
     head.appendChild(h);
@@ -166,6 +166,7 @@
     });
     var tr = el('div', 'titlerow');                   // the UF8 / UF1 switch beside the title, not far right
     tr.appendChild(h.firstChild); tr.appendChild(tabs);
+    if (F.followToggle) tr.appendChild(F.followToggle());
     h.insertBefore(tr, h.firstChild);
     m.appendChild(head);
     var wrap = el('div', 'facewrap kwrap');
@@ -296,7 +297,7 @@
     var k = selKey && keyOf(selKey);
     if (!k) {
       if (window.SoftKeysPage && SoftKeysPage.selected()) { SoftKeysPage.editor(box); return; }
-      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER key below for its label, colour and commands.')));
+      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
       return;
     }
     var ph = el('div', 'ph');
@@ -330,9 +331,32 @@
   }
 
   // o: { api, state, picker } from mapping.js
+  // touch to select: a key pressed, or a USER V-Pot turned, on the controller picks it here
+  var listening = false;
+  function onHand(h, st) {
+    if (!host || !host.isConnected || !data || !host.querySelector('.ktabs')) return;
+    if (h.dev !== 'uf8' && h.dev !== 'uf1') return;
+    var uf1User = h.dev === 'uf1' && h.user;
+    if (h.kind === 'pot' && uf1User && h.id >= 1 && h.id <= 4) {
+      if (surface !== 'uf1') { surface = 'uf1'; selKey = null; }
+      if (window.SoftKeysPage) SoftKeysPage.pickVpot(h.user[0], h.user[1] * 4 + h.id - 1);
+      draw(); return;
+    }
+    if (h.kind !== 'key') return;
+    if (uf1User && h.id >= 0x19 && h.id <= 0x1C && window.SoftKeysPage) {
+      surface = 'uf1'; selKey = null; SoftKeysPage.pickKey('uf1', h.user[0], h.id - 0x19); draw(); return;
+    }
+    var k = data.surfaces[h.dev] && data.surfaces[h.dev].keys.filter(function (x) { return x.id === h.id; })[0];
+    if (k) {
+      surface = h.dev; selKey = k.name; if (window.SoftKeysPage) SoftKeysPage.clear(); draw();
+    } else if (h.dev === 'uf8' && h.id >= 0x18 && h.id <= 0x1F && window.SoftKeysPage) {
+      surface = 'uf8'; selKey = null; SoftKeysPage.pickKey('uf8', 0, h.id - 0x18); draw();   // a soft key: the bank shown
+    }
+  }
   window.KeysPage = {
     open: function (main, o) {
       F = window.Faces; host = main; opts = o;
+      if (!listening && F.onHand) { listening = true; F.onHand(onHand); }
       if (o.surface) surface = o.surface;
       o.api('/api/keys').then(function (d) { data = d; draw(); })
         .catch(function () { main.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });

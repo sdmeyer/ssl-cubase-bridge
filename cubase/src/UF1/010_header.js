@@ -7,7 +7,7 @@
 // Drive on an instrument track, otherwise Focus Quick Controls.
 // Transport keys, the clock and the jog drive Cubase's transport.
 // Hold MODE: the mode menu on the soft keys above the screen (1 = EQ; 2-4 =
-// USER 1-3, five banks of four keys each, drawn by the bridge). EQ mode: a key for each EQ insert, named under it, lit while active;
+// USER 1-3, eight V-Pots (two pages of four) and four keys each, for the Mapping Assistant). EQ mode: a key for each EQ insert, named under it, lit while active;
 // press = its window, SHIFT + press = bypass.
 // The strip's soft key works as the selected track's top soft key on the
 // UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's

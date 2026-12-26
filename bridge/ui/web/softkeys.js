@@ -1,6 +1,6 @@
 // Soft keys, in DAW Control > Key Mapping's right-hand panel (keys.js): the UF8's eight top soft keys in
-// five banks, or the UF1's USER 1-3 keys (five banks of four each) -> settings.json
-// surfaces.uf8.banks and user_keys. On the DAW Control layer SOFT 1-5 pick a bank for the keys above the strips (the
+// five banks, or the UF1's USER 1-3 (eight V-Pots and four keys each) -> settings.json
+// surfaces.uf8.banks, user_vpots and user_keys. On the DAW Control layer SOFT 1-5 pick a bank for the keys above the strips (the
 // same SOFT key again, or V-POT: the keys' own job, the track's instrument). Each key has a
 // label (the top of its strip's screen), a colour and what a press and SHIFT + press do: a
 // Cubase command (written into the installed scripts: Cubase then reloads them) or a keyboard
@@ -24,7 +24,7 @@
     opts.state('Saving\u2026');
     clearTimeout(timer);
     timer = setTimeout(function () {
-      var body = what === 'reset' ? { reset: true } : what === 'uf1' ? { users: data.users } : { banks: data.banks };
+      var body = what === 'reset' ? { reset: true } : what === 'uf1' ? { users: data.users, vpots: data.vpots } : { banks: data.banks };
       opts.api('/api/softkeys', body).then(function (d) {
         data = d;
         opts.state(d.message || 'Saved \u00b7 the controllers show it within a couple of seconds');
@@ -92,18 +92,49 @@
     reset.onclick = function () { if (confirm('Put all five banks back to the starting ones?')) { sel.key = null; save('reset'); } };
     c.appendChild(reset);
   }
-  var uset = 0, ubank = 0;                        // the USER mode and bank shown
+  var uset = 0, ubank = 0;                        // the USER mode shown (one set of keys each: bank 0)
+  var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760', mapped = null;
+  function loadMapped() {                         // what each USER V-Pot is mapped to in Cubase (the bridge)
+    fetch(BRIDGE + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
+      var u = st && st.uf1 && st.uf1.user;
+      if (u && String(u) !== String(mapped)) { mapped = u; changed(); }
+    }).catch(function () { });
+  }
+  var vsel = null;                                // the USER V-Pot picked from the controller
+  function vpotRow(v, slot, n) {
+    var row = el('div', 'skvpot' + (vsel === slot ? ' sel' : ''));
+    row.appendChild(el('span', 'skn', String(n)));
+    var inp = el('input'); inp.maxLength = 13; inp.value = v.label || '';
+    var cub = mapped && mapped[slot];
+    inp.placeholder = cub ? cub : 'not mapped in Cubase';
+    inp.title = 'V-Pot ' + n + (cub ? ': ' + cub + ' in Cubase' : ': nothing mapped in Cubase yet') + '. Type a name to show instead (13 letters).';
+    inp.onchange = function () { v.label = inp.value.trim(); save('uf1'); };
+    inp.onfocus = function () { vsel = slot; row.classList.add('sel'); };
+    if (vsel === slot) setTimeout(function () { if (document.activeElement !== inp) { inp.focus(); row.scrollIntoView({ block: 'nearest' }); } }, 0);
+    row.appendChild(inp);
+    row.appendChild(el('span', 'skst' + (cub ? ' on' : ''), cub ? 'mapped' : 'free'));
+    return row;
+  }
   function uf1Section(c) {
-    c.appendChild(el('h3', '', 'USER keys'));
-    c.appendChild(el('div', 'sub', 'Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3: the four keys above the screen, in five banks (5\u20138 steps through them).'));
+    if (mapped === null) { mapped = []; loadMapped(); }
+    c.appendChild(el('h3', '', 'USER modes'));
+    c.appendChild(el('div', 'sub', 'Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3. Each has eight V-Pots (5\u20138 flips to the second four) and four keys.'));
     c.appendChild(pills([['USER 1', 'MODE + key 2'], ['USER 2', 'MODE + key 3'], ['USER 3', 'MODE + key 4']], uset,
-      function (u) { uset = u; if (sel.where === 'uf1') sel.key = null; changed(); }));
-    c.appendChild(pills([1, 2, 3, 4, 5].map(function (n) { return ['Bank ' + n]; }), ubank,
-      function (b) { ubank = b; if (sel.where === 'uf1') sel.key = null; changed(); }, 'small'));
+      function (u) { uset = u; if (sel.where === 'uf1') sel.key = null; loadMapped(); changed(); }));
+    var vp = (data.vpots || [])[uset] || [];
+    [0, 1].forEach(function (pg) {
+      c.appendChild(el('h4', 'skh', pg ? 'V-Pots 5\u20138 \u00b7 press 5\u20138' : 'V-Pots 1\u20134'));
+      var list = el('div', 'sklist');
+      for (var i = pg * 4; i < pg * 4 + 4; i++) if (vp[i]) list.appendChild(vpotRow(vp[i], uset * 8 + i, i + 1));
+      c.appendChild(list);
+    });
+    c.appendChild(el('div', 'khint', 'To map one: open Cubase\u2019s MIDI Remote Mapping Assistant, pick the UF1, put it in USER ' + (uset + 1) +
+      ' and turn the V-Pot, then click a parameter. Its name and value show on the UF1\u2019s screen; a name you type here shows instead.'));
+    c.appendChild(el('h4', 'skh', 'Keys'));
     var list = el('div', 'sklist');
-    data.users[uset][ubank].forEach(function (k, i) {
-      list.appendChild(keyRow(k, sel.where === 'uf1' && sel.set === uset && sel.bank === ubank && sel.key === i, String(i + 1),
-        function () { sel = { where: 'uf1', set: uset, bank: ubank, key: i }; }));
+    data.users[uset][0].forEach(function (k, i) {
+      list.appendChild(keyRow(k, sel.where === 'uf1' && sel.set === uset && sel.key === i, String(i + 1),
+        function () { sel = { where: 'uf1', set: uset, bank: 0, key: i }; }));
     });
     c.appendChild(list);
     c.appendChild(el('div', 'khint', 'Keys with nothing on them stay free for Cubase\u2019s Mapping Assistant.'));
@@ -118,7 +149,7 @@
 
   // ---------------------------------------------------------------- the key's editor
   function keyTitle(st) {
-    var where = sel.where === 'uf8' ? 'SOFT ' + (sel.bank + 1) + ', strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' bank ' + (sel.bank + 1) + ', key ' + (sel.key + 1);
+    var where = sel.where === 'uf8' ? 'SOFT ' + (sel.bank + 1) + ', strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ', key ' + (sel.key + 1);
     return where + (st === 'shift' ? ' \u00b7 SHIFT + press' : ' \u00b7 press');
   }
   // a key with no label yet takes the command's name, cut to fit
@@ -160,7 +191,7 @@
     var k = sel.key === null ? null : uf8 ? data.banks[sel.bank].keys[sel.key] : data.users[sel.set][sel.bank][sel.key];
     if (!k) return;
     var ph = el('div', 'ph');
-    ph.appendChild(el('h3', '', uf8 ? 'SOFT ' + (sel.bank + 1) + ' \u00b7 strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' \u00b7 bank ' + (sel.bank + 1) + ' \u00b7 key ' + (sel.key + 1)));
+    ph.appendChild(el('h3', '', uf8 ? 'SOFT ' + (sel.bank + 1) + ' \u00b7 strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' \u00b7 key ' + (sel.key + 1)));
     ph.appendChild(el('div', 'sub', uf8 ? data.banks[sel.bank].name : 'UF1'));
     box.appendChild(ph);
     var c = el('div', 'kpick'), where = sel.where;
@@ -201,6 +232,12 @@
     },
     editor: function (box) { if (data) drawPicker(box); },
     selected: function () { return sel.key !== null && !!data; },
+    // touch to select (keys.js): a soft key / USER key, or a USER V-Pot (focus its name)
+    pickKey: function (where, set, key) {
+      if (where === 'uf1') uset = set;
+      sel = { where: where, set: where === 'uf1' ? set : 0, bank: where === 'uf1' ? 0 : sel.bank, key: key }; vsel = null;
+    },
+    pickVpot: function (set, i) { uset = set; sel.key = null; vsel = set * 8 + i; loadMapped(); },
     clear: function () { sel.key = null; }
   };
 })();

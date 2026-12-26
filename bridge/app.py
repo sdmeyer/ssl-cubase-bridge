@@ -426,7 +426,7 @@ def save_softkeys(body):
     """the Soft keys tab: the UF8's soft-key banks and the UF1's USER banks"""
     SC = _sc()
     before = _baked(SC)
-    SC.save_softkeys(body.get("banks"), body.get("user"), bool(body.get("reset")), body.get("users"))
+    SC.save_softkeys(body.get("banks"), body.get("user"), bool(body.get("reset")), body.get("users"), body.get("vpots"))
     return _reinstall(before, softkeys_page())
 
 

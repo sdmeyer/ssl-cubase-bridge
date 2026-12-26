@@ -39,8 +39,12 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
       17 <level>      the shown strip's level, 0-127 = -60..0 dB (channel meter above the fader)
     Bridge -> script: 15 <mode>   MODE chosen (hold MODE, press a soft key): 0 none, 1 EQ,
                                   2-4 USER 1-3 (sent again when the menu closes)
-    Note 0-59 ch 5             USER 1-3: user key (set * 20 + bank * 4 + key) pressed / released; the
-                               script leaves these to Cubase's MIDI Remote Mapping Assistant
+    Note set*20+key ch 5       USER 1-3: soft key 0-3 pressed / released
+    CC 16+set*8+n ch 5         USER 1-3: V-Pot n (0-7: page 1 = 0-3, page 2 = 4-7) turned,
+                               relative signed-bit. The script binds neither to anything: they
+                               are for Cubase's MIDI Remote Mapping Assistant
+    Script -> bridge: 1C slot <label> 09 <value> / 1D slot pos empty: what USER V-Pot slot
+                               (set*8+n) is mapped to, as Cubase reports it
     to the script: 12   poll, ~7 a second: re-read the EQ (send 11 if it changed)
       7F repaint request
 """
@@ -69,8 +73,8 @@ MODE_KEY = 0x20
 SOFT_KEYS = (0x19, 0x1A, 0x1B, 0x1C)  # the four keys above the big screen
 MODE_HOLD = 0.4                      # seconds held before the MODE menu shows
 MODES = ["EQ", "USER 1", "USER 2", "USER 3"]   # what soft key 1-4 picks in the MODE menu
-USER_MODES = (2, 3, 4)               # USER 1-3: soft keys 1-4 are user keys, five banks each
-PAGE_KEY = 0x22                      # the 5-8 key: next bank in USER mode
+USER_MODES = (2, 3, 4)               # USER 1-3: eight V-Pots (two pages of four) and four soft keys each
+PAGE_KEY = 0x22                      # the 5-8 key: V-Pots 5-8 in USER mode
 CH_USER = 4                          # user keys go to Cubase on channel 5
 PEAK_HOLD = 2.0                      # the UF1 meter's peak mark holds this long, then falls
 CLOCK_RUN_GAP = 0.3                  # time updates closer than this: the transport is running
@@ -223,10 +227,12 @@ class UF1Surface:
         self.mode = 1                        # 0 none, 1 EQ (index into MODES + 1)
         self.mode_down = None                # when MODE went down
         self.menu = False                    # MODE menu on the soft keys
-        self.banks = [0, 0, 0]               # each USER mode's bank 0-4
-        self.ukeys = [settings.user_keys(u) for u in range(3)]
+        self.pages = [0, 0, 0]               # each USER mode's V-Pot page: 0 = 1-4, 1 = 5-8
+        self.ukeys = [settings.user_keys(u)[0] for u in range(3)]
+        self.uvpots = [settings.user_vpots(u) for u in range(3)]
+        self.uv = [("", "", 0.0, True) for _ in range(24)]   # USER V-Pot slot: (Cubase's name, value, pos, empty)
         self.uheld = set()                   # user keys held down
-        self.bank_flash = 0.0                # until when the labels say "BANK n"
+        self.bank_flash = 0.0                # until when the labels say "V-POTS 5-8"
         self.shift = False
         self.settings_check = 0.0
         self.port = MidiPort(PORT_NAME, self.on_midi)
@@ -344,6 +350,9 @@ class UF1Surface:
             if d == 0:
                 return
             mag = min(63, abs(d))
+            if self.user and not self.menu and 1 <= p[0] <= 4:   # USER V-Pots: for the Mapping Assistant
+                self.midi([0xB0 | CH_USER, 16 + self.uslot(p[0] - 1), mag if d > 0 else 64 + mag])
+                return
             if self.pot_sx and p[0] == 0:          # the pot sets a combined panner's width (script)
                 self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x18, 64 + (mag if d > 0 else -mag), 0xF7])
                 return
@@ -448,13 +457,32 @@ class UF1Surface:
             raw = ascii_text([c if c != 9 else 0x7E for c in data[1:]])
             label, _, value = raw.partition("~")
             self.lines[i] = F.uf1_value_line(label, value) if raw else ""
-            dev.send(F.screen(F.FOCUSED_PARAM, F.indexed_text(i, self.lines[i])))
+            if not self.user:
+                dev.send(F.screen(F.FOCUSED_PARAM, F.indexed_text(i, self.lines[i])))
         elif cmd == 0x0A and len(data) >= 4 and data[0] < 4:
             self.bars[data[0]] = (data[1] / 127.0, bool(data[2]), bool(data[3]))
-            self.paint_bars()
+            if not self.user:
+                self.paint_bars()
         elif cmd == 0x0B:
             self.header = ascii_text(data)
-            self.paint_header()
+            if not self.user:
+                self.paint_header()
+        elif cmd == 0x1C and data and data[0] < 24:  # what a USER V-Pot is mapped to in Cubase
+            raw = ascii_text([c if c != 9 else 0x7E for c in data[1:]])
+            label, _, value = raw.partition("~")
+            pos = self.uv[data[0]][2]
+            self.uv[data[0]] = (label.strip(), value.strip(), pos, False) if label.strip() else ("", "", 0.0, True)
+            try:
+                mirror.uf1_user([u[0] for u in self.uv])
+            except Exception:
+                pass
+            if self.user and data[0] // 4 == self.uset * 2 + self.page:
+                self.paint_vpots()
+        elif cmd == 0x1D and len(data) >= 3 and data[0] < 24:
+            name, val, _, _ = self.uv[data[0]]
+            self.uv[data[0]] = (name, val, data[1] / 127.0, bool(data[2]) or not name)
+            if self.user and data[0] // 4 == self.uset * 2 + self.page:
+                self.paint_vpots()
         elif cmd == 0x0C and len(data) >= 2 and 0x18 <= data[0] <= 0x3E and data[0] not in self.leds:
             if data[1] == 3:                       # 3 = dim until Cubase lights it
                 self.lamp_follow.add(data[0])
@@ -522,15 +550,63 @@ class UF1Surface:
         return max(0, self.mode - 2)
 
     @property
-    def bank(self):
-        return self.banks[self.uset]
+    def page(self):
+        return self.pages[self.uset]
 
-    @bank.setter
-    def bank(self, v):
-        self.banks[self.uset] = v
+    @page.setter
+    def page(self, v):
+        self.pages[self.uset] = v
+
+    def uslot(self, i):
+        """USER V-Pot i (0-3) on the page shown -> slot 0-23 (set * 8 + n)"""
+        return self.uset * 8 + self.page * 4 + i
 
     def tell_mode(self):
         self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x15, self.mode, 0xF7])
+        self.paint_screen()
+        self.tell_mirror()
+
+    def tell_mirror(self):
+        try:
+            mirror.uf1_mode(self.uset if self.user else None, self.page)
+        except Exception:
+            pass
+
+    def paint_screen(self):
+        """the V-Pot rows, bars and header for the mode in force"""
+        if not self.dev.ready.is_set():
+            return
+        if self.user:
+            self.paint_vpots()
+            return
+        for i in range(4):
+            self.dev.send(F.screen(F.FOCUSED_PARAM, F.indexed_text(i, self.lines[i])))
+        self.paint_bars()
+        self.paint_header()
+
+    def vpot_shown(self, i):
+        """USER V-Pot i (0-3) on the page shown -> (label, value, pos, empty)"""
+        s = self.uslot(i)
+        n = s % 8
+        name, val, pos, empty = self.uv[s]
+        mine = self.uvpots[self.uset][n]["label"]
+        if empty and not name:
+            return (mine or "V-Pot %d" % (n + 1)), "-", 0.0, True
+        return (mine or name), val, pos, empty
+
+    def paint_vpots(self):
+        bars, styles = [], []
+        for i in range(4):
+            label, value, pos, empty = self.vpot_shown(i)
+            self.dev.send(F.screen(F.FOCUSED_PARAM, F.indexed_text(i, F.uf1_value_line(label, value))))
+            b, st = F.vpot_bar_bytes(pos, False, empty)
+            bars += [b, 0x80]
+            styles.append(st)
+        self.dev.send(F.screen(F.VPOT_BARS, bytes(bars)))
+        self.dev.send(F.screen(F.VPOT_STYLE, bytes(styles)))
+        save, self.header = self.header, "CUBASE|USER %d  V-POTS %s" % (self.uset + 1, "5-8" if self.page else "1-4")
+        self.paint_header()
+        self.header = save
 
     def commit(self):
         self.dev.send(F.screen(F.HEADER_HL, b"\x00"))   # makes the UF1 draw (see tick)
@@ -559,38 +635,39 @@ class UF1Surface:
     # ---------------------------------------------------------- USER mode
 
     def user_key(self, bid, down):
-        if bid == PAGE_KEY:
+        if bid == PAGE_KEY:                      # 5-8: the other page of V-Pots
             if down:
-                self.bank = (self.bank + (-1 if self.shift else 1)) % 5
+                self.page = 1 - self.page
                 self.bank_flash = time.monotonic() + 0.8
-                self.uheld.clear()
+                self.tell_mirror()
                 self.paint_user()
+                self.paint_vpots()
             return
         i = SOFT_KEYS.index(bid)
-        note = self.uset * 20 + self.bank * 4 + i
+        note = self.uset * 20 + i                # as USER 1-3's bank 1 before v0.27: mappings carry on
         self.midi([0x90 | CH_USER, note, 127 if down else 0])   # for the Mapping Assistant
-        k = self.ukeys[self.uset][self.bank][i]
+        k = self.ukeys[self.uset][i]
         if down:
             self.uheld.add(i)
-            press, shift = SC.user_key(self.bank, i, self.uset)
+            press, shift = SC.user_key(0, i, self.uset)
             c = shift if self.shift else press
             if c and c[0] == "keys":             # your shortcut (a Cubase command: the script's)
-                keys.send(c[1], "USER %d bank %d key %d" % (self.uset + 1, self.bank + 1, i + 1))
+                keys.send(c[1], "USER %d key %d" % (self.uset + 1, i + 1))
         else:
             self.uheld.discard(i)
         self.dev.send_many(F.key_lamp(bid, 2 if down else 1, k["rgb"]))
 
     def user_label(self, i):
         if time.monotonic() < self.bank_flash:
-            return ("U%d BANK %d" % (self.uset + 1, self.bank + 1)) if i == 0 else ""
-        return self.ukeys[self.uset][self.bank][i]["label"] or "U%d %d.%d" % (self.uset + 1, self.bank + 1, i + 1)
+            return ("V-POTS %s" % ("5-8" if self.page else "1-4")) if i == 0 else ""
+        return self.ukeys[self.uset][i]["label"] or "USER %d.%d" % (self.uset + 1, i + 1)
 
     def paint_user(self):
         for i, k in enumerate(SOFT_KEYS):
             self.dev.send(F.screen(F.SOFTKEY_LABEL, F.indexed_text(i, self.user_label(i))))
-            self.dev.send_many(F.key_lamp(k, 2 if i in self.uheld else 1, self.ukeys[self.uset][self.bank][i]["rgb"]))
-        self.dev.send_many(F.key_lamp(PAGE_KEY, 2 if self.bank else 1,
-                                      SC.own_colour("uf1", "USER bank %d" % (self.bank + 1), BANK_RGB[self.bank])))
+            self.dev.send_many(F.key_lamp(k, 2 if i in self.uheld else 1, self.ukeys[self.uset][i]["rgb"]))
+        self.dev.send_many(F.key_lamp(PAGE_KEY, 2 if self.page else 1,
+                                      SC.own_colour("uf1", "USER V-Pot page", BANK_RGB[1])))
         self.paint_highlight(0)
 
     def paint_menu(self):
@@ -672,12 +749,9 @@ class UF1Surface:
             d.send(F.screen(F.CH_SOFT, F.plain_text(self.ch_soft)))
             self.clock_shown = self.clock_layout.payload(self.timecode)
             d.send(F.screen(F.TIMECODE, self.clock_shown))
-            for i in range(4):
-                d.send(F.screen(F.FOCUSED_PARAM, F.indexed_text(i, self.lines[i])))
             self.paint_colour()
             self.paint_bar()
-            self.paint_bars()
-            self.paint_header()
+            self.paint_screen()
             for bid in (0x1D, 0x1E):
                 self.paint_led(bid)
             for bid in F.LAMP_KEYS:                # keys without a job stay dark
@@ -715,7 +789,10 @@ class UF1Surface:
             self.settings_check = now_p
             if settings.reload_if_changed():
                 with self.lock:
-                    self.ukeys = [settings.user_keys(u) for u in range(3)]
+                    self.ukeys = [settings.user_keys(u)[0] for u in range(3)]
+                    self.uvpots = [settings.user_vpots(u) for u in range(3)]
+                    if self.user and not self.menu:
+                        self.paint_vpots()
                     self.recolour()
                     if self.user and not self.menu:
                         self.paint_user()

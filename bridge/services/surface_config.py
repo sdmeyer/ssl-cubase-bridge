@@ -287,9 +287,9 @@ def script_banks(surface, src=None):
                     del e["shift"]               # SHIFT as the press: the script falls back to it
                 if e:
                     out["%d.%d" % (b, i)] = e
-    elif surface == "uf1":                     # "bank.key" for USER 1 (as before), "set.bank.key" for 2-3
+    elif surface == "uf1":                     # "1.key" for USER 1 (as before), "set.1.key" for 2-3
         for u in range(3):
-            for b in range(5):
+            for b in range(1):                 # one set of four keys a mode (v0.27: no more banks)
                 for i in range(4):
                     press, shift = user_key(b, i, u)
                     e = {st: list(c[1:]) for st, c in (("plain", press), ("shift", shift)) if c and c[0] == "cmd"}
@@ -568,12 +568,19 @@ def softkeys():
                     user[b][i]["colour"] = row[i].get("colour")
         users.append(user)
     return {"banks": [raw(b) for b in banks()], "starting": [raw(b) for b in banks(DEFAULT_BANKS)],
-            "mine": bool(my_banks()), "user": users[0], "users": users, "common": [list(c) for c in COMMON], "label_max": BANK_LABEL}
+            "mine": bool(my_banks()), "user": users[0], "users": users,
+            "vpots": [settings.user_vpots(u) for u in range(3)], "common": [list(c) for c in COMMON], "label_max": BANK_LABEL}
 
 
-def save_softkeys(bank_list=None, user=None, reset=False, users=None):
+def save_softkeys(bank_list=None, user=None, reset=False, users=None, vpots=None):
     """the Soft keys tab's changes into settings.json: surfaces.uf8.banks (reset: the starting
     ones again) and the UF1's USER keys: user (USER 1 alone, as before) or users (USER 1-3)"""
+    if isinstance(vpots, list):                 # USER 1-3's V-Pot names
+        for u in range(3):
+            if u < len(vpots) and isinstance(vpots[u], list):
+                settings.put_section("user_vpots", "user%d" % (u + 1),
+                                     [{"label": str((v or {}).get("label") or "")[:13]} if isinstance(v, dict) else {"label": ""}
+                                      for v in (vpots[u] + [{}] * 8)[:8]])
     if users is not None:
         for u in range(3):
             if u < len(users) and isinstance(users[u], list):

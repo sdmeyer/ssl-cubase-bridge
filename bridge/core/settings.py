@@ -215,6 +215,14 @@ def user_keys(u=0):
     return out
 
 
+def user_vpots(u=0):
+    """USER u+1 (u 0-2): its eight V-Pots (two pages of four) -> [{"label"}]: your name for
+    each, shown in place of the name of what you mapped to it in Cubase ("" = Cubase's)"""
+    row = ((SETTINGS.get("user_vpots") or {}).get("user%d" % (u + 1))) or []
+    return [{"label": str((row[i] or {}).get("label") or "")[:13] if i < len(row) and isinstance(row[i], dict) else ""}
+            for i in range(8)]
+
+
 def _empty(row):
     return not any(isinstance(e, (list, tuple)) and e and isinstance(e[0], int) for e in (row or []))
 

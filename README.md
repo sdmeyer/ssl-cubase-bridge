@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.26.2). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.27.0). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -405,18 +405,24 @@ categories. Arrow keys move, Enter picks, Esc closes. **Enter by name…** takes
 command typed in. Without that file the browser lists the bridge's common commands. The file
 is only read, when the browser opens; nothing of it is copied.
 
-### DAW Control > Key Mapping (keys, soft-key banks, USER keys)
+### DAW Control > Key Mapping (keys, soft-key banks, USER modes)
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
 drawn as on the Instruments page (the UF8's strips show your tracks' colours), and right
 beside it one panel, top to bottom: the editor of the key you picked, the **UF8's soft-key
-banks** or the **UF1's USER 1–3 keys** (one bank at a time, a key a row), and **all
+banks** or the **UF1's USER 1–3** (eight V-Pots and four keys each), and **all
 colours**. Click a key on the drawing, a soft key or a USER key. (Older links to the Keys or
 Soft keys tab land here.)
 
 On every mapping page (DAW Control, Instruments, MIDI CC) the controller sits on the left at
 the size the window's height allows, with the panel that edits it right beside it, however
 wide the window.
+
+**Follow the controller** (a tick box beside each page's title, on unless you untick it):
+touch a UF8 fader, turn a V-Pot or press a soft key and the page picks that control, so you
+don't have to find it on the drawing. On Instruments, SOFT 1–5 also pick the page. On Key
+Mapping, any key you press on the UF8 or UF1 is picked (switching to that controller), and in
+a USER mode the UF1's V-Pots and soft keys pick their rows in the panel.
 
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
 strips; the same SOFT key again, or **V-POT**, gives them back their own job (open the
@@ -443,10 +449,16 @@ pages (filters and HF, mids, LF and levels, dynamics, bus compressor, bus compre
 **SHIFT + a key** turns that strip's plug-in on or off. A track with no such plug-in keeps
 its own V-Pot (pan) and readout.
 
-**UF1 USER 1–3.** Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3: in each, the four
-keys above the screen in five banks (5-8 steps through them). Pick the mode with the USER 1
-/ 2 / 3 tabs; each key has a label, a colour, and a Cubase command or a shortcut, with
-SHIFT. Keys with nothing on them stay free for Cubase's Mapping Assistant.
+**UF1 USER 1–3.** Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3. Each has **eight
+V-Pots**, the four under the screen twice over (**5-8** flips to V-Pots 5–8 and lights while
+it does), and **four keys** above the screen. You give a V-Pot its job in Cubase: open the
+MIDI Remote Mapping Assistant, pick UF1 Bridge, put the UF1 in that USER mode and turn the
+V-Pot, then click any parameter (a plug-in's, a send, a Quick Control …). The UF1's screen
+then shows its name and value; the panel lists all eight per mode, says which are mapped, and
+takes a shorter name to show instead. Each key has a label, a colour, and a Cubase command or
+a shortcut, with SHIFT; keys with nothing on them stay free for the Mapping Assistant.
+(Before v0.27 each USER mode had five banks of keys and no V-Pots; bank 1 carries over, banks
+2–5 are gone.)
 
 Saved in `settings.json`: the UF8's banks under `surfaces.uf8.banks` (**Back to the
 starting banks** forgets yours), the UF1's under `user_keys`. Labels, colours and shortcuts
@@ -804,7 +816,8 @@ screen, and the gate/comp knobs do nothing in Cubase-strip mode.
 | SHIFT | Held with a UF8 slot key: bypass. Lit while held. |
 | Key lamps | Keys that do something are dim white, keys without a job are dark. Cycle, Click and the transport light up from Cubase: PLAY green, RECORD red, CYCLE purple |
 | **MODE** (hold) | The mode menu on the four keys above the screen: **1 = EQ**, **2–4 = USER 1, USER 2, USER 3** (lit while chosen). Press a key while holding MODE to choose (press it again for no mode); let go of MODE to close the menu. EQ mode is on at start. |
-| Soft keys 1–4, **USER 1–3** | **User keys**: five banks of four in each USER mode. The **5-8** key steps to the next bank (SHIFT + 5-8: back), showing *U1 BANK n* (USER 1) for a moment; its lamp has a colour per bank. Each key shows its label and colour from `settings.json` (*U1 2.3* = USER 1, bank 2, key 3, when it has none) and lights while held. A key can **fire a keyboard shortcut** (or a sequence) set in `settings.json`, and every key also appears in **Cubase's MIDI Remote Mapping Assistant** for UF1 Bridge (the block of 15 × 4 keys at the right: a row per bank, USER 1's five rows first), where you can give it any Cubase command, macro or Logical Editor preset. A key can do both. |
+| V-Pots 1–4 and 5-8, **USER 1–3** | **User V-Pots**: eight in each USER mode, two pages of four; **5-8** flips the page (*V-POTS 5-8* shows for a moment, and the header says which page). Each one is free for **Cubase's MIDI Remote Mapping Assistant** (UF1 Bridge: two rows of four per USER mode, at the right); the screen shows the name and value of what you mapped, or your own name for it. |
+| Soft keys 1–4, **USER 1–3** | **User keys**: four in each USER mode. Each key shows its label and colour from `settings.json` (*USER 1.3* when it has none) and lights while held. A key can **fire a keyboard shortcut** (or a sequence) or a Cubase command, set on Key Mapping, and every key also appears in **Cubase's MIDI Remote Mapping Assistant** for UF1 Bridge (a row of four per USER mode), where you can give it any Cubase command, macro or Logical Editor preset. |
 | Soft keys 1–4 (above the screen), **EQ mode** | Keys 1–4 are **insert slots 1–4**; the **5-8** key switches them to slots 5–8 (5-8 lit). A new track starts on slots 1–4, or on 5–8 when only those hold EQs. A slot holding an EQ shows its name under the key (*Pultec EQP-1A*, *4K E*): **dark** = no EQ in that slot, **dim white** = bypassed, **dim green** = active, **bright green** = active and the one selected (on the graph, the UC1 and the windows). **Press**: open / close its window and select it. **SHIFT + press**: bypass / activate. Pultec-style EQs get a key but can't be drawn. |
 | Strip soft key | As the selected track's top soft key on the UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's colour, lit while a window is open. |
 | SOLO / CUT | Dim white; yellow (SOLO) or red (CUT) when on, as on the UF8. |
@@ -840,7 +853,8 @@ background agent).
 | `orchestral` | Spitfire | LAYER 3 CC faders, see above |
 | `surfaces` | empty | Your UF8 and UF1 key colours and commands: easiest in the app (**Key Mapping**), see there. `uf8.banks`: the five soft-key banks (Key Mapping, UF8), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names Key Mapping shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colours apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
 | `layers` | DAW Control, Instruments, MIDI CC | What the UF8's LAYER 1, 2, 3 keys hold: `{"keys": ["daw", "instruments", "midicc"]}` in any order, each once (the app's **Layers**). |
-| `user_keys` | empty | The UF1's USER 1–3 keys (the app's DAW Control > Key Mapping): USER 1 `bank1` … `bank5`, USER 2 `user2_bank1` … `user2_bank5`, USER 3 `user3_bank1` …, four keys each, `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
+| `user_vpots` | empty | Your names for the UF1's USER V-Pots: `user1` … `user3`, eight each, `{"label": "Verb Mix"}` (empty = the name Cubase reports). |
+| `user_keys` | empty | The UF1's USER 1–3 keys (the app's DAW Control > Key Mapping): USER 1 `bank1`, USER 2 `user2_bank1`, USER 3 `user3_bank1`, four keys each (other banks from before v0.27 are ignored), `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
 
 ## Cubase settings worth checking (carried over from SSL 360)
 

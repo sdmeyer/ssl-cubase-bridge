@@ -57,15 +57,40 @@ var keys = {}
 for (var k = 0; k < KEYS.length; k++)
     keys[KEYS[k][0]] = makeButton(20 + (k % 8) * 2, Math.floor(k / 8), KEYS[k][1], KEYS[k][0])
 
-// USER 1-3 (hold MODE, key 2, 3 or 4): five banks of the four screen keys in each. The
-// bridge sends them on channel 5, note set * 20 + bank * 4 + key; the script binds nothing
-// to them, so each one is free for Cubase's MIDI Remote Mapping Assistant (rows = USER 1
-// banks 1-5, then USER 2's, then USER 3's; columns = keys 1-4, right of the other keys).
+// USER 1-3 (hold MODE, key 2, 3 or 4): eight V-Pots in each (two pages of four: 5-8 flips the
+// page) and the four screen keys. The bridge sends the keys on channel 5, note set * 20 + key,
+// and the V-Pots on channel 5, CC 16 + set * 8 + n (relative). The script binds nothing to
+// them, so each one is free for Cubase's MIDI Remote Mapping Assistant (keys: rows USER 1-3,
+// columns 1-4; V-Pots: two rows of four for each USER mode, right of the keys). Whatever you
+// map to a V-Pot is named on the large screen (SysEx 1C / 1D to the bridge).
 var CH_USER = 4
 var userKeys = []
-for (var us = 0; us < 3; us++) for (var ub = 0; ub < 5; ub++) for (var uk = 0; uk < 4; uk++) {
-    var u = surface.makeButton(38 + uk * 2, us * 5 + ub, 2, 1)
-    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + ub * 4 + uk)
+for (var us = 0; us < 3; us++) for (var uk = 0; uk < 4; uk++) {
+    var u = surface.makeButton(38 + uk * 2, us * 4, 2, 1)
+    u.mSurfaceValue.mMidiBinding.setInputPort(midiInput).bindToNote(CH_USER, us * 20 + uk)
     userKeys.push(u)
 }
-
+var userPots = []
+function makeUserPot(slot) {
+    var kn = surface.makeKnob(47 + (slot % 4) * 2, Math.floor(slot / 8) * 4 + Math.floor((slot % 8) / 4) * 2, 2, 2)
+    kn.mSurfaceValue.mMidiBinding.setInputPort(midiInput)
+        .bindToControlChange(CH_USER, 16 + slot).setTypeRelativeSignedBit()
+    var title = '', shown = ''
+    function paint(activeDevice) {
+        send(activeDevice, 'uvl' + slot, sysex(0x1C, title ? [slot].concat(ascii(title, 20), [9], ascii(shown, 10)) : [slot]))
+    }
+    kn.mSurfaceValue.mOnTitleChange = function (activeDevice, objectTitle, valueTitle) {
+        title = String(valueTitle || objectTitle || '')
+        paint(activeDevice)
+        if (!title) send(activeDevice, 'uvb' + slot, sysex(0x1D, [slot, 0, 1]))
+    }
+    kn.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+        shown = String(value) + (units ? ' ' + units : '')
+        if (title) paint(activeDevice)
+    }
+    kn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+        if (title) send(activeDevice, 'uvb' + slot, sysex(0x1D, [slot, Math.round(value * 127), 0]))
+    }
+    return kn
+}
+for (var up = 0; up < 24; up++) userPots.push(makeUserPot(up))

@@ -46,7 +46,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
         eqMode = message[5] === 1                    // MODE picked on the UF1 (the bridge owns the menu;
-                                                     // 2-4 = USER 1-3: the bridge draws those keys itself)
+                                                     // 2-4 = USER 1-3: the bridge draws those keys and V-Pots itself)
         // the bridge drew other things on these keys meanwhile: send the EQ keys again, fresh
         for (var sk = 0; sk < 4; sk++) { forget('skl' + sk); forget('lampSoft ' + (sk + 1)) }
         forget('lamp5-8')

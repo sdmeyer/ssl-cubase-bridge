@@ -29,16 +29,17 @@ function bindUserKey(name, builtin, when, after) {
     }
 }
 
-// ---- USER 1-3's five banks of four keys (the app's DAW Control > Key Mapping): the Cubase
-// commands on them, written in when the bridge installs this script ({"bank.key": {plain:
-// [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
+// ---- USER 1-3's four keys each (the app's DAW Control > Key Mapping): the Cubase commands on
+// them, written in when the bridge installs this script ({"1.key" (USER 1) or "set.1.key":
+// {plain: [category, name], shift: [...]}}). Keys with none stay free for the Mapping Assistant.
 var USER_BANKS = {}   // @@USER_BANKS@@
 function bindUserBanks() {               // once the user keys and the page are made (060)
     for (var bk in USER_BANKS) {
         (function (bk) {
-            var p = bk.split('.')                    // "bank.key" (USER 1) or "set.bank.key" (USER 1-3)
+            var p = bk.split('.')                    // "1.key" (USER 1) or "set.1.key" (USER 1-3)
             if (p.length === 2) p.unshift('1')
-            var btn = userKeys[(+p[0] - 1) * 20 + (+p[1] - 1) * 4 + (+p[2])], vars = {}
+            if (+p[1] !== 1) return                   // banks 2-5 (before v0.27): gone
+            var btn = userKeys[(+p[0] - 1) * 4 + (+p[2])], vars = {}
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
                 vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
