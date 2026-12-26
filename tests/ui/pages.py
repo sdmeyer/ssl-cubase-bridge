@@ -239,13 +239,19 @@ def test_strip_keys_match_in_the_mixer():
         assert c == real[k], (k, c, real[k])
 
 
-def test_on_is_one_yellow_and_picked_one_purple():
-    on, pick = "rgb(200, 240, 60)", "rgb(176, 140, 255)"
+def test_one_colour_for_on_power_and_picked():
+    on, power, graph, pick = "rgb(250, 102, 102)", "rgb(243, 187, 128)", "rgb(200, 240, 60)", "rgb(176, 140, 255)"
     css = "(e, p) => getComputedStyle(e)[p]"
+    build()["uf8"].on_midi(sx(0x38, 0x52, 0, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|b20~1|b22~1")))
     go("mixer.html")
-    wait("a switch on", lambda: PAGE.locator(".sw.on i, .hk.on i").count() > 0)
-    for i in PAGE.locator(".sw.on i, .hk.on i").all():
-        assert i.evaluate(css, "backgroundColor") == on
+    wait("switches on", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".hk.pw.on i").count() > 0)
+    assert PAGE.locator(".sw.on i").first.evaluate(css, "backgroundColor") == on
+    assert PAGE.locator(".hk.pw.on i").first.evaluate(css, "backgroundColor") == power
+    assert PAGE.locator(".byp:not(.off)").first.evaluate(css, "backgroundColor") == power
+    assert PAGE.locator("#tClock").evaluate(css, "color") in (graph, "rgb(188, 192, 200)")        # grey until there's a time
+    yellow = PAGE.evaluate("""y => [...document.querySelectorAll('#strips *')].filter(e => !e.closest('svg') &&
+      ['color', 'backgroundColor', 'backgroundImage', 'borderTopColor'].some(p => getComputedStyle(e)[p].includes(y))).map(e => e.className)""", "200, 240, 60")
+    assert not yellow, yellow                         # only the EQ graph and the transport are yellow
     go("mapping.html#midicc")
     wait("a fader picked", lambda: PAGE.locator(".ffdr.sel .cap").count() == 1)
     assert PAGE.locator(".ffdr.sel .cap").evaluate(css, "outlineColor") == pick
@@ -271,19 +277,42 @@ def test_lit_keys_glow_and_the_others_do_not():
 
 
 def test_gain_reduction_leds_light_from_the_bottom():
-    go("mixer.html")
-    wait("the LEDs", lambda: PAGE.locator('[data-gr="comp"]').count() >= 5)
-    s = mirror.STATE["mixer"]["strips"][0]
-    was = s.get("gr")
+    from services import sslcore
+    keep = sslcore.get
+    sslcore.get = lambda: type("Core", (), {"strip_gr": lambda s, n: (10.0, 3.0) if n == "Kick" else None, "bus_gr": lambda s, n: None})()
+    lit = "w => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=' + w + ']')].map(e => +getComputedStyle(e).getPropertyValue('--b'))"
     try:
-        s["gr"] = {"comp": 10.0, "gate": 3.0}
-        mirror.touch("UF8", 0, True)                    # any change sends the state
-        lit = "w => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=' + w + ']')].map(e => +getComputedStyle(e).getPropertyValue('--b'))"
-        wait("10 dB", lambda: PAGE.evaluate(lit, "comp") == [0, 0, 1, 1, 1])
-        assert PAGE.evaluate(lit, "gate") == [0, 0, 0, 0, 1]
+        go("mixer.html")
+        wait("10 dB and 3 dB", lambda: PAGE.evaluate(lit, "comp") == [0, 0, 1, 1, 1] and PAGE.evaluate(lit, "gate") == [0, 0, 0, 0, 1])
     finally:
-        s["gr"] = was
-        mirror.touch("UF8", 0, False)
+        sslcore.get = keep
+
+
+def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
+    """a compressor with no EQ on one strip, a whole channel strip on the next: all scroll to the end"""
+    u = build()["uf8"]
+    comp = "|".join("%d~400~1.0~C%d" % (k, k) for k in (14, 15, 16, 17, 18, 19, 20))
+    full = "|".join("%d~400~1.0~K%d" % (k, k) for k in list(range(13)) + [22, 23, 24, 25, 26, 27, 28, 29]) + "|b10~1|b20~1|b22~1"
+    u.on_midi(sx(0x38, 0x52, 0, 1, *T(comp)))
+    u.on_midi(sx(0x38, 0x52, 1, 1, *T(full)))
+    try:
+        for wide in (False, True):
+            PAGE.set_viewport_size({"width": 1900, "height": 1200})
+            go("mixer.html")
+            wait("the EQ's last row", lambda: "IN / OUT" in PAGE.inner_text("#strips"))
+            if wide:
+                PAGE.keyboard.press("w")
+            PAGE.locator(".strip").nth(1).locator(".izone").hover(position={"x": 3, "y": 60})      # beside the knobs: over one, the wheel turns it
+            for _ in range(12):
+                PAGE.mouse.wheel(0, 150)
+                PAGE.wait_for_timeout(40)
+            PAGE.wait_for_timeout(400)
+            r = PAGE.evaluate("""() => { const z = [...document.querySelectorAll('.izone')], b = z[1].querySelector('.eqb .row:last-child').getBoundingClientRect();
+              return { hidden: b.bottom - z[1].getBoundingClientRect().bottom, tops: z.map(e => Math.round(e.scrollTop)) }; }""")
+            assert r["hidden"] <= 0.5, (wide, r)
+            assert len(set(r["tops"])) == 1 and r["tops"][0] > 50, (wide, r)
+    finally:
+        world()
 
 
 def test_every_menu_has_its_arrow():

@@ -273,3 +273,37 @@ def test_the_window_opens_filling_the_screen_above_the_dock():
         if old:
             sys.modules["PyObjCTools"] = old
     assert got == ["between menu bar and Dock"]
+
+
+def test_the_bridge_starts_with_the_app_unless_it_runs_or_you_said_no():
+    import app
+    did = []
+    keep = app.start, app.running, app.refresh_scripts, app.load_prefs
+    app.start = lambda: did.append("start") or ""
+    app.refresh_scripts = lambda: did.append("scripts") or []
+    try:
+        for prefs, runs, want in (({}, False, "start"), ({}, True, "start"),          # start() leaves a running one alone
+                                  ({"autostart": False}, False, "scripts"), ({"autostart": True}, False, "start")):
+            del did[:]
+            app.load_prefs, app.running = (lambda p=prefs: p), (lambda r=runs: r)
+            app.at_launch()
+            assert did == [want], (prefs, runs, did)
+
+        def broken():
+            raise OSError("no")
+        app.start = broken
+        app.at_launch()                          # says so; the app still opens
+    finally:
+        app.start, app.running, app.refresh_scripts, app.load_prefs = keep
+
+
+def test_start_leaves_a_running_bridge_alone():
+    import app
+    keep = app.running, app.refresh_scripts, app.subprocess.Popen
+    app.running, app.refresh_scripts = (lambda: True), (lambda: [])
+    calls = []
+    app.subprocess.Popen = lambda *a, **k: calls.append(a)
+    try:
+        assert "already running" in app.start() and not calls
+    finally:
+        app.running, app.refresh_scripts, app.subprocess.Popen = keep

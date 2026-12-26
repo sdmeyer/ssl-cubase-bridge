@@ -7,6 +7,7 @@
     function api(path, method) { return fetch(path, { method: method || 'GET' }).then(function (r) { return r.json(); }); }
     function poll() {
       api('/api/status').then(function (s) {
+        appRuns = !!s.running;
         startBtn.disabled = s.running; stopBtn.disabled = !s.running;
         startBtn.hidden = !!s.running; stopBtn.hidden = !s.running;   // one button: the one that applies
         if (!s.running && s.message) { status(false, 'Bridge stopped'); offlineText.textContent = s.message; }

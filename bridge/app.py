@@ -224,6 +224,26 @@ def update_check_on():
     return load_prefs().get("update_check", True) is not False
 
 
+def autostart_on():
+    return load_prefs().get("autostart", True) is not False
+
+
+def at_launch():
+    """when the app opens: the bridge started if it isn't running (About turns that off), or this
+    folder's Cubase scripts refreshed beside one that is"""
+    global _message
+    try:
+        if autostart_on() or running():
+            said = start()                       # running already: the scripts only
+            if said:
+                print("at launch: " + said, flush=True)
+        else:
+            refresh_scripts()
+    except Exception as e:                       # the Start button is still there
+        print("couldn't start the bridge at launch: %s" % e, flush=True)
+        _message = "The bridge couldn't start by itself (%s). Press Start bridge, or run ./setup.sh." % type(e).__name__
+
+
 def notices():
     from ui import appinfo as A
     st = mirror_state()
@@ -244,7 +264,7 @@ def about():
     up = A._read_state()
     latest = (up or {}).get("latest") or {}
     return {"version": version(), "bridgeVersion": (st.get("bridge") or {}).get("version"),
-            "updateCheck": update_check_on(), "checked": (up or {}).get("checked"),
+            "updateCheck": update_check_on(), "autostart": autostart_on(), "checked": (up or {}).get("checked"),
             "checkFailed": bool((up or {}).get("failed")),
             "latest": latest.get("tag"), "latestUrl": latest.get("url") or A.RELEASES,
             "newer": A.newer(latest.get("tag"), version()), "repo": "https://github.com/" + A.REPO,
@@ -802,7 +822,7 @@ def main():
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     from ui import appinfo
-    threading.Thread(target=refresh_scripts, daemon=True).start()   # new scripts since the last start
+    threading.Thread(target=at_launch, daemon=True).start()     # the bridge, and any new Cubase scripts
     appinfo.start_update_thread(update_check_on)       # once a day, if you leave it on (About)
     url = "http://127.0.0.1:%d/" % PORT
     try:

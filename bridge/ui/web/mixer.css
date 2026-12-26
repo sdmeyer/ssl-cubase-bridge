@@ -15,7 +15,7 @@ body.mixer { overflow: hidden; }
 #mixTransport .tk[data-t="CYCLE"].on { color: #a873ff; }   /* purple, as CYCLE on the UF1 */
 /* the clock in the UF1's segment digits and its timecode yellow (the EQ curve's) */
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
-  font-weight: 400; color: var(--on); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
+  font-weight: 400; color: var(--graph); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
 #legend { display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
@@ -118,7 +118,6 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .zhead .t { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .byp { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
   display: flex; align-items: center; justify-content: center; padding: 0; }
-.byp.off { background: #5a1414; border-color: #d23b3b; color: #fff; }
 .scope { flex: none; width: 100%; height: auto; max-height: 64px; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
 .scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
@@ -133,10 +132,13 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 @media (prefers-reduced-motion: reduce) { .fold svg { transition: none; } }
 .bhead .keys { margin-left: auto; display: flex; gap: 8px; }
 .hk { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #c8cacd; font: inherit; }
-/* every key: a cap with bevels in a recess, dim grey at rest, glowing in its colour while lit */
+/* every key: a cap with bevels in a recess. Off: light grey; on: pressed in and lit from behind,
+   brightest in the middle (IN: the section's power, peach). SOLO, CUT and SEL are the UF8's lamps */
 .hk i, .sw i, .lamp i { display: block; box-sizing: border-box; border-radius: 2px; background-color: #4a4a4a; background-image: var(--k3d); box-shadow: var(--k3dsh); }
 .hk i { width: 12px; height: 12px; }
-.hk.on i, .sw.on i { background-color: var(--on); --g: rgba(200, 240, 60, .6); }
+.hk i, .sw i { background-color: #9a9a9a; }
+.hk.on i, .sw.on i { background-color: var(--on); --g: rgba(250, 90, 90, .55); background-image: radial-gradient(circle at 50% 42%, rgba(255,190,190,.6), rgba(255,140,140,0) 62%); }
+.hk.pw.on i { background-color: var(--power); --g: rgba(240, 150, 70, .55); background-image: radial-gradient(circle at 50% 45%, rgba(255,240,170,.75), rgba(255,220,150,0) 65%); }
 .hk.on i, .sw.on i, .lamp i.lit { box-shadow: var(--k3dsh), 0 0 5px var(--g), 0 0 11px var(--g); }
 .hk:active i, .sw:active i, .lamp:active i { transform: translateY(1px); }
 .hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
@@ -289,12 +291,12 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.30: knobs follow their value smoothly (the ring's angle is a registered property, so it eases too) */
 @property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.knob { background: conic-gradient(from 225deg, var(--on) 0deg var(--a), #2b3216 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
+.knob { background: conic-gradient(from 225deg, var(--level) 0deg var(--a), #2e3033 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
 .knob .capk b { transform: rotate(calc(var(--a) - 135deg)); }
 .pot svg line { transform-origin: 20px 20px; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .knob, .pot svg line { transition: none; } }
-/* the parameter last turned: its value in the EQ curve's yellow */
-.cell .v.hot { color: var(--on); }
+/* the parameter last turned: its value in peach */
+.cell .v.hot { color: var(--power); }
 /* INSERTS heads its section like DYNAMICS and EQ; the chevron points down while the full list shows */
 .sec.ins .bhead { margin-bottom: 4px; }
 .sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
@@ -360,10 +362,11 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
   background: radial-gradient(circle at 50% 38%, #fff 0, var(--c) 58%); box-shadow: 0 0 4px var(--c), 0 0 9px var(--c); }
 .led.r { --c: #ff3a4a; --off: #3a1214; } .led.o { --c: #ffa23a; --off: #3a2410; } .led.g { --c: #3cf05a; --off: #12301a; }
 @media (prefers-reduced-motion: reduce) { .led::after { transition: none; } }
-/* a plug-in's power key: its sign glows while the plug-in is on */
-.byp:not(.off) { color: var(--on); }
-.byp:not(.off) svg { filter: drop-shadow(0 0 2px rgba(200, 240, 60, .7)); }
 .byp, .rep, .rem { background-image: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%, rgba(0,0,0,.25)); }
+/* a plug-in's power key: a peach cap with an orange sign while it's on; bypassed, unlit */
+.byp:not(.off) { background: radial-gradient(circle at 50% 55%, rgba(251,229,102,.85), rgba(251,215,120,0) 48%), var(--power); border-color: #a8562a; color: #cf5418;
+  box-shadow: 0 0 4px rgba(240, 150, 70, .55), 0 0 9px rgba(240, 150, 70, .3); }
+.byp.off { background-color: #2a2b2e; border-color: #4a4c51; color: #8f939a; }
 /* the transport's signs glow while lit */
 #mixTransport .tk.on { text-shadow: 0 0 7px currentColor; }
 #mixTransport .tk.on svg { filter: drop-shadow(0 0 3px currentColor); }

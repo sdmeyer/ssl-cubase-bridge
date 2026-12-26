@@ -57,7 +57,7 @@ You updated the folder while the old bridge kept running. **Stop** and **Start**
 
 **"SSL Cubase Bridge vX is available"**
 A new version is out. Click **What's new** for the notes, then update: quit the app, run
-`git pull` in the bridge's folder, open the app and press Start. About turns the check off.
+`git pull` in the bridge's folder, then open the app. About turns the check off.
 
 ## Installing
 

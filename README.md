@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.40.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.41.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -84,7 +84,7 @@ links (`cubase/Live/`) aren't part of the repository, so an update never touches
 
 1. Quit the SSL Bridge app (or stop the background bridge: `./agent.sh uninstall`).
 2. In the bridge folder: `git pull`.
-3. Open the app and press **Start**: it updates the three Cubase scripts by itself. When Cubase
+3. Open the app: it starts the bridge and updates the three Cubase scripts by itself. When Cubase
    needs to reload them, the app says so: **Studio > MIDI Remote Manager > Reload Scripts**.
    Run `./setup.sh` again only when the release notes say so.
 

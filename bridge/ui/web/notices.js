@@ -87,6 +87,10 @@
       now.onclick = function () { now.disabled = true; now.textContent = 'Checking\u2026'; post('/api/update/check').then(function () { fill(body); }).catch(function () { fill(body); }); };
       var ur = el('div', 'arow sub'); ur.appendChild(tog); ur.appendChild(now); body.appendChild(ur);
       body.appendChild(el('p', 'anote', 'The check asks GitHub for the newest release; it sends nothing about you or your setup.'));
+      var st = el('label', 'achk'), sb = el('input'); sb.type = 'checkbox'; sb.checked = a.autostart;
+      sb.onchange = function () { post('/api/prefs', { autostart: sb.checked }); };
+      st.appendChild(sb); st.appendChild(document.createTextNode(' Start the bridge when the app opens'));
+      body.appendChild(row('Bridge', st));
       var links = el('span'); links.appendChild(link('GitHub', a.repo)); links.appendChild(document.createTextNode(' \u00b7 '));
       links.appendChild(link('Releases', a.releases)); links.appendChild(document.createTextNode(' \u00b7 ')); links.appendChild(link('Videos', a.playlist));
       body.appendChild(row('Links', links));

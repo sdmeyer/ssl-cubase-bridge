@@ -19,7 +19,7 @@
   var H = 720;                                   // every panel is drawn 720 units tall (266 mm)
   var MIN_FONT = 6;                              // no text smaller than this (panel units)
   var LABEL_FONT = 8.5;                          // every printed panel label (UF8's 7.5 + 1)
-  var LCD_GREEN = Look.ON;                       // the UF1's timecode and EQ graph colour (look.js)
+  var LCD_GREEN = Look.GRAPH;                       // the UF1's timecode and EQ graph colour (look.js)
 
   // UF8 / UF1 colour-bar palette (index -> colour as the panel shows it)
   var PALETTE = { 1: '#b8bcff', 2: '#ff2020', 3: '#20e040', 4: '#2040ff', 5: '#10e0f0', 6: '#c020ff',

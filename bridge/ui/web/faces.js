@@ -167,7 +167,7 @@
   function handStart() {
     if (handES || !window.EventSource) return;
     try { handES = new EventSource(BRIDGE + '/events'); } catch (e) { return; }
-    handES.onerror = function () { liveState(null); };       // the bridge stopped: every key at rest
+    handES.onerror = function () { liveState(null); if (handES && handES.readyState === 2) { handES = null; setTimeout(handStart, 2000); } };       // the bridge stopped: every key at rest
     handES.onmessage = function (e) {
       var st; try { st = JSON.parse(e.data); } catch (x) { return; }
       liveState(st);
@@ -462,7 +462,7 @@
       var c = m.controls[k[0]] || { empty: true };
       for (var i = 0; i < 11; i++) {
         var a = (-135 + 27 * i) * Math.PI / 180;
-        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2b3216' : Look.ON, opacity: c.empty ? 0.8 : 0.55 });
+        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2e3033' : Look.LEVEL, opacity: c.empty ? 0.8 : 0.55 });
       }
       deadKnob(p, k[1], k[2], 13.5, k[3]);
       var hit = p.centre(classes('fk upot', c), k[1], k[2], 34, 34);
@@ -477,7 +477,7 @@
       var c = m.controls[k[0]] || { empty: true }, sz = k[3];
       var hit = p.centre(classes('fk ukey', c), k[1], k[2], sz, sz);
       wire(hit, c);
-      Look.led(p.circle(k[1] + k[7], k[2], 2.7), '#2a2a2a')(c.empty ? null : Look.ON);
+      Look.led(p.circle(k[1] + k[7], k[2], 2.7), '#2a2a2a')(c.empty ? null : /^b(10|22)$/.test(k[0]) ? Look.POWER : Look.ON);
       if (k[5]) p.label(k[1] + k[5] * (sz / 2 + 3), k[2] + p.L * 0.35, k[4],
                        { fill: '#f0f0f0', 'text-anchor': k[5] < 0 ? 'end' : 'start' });
       var t = p.centre(classes('umap key', c), k[1], k[2] + sz / 2 + 6, 62, 9);
@@ -504,7 +504,7 @@
     // (DSEG14: 0.816 em a character, 0.2 em a space); long names get smaller to fit the screen
     var tt = (m.title || '').toUpperCase(), em = 0;
     for (var ci = 0; ci < tt.length; ci++) em += tt[ci] === ' ' ? 0.2 : 0.816;
-    var ttl = p.text(bx(0.5), by(0.3) + 1, Math.min(12, em ? BW * 0.9 / em : 12), tt, { fill: Look.ON });
+    var ttl = p.text(bx(0.5), by(0.3) + 1, Math.min(12, em ? BW * 0.9 / em : 12), tt, { fill: Look.GRAPH });
     ttl.setAttribute('class', 'seg');
     p.text(bx(0.135), by(0.5), 6, 'CHANNEL', { fill: '#9a9da3' });
     p.text(bx(0.865), by(0.5), 6, 'SOFT KEYS', { fill: '#9a9da3' });

@@ -27,7 +27,7 @@ The most useful test of all is installing with only the README to go on. Write d
 that was unclear or went wrong, however small.
 
 1. Follow the README's [Quick start](../README.md#quick-start) exactly as written.
-2. Open **SSL Bridge** from Applications and press **Start**.
+2. Open **SSL Bridge** from Applications; it starts the bridge by itself.
 3. Open Cubase. Within a few seconds the UF8's screens should show your track names.
 
 Write down: how long it took, every message or error you saw, every step you had to guess.

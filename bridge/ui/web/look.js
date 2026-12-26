@@ -3,7 +3,8 @@
 // themselves are in mirror.css: --on, --pick, --mine). tests/ui/pages.py compares the pages.
 //
 //   a key lamp       lit: its colour. At rest: its own colour dimmed (white: a mid grey)
-//   on               yellow (--on), the UF1's EQ graph: switches, knob rings, UC1 lamps
+//   a button on      coral (--on); power and IN peach (--power); a knob's level light grey (--level)
+//   screens          yellow (--graph): the EQ graph, the time and the UF1's lettering only
 //   picked           purple (--pick): the track, insert, key or list row you chose
 //   keys and knobs   raised, lit from above; a lit key or LED glows a little in its colour
 //   yours            orange (--mine): changed by you; nothing else is orange
@@ -97,7 +98,7 @@
       b.classList.toggle('lit', lit(c));
       if (c) b.style.setProperty('--g', rgb(c));
     },
-    ON: '#c8f03c', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
+    GRAPH: '#c8f03c', ON: '#fa6666', POWER: '#f3bb80', LEVEL: '#d5d8dc', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
     rgb: rgb,
     // the icon or number on a lit key
     ink: ink,

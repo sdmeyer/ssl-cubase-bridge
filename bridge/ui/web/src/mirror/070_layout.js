@@ -87,7 +87,7 @@
     offline.hidden = on;
   }
 
-  var es = null;
+  var es = null, appRuns = false;                 // appRuns: the app says the bridge is up or on its way
   function connect() {
     if (es) es.close();
     es = new EventSource(BRIDGE + '/events');
@@ -100,5 +100,10 @@
       document.getElementById('version').textContent = state.bridge && state.bridge.version ? 'v' + state.bridge.version : '';
       render();
     };
-    es.onerror = function () { status(false, 'Bridge stopped'); offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start bridge.' : 'The bridge isn\u2019t running.'; };
+    es.onerror = function () {
+      if (es.readyState === 2) setTimeout(connect, 2000);          // given up: try again
+      if (appRuns) { status(false, 'Starting\u2026'); offlineText.textContent = 'Starting the bridge\u2026'; return; }
+      status(false, 'Bridge stopped');
+      offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start bridge.' : 'The bridge isn\u2019t running.';
+    };
   }

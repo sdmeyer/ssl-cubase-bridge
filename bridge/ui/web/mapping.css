@@ -189,7 +189,7 @@ body.full #side, body.full #picker { display: none; }
    straight on the panel */
 .face .umap { height: auto !important; text-align: center; white-space: nowrap; overflow: hidden; cursor: pointer;
   font-family: "SF Mono", Menlo, Monaco, monospace; font-weight: 700; text-overflow: ellipsis;
-  color: var(--on); line-height: 1.25; background: none; border-radius: 3px; padding: 1px 1px 0;
+  color: var(--graph); line-height: 1.25; background: none; border-radius: 3px; padding: 1px 1px 0;
   text-shadow: 0 0 1px #000, 0 1px 2px #000c; }
 .face .umap:hover { box-shadow: 0 0 0 1px #8a8d93; }
 .face .umap.custom { color: var(--mine); }
@@ -380,7 +380,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .uf8pot { display: flex; flex-direction: column; gap: 2px; padding: 5px 6px; background: var(--tile); border: 1px solid var(--line); border-radius: 6px;
   text-align: left; min-width: 0; cursor: pointer; }
 .uf8pot .k { font-size: 11.5px; color: var(--muted); }
-.uf8pot .v { font: 600 11px/1.2 ui-monospace, Menlo, monospace; color: var(--on); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uf8pot .v { font: 600 11px/1.2 ui-monospace, Menlo, monospace; color: var(--graph); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uf8pot.custom .v { color: var(--mine); }
 .uf8pot.empty .v { color: var(--muted); }
 .uf8pot.none { visibility: hidden; }

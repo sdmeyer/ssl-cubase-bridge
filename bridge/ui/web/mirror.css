@@ -19,7 +19,10 @@
   --sh1: 0 1px 2px rgba(0, 0, 0, .32), 0 1px 1px rgba(0, 0, 0, .16);
   --sh2: 0 6px 18px rgba(0, 0, 0, .30), 0 2px 4px rgba(0, 0, 0, .22);
   --ctlh: 34px;           /* the height of buttons, text boxes and menus */
-  --on: #c8f03c;          /* on: the UF1's EQ graph yellow (look.js) */
+  --graph: #c8f03c;       /* screens: the EQ graph, the time and the UF1's lettering, nothing else (look.js) */
+  --on: #fa6666;          /* a button that is on: coral, brighter in the middle */
+  --power: #f3bb80;       /* on for a plug-in or a section (power, IN): peach, its sign orange */
+  --level: #d5d8dc;       /* a knob's level round its edge */
   --pick: #b08cff;        /* picked: the track, insert, key or row you chose, lighter than --sel */
   --mine: #ff9f43;        /* yours: something you changed; nothing else is orange */
   /* depth, as look.js draws it in the SVGs: a key cap's bevels, the recess it sits in, its glow

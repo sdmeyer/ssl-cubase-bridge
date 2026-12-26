@@ -86,8 +86,8 @@ where macOS doesn't let the app write. So `./setup.sh` (in Terminal, which may) 
 there and gives each a second name in the bridge folder, `cubase/Live/<unit>_Bridge/`: a hard
 link, the same file, so Cubase still sees an ordinary file (it doesn't load scripts through a
 symbolic link). From then on the app updates the scripts through those names when you press
-**Start** or save a Cubase command, without touching Documents: after an update, open the app,
-press Start and reload the scripts in Cubase. If something else replaces Cubase's copies, the
+**Start** or save a Cubase command, without touching Documents: after an update, open the app
+(it starts the bridge) and reload the scripts in Cubase. If something else replaces Cubase's copies, the
 app says the link is broken: run `./setup.sh` once to link them again.
 
 ![Controllers page](images/controllers.png)
@@ -100,6 +100,7 @@ A key you hold is outlined and a knob you turn flashes, so screen recordings sho
 what you press even when nothing lights. It's for demos: record the window with
 macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
 
+- The bridge **starts when the app opens**, if it isn't running already (**About** turns that off).
 - **Start** first copies the three MIDI Remote scripts into Cubase's folder when
   they differ from this folder's (then use **Studio > MIDI Remote Manager > Reload
   Scripts** in Cubase, or restart it), then starts the bridge: through the
@@ -250,7 +251,7 @@ treat it.
     them all. Values show one decimal at most (kilohertz as 5.4k), with the unit small beside the
     readout (a word such as OUT shows alone); the labels are all one size. A line above EQ
     separates it from DYNAMICS, as the line above DYNAMICS does from the inserts. The value of the
-    parameter last turned, on the hardware or here, is in the EQ curve's yellow. Knobs follow a
+    parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,

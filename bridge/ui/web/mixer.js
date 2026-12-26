@@ -183,7 +183,7 @@
   function nameOf(it) { return it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
-    return '<button type="button" class="hk' + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] + '"><i></i><span>' + esc(label) + '</span></button>';
+    return '<button type="button" class="hk' + (/^(10|22)$/.test(id) ? ' pw' : '') + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] + '"><i></i><span>' + esc(label) + '</span></button>';
   }
 
   // ---------------------------------------------------------------- pieces
@@ -238,7 +238,7 @@
       d += (i ? ' L' : 'M') + x + ' ' + y; f += ' L' + x + ' ' + y;
     });
     return '<svg class="scope" viewBox="0 0 172 70" preserveAspectRatio="none" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
-      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.ON + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.GRAPH + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   }
   function vuSvg(live) {
     if (!live) {                                  // not available: the scale only, dimmed
@@ -262,7 +262,7 @@
     return '<svg class="scope vu" viewBox="36 0 100 70" role="img" aria-label="Gain reduction">' +
       '<path d="M86 66V4" stroke="#26301a"/><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#6a6d73" stroke-width="1"/>' + ticks +
       '<text x="86" y="50" font-size="8" letter-spacing=".5" text-anchor="middle" fill="#abafb7">GR dB</text>' +
-      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="' + Look.ON + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
+      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="' + Look.LEVEL + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
   }
   // the UC1's gain-reduction LEDs: 3 to 20 dB, compressor left, gate right (meters() lights them)
   var GR_DB = [20, 14, 10, 6, 3];
@@ -516,7 +516,7 @@
     if (changed) fitZones();
     moreHints();
   }
-  // the parameter last turned, from the hardware or here: its value in the EQ curve's yellow
+  // the parameter last turned, from the hardware or here: its value in peach
   var hotK = null, curStrip = 0, lastCtl = [], lastPlug = [];
   function noteHot(i, m) {
     var was = lastCtl[i], now = {};
@@ -576,20 +576,27 @@
     Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = ''; });
     Array.prototype.forEach.call(dyn, function (d) { h = Math.max(h, d.offsetHeight); });
     Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = h + 'px'; });
-    // (room added under the last section, not as padding: padding would make the area itself taller)
+    // each area's content measured itself: scrollHeight is never less than the area's own height, so
+    // a strip with little on it came out too tall, got too little room, and stopped the others short
+    // of their end. The room goes inside the last section, where every browser counts it
     var lasts = Array.prototype.map.call(zones, function (z) { return z.lastElementChild; });
-    lasts.forEach(function (l) { if (l) l.style.marginBottom = ''; });
-    Array.prototype.forEach.call(zones, function (z) { sh = Math.max(sh, z.scrollHeight); });
-    Array.prototype.forEach.call(zones, function (z, n) { var d = sh - z.scrollHeight; if (d > 0 && lasts[n]) lasts[n].style.marginBottom = d + 'px'; });
-    Array.prototype.forEach.call(zones, function (z) { if (Math.abs(z.scrollTop - top) > 0.5) { z._mine = top; z.scrollTop = top; } });
-    if (zones.length) scrollTopNow = zones[0].scrollTop;   // as far as it can go now
+    lasts.forEach(function (l) { if (l) l.style.paddingBottom = ''; });
+    var ends = Array.prototype.map.call(zones, function (z, n) {
+      return lasts[n] ? lasts[n].getBoundingClientRect().bottom - z.getBoundingClientRect().top + z.scrollTop : 0;
+    });
+    sh = Math.max.apply(null, ends.concat(0));
+    lasts.forEach(function (l, n) { if (l && sh - ends[n] > 0.5) l.style.paddingBottom = 'calc(' + (sh - ends[n]).toFixed(1) + 'px + ' + getComputedStyle(l).paddingBottom + ')'; });
+    Array.prototype.forEach.call(zones, function (z) { if (Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
+    if (zones.length) scrollTopNow = Math.max.apply(null, Array.prototype.map.call(zones, function (z) { return z.scrollTop; }));   // as far as it can go now
   }
+  // scroll one area from here: where it really got to is remembered, so its scroll event isn't taken for a hand's
+  function put(z, top) { z.scrollTop = top; z._mine = z.scrollTop; }
   // one scroll for all: turning the wheel over any strip's knobs moves every strip's
   var syncing = false, scrollTopNow = 0;
   function syncScroll(from, top) {
     if (syncing) return;
     syncing = true;
-    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) { z._mine = top; z.scrollTop = top; } });
+    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
     syncing = false;
   }
 
@@ -961,7 +968,7 @@
       paintTransport();
       watchLoad();
     };
-    es.onerror = function () { online(false); };
+    es.onerror = function () { online(false); if (es.readyState === 2) setTimeout(connect, 2000); };      // 2: given up
   }
   setInterval(function () { post('open'); }, 2000);
   // plug-ins scanned from here get their starting maps (autofill.js: needs the page from the app)

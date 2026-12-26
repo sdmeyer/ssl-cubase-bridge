@@ -111,13 +111,13 @@
     var dots = [];
     for (var i = 0; i < n; i++) {
       var a = (-135 + 270 * i / (n - 1)) * Math.PI / 180;
-      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#2b3216' }));
+      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#2e3033' }));
     }
     p.ups.push(function (st) {
       var lv = levelsOf(st) || [];
       for (var i = 0; i < n; i++) {
         var v = lv[i] || 0;
-        dots[i].setAttribute('fill', v > 0.02 ? colour : '#2b3216');
+        dots[i].setAttribute('fill', v > 0.02 ? colour : '#2e3033');
         dots[i].setAttribute('opacity', v > 0.02 ? (0.35 + 0.65 * v).toFixed(2) : 0.8);
       }
     });

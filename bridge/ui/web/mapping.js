@@ -864,11 +864,11 @@
         if (on) {
           var area = document.createElementNS(NS, 'polygon');
           area.setAttribute('points', x + ',' + (y + h / 2) + ' ' + pts.join(' ') + ' ' + (x + w) + ',' + (y + h / 2));
-          area.setAttribute('fill', Look.ON); area.setAttribute('opacity', '0.35');
+          area.setAttribute('fill', Look.GRAPH); area.setAttribute('opacity', '0.35');
           g.appendChild(area);
           var pl = document.createElementNS(NS, 'polyline');
           pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none');
-          pl.setAttribute('stroke', Look.ON); pl.setAttribute('stroke-width', '1');
+          pl.setAttribute('stroke', Look.GRAPH); pl.setAttribute('stroke-width', '1');
           g.appendChild(pl);
         } else {
           var t = document.createElementNS(NS, 'text');

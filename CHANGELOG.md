@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.41.0: The app **starts the bridge when it opens**, if it isn't running already (About turns that
+  off). Fixed: the Mixer's knobs couldn't be scrolled to the end of the EQ while a strip with little
+  on it, such as a compressor with no EQ, was on the UF8. Pages find the bridge again by
+  themselves when it starts after them. **Lit buttons are coral**, **power keys and IN are peach** with
+  an orange sign, and buttons that are off are light grey; knob levels and the VU's needle are light
+  grey. Yellow is left to the EQ graph, the transport and the UF1's lettering. The Cubase scripts are unchanged.
 - v0.40.0: Controls with depth. **Knobs** have a body under a shaded cap and a wide pointer; **keys**
   are raised, and glow softly in their colour while lit; **LEDs** are domed and glow. The same on
   the Mixer, Controllers, Key Mapping, Instruments, MIDI CC and Plugins. In the Mixer, DYNAMICS has
