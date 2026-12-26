@@ -2,7 +2,7 @@
 (two pages of four, 5-8 flips the page), sent to Cubase as CC 16 + set * 8 + n on channel 5 and
 named on the screen from what the script reports (SysEx 1C / 1D), and four keys, notes set * 20 +
 key; the mode is told to the script again when the menu closes (so its EQ keys come back)."""
-from harness import build, sx
+from harness import build
 from core import settings
 from services import surface_config as SC
 

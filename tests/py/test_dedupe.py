@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from harness import BRIDGE
-from services import vst3_inventory as V, plugin_library as L, plugin_kinds, plugin_names, baseline, maps
+from services import vst3_inventory as V, plugin_library as L, plugin_kinds, plugin_names, baseline
 
 ROOT = os.path.dirname(BRIDGE)
 

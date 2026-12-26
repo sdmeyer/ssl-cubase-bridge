@@ -294,7 +294,11 @@ def handle(method, path, query=None):
         return js(export_status())
     if path == "/export" and method == "POST":
         name = (q.get("name") or [""])[0]
-        w = int((q.get("width") or ["1920"])[0]); h = int((q.get("height") or ["620"])[0])
+        try:
+            w = max(320, min(3840, int((q.get("width") or ["1920"])[0])))
+            h = max(180, min(2160, int((q.get("height") or ["620"])[0])))
+        except ValueError:
+            return js({"message": "width and height are numbers"}, 400)
         return js(export(name, w, h))
     if path == "/export/cancel" and method == "POST":
         return js(cancel_export())

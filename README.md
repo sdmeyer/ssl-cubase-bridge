@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.27.2). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.28.0). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -996,6 +996,24 @@ sessions/                             your recorded sessions and their videos
 
 `python3 tests/run.py fader` runs only tests whose name contains "fader". The JavaScript
 tests need Node.js.
+
+## Security and privacy
+
+- **Nothing leaves the Mac.** The app (127.0.0.1:8759) and the bridge's mirror
+  (127.0.0.1:8760) listen on this Mac only.
+- **Only SSL Bridge's own pages can change anything.** A web page open in your browser can
+  still reach 127.0.0.1, so both servers refuse a change (loading or removing plug-ins,
+  recording, Start / Stop, saving keys, maps or settings) that comes from another web site,
+  and refuse any request addressed to a DNS name rather than 127.0.0.1 or localhost (DNS
+  rebinding). Other sites can't read the state (track names, plug-ins) either: the servers
+  only allow local pages to read their answers. A program running on the Mac can still use
+  them, as it could the rest of your account. See `bridge/core/httpsec.py`.
+- **Keyboard shortcuts** fire only when you press a key on the controllers, at most 64
+  steps a key, waits of at most 5 seconds each.
+- **Your projects stay yours.** Raw plug-in scans list your tracks, so they are never part of
+  the shared library (`library/scans/*.txt` is ignored by git). The library keeps each
+  plug-in's controls, with no track names. Your `settings.json`, maps, scans, sessions and
+  Cubase's key commands stay in your folder and out of git.
 
 ## Contributing
 

@@ -252,7 +252,7 @@
   //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
   function uf8(host, m) {
     var p = Panel(host, 'UF8', 52, 275, 785, 482);
-    var bands = uf8Strips(p, m.strips);
+    uf8Strips(p, m.strips);
 
     // left section: LAYER lit for the layer this page maps; the rest drawn only
     p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
@@ -450,16 +450,7 @@
     return p;
   }
 
-  // key icons that no character draws well (24 x 24, stroked in the key's text colour)
-  var ICON_PATHS = {
-    cycle: 'M17 3.5l3.5 3.5-3.5 3.5M20.5 7H8a4 4 0 0 0-4 4v1M7 20.5L3.5 17 7 13.5M3.5 17H16a4 4 0 0 0 4-4v-1',
-    click: 'M8.5 3.5h7L19 20.5H5zM6.2 15h11.6M12 15L16.5 5.5'
-  };
-  var ICONS = {};
-  Object.keys(ICON_PATHS).forEach(function (k) {
-    ICONS[k] = '<svg viewBox="0 0 24 24" style="width:72%;height:72%" fill="none" stroke="currentColor" stroke-width="2" ' +
-               'stroke-linecap="round" stroke-linejoin="round"><path d="' + ICON_PATHS[k] + '"/></svg>';
-  });
+  var ICONS = window.SSLIcons ? SSLIcons.HTML : {}, ICON_PATHS = window.SSLIcons ? SSLIcons.PATHS : {};   // icons.js
   window.Faces = { ICONS: ICONS, ICON_PATHS: ICON_PATHS, uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Strips: uf8Strips,
                    onHand: onHand, follow: follow, setFollow: setFollow, followToggle: followToggle };
 })();

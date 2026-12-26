@@ -26,6 +26,7 @@ import threading
 
 from core import paths
 from core.common import log
+from core import paths as _paths
 
 PAGE_NAMES = ["Filter", "Osc", "Env", "Mod", "Voice"]
 KINDS = ["faders", "vpots", "keys"]
@@ -155,10 +156,7 @@ def clean(m):
 
 
 def _write(u):
-    tmp = USER_PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(u, f, indent=1)
-    os.replace(tmp, USER_PATH)
+    _paths.write_json(USER_PATH, u, indent=1)
 
 
 def save(cid, m):

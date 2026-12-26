@@ -92,7 +92,6 @@ CH_STRIP, CH_BUTTON, CH_PULSE = 0, 1, 2
 PARAM_HOLD = 3.0                       # a UC1 parameter readout stays on its strip this long
 METER_HOLD, METER_FALL = 0.3, 2         # a level not refreshed for 0.3 s falls 2/127 a tick
 RING_MODES = (1, 2, 8, 9)              # dot, fill from left, fill from right, centre-out (found with a probe build, v0.11.10)
-TRIM_KEY, TRIM_SHORTCUT = 0x5B, "\\"     # TRIM fires the \ key (set it as the instrument window shortcut in Cubase)
 
 
 class UF8Device(UsbDevice):
@@ -376,9 +375,6 @@ class UF8Surface:
                     self.cc_auto = False         # your choice from here on
                     self.set_layer(f)
                 bid = 0x3F + f
-            if False and pressed and bid == TRIM_KEY:   # TRIM: now done by the script (instrument window)
-                from services import keys
-                keys.send(TRIM_SHORTCUT, "TRIM")
             if self.layer == 1 and not self.orch:
                 if bid in BANK_KEYS:             # SOFT 1-5: a bank on the top soft keys (again: off)
                     if pressed:

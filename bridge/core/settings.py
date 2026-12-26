@@ -10,6 +10,7 @@ import os
 
 from core import paths
 from core.common import log
+from core import paths as _paths
 
 PATH = os.path.join(paths.ROOT, "settings.json")
 
@@ -134,8 +135,7 @@ def load():
     cfg = copy.deepcopy(DEFAULTS)
     if not os.path.exists(PATH):
         try:
-            with open(PATH, "w") as f:
-                json.dump(DEFAULTS, f, indent=2)
+            _paths.write_json(PATH, DEFAULTS, indent=2)
             log("settings: wrote defaults to %s" % PATH)
         except OSError as e:
             log("settings: could not write %s: %s" % (PATH, e))
@@ -150,8 +150,7 @@ def load():
     cfg = _merge(cfg, user)
     if missing:                                  # a new version's sections: add them, keep the rest
         try:
-            with open(PATH, "w") as f:
-                json.dump(cfg, f, indent=2)
+            _paths.write_json(PATH, cfg, indent=2)
             log("settings: added %s to %s" % (", ".join(missing), PATH))
         except OSError:
             pass
@@ -279,10 +278,7 @@ def put_section(section, key, value):
     if not isinstance(sec, dict):
         sec = raw[section] = copy.deepcopy(DEFAULTS.get(section) or {})
     sec[key] = value
-    tmp = PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(raw, f, indent=2)
-    os.replace(tmp, PATH)
+    _paths.write_json(PATH, raw, indent=2)
     _mtime[0] = -1.0                       # read it back even within the same mtime tick
     reload_if_changed()
     return SETTINGS

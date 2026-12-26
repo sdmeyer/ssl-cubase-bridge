@@ -16,7 +16,6 @@ Stop: stops whichever of the two is running.
 
 import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -27,6 +26,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))           # .../bridge
 ROOT = os.path.dirname(HERE)
 UI_DIR = os.path.join(HERE, "ui", "web")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from core import httpsec  # noqa: E402  (the Host / Origin checks for both servers)
+from core import paths as _paths  # noqa: E402
+
 PORT = 8759
 PY = os.path.join(ROOT, ".venv", "bin", "python")
 LABEL = "com.community.ssl-cubase-bridge"
@@ -164,9 +168,7 @@ def load_prefs():
 
 
 def save_prefs(p):
-    os.makedirs(os.path.dirname(PREFS), exist_ok=True)
-    with open(PREFS, "w") as fh:
-        json.dump(p, fh)
+    _paths.write_json(PREFS, p)
 
 
 # ---------------------------------------------------------------- mapping pages (Instruments, Plugins)
@@ -230,7 +232,7 @@ def library_list(kind):
         count[e["name"].lower()] = count.get(e["name"].lower(), 0) + 1
     for e in items:                              # two plug-ins with one name: which is which
         if count[e["name"].lower()] > 1 and not e["vendor"]:
-            e["hint"] = "scanned on track \u201c%s\u201d" % (lib[e["cid"]].get("track") or e["cid"][:8])
+            e["hint"] = "scanned %s" % (lib[e["cid"]].get("taken") or e["cid"][:8])
     items.sort(key=lambda e: (e["friendly"] or e["name"]).lower())
     want = "instrument" if kind == "instrument" else "insert"
     K = _lib.kinds
@@ -355,10 +357,7 @@ def save_cc_layer(data):
     o["profiles"][name] = row(data.get("faders"))
     o.setdefault("controls", {})[name] = {"vpots": row(data.get("vpots")), "keys": row(data.get("keys")), "set": True}
     o["profile"] = name
-    tmp = _settings_path() + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(s, f, indent=2)
-    os.replace(tmp, _settings_path())
+    _paths.write_json(_settings_path(), s, indent=2)
     return cc_layer()
 
 
@@ -480,6 +479,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if not httpsec.host_ok(self.headers):          # a DNS name pointed at us (core/httpsec.py)
+            self.send_error(403)
+            return
         if self._session("GET"):
             return
         if path == "/api/status":
@@ -519,8 +521,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(cubase_commands.catalogue(_sc().COMMON))
         else:
             name = "index.html" if path in ("/", "") else path.lstrip("/")
-            full = os.path.normpath(os.path.join(UI_DIR, name))
-            if not full.startswith(UI_DIR) or not os.path.isfile(full):
+            full = httpsec.inside(UI_DIR, name)
+            if not full or not os.path.isfile(full):
                 self.send_error(404)
                 return
             ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript",
@@ -535,10 +537,16 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_POST(self):
+        if not httpsec.may_change(self.headers):       # another web site: refused (core/httpsec.py)
+            self._json({"error": "forbidden"}, 403)
+            return
         if self._session("POST"):
             return
         path = self.path.split("?")[0]
-        n = int(self.headers.get("Content-Length") or 0)
+        n = httpsec.body_length(self.headers)
+        if n is None:
+            self._json({"error": "too large"}, 413)
+            return
         data = self.rfile.read(n) if n else b""
         if path == "/api/start":
             self._json({"message": start(), "running": running()})

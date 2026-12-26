@@ -81,11 +81,6 @@ def hand(surface, key=None, arrives=True, swallow=True):
         return False
 
 
-def activity():
-    """Kept for callers that only want to keep the surfaces awake."""
-    hand(None, arrives=False)
-
-
 def _named(v, default):
     if isinstance(v, str) and v.lower() in NAMES:
         return NAMES.index(v.lower())

@@ -1,0 +1,140 @@
+"""The two local web servers only do what SSL Bridge's own pages ask (core/httpsec.py): other
+web sites can't change anything or read the state, DNS names pointed at 127.0.0.1 are
+refused, files outside the web folder can't be read, and the Mixer's numbers stay in range.
+Also the shortcut parser's limits (services/keys.py)."""
+import http.client
+import json
+import os
+import threading
+from http.server import ThreadingHTTPServer
+
+from core import httpsec
+from services import keys
+
+
+def H(**kw):
+    return {k.replace("_", "-"): v for k, v in kw.items()}
+
+
+def test_host_and_origin_rules():
+    assert httpsec.host_ok(H(Host="127.0.0.1:8760")) and httpsec.host_ok(H(Host="localhost:8759"))
+    assert httpsec.host_ok(H(Host="[::1]:8760")) and httpsec.host_ok({})
+    assert not httpsec.host_ok(H(Host="evil.example:8760"))          # DNS rebinding
+    assert not httpsec.host_ok(H(Host="127.0.0.1.evil.example"))
+    assert httpsec.local_origin(H(Origin="http://127.0.0.1:8759")) == "http://127.0.0.1:8759"
+    for o in ("https://evil.example", "null", "http://127.0.0.1.evil.example", "file://", ""):
+        assert httpsec.local_origin(H(Origin=o)) is None, o
+    assert httpsec.may_change(H(Host="127.0.0.1:8760"))                  # curl, tests
+    assert httpsec.may_change(H(Host="127.0.0.1:8760", Origin="http://127.0.0.1:8759"))
+    assert not httpsec.may_change(H(Host="127.0.0.1:8760", Origin="https://evil.example"))
+    assert not httpsec.may_change(H(Host="127.0.0.1:8760", Origin="null"))
+    assert not httpsec.may_change(H(Host="127.0.0.1:8760", Sec_Fetch_Site="cross-site"))
+    assert not httpsec.may_change(H(Host="evil.example", Origin="http://evil.example"))
+
+
+def test_body_and_paths():
+    assert httpsec.body_length(H(Content_Length="12")) == 12
+    assert httpsec.body_length(H(Content_Length="abc")) == 0 and httpsec.body_length({}) == 0
+    assert httpsec.body_length(H(Content_Length="-5")) == 0
+    assert httpsec.body_length(H(Content_Length=str(httpsec.MAX_BODY + 1))) is None
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "bridge", "ui", "web"))
+    assert httpsec.inside(root, "index.html") == os.path.join(root, "index.html")
+    assert httpsec.inside(root, "../../app.py") is None
+    assert httpsec.inside(root, "../web2/x") is None                     # a sibling folder with the same start
+    assert httpsec.inside(root, "/etc/passwd") is None
+
+
+def _serve(handler):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def _req(srv, method, path, body=None, **headers):
+    c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+    hdr = {k.replace("_", "-"): v for k, v in headers.items()}
+    c.request(method, path, body=body, headers=hdr)
+    r = c.getresponse()
+    data = r.read()
+    c.close()
+    return r.status, dict(r.getheaders()), data
+
+
+def test_mirror_server():
+    from ui import mirror
+    srv = _serve(mirror._Handler)
+    try:
+        st, hd, body = _req(srv, "GET", "/state", Origin="http://127.0.0.1:8759")
+        assert st == 200 and hd.get("Access-Control-Allow-Origin") == "http://127.0.0.1:8759"
+        st, hd, _ = _req(srv, "GET", "/state", Origin="https://evil.example")
+        assert st == 200 and "Access-Control-Allow-Origin" not in hd    # other sites can't read it
+        st, _, _ = _req(srv, "GET", "/state", Host="evil.example")
+        assert st == 403
+        st, _, _ = _req(srv, "GET", "/../../ssl_bridge.py")
+        assert st == 404
+        st, _, _ = _req(srv, "POST", "/mixer/remove", body=b'{"strip":0,"slot":1}', Origin="https://evil.example")
+        assert st == 403                                               # no loading or removing plug-ins
+        st, _, _ = _req(srv, "POST", "/record/start", Origin="https://evil.example")
+        assert st == 403
+        st, _, data = _req(srv, "POST", "/mixer/pick", body=b'{"strip":99}', Origin="http://127.0.0.1:8759")
+        assert st == 400
+        st, _, data = _req(srv, "POST", "/mixer/turn", body=b'{"strip":0,"knob":"x"}', Origin="http://127.0.0.1:8759")
+        assert st == 400 and b"bad value" in data
+        st, _, _ = _req(srv, "POST", "/mixer/pick", body=b'[1,2]')
+        assert st == 200                                               # not an object: as {} (strip 0)
+        st, _, _ = _req(srv, "POST", "/mixer/pick", body=b"x", Content_Length=str(httpsec.MAX_BODY + 1))
+        assert st == 413
+    finally:
+        srv.shutdown()
+
+
+def test_app_server():
+    import app
+    srv = _serve(app.Handler)
+    try:
+        st, hd, body = _req(srv, "GET", "/")
+        assert st == 200 and b"<html" in body.lower()
+        st, _, body = _req(srv, "GET", "/api/softkeys")
+        assert st == 200 and "vpots" in json.loads(body)
+        st, _, _ = _req(srv, "GET", "/api/keys", Host="rebind.example:8759")
+        assert st == 403
+        for p in ("/../app.py", "/..%2Fapp.py", "/../../settings.json"):
+            st, _, _ = _req(srv, "GET", p)
+            assert st == 404, p
+        for p in ("/api/keys", "/api/softkeys", "/api/stop", "/api/start", "/api/prefs", "/sessions", "/export"):
+            st, _, _ = _req(srv, "POST", p, body=b"{}", Origin="https://evil.example")
+            assert st == 403, p                                         # nothing changes from another site
+        st, _, _ = _req(srv, "POST", "/api/layers", body=b"{}", Sec_Fetch_Site="cross-site")
+        assert st == 403
+        st, _, _ = _req(srv, "POST", "/api/instrument", body=b'{"cid":"NOPE"}', Origin="http://127.0.0.1:8759")
+        assert st == 404
+        st, _, _ = _req(srv, "POST", "/api/nothing", body=b"{}")
+        assert st == 404
+    finally:
+        srv.shutdown()
+
+
+def test_shortcut_limits():
+    assert keys.parse("cmd+s") == [("key", 1, keys.MODS["cmd"])]
+    assert keys.parse("wait 99999, num+")[0] == ("wait", 5.0)          # waits capped at 5 s
+    for bad in ("hyper+s", "cmd+nokey", "wait x", ",".join(["a"] * (keys.MAX_STEPS + 1))):
+        try:
+            keys.parse(bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_library_has_no_project_names():
+    """the shared library keeps no track names (they come from your projects)"""
+    import glob
+    from services.plugin_library import shareable
+    q = shareable({"cid": "A" * 32, "track": "Lead Vox", "scan": "2026-12-25 193304 Lead Vox.txt", "params": []})
+    assert "track" not in q and "Vox" not in q["scan"] and len(q["scan"]) == 12
+    assert shareable(q) == q
+    root = os.path.join(os.path.dirname(__file__), "..", "..", "library", "plugins")
+    for f in glob.glob(os.path.join(root, "*.json")):
+        with open(f) as fh:
+            p = json.load(fh)
+        assert "track" not in p and not str(p.get("scan", "")).endswith(".txt"), f

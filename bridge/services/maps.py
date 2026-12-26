@@ -26,6 +26,7 @@ import threading
 
 from core import paths
 from core.common import log
+from core import paths as _paths
 
 PATH = os.path.join(paths.ROOT, "maps.json")
 _lock = threading.RLock()
@@ -48,10 +49,7 @@ def _load():
 
 
 def _save():
-    tmp = PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(_maps, f, indent=1, sort_keys=True)
-    os.replace(tmp, PATH)
+    _paths.write_json(PATH, _maps, indent=1, sort_keys=True)
     try:
         _mtime[0] = os.path.getmtime(PATH)      # our own save: nothing to re-send
     except (OSError, NameError):

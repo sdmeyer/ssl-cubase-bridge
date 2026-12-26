@@ -21,6 +21,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from core import httpsec
+
 PORT = int(os.environ.get("SSL_BRIDGE_MIRROR_PORT", "8760"))
 UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
@@ -575,7 +577,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        httpsec.cors(self)                            # local pages only (core/httpsec.py)
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
@@ -594,10 +596,16 @@ class _Handler(BaseHTTPRequestHandler):
         return True
 
     def do_POST(self):
+        if not httpsec.may_change(self.headers):      # another web site, or a DNS name for us
+            self._send(403, "text/plain", b"forbidden")
+            return
         if self.path.startswith("/mixer/"):          # the app's Mixer view (services/mixer.py)
             try:
                 from services import mixer
-                n = int(self.headers.get("Content-Length") or 0)
+                n = httpsec.body_length(self.headers)
+                if n is None:
+                    self._send(413, "text/plain", b"too large")
+                    return
                 self._send(*mixer.handle(self.path.split("?")[0], self.rfile.read(n) if n else b""))
             except Exception as e:
                 self._send(500, "application/json", json.dumps({"message": str(e)}).encode())
@@ -607,6 +615,9 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if not httpsec.host_ok(self.headers):
+            self._send(403, "text/plain", b"forbidden")
+            return
         if self._session("GET"):
             return
         if path == "/state":
@@ -621,7 +632,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            httpsec.cors(self)
             self.end_headers()
             seen = -1
             try:
@@ -641,8 +652,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return
         else:
             name = "index.html" if path in ("/", "") else path.lstrip("/")
-            full = os.path.normpath(os.path.join(UI_DIR, name))
-            if not full.startswith(UI_DIR) or not os.path.isfile(full):
+            full = httpsec.inside(UI_DIR, name)
+            if not full or not os.path.isfile(full):
                 self._send(404, "text/plain", b"not found")
                 return
             ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript",

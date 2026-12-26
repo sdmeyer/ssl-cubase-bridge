@@ -958,7 +958,7 @@
       fi.appendChild(el('span', 'meta', 'From the manuals: ' + pr.source + '.'));
       m.appendChild(fi);
     }
-    var rows = ccRows(), strips = [];
+    var strips = [];
     for (var i = 0; i < 8; i++) strips.push({ key: ccCtl('keys', i), vpot: ccCtl('vpots', i), fader: ccCtl('faders', i), band: 'CC' });
     var wrap = el('div', 'facewrap cc');
     m.appendChild(wrap);

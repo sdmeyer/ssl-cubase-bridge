@@ -13,6 +13,7 @@ import os
 import re
 
 from core import paths
+from core import paths as _paths
 
 PATH = os.path.join(paths.ROOT, "plugin_kinds.json")
 KINDS = ("instrument", "insert", "cc")      # cc: an instrument played from the MIDI CC layer only
@@ -116,10 +117,7 @@ def set_kind(cid, name, kind, vendor=None):
         d[key] = "auto"                                   # undo a built-in one too
     else:
         d.pop(key, None)
-    tmp = PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(d, f, indent=1, sort_keys=True)
-    os.replace(tmp, PATH)
+    _paths.write_json(PATH, d, indent=1, sort_keys=True)
     return d
 
 
@@ -155,7 +153,4 @@ def set_link(name, cid):
         d[key] = str(cid).upper()
     else:
         d[key] = ""                                     # "" overrides a built-in link too
-    tmp = LINKS + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(d, f, indent=1, sort_keys=True)
-    os.replace(tmp, LINKS)
+    _paths.write_json(LINKS, d, indent=1, sort_keys=True)

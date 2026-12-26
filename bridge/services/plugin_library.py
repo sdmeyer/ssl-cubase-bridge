@@ -134,11 +134,25 @@ def build(scan_dir, out_dir):
             if n.endswith(".txt"):
                 found += parse_scan(os.path.join(scan_dir, n))
     for cid, p in _newest(found).items():
+        if not re.fullmatch(r"[0-9A-F]{32}", cid):
+            continue
+        p = shareable(p)
         if cid not in lib or _better(p, lib[cid]):
             lib[cid] = p
             with open(os.path.join(out_dir, cid + ".json"), "w") as f:
                 json.dump(p, f, separators=(",", ":"))
     return lib
+
+
+def shareable(p):
+    """a library entry without your project in it: no track name, and the scan file (named
+    after the track) only as a short fingerprint, enough to tell when it changes"""
+    import hashlib
+    q = {k: v for k, v in p.items() if k != "track"}
+    scan = q.get("scan") or ""
+    if scan and not re.fullmatch(r"[0-9a-f]{12}", scan):
+        q["scan"] = hashlib.sha1(scan.encode("utf-8")).hexdigest()[:12]
+    return q
 
 
 _cache = {"key": None, "plugins": {}}

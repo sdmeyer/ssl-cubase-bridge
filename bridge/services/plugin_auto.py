@@ -21,6 +21,7 @@ import threading
 
 from core import paths
 from services.instrument_maps import label_for, PAGE_NAMES
+from core import paths as _paths
 
 AUTO_PATH = os.path.join(paths.ROOT, "plugin_auto.json")
 # bumped when what goes in changes, so maps worked out before are redone once
@@ -222,8 +223,5 @@ def save(results, instruments, inserts):
                 e = insert_default(inserts[cid], r["insert"])
                 e["scan"], e["v"] = inserts[cid].get("scan"), VERSION
                 d["inserts"][cid] = e
-        tmp = AUTO_PATH + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(d, f, indent=1)
-        os.replace(tmp, AUTO_PATH)
+        _paths.write_json(AUTO_PATH, d, indent=1)
     return changed

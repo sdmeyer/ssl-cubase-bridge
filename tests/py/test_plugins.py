@@ -5,7 +5,7 @@ import plistlib
 import subprocess
 import tempfile
 
-from harness import build, BRIDGE
+from harness import BRIDGE
 from services import maps, plugin_names, vst3_inventory as V, plugin_library as L
 
 ROOT = os.path.dirname(BRIDGE)

@@ -102,7 +102,7 @@ def lamp_frames(bid, state, rgb=(127, 127, 127)):
     # so scale with a 2.2 gamma (white and full colours stay 15)
     r, g, b = (min(15, int(round(((c / 127.0) ** 2.2) * 15))) if c else 0 for c in rgb)
     if state == 2:
-        a, a2, z = ((g << 4) | r, 0xF0 | b), (0x00, 0xF0), None
+        a, a2 = ((g << 4) | r, 0xF0 | b), (0x00, 0xF0)
     elif state == 1:
         dim = lambda c: 1 if c else 0
         a = ((dim(g) << 4) | dim(r), 0xF0 | dim(b))

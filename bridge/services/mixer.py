@@ -41,6 +41,7 @@ import time
 
 from services import eq_curve, plugin_names
 from ui import mirror
+from core import paths as _paths
 
 DEV = 0x38                     # the UF8 script's SysEx device byte
 OPEN_FOR = 6.0
@@ -209,10 +210,7 @@ def _plugin_manager(cmd, text):
         cat = {"taken": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note, "entries": entries}
         if entries:                                      # an empty answer doesn't replace a good list
             try:
-                tmp = CUBASE_LIST + ".tmp"
-                with open(tmp, "w") as f:
-                    json.dump(cat, f, indent=1)
-                os.replace(tmp, CUBASE_LIST)
+                _paths.write_json(CUBASE_LIST, cat, indent=1)
             except OSError:
                 pass
         if _probe is not None:
@@ -374,12 +372,25 @@ def _send(cmd, s, *data):
 
 def handle(path, body):
     """POST /mixer/<action>: (status, content type, body)"""
-    global _last_open
     try:
         a = json.loads(body.decode() or "{}") if body else {}
     except ValueError:
         a = {}
-    act = path.rsplit("/", 1)[-1]
+    if not isinstance(a, dict):
+        a = {}
+    try:
+        return _act(path.rsplit("/", 1)[-1], a)
+    except (TypeError, ValueError, OverflowError):
+        return 400, "application/json", b'{"message":"bad value"}'
+
+
+def _b(v, lo=0, hi=127):
+    """a SysEx data byte from the page's number: always 0-127"""
+    return max(lo, min(hi, int(v)))
+
+
+def _act(act, a):
+    global _last_open
     s = int(a.get("strip", 0))
     if act == "open":
         _last_open = time.monotonic()
@@ -388,16 +399,16 @@ def handle(path, body):
     elif not 0 <= s < 8:
         return 400, "application/json", b'{"message":"strip"}'
     elif act == "pick":
-        _send(0x1D, s, int(a.get("slot", 0)), 0)
+        _send(0x1D, s, _b(a.get("slot", 0)), 0)
     elif act == "bypass":
-        _send(0x1D, s, int(a.get("slot", 0)), 1)
+        _send(0x1D, s, _b(a.get("slot", 0)), 1)
     elif act == "turn":
-        _send(0x1E, s, int(a.get("knob", 0)), 64 + max(-63, min(63, int(a.get("steps", 0)))))
+        _send(0x1E, s, _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
     elif act == "key":
-        _send(0x1E, s, 64 + int(a.get("key", 0)), 64)
+        _send(0x1E, s, 64 + _b(a.get("key", 0), 0, 63), 64)
     elif act == "set":
         n = max(0, min(16383, int(round(float(a.get("value", 0)) * 16383))))
-        _send(0x1F, s, int(a.get("field", 0)), n >> 7, n & 0x7F)
+        _send(0x1F, s, _b(a.get("field", 0)), n >> 7, n & 0x7F)
     elif act == "load":
         uid = str(a.get("uid") or "")
         if not uid or not 1 <= int(a.get("slot", 0)) <= 16:
@@ -414,8 +425,8 @@ def handle(path, body):
     elif act == "catalogue":
         _send(0x26, s)
     elif act == "probe":
-        action, uid = int(a.get("action", 0)), str(a.get("uid") or "")
-        _send(0x24, s, int(a.get("slot", 1)), action, *[ord(c) & 0x7F for c in uid[:120]])
+        action, uid = _b(a.get("action", 0)), str(a.get("uid") or "")
+        _send(0x24, s, _b(a.get("slot", 1)), action, *[ord(c) & 0x7F for c in uid[:120]])
     else:
         return 404, "application/json", b'{"message":"unknown"}'
     return 200, "application/json", b'{"ok":true}'

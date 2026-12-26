@@ -46,9 +46,14 @@ _cg = None
 _cf = None
 
 
+MAX_STEPS = 64                                   # a key's sequence: at most this many steps
+
+
 def parse(spec):
     """settings text or list -> [("key", code, flags) | ("wait", seconds)], or raise ValueError"""
     steps = spec if isinstance(spec, list) else str(spec).split(",")
+    if len(steps) > MAX_STEPS:
+        raise ValueError("more than %d steps" % MAX_STEPS)
     out = []
     for raw in steps:
         s = str(raw).strip().lower()

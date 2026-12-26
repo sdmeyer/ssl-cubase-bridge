@@ -18,6 +18,7 @@ import re
 import time
 
 from core import paths
+from core import paths as _paths
 
 FOLDERS = ["/Library/Audio/Plug-Ins/VST3", os.path.expanduser("~/Library/Audio/Plug-Ins/VST3")]
 PATH = os.path.join(paths.ROOT, "vst3_inventory.json")
@@ -137,10 +138,7 @@ def rescan(folders=None):
         seen.add(key)
         plugins.append(p)
     inv = {"scanned": time.strftime("%Y-%m-%d %H:%M:%S"), "folders": folders or FOLDERS, "plugins": plugins}
-    tmp = PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(inv, f, indent=1)
-    os.replace(tmp, PATH)
+    _paths.write_json(PATH, inv, indent=1)
     return inv
 
 

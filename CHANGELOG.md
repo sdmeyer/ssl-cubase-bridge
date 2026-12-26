@@ -3,6 +3,19 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.28.0 (quality build): **Security**: the app and the bridge's mirror server now refuse
+  changes from other web sites (any page open in a browser could reach them before: load or
+  remove plug-ins in Cubase, start or stop recording or the bridge, rewrite keys and maps),
+  refuse requests addressed to a DNS name (DNS rebinding), no longer let other sites read the
+  state (CORS limited to local pages), cap request sizes, and keep the Mixer's numbers in
+  range; a stricter check for paths outside the web folder; shortcut sequences capped at 64
+  steps. **Privacy**: the shared library no longer records the track a plug-in was scanned
+  on. **Robustness**: every JSON file is saved through one helper with its own temporary
+  file, so two saves at once can't corrupt each other; dead code removed; the cycle and
+  metronome icons shared between pages. **Tests**: 103 → 112, coverage of the web servers,
+  the security checks, the UC1 surface and the shortcut parser (54% → 61% of the bridge).
+  **Mixer**: an empty strip no longer says "No inserts" twice. Plug-in scans from the
+  installed copy added (Melodyne).
 - v0.27.2: Key Mapping draws the UF1 as the Controllers page does: dark square keys with each
   key's colour on its icon (or a bar under keys without one), larger icons, the pots' rings,
   the fader with its scale and cap, the NAV ring and the jog wheel's dimple. New cycle and

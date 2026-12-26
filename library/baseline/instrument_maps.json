@@ -1,0 +1,915 @@
+{
+ "565354414E4132616E61203200000000": {
+  "faders_qc": false,
+  "name": "ANA 2",
+  "pages": [
+   {
+    "faders": [
+     {
+      "label": "Cutoff",
+      "tag": 973060635,
+      "title": "Filter Master Freq"
+     },
+     {
+      "label": "Reso",
+      "tag": 1555424911,
+      "title": "Filter Master Res"
+     },
+     {
+      "label": "Env Amt",
+      "tag": 678776436,
+      "title": "Filter 1 Env"
+     },
+     {
+      "label": "Drive",
+      "tag": 84329271,
+      "title": "Filter 1 Drive"
+     },
+     {
+      "label": "Key Trk",
+      "tag": 25850933,
+      "title": "Filter 1 Key Track"
+     },
+     {
+      "label": "Flt Type",
+      "tag": 2020083591,
+      "title": "Filter 1 Type"
+     },
+     null,
+     {
+      "label": "Volume",
+      "tag": 1040132182,
+      "title": "Output Gain"
+     }
+    ],
+    "keys": [
+     {
+      "label": "Osc1FMFl",
+      "tag": 275112249,
+      "title": "Osc 1 FM filter"
+     },
+     {
+      "label": "Osc2FMFl",
+      "tag": 275112250,
+      "title": "Osc 2 FM filter"
+     },
+     {
+      "label": "Osc3FMFl",
+      "tag": 275112251,
+      "title": "Osc 3 FM filter"
+     },
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Filter",
+    "vpots": [
+     {
+      "label": "Flt2 Freq",
+      "tag": 629243530,
+      "title": "Filter 2 Freq"
+     },
+     {
+      "label": "Flt2 Res",
+      "tag": 572825442,
+      "title": "Filter 2 Res"
+     },
+     {
+      "label": "Flt2 Type",
+      "tag": 2020083592,
+      "title": "Filter 2 Type"
+     },
+     {
+      "label": "FilteParal",
+      "tag": 2021858187,
+      "title": "Filters Parallel"
+     },
+     {
+      "label": "Flt1 Vel",
+      "tag": 13501540,
+      "title": "Filter 1 Velocity"
+     },
+     {
+      "label": "Flt2 Vel",
+      "tag": 13501541,
+      "title": "Filter 2 Velocity"
+     },
+     {
+      "label": "FltEnvVel",
+      "tag": 1324531355,
+      "title": "Filter Env Velocity"
+     },
+     {
+      "label": "Flt2 Drive",
+      "tag": 84329272,
+      "title": "Filter 2 Drive"
+     }
+    ]
+   },
+   {
+    "faders": [
+     {
+      "label": "O1 Wave",
+      "tag": 2135564962,
+      "title": "Osc 1 Morph"
+     },
+     {
+      "label": "O1 Level",
+      "tag": 917425592,
+      "title": "Osc 1 Volume"
+     },
+     {
+      "label": "O2 Wave",
+      "tag": 2135564963,
+      "title": "Osc 2 Morph"
+     },
+     {
+      "label": "O2 Level",
+      "tag": 917425593,
+      "title": "Osc 2 Volume"
+     },
+     {
+      "label": "O2 Tune",
+      "tag": 1469070933,
+      "title": "Osc 2 Fine"
+     },
+     {
+      "label": "Detune",
+      "tag": 1817933075,
+      "title": "Osc 1 Detune"
+     },
+     {
+      "label": "Sub Lvl",
+      "tag": 278811610,
+      "title": "Osc 1 Sub"
+     },
+     null
+    ],
+    "keys": [
+     {
+      "label": "ArpHosSy",
+      "tag": 1833927003,
+      "title": "Arp Host Sync"
+     },
+     {
+      "label": "GEnv1Ret",
+      "tag": 927579042,
+      "title": "G-Env 1 Retrig"
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Osc",
+    "vpots": [
+     {
+      "label": "Osc1Octave",
+      "tag": 782538570,
+      "title": "Osc 1 Octave"
+     },
+     {
+      "label": "Osc 1 Semi",
+      "tag": 1223302664,
+      "title": "Osc 1 Semi"
+     },
+     {
+      "label": "Osc1PitCoa",
+      "tag": 1805655593,
+      "title": "Osc 1 Pitch Coarse"
+     },
+     {
+      "label": "Osc1PitFin",
+      "tag": 141501876,
+      "title": "Osc 1 Pitch Fine"
+     },
+     {
+      "label": "Osc1MSOcta",
+      "tag": 1161382256,
+      "title": "Osc 1 MS Octave"
+     },
+     {
+      "label": "Osc1MSSemi",
+      "tag": 1429283246,
+      "title": "Osc 1 MS Semi"
+     },
+     {
+      "label": "Osc 1 Fine",
+      "tag": 1469070932,
+      "title": "Osc 1 Fine"
+     },
+     {
+      "label": "Osc1MSFine",
+      "tag": 1675051514,
+      "title": "Osc 1 MS Fine"
+     }
+    ]
+   },
+   {
+    "faders": [
+     {
+      "label": "Attack",
+      "tag": 712180922,
+      "title": "Amp Env Attack"
+     },
+     {
+      "label": "Decay",
+      "tag": 925842682,
+      "title": "Amp Env Decay"
+     },
+     {
+      "label": "Sustain",
+      "tag": 1573596579,
+      "title": "Amp Env Sustain"
+     },
+     {
+      "label": "Release",
+      "tag": 221115271,
+      "title": "Amp Env Release"
+     },
+     {
+      "label": "F Attack",
+      "tag": 1233240390,
+      "title": "Filter Env Attack"
+     },
+     {
+      "label": "F Decay",
+      "tag": 1011924718,
+      "title": "Filter Env Decay"
+     },
+     {
+      "label": "F Sust",
+      "tag": 546570903,
+      "title": "Filter Env Sustain"
+     },
+     {
+      "label": "F Rel",
+      "tag": 1341573243,
+      "title": "Filter Env Release"
+     }
+    ],
+    "keys": [
+     {
+      "label": "GEnv1Loo",
+      "tag": 633201655,
+      "title": "G-Env 1 Loop"
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Env",
+    "vpots": [
+     {
+      "label": "ModEnv3Atk",
+      "tag": 723850169,
+      "title": "Mod Env 3 Attack"
+     },
+     {
+      "label": "ModEnv3Dec",
+      "tag": 579850779,
+      "title": "Mod Env 3 Decay"
+     },
+     {
+      "label": "ModEnv3Sus",
+      "tag": 1935343236,
+      "title": "Mod Env 3 Sustain"
+     },
+     {
+      "label": "ModEnv3Rel",
+      "tag": 582861928,
+      "title": "Mod Env 3 Release"
+     },
+     {
+      "label": "Sample4Vel",
+      "tag": 934240389,
+      "title": "Sampler 4 Velocity"
+     },
+     {
+      "label": "Sample5Vel",
+      "tag": 934240390,
+      "title": "Sampler 5 Velocity"
+     },
+     {
+      "label": "Sample6Vel",
+      "tag": 934240391,
+      "title": "Sampler 6 Velocity"
+     },
+     {
+      "label": "ModEnv1Vel",
+      "tag": 746742348,
+      "title": "Mod Env 1 Velocity"
+     }
+    ]
+   },
+   {
+    "faders": [
+     {
+      "label": "LFO Rate",
+      "tag": 422021636,
+      "title": "LFO 1 Rate"
+     },
+     {
+      "label": "LFO Amt",
+      "tag": 1461411431,
+      "title": "LFO 1 Depth"
+     },
+     {
+      "label": "LFO Wave",
+      "tag": 1470893918,
+      "title": "LFO 1 Type"
+     },
+     {
+      "label": "LFO2 Rt",
+      "tag": 422021637,
+      "title": "LFO 2 Rate"
+     },
+     {
+      "label": "LFO2 Amt",
+      "tag": 1461411432,
+      "title": "LFO 2 Depth"
+     },
+     null,
+     {
+      "label": "ModWheel",
+      "tag": 1515406818,
+      "title": "Mod Wheel"
+     },
+     {
+      "label": "Velocity",
+      "tag": 950072591,
+      "title": "Amp Env Velocity"
+     }
+    ],
+    "keys": [
+     {
+      "label": "LFO1Loop",
+      "tag": 109740488,
+      "title": "LFO 1 Loop"
+     },
+     {
+      "label": "LFO2Loop",
+      "tag": 109740489,
+      "title": "LFO 2 Loop"
+     },
+     {
+      "label": "LFO3Loop",
+      "tag": 109740490,
+      "title": "LFO 3 Loop"
+     },
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Mod",
+    "vpots": [
+     {
+      "label": "LFO1 Dly",
+      "tag": 1678109991,
+      "title": "LFO 1 Delay"
+     },
+     {
+      "label": "LFO2 Dly",
+      "tag": 1678109992,
+      "title": "LFO 2 Delay"
+     },
+     {
+      "label": "LFO3 Dly",
+      "tag": 1678109993,
+      "title": "LFO 3 Delay"
+     },
+     {
+      "label": "LFO 3 Rate",
+      "tag": 422021638,
+      "title": "LFO 3 Rate"
+     },
+     {
+      "label": "LFO3RatSyn",
+      "tag": 1072512449,
+      "title": "LFO 3 Rate (Synced)"
+     },
+     {
+      "label": "LFO3 Dpth",
+      "tag": 1461411433,
+      "title": "LFO 3 Depth"
+     },
+     {
+      "label": "ChoStrModW",
+      "tag": 707799708,
+      "title": "Chord Strum Mod Wheel Velocity"
+     },
+     {
+      "label": "Bend Range",
+      "tag": 676110317,
+      "title": "Bend Range"
+     }
+    ]
+   },
+   {
+    "faders": [
+     {
+      "label": "Glide",
+      "tag": 270282554,
+      "title": "Portamento"
+     },
+     {
+      "label": "Unison",
+      "tag": 57518785,
+      "title": "Osc 1 Num Voices"
+     },
+     {
+      "label": "Uni Det",
+      "tag": 1817933075,
+      "title": "Osc 1 Detune"
+     },
+     {
+      "label": "Width",
+      "tag": 2095812704,
+      "title": "Osc 1 Width"
+     },
+     null,
+     null,
+     null,
+     {
+      "label": "Volume",
+      "tag": 1040132182,
+      "title": "Output Gain"
+     }
+    ],
+    "keys": [
+     {
+      "label": "ArpOnOff",
+      "tag": 845026426,
+      "title": "Arp On Off"
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Voice",
+    "vpots": [
+     {
+      "label": "Osc2NumVoi",
+      "tag": 57518786,
+      "title": "Osc 2 Num Voices"
+     },
+     {
+      "label": "Osc3NumVoi",
+      "tag": 57518787,
+      "title": "Osc 3 Num Voices"
+     },
+     {
+      "label": "Osc2 Detun",
+      "tag": 1817933076,
+      "title": "Osc 2 Detune"
+     },
+     {
+      "label": "Osc3 Detun",
+      "tag": 1817933077,
+      "title": "Osc 3 Detune"
+     },
+     {
+      "label": "Osc2Octave",
+      "tag": 782538571,
+      "title": "Osc 2 Octave"
+     },
+     {
+      "label": "Osc3Octave",
+      "tag": 782538572,
+      "title": "Osc 3 Octave"
+     },
+     {
+      "label": "Sampl4Octa",
+      "tag": 1753756114,
+      "title": "Sampler 4 Octave"
+     },
+     {
+      "label": "Sampl5Octa",
+      "tag": 1753756115,
+      "title": "Sampler 5 Octave"
+     }
+    ]
+   }
+  ]
+ },
+ "565354416C413161746C617300000000": {
+  "faders_qc": true,
+  "name": "Atlas",
+  "pages": [
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Filter",
+    "vpots": [
+     {
+      "label": "Sample1Flt",
+      "tag": 4251,
+      "title": "Sample 1 Filter"
+     },
+     {
+      "label": "Sam1FltRes",
+      "tag": 4255,
+      "title": "Sample 1 Filter_resonance"
+     },
+     {
+      "label": "Sample2Flt",
+      "tag": 5768,
+      "title": "Sample 2 Filter"
+     },
+     {
+      "label": "Sam2FltRes",
+      "tag": 5772,
+      "title": "Sample 2 Filter_resonance"
+     },
+     {
+      "label": "Sample3Flt",
+      "tag": 5776,
+      "title": "Sample 3 Filter"
+     },
+     {
+      "label": "Sam3FltRes",
+      "tag": 5801,
+      "title": "Sample 3 Filter_resonance"
+     },
+     {
+      "label": "Sample4Flt",
+      "tag": 5805,
+      "title": "Sample 4 Filter"
+     },
+     {
+      "label": "Sam4FltRes",
+      "tag": 5830,
+      "title": "Sample 4 Filter_resonance"
+     }
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Osc",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Env",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Mod",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Voice",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ]
+ },
+ "ABCDEF019182FAEB786C6E4178414432": {
+  "faders_qc": true,
+  "name": "Addictive Drums 2",
+  "pages": [
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Filter",
+    "vpots": [
+     {
+      "label": "KickFltLo",
+      "tag": 18357850,
+      "title": "Kick Filter Lo"
+     },
+     {
+      "label": "KickFltHi",
+      "tag": 18357720,
+      "title": "Kick Filter Hi"
+     },
+     {
+      "label": "SnareFltLo",
+      "tag": 109211181,
+      "title": "Snare Filter Lo"
+     },
+     {
+      "label": "SnareFltHi",
+      "tag": 109211051,
+      "title": "Snare Filter Hi"
+     },
+     {
+      "label": "HiHatFltLo",
+      "tag": 747554990,
+      "title": "HiHat Filter Lo"
+     },
+     {
+      "label": "HiHatFltHi",
+      "tag": 747554860,
+      "title": "HiHat Filter Hi"
+     },
+     {
+      "label": "Tom1FltLo",
+      "tag": 990161015,
+      "title": "Tom 1 Filter Lo"
+     },
+     {
+      "label": "Tom1FltHi",
+      "tag": 990160885,
+      "title": "Tom 1 Filter Hi"
+     }
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Osc",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Env",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Mod",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "faders": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "keys": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "name": "Voice",
+    "vpots": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ]
+ }
+}

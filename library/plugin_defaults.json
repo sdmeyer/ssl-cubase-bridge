@@ -1483,6 +1483,16 @@
   },
   "eq": null
  },
+ "5653544D6C70676D656C6F64796E6520": {
+  "name": "Melodyne",
+  "uc1": {
+   "kind": "other",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
  "5653544B616E666E6675736500000000": {
   "name": "NFuse",
   "uc1": {

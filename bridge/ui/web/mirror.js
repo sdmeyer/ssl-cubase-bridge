@@ -94,11 +94,7 @@
 
   // a key centred on (x, y): lit in its lamp's colour; outlined while held.
   // o: { w, h, label (printed below), icon (on the cap), labelSize, light (a white cap) }
-  // key icons that no character draws well (24 x 24 paths; the same in faces.js)
-  var ICON_PATHS = {
-    cycle: 'M17 3.5l3.5 3.5-3.5 3.5M20.5 7H8a4 4 0 0 0-4 4v1M7 20.5L3.5 17 7 13.5M3.5 17H16a4 4 0 0 0 4-4v-1',
-    click: 'M8.5 3.5h7L19 20.5H5zM6.2 15h11.6M12 15L16.5 5.5'
-  };
+  var ICON_PATHS = window.SSLIcons ? SSLIcons.PATHS : {};   // icons.js
   function key(p, x, y, o, lampOf, pressName) {
     var w = o.w || 15, h = o.h || w;
     var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
@@ -127,7 +123,6 @@
     var r = o.r || 12;
     if (o.arc) {
       var rr = p.S(o.arc), cx = p.X(x), cy = p.Y(y);
-      var a0 = 225 * Math.PI / 180, a1 = -45 * Math.PI / 180;
       el('path', { d: 'M' + (cx + rr * Math.sin(-2.36)) + ' ' + (cy - rr * Math.cos(-2.36)) +
                       ' A' + rr + ' ' + rr + ' 0 1 1 ' + (cx + rr * Math.sin(2.36)) + ' ' + (cy - rr * Math.cos(2.36)),
                    fill: 'none', stroke: '#9a9da3', 'stroke-width': p.S(0.8) }, p.svg);
@@ -843,12 +838,11 @@
     offline.hidden = on;
   }
 
-  var es = null, lastMsg = 0;
+  var es = null;
   function connect() {
     if (es) es.close();
     es = new EventSource(BRIDGE + '/events');
     es.onmessage = function (e) {
-      lastMsg = Date.now();
       try { state = JSON.parse(e.data); } catch (err) { return; }
       var n = ['uf8', 'uf1', 'uc1'].filter(function (k) { return state[k].online; }).length;
       var lt = state.bridge && state.bridge.lights;

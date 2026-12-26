@@ -7,6 +7,7 @@ import json
 import os
 
 from core import paths
+from core import paths as _paths
 
 PATH = os.path.join(paths.ROOT, "plugin_names.json")
 
@@ -32,10 +33,7 @@ def set_name(cid, name):
     d = _user()
     name = str(name or "").strip()[:64]
     d[str(cid).upper()] = name                     # "" hides a built-in name too
-    tmp = PATH + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(d, f, indent=1, sort_keys=True)
-    os.replace(tmp, PATH)
+    _paths.write_json(PATH, d, indent=1, sort_keys=True)
     return d
 
 

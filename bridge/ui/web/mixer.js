@@ -13,7 +13,7 @@
   'use strict';
   var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
   var stripsEl = document.getElementById('strips');
-  var state = null, built = [], sig = [], busy = [], rowsShown = 0;
+  var state = null, built = [], sig = [], busy = [];
   var modeNote = document.getElementById('bankNote');
 
   // ---------------------------------------------------------------- layouts
@@ -59,7 +59,6 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
-  function lit(c) { return c && (c[0] + c[1] + c[2]) > 24; }
   function luma(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }
   function post(action, body) {
     return fetch(BRIDGE + '/mixer/' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body || {}) }).catch(function () { });
@@ -238,7 +237,7 @@
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
-    if (!ins) return '<div class="znote">No inserts</div>';
+    if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
     if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
@@ -425,11 +424,9 @@
       }
       meters(built[i], m);
     }
-    rowsShown = rows;
     if (changed) fitZones();
   }
 
-  var zoneH = 0;
   function fitZones() { }                          // the strips share the window's height; the middle scrolls
 
   // ---------------------------------------------------------------- the fader area's height
