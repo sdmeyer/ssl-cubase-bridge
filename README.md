@@ -435,9 +435,12 @@ is only read, when the browser opens; nothing of it is copied.
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
 drawn as on the Instruments page (the UF8's strips show your tracks' colours), and right
-beside it one panel, top to bottom: the editor of the key you picked, the **UF8's soft-key
-banks** or the **UF1's USER 1–3** (eight V-Pots and four keys each), and **all
-colours**. Click a key on the drawing, a soft key or a USER key. (Older links to the Keys or
+beside it one panel, top to bottom: for the UF8 its **soft-key banks** first, then the editor
+of the key you picked; for the UF1 the editor, then its **USER 1–3** (eight V-Pots and four keys
+each); then **all colours**. Click a key on the drawing, a soft key or a USER key. On the UF8
+drawing, **SOFT 1–5** light as the UF8 lights them (the bank it has on, in the "chosen"
+colour); clicking one, or a bank's SOFT button in the panel, shows that bank and puts it on the
+UF8 too (while the UF8 is on DAW Control). (Older links to the Keys or
 Soft keys tab land here.)
 
 On every mapping page (DAW Control, Instruments, MIDI CC) the controller sits on the left at

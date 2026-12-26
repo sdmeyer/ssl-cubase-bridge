@@ -377,7 +377,13 @@ def layers_get():
     """what the UF8's LAYER 1-3 hold: {"keys": ["daw", "instruments", "midicc"]}"""
     _sc()
     from core import settings as S
-    return {"keys": [S.LAYER_FUNCS[f - 1] for f in S.layers()]}
+    from surfaces.uf8_common import LAYER_COLOURS
+    sc = _sc()
+    cols = []
+    for f in S.layers():                 # each key in its function's colour, as the bridge lights it
+        c = sc.own_colour("uf8", sc.LAYER_ROLES[f - 1], LAYER_COLOURS[f - 1])
+        cols.append([min(255, int(x) * 2 + (int(x) >> 6)) for x in c])
+    return {"keys": [S.LAYER_FUNCS[f - 1] for f in S.layers()], "colours": cols}
 
 
 def layers_set(body):

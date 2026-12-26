@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.32.0: DAW Control > Key Mapping: **SOFT 1–5 on the UF8 drawing light as the UF8 does**
+  (the bank it has on, none when it has none), following SOFT presses on the UF8. Clicking SOFT
+  1–5 on the drawing, or a bank in the panel, now puts that bank on the UF8 too (while it's on
+  DAW Control), instead of opening the key's colours. The panel shows the UF8's soft-key banks
+  first, the picked key's editor and all colours below. Instruments and MIDI CC: the LAYER keys
+  on the drawing use the colours you gave each layer (bright for that page's layer, dim for the
+  others) instead of amber.
 - v0.31.0: Mixer: **Cubase's own channel** on every strip: the striped box before the slot
   boxes shows the track's pre-filter (gain, polarity, low and high cut) and four-band channel EQ,
   with the EQ curve, and it's what a track with no plug-ins shows. **Plug-in windows**: a window

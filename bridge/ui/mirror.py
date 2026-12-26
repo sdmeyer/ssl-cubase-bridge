@@ -83,7 +83,7 @@ def _uf8_new():
                     "meterIn": 0, "meterOut": 0, "comp": 0, "gate": 0, "fader": 0.0,
                     "touched": False, "solo": [0, 0, 0], "cut": [0, 0, 0], "sel": [0, 0, 0],
                     "soft": [0, 0, 0], "pot": 0} for _ in range(8)],
-        "selMask": 0,
+        "selMask": 0, "bank": 0,
         "keys": {name: [0, 0, 0] for name in UF8_KEYS.values()},
         "pressed": [],
     }
@@ -547,6 +547,17 @@ def turned(dev_name, ident):
             else:
                 STATE["uf1"].setdefault("turned", {})[str(ident)] = time.time()
             _bump()
+    except Exception:
+        pass
+
+
+def uf8_bank(n):
+    """the soft-key bank SOFT 1-5 has on the top soft keys (0: none), for DAW Control"""
+    try:
+        with _lock:
+            if STATE["uf8"].get("bank") != n:
+                STATE["uf8"]["bank"] = n
+                _bump()
     except Exception:
         pass
 

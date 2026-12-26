@@ -65,7 +65,7 @@
     c.appendChild(el('h3', '', 'Soft-key banks'));
     c.appendChild(el('div', 'sub', 'The eight keys above the strips. On the DAW Control layer SOFT 1\u20135 pick a bank; again, or V-POT, gives the keys back their own job.'));
     c.appendChild(pills(data.banks.map(function (b, i) { return ['SOFT ' + (i + 1), 'SOFT ' + (i + 1) + ': ' + b.name]; }), sel.bank,
-      function (i) { sel = { where: 'uf8', set: 0, bank: i, key: null }; changed(); }));
+      function (i) { sel = { where: 'uf8', set: 0, bank: i, key: null }; toUF8(i); changed(); }));
     var b = data.banks[sel.bank];
     var nm = el('input', 'skname'); nm.value = b.name; nm.maxLength = 16; nm.title = 'The bank\u2019s name';
     nm.onchange = function () { b.name = nm.value.trim() || 'Bank ' + (sel.bank + 1); save('uf8'); };
@@ -222,6 +222,12 @@
   }
 
   // for Key Mapping (keys.js): o { api, state }, h { onSelect, onChange }
+  // a bank picked here goes onto the UF8 too, as SOFT 1-5 would (while it's on DAW Control)
+  var uf8Bank = null;                             // the bank the UF8 has on (0: none), null: not known yet
+  function toUF8(i) {
+    uf8Bank = i + 1;
+    fetch(BRIDGE + '/mixer/bank', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ bank: i + 1 }) }).catch(function () { });
+  }
   window.SoftKeysPage = {
     // the panel section for the UF8 or UF1 (Cubase's data loads the first time)
     section: function (surf, o, h) {
@@ -238,7 +244,13 @@
       sel = { where: where, set: where === 'uf1' ? set : 0, bank: where === 'uf1' ? 0 : sel.bank, key: key }; vsel = null;
     },
     pickVpot: function (set, i) { uset = set; sel.key = null; vsel = set * 8 + i; loadMapped(); },
-    pickBank: function (b) { sel = { where: 'uf8', set: 0, bank: b, key: null }; vsel = null; },
+    pickBank: function (b, fromApp) { sel = { where: 'uf8', set: 0, bank: b, key: null }; vsel = null; if (fromApp) toUF8(b); else uf8Bank = b + 1; },
+    // the UF8's own bank, from the bridge (0: none on): the drawing lights only that one
+    uf8Bank: function (n) {
+      if (n === undefined) return uf8Bank;
+      uf8Bank = n;
+      if (n > 0 && sel.where === 'uf8') sel = { where: 'uf8', set: 0, bank: n - 1, key: sel.bank === n - 1 ? sel.key : null };
+    },
     // for the drawings (keys.js): the UF8 bank shown, its eight keys; the UF1 USER mode shown
     bankView: function () {
       if (!data || !data.banks[sel.bank]) return null;

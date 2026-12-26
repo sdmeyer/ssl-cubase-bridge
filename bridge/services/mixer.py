@@ -19,6 +19,7 @@ http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<actio
   open                  the page is showing (sent every 2 s; the feed stops 6 s after the last)
   pick    strip slot    show that insert on the strip
   bypass  strip slot    insert on / off (slot 0: Cubase's channel EQ)
+  bank    bank          DAW Control: put soft-key bank 1-5 on the UF8 (the app's DAW Control page)
   window  strip slot    the insert's plug-in window open / close (slot 0: Channel Settings)
   turn    strip knob steps   a control of the shown insert (steps +-1 = 0.5 %, the script
                         steps on until the plug-in's value text changes)
@@ -343,6 +344,9 @@ def _act(act, a):
         _last_open = time.monotonic()
         if not _on:
             tick(force=True)
+    elif act == "bank":                 # not the Mixer's: DAW Control's soft-key bank on the UF8
+        ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 5))
+        return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
     elif not 0 <= s < 8:
         return 400, "application/json", b'{"message":"strip"}'
     elif act == "pick":

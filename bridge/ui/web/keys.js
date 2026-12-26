@@ -102,6 +102,13 @@
   }
   function keyNode(p, k, pos, label) {
     var c = keyColour(k), lit = k.roles.length > 0;
+    var bankN = surface === 'uf8' && /^Soft [1-5]$/.test(k.name) ? +k.name.slice(5) : 0;
+    if (bankN) {                                  // SOFT 1-5: the bank shown lit as the UF8 lights it, the others dim
+      var bv = window.SoftKeysPage && SoftKeysPage.bankView && SoftKeysPage.bankView(), ub = SoftKeysPage.uf8Bank ? SoftKeysPage.uf8Bank() : null,
+          chosen = ub === null || ub === undefined ? bv && bv.bank === bankN - 1 : ub === bankN;
+      var rr = role(chosen ? 'Soft-key bank: chosen' : 'Soft-key bank: others');
+      if (rr) c = chosen ? shown(rr) : shown(rr).map(function (x) { return Math.round(x * 0.45); });
+    }
     var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : '') + (lit ? '' : ' dark'),
                      pos[0], pos[1], pos[2], pos[3]);
     var icon = pos[4] || '';
@@ -116,7 +123,10 @@
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
     if (F.ICONS && F.ICONS[icon]) b.insertAdjacentHTML('beforeend', F.ICONS[icon]);   // drawn: cycle, metronome
     else if (icon) { p.fs(b, pos[5] || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(icon)); }
-    b.onclick = function () { selKey = k.name; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
+    b.onclick = bankN && window.SoftKeysPage
+      ? function () { selKey = null; SoftKeysPage.pickBank(bankN - 1, true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
+      : function () { selKey = k.name; scrollToEd = true; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
+    if (bankN) b.title = 'SOFT ' + bankN + ': show this bank (and put it on the UF8)';
     if (label) p.label(pos[0], p.below(pos[1] + pos[3] / 2), label);
     return b;
   }
@@ -350,23 +360,42 @@
     w.innerHTML = '';
     (surface === 'uf8' ? drawUF8 : drawUF1)(w);
   }
+  var scrollToEd = false;
+  // which bank the UF8 really has on (the bridge's mirror), so the drawing lights that one
+  var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
+  function syncBank() {
+    if (!window.SoftKeysPage || !SoftKeysPage.uf8Bank) return;
+    fetch(BRIDGE + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
+      var n = st && st.uf8 && st.uf8.bank;
+      if (typeof n !== 'number' || n === SoftKeysPage.uf8Bank()) return;
+      SoftKeysPage.uf8Bank(n);
+      if (host && host.isConnected && surface === 'uf8') draw();
+    }).catch(function () { });
+  }
   function drawPicker() {
     var panel = opts.picker, top = panel.firstChild ? panel.firstChild.scrollTop : 0;
     panel.innerHTML = '';
     var scroll = el('div', 'pscroll');
     panel.appendChild(scroll);
     var ed = el('div', 'pedit');
+    // the UF8: its soft-key banks always first, the key you picked and all colours below them
+    if (surface === 'uf8' && window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
     scroll.appendChild(ed);
     keyEditor(ed);
-    if (window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
+    if (surface !== 'uf8' && window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
     scroll.appendChild(coloursPanel());
     scroll.scrollTop = top;
+    if (surface === 'uf8' && selKey && scrollToEd) {               // a key picked on the drawing: its editor into view
+      scrollToEd = false;
+      var r = ed.getBoundingClientRect(), pr = scroll.getBoundingClientRect();
+      if (r.top < pr.top || r.top > pr.bottom - 60) scroll.scrollTop += r.top - pr.top - 8;
+    }
   }
   function keyEditor(box) {
     var k = selKey && keyOf(selKey);
     if (!k) {
       if (window.SoftKeysPage && SoftKeysPage.selected()) { SoftKeysPage.editor(box); return; }
-      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or a soft key below for its label, colour and commands.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
+      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or one of the bank\u2019s keys above for its label, colour and commands. SOFT 1\u20135 on the drawing pick a bank, here and on the UF8.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
       return;
     }
     var ph = el('div', 'ph');
@@ -416,7 +445,9 @@
       surface = 'uf1'; selKey = null; SoftKeysPage.pickKey('uf1', h.user[0], h.id - 0x19); draw(); return;
     }
     if (h.dev === 'uf8' && h.id >= 0x69 && h.id <= 0x6D && window.SoftKeysPage) {   // SOFT 1-5: that bank, on the strips
-      surface = 'uf8'; selKey = null; SoftKeysPage.pickBank(h.id - 0x69); draw(); return;
+      surface = 'uf8'; selKey = null; SoftKeysPage.pickBank(h.id - 0x69); draw();
+      setTimeout(syncBank, 200);                  // pressed again, the UF8 gave the keys back: none lit
+      return;
     }
     var k = data.surfaces[h.dev] && data.surfaces[h.dev].keys.filter(function (x) { return x.id === h.id; })[0];
     if (k) {
@@ -430,7 +461,7 @@
       F = window.Faces; host = main; opts = o;
       if (!listening && F.onHand) { listening = true; F.onHand(onHand); }
       if (o.surface) surface = o.surface;
-      o.api('/api/keys').then(function (d) { data = d; draw(); })
+      o.api('/api/keys').then(function (d) { data = d; draw(); syncBank(); })
         .catch(function () { main.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
     }
   };

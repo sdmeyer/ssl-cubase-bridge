@@ -4488,6 +4488,25 @@
   },
   "eq": null
  },
+ "7581A2D834BE4C69BFD772E202DCB9B1": {
+  "name": "Virtual Microphone System",
+  "uc1": {
+   "kind": "cs",
+   "exact": false,
+   "knobs": {
+    "12": {
+     "tag": 4202,
+     "title": "Input Trim"
+    },
+    "22": {
+     "tag": 4210,
+     "title": "Output Trim"
+    }
+   },
+   "keys": {}
+  },
+  "eq": null
+ },
  "878759CFA43E49F58785302AF2BDAF65": {
   "name": "Virtual Tape Machines",
   "uc1": {

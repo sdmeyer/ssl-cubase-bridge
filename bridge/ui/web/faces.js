@@ -106,12 +106,16 @@
   var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
   var PALETTE = { 1: [184, 188, 255], 2: [255, 32, 32], 3: [32, 224, 64], 4: [32, 64, 255], 5: [16, 224, 240], 6: [192, 32, 255],
                   7: [255, 224, 0], 8: [255, 138, 0], 9: [80, 32, 255], 10: [160, 255, 160], 11: [192, 128, 255], 12: [156, 158, 255] };
-  var live = { layers: null, colours: null }, painters = [];
+  var live = { layers: null, layerRgb: null, colours: null }, painters = [];
   function livePaint() { painters = painters.filter(function (f) { try { return f() !== false; } catch (e) { return false; } }); }
   function liveLoad() {
     if (!painters.length && live.layers && live.colours) return;
     fetch('/api/layers', { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.keys && String(d.keys) !== String(live.layers)) { live.layers = d.keys; livePaint(); } }).catch(function () { });
+      .then(function (d) {
+        if (d && d.keys && (String(d.keys) !== String(live.layers) || String(d.colours) !== String(live.layerRgb))) {
+          live.layers = d.keys; live.layerRgb = d.colours || null; livePaint();
+        }
+      }).catch(function () { });
     fetch(BRIDGE + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
       var ss = st && st.uf8 && st.uf8.strips;
       if (!ss) return;
@@ -265,9 +269,14 @@
     painters.push(function () {
       if (!onPage(p)) return false;
       var on = m.layerFunc && live.layers ? live.layers.indexOf(m.layerFunc) + 1 : m.layer;
+      // each LAYER key in the colour you gave its layer (Key Mapping), as the UF8 lights it:
+      // bright for this page's layer, dim for the others
       lkeys.forEach(function (k, n) {
-        k.r.setAttribute('fill', on === n + 1 ? '#e0a030' : '#1c1d20');
-        if (k.t) k.t.setAttribute('fill', on === n + 1 ? '#111' : '#8a8d93');
+        var c = live.layerRgb && live.layerRgb[n], lit = on === n + 1;
+        if (!c) { k.r.setAttribute('fill', lit ? '#b8bcc4' : '#1c1d20'); if (k.t) k.t.setAttribute('fill', lit ? '#111' : '#8a8d93'); return; }
+        var f = lit ? 1 : 0.32, rgb = c.map(function (x) { return Math.round(x * f + 28 * (1 - f)); });
+        k.r.setAttribute('fill', 'rgb(' + rgb.join(',') + ')');
+        if (k.t) k.t.setAttribute('fill', lit && (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) > 150 ? '#111' : '#f2f2f2');
       });
     });
     livePaint();

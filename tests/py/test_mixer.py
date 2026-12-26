@@ -75,6 +75,8 @@ def test_actions_to_script():
         mixer.handle("/mixer/turn", b'{"strip": 0, "knob": 28, "steps": -5}')
         mixer.handle("/mixer/key", b'{"strip": 0, "key": 20}')
         mixer.handle("/mixer/set", b'{"strip": 7, "field": 1, "value": 0.5}')
+        mixer.handle("/mixer/set", b'{"strip": 2, "field": 11, "value": 1}')
+        mixer.handle("/mixer/window", b'{"strip": 4, "slot": 0}')
         assert mixer.handle("/mixer/set", b'{"strip": 9}')[0] == 400
     finally:
         u8.midi = was
@@ -83,6 +85,24 @@ def test_actions_to_script():
     assert [0x1D, 3, 2, 0] in body and [0x1D, 3, 2, 1] in body
     assert [0x1E, 0, 28, 59] in body and [0x1E, 0, 84, 64] in body
     assert [0x1F, 7, 1, 64, 0] in body
+    assert [0x1F, 2, 11, 127, 127] in body and [0x1D, 4, 0, 2] in body
+
+
+def test_app_picks_the_uf8_soft_key_bank():
+    S = build()
+    u8 = S["uf8"]
+    sent, was = [], u8.midi
+    u8.midi = lambda m: sent.append(list(m))
+    try:
+        r = mixer.handle("/mixer/bank", b'{"bank": 3}')
+        assert json.loads(r[2]) == {"ok": True} and u8.bank == 3
+        assert json.loads(mirror.snapshot()[0])["uf8"]["bank"] == 3
+        assert [0x19, 0, 3] == [m[4:-1] for m in sent if m[4] == 0x19][-1][:3]   # the script told
+        u8.layer = 2                                             # Instruments: not DAW Control
+        assert json.loads(mixer.handle("/mixer/bank", b'{"bank": 1}')[2]) == {"ok": False} and u8.bank == 3
+    finally:
+        u8.midi = was
+        u8.layer = 1
 
 
 def test_plugin_manager_list_and_load():

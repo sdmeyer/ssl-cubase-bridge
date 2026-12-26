@@ -29,7 +29,22 @@ class BanksMixin:
         self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x19, 0, n, kind, 0xF7])
         self.paint_bank_keys()
         self.paint_top_keys()
+        try:
+            from ui import mirror
+            mirror.uf8_bank(n)
+        except Exception:
+            pass
         log("UF8: soft-key bank %s" % (SC.banks()[n - 1]["name"] if n else "off (the tracks' own)"))
+
+    def app_bank(self, n):
+        """the app's DAW Control page picked bank n (1-5): on the UF8 too, while it's on DAW
+        Control (LAYER for daw, no instrument CC layer); False when it isn't"""
+        with self.lock:
+            if self.layer != 1 or self.orch or not 1 <= n <= 5:
+                return False
+            if n != self.bank:
+                self.set_bank(n)
+            return True
 
     def paint_bank_keys(self):
         """SOFT 1-5 on DAW Control: the bank shown lit, the others dim; elsewhere the script's"""
