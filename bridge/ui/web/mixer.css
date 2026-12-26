@@ -26,7 +26,7 @@ body.mixer { overflow: hidden; }
 @media (max-width: 1800px) { #bar .foldbar > button kbd { display: none; } }   /* the key is in the button's tip */
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
-/* the eight strips share the window's width: 150 px each at least, 340 at most */
+/* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 340 px at most */
 #strips { --footH: 400px; display: flex; gap: 3px; min-width: 1221px; align-items: stretch; height: 100%; }
 .foldbar { display: inline-flex; align-items: center; gap: 6px; }
 .foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
@@ -42,7 +42,7 @@ body.mixer { overflow: hidden; }
 .keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .keymenu .pop button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 
-.strip { flex: 1 1 0; min-width: 150px; max-width: 340px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
+.strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 /* the selected track and the shown insert: a lighter violet than --sel, with a soft glow, so they
  read at a glance on the dark strips */
@@ -339,8 +339,13 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
   .sws .cell { flex-direction: row; gap: 4px; }
   .sws .sw { width: 14px; height: 16px; }
   .sws .sw i { width: 12px; height: 12px; border-radius: 2px; }
-  .row.inl { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 4px; }
+  .row.inl { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 2px; }
   .row.inl .rlab { height: 34px; white-space: normal; line-height: 1.2; letter-spacing: .04em; }
 }
-/* a low window: a shorter screen at the top of the strips */
-@media (max-height: 820px) { .lcdwrap { padding: 4px; } .lcd { height: 104px; } .lcd .mid { padding: 4px 6px 2px; } }
+/* Wide, in a low window: a shorter screen at the top of the strips */
+.wide .strip { flex: 1 1 0; min-width: 150px; max-width: 340px; }
+@media (max-height: 820px) { .wide .lcdwrap { padding: 4px; } .wide .lcd { height: 104px; } .wide .lcd .mid { padding: 4px 6px 2px; } }
+/* 150 px strips: a dB value under each of three knobs, none touching the next */
+#strips:not(.wide) .vw .v { font-size: 10.5px; padding: 0 1.5px; }
+#strips:not(.wide) .vw .u { font-size: 8px; }
+#strips:not(.wide) .vw { gap: 0; }

@@ -259,6 +259,8 @@ treat it.
   beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
   **Faders** in the top bar (key **F**) hides or shows the faders and pan on every strip.
+  **Wide** (key **W**) lets the strips widen to fill the window; off, they are 150 px with square
+  screens, as on the UF8. The app remembers it.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

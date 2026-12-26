@@ -64,7 +64,7 @@ def world():
         u.on_midi(sx(0x38, 0x50, s, 0, 96, 0, *T("-3.0")))
         rows = ["0~strip~1~1~Cubase Channel~", "1~strip~1~1~Strip One~AA", "2~eq~0~1~Second EQ~BB"]
         u.on_midi(sx(0x38, 0x51, s, *T("|".join(rows))))
-        u.on_midi(sx(0x38, 0x52, s, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|b20~1")))
+        u.on_midi(sx(0x38, 0x52, s, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|26~300~-12.0 dB~Gate Range|25~200~-22.0 dB~Gate Threshold|23~150~-88.8 ms~Gate Release|b20~1")))
     u.on_midi(sx(0x38, 0x55, 0, 1))
 
 
@@ -300,17 +300,29 @@ def test_start_and_stop_are_on_every_page():
         wait("Start or Stop", lambda: any(b.is_visible() for b in PAGE.locator("#bar button").all() if b.inner_text() in ("Start bridge", "Stop bridge")))
 
 
-def test_strips_fill_the_window_and_values_never_touch():
+CLASH = """() => { const v = [...document.querySelectorAll('.vw')].map(e => { const c = [...e.children].map(x => x.getBoundingClientRect());
+          return [c[0].left, c[c.length - 1].right, c[0].top, e.textContent]; });
+          return v.filter((a, i) => v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] + .5)).map(a => a[3]); }"""
+
+
+def test_strips_are_square_until_wide_and_values_never_touch():
     go("mixer.html")
     wait("values", lambda: PAGE.locator(".vw").count() > 0)
+    for h in (1000, 760):                          # as it opens: 150 px, the screen square
+        PAGE.set_viewport_size({"width": 1900, "height": h})
+        PAGE.wait_for_timeout(200)
+        r = PAGE.evaluate("() => ['.strip', '.lcd'].map(q => document.querySelector(q).getBoundingClientRect()).map(b => [b.width, b.height])")
+        assert abs(r[0][0] - 150) < 0.5 and abs(r[1][0] - r[1][1]) < 6, r
+    assert not PAGE.evaluate(CLASH)
+    PAGE.locator('#bar [data-foldall="wide"]').click()
+    go("mixer.html")                                # remembered
+    wait("values", lambda: PAGE.locator(".wide .vw").count() > 0)
     for w, h in ((2560, 1400), (1760, 1000), (1600, 900), (1300, 700)):
         PAGE.set_viewport_size({"width": w, "height": h})
         PAGE.wait_for_timeout(250)
         right = PAGE.evaluate("() => document.querySelectorAll('.strip')[7].getBoundingClientRect().right")
         assert w - right < 8, (w, right)
-        clash = PAGE.evaluate("""() => { const v = [...document.querySelectorAll('.vw')].map(e => { const c = [...e.children].map(x => x.getBoundingClientRect());
-          return [c[0].left, c[c.length - 1].right, c[0].top, e.textContent]; });
-          return v.filter((a, i) => v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] + .5)).map(a => a[3]); }""")
+        clash = PAGE.evaluate(CLASH)
         assert not clash, (w, clash)
 
 

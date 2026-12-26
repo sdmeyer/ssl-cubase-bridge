@@ -103,9 +103,13 @@
   var keysFor = load('mixer.foldKeys', { dyn: 'd', eq: 'e', ins: 'i' });
   if (keysFor.ins === undefined) keysFor.ins = 'i';
   if (keysFor.fader === undefined) keysFor.fader = 'f';
-  var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden
+  if (keysFor.wide === undefined) keysFor.wide = 'w';
+  var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
   // F (Shortcuts): the pan and fader area at the foot of every strip hidden or shown; no heading for it
   function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
+  // W (Wide): the strips widen to fill the window; off (to start with), 150 px and square screens as on the UF8
+  function setWide(on) { view.wide = on; save('mixer.view', view); applyWide(); paintFoldBar(); }
+  function applyWide() { stripsEl.classList.toggle('wide', !!view.wide); if (built.length) { fitZones(); moreHints(); } }
   function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', !!view.noFoot); if (built.length) { fitZones(); moreHints(); } }
   // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
   // when it's switched on; clicking its heading opens it anyway until its switch changes
@@ -129,7 +133,7 @@
   function paintFoldBar() {
     if (!foldBar) return;
     foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : w === 'fader' ? !view.noFoot : !fold[w];
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : w === 'fader' ? !view.noFoot : w === 'wide' ? !!view.wide : !fold[w];
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
@@ -146,7 +150,7 @@
         k.textContent = 'press a key\u2026';
         return;
       }
-      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else if (w === 'fader') setFootHidden(!view.noFoot); else setFold(w, !fold[w]); }
+      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide); else setFold(w, !fold[w]); }
     });
     paintFoldBar();
   }
@@ -155,7 +159,7 @@
       e.preventDefault();
       if (e.key !== 'Escape') {
         var k = e.key === 'Backspace' || e.key === 'Delete' ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        ['dyn', 'eq', 'ins', 'fader'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
+        ['dyn', 'eq', 'ins', 'fader', 'wide'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
         keysFor[capturing] = k; save('mixer.foldKeys', keysFor);
       }
       var el = foldBar.querySelector('[data-setkey="' + capturing + '"]');
@@ -170,6 +174,7 @@
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     ['dyn', 'eq'].forEach(function (w) { if (keysFor[w] && key === keysFor[w]) { e.preventDefault(); setFold(w, !fold[w]); } });
     if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); setList(!view.list); }
+    if (keysFor.wide && key === keysFor.wide) { e.preventDefault(); setWide(!view.wide); }
     if (keysFor.fader && key === keysFor.fader) { e.preventDefault(); setFootHidden(!view.noFoot); }
   });
 
@@ -604,6 +609,7 @@
   }, true);
   stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) { footMine = null; save('mixer.footH', null); setFoot(footWant()); } });
   applyFoot();
+  applyWide();
   window.addEventListener('resize', function () { if (built.length) fitZones(); });
   stripsEl.addEventListener('keydown', function (e) {
     if (!e.target.closest || !e.target.closest('.grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;

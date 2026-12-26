@@ -765,13 +765,29 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def _window_size(webview):
-    """the window to start with: 1760 x 1040, where the Mixer's strips show their controls side by
-    side, or what fits on this Mac's screen"""
+    """the window's size when it isn't maximized (the green button): 1760 x 1040, or what fits on
+    this Mac's screen"""
     try:
         scr = webview.screens[0]
         return max(900, min(1760, int(scr.width * 0.94))), max(480, min(1040, int(scr.height * 0.86)))
     except Exception:                            # an older pywebview, or no screen to ask
         return 1440, 820
+
+
+def _maximize(win):
+    """fill the screen the window is on, between the menu bar and the Dock (pywebview's own
+    maximize takes the whole screen, so the bottom of the page would be behind the Dock)"""
+    try:
+        from PyObjCTools import AppHelper
+
+        def fill():
+            ns = win.native
+            screen = ns.screen()
+            if screen is not None:
+                ns.setFrame_display_(screen.visibleFrame(), True)
+        AppHelper.callAfter(fill)
+    except Exception as e:                       # it opens at _window_size then
+        print("couldn't maximize the window: %s" % e, flush=True)
 
 
 def main():
@@ -802,8 +818,9 @@ def main():
             pass
     else:
         w, h = _window_size(webview)
-        webview.create_window("SSL Bridge", url, width=w, height=h, min_size=(900, 420),
-                              background_color="#101113")
+        win = webview.create_window("SSL Bridge", url, width=w, height=h, min_size=(900, 420),
+                                    background_color="#101113")
+        win.events.shown += lambda: _maximize(win)
         webview.start(private_mode=False)            # keeps the page's settings between runs
     if _child and _child.poll() is None:             # a bridge this app started stops with it
         stop()

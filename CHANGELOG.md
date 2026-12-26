@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.39.0: The Mixer's strips are 150 px again, their screens square as on the UF8. **Wide** in the
+  Mixer's bar (key **W**, changeable under Shortcuts) lets them widen to fill the window, as in
+  v0.38.0; the app remembers it. The app opens with its **window maximized**. The Cubase scripts
+  are unchanged.
 - v0.38.0: Pages that fit their window. **Nothing in the top bar is cut off** any more: what doesn't
   fit moves into a **More** menu. **Start / Stop bridge** is on every page. The **Mixer's strips
   widen** to fill the window, so names and units fit; on a wide window FAST, PEAK and S/C sit beside

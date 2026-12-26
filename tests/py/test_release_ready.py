@@ -254,3 +254,22 @@ def test_release_versions_must_agree():
     assert C.problems() == []
     v = C.versions()["bridge/ssl_bridge.py"]
     assert C.problems("v" + v) == [] and len(C.problems("v99.0.0")) == 3
+
+
+def test_the_window_opens_filling_the_screen_above_the_dock():
+    import sys
+    import types
+    import app
+    got = []
+    screen = types.SimpleNamespace(visibleFrame=lambda: "between menu bar and Dock")
+    native = types.SimpleNamespace(screen=lambda: screen, setFrame_display_=lambda f, d: got.append(f))
+    helper = types.SimpleNamespace(callAfter=lambda f: f())
+    old = sys.modules.get("PyObjCTools")
+    sys.modules["PyObjCTools"] = types.SimpleNamespace(AppHelper=helper)
+    try:
+        app._maximize(types.SimpleNamespace(native=native))
+    finally:
+        sys.modules.pop("PyObjCTools")
+        if old:
+            sys.modules["PyObjCTools"] = old
+    assert got == ["between menu bar and Dock"]
