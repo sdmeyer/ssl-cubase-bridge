@@ -20,6 +20,6 @@
   your projects; GitHub sees your IP address, as with any web request. Offline, nothing
   happens. See `bridge/ui/appinfo.py`.
 - **Copy diagnostics** (About in the app) copies versions, macOS, which controllers are
-  connected, the Cubase scripts' state and recent log lines, with track and plug-in names,
-  serial numbers, raw controller data and your home folder's path taken out. The app shows the
+  connected, the Cubase scripts' state and recent log lines. Only kinds of log line known to
+  hold no track, plug-in or file names, serial numbers or paths are copied; the rest are counted. The app shows the
   exact text before you paste it anywhere; nothing is sent by the app itself.

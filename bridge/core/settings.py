@@ -144,6 +144,37 @@ def _merge(base, user):
     return base
 
 
+class Broken(ValueError):
+    """settings.json can't be read as it is: nothing is saved over it"""
+
+
+def read_raw(path=None):
+    """settings.json as it is on disk; {} when there is none; Broken when it isn't valid"""
+    try:
+        with open(path or PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:
+        where = " (line %d)" % e.lineno if getattr(e, "lineno", None) else ""
+        raise Broken("settings.json has a mistake in it%s, so nothing was saved over it. Correct it, or "
+                     "move the file away to start fresh, then try again." % where)
+    except OSError as e:
+        raise Broken("settings.json can't be read (%s), so nothing was saved." % type(e).__name__)
+    if not isinstance(raw, dict):
+        raise Broken("settings.json isn't a settings file any more, so nothing was saved over it.")
+    return raw
+
+
+def problem(path=None):
+    """what's wrong with settings.json, or None"""
+    try:
+        read_raw(path)
+        return None
+    except Broken as e:
+        return str(e)
+
+
 def load():
     cfg = copy.deepcopy(DEFAULTS)
     if not os.path.exists(PATH):
@@ -154,10 +185,9 @@ def load():
             log("settings: could not write %s: %s" % (PATH, e))
         return cfg
     try:
-        with open(PATH) as f:
-            user = json.load(f)
-    except (OSError, ValueError) as e:
-        log("settings: %s is not valid JSON (%s); using defaults" % (PATH, e))
+        user = read_raw()
+    except Broken as e:
+        log("settings: using the built-in settings. %s" % e)
         return cfg
     user, migrated = migrate(user)
     missing = [k for k in DEFAULTS if k not in user]
@@ -207,6 +237,10 @@ def reload_if_changed():
     if m == _mtime[0]:
         return False
     _mtime[0] = m
+    bad = problem()
+    if bad:                                      # half-edited: keep what's in use
+        log("settings: keeping the ones in use. %s" % bad)
+        return False
     SETTINGS = load()
     log("settings: re-read %s" % PATH)
     return True
@@ -305,11 +339,7 @@ def orchestral_faders():
 def put_section(section, key, value):
     """settings.json[section][key] = value, written at once (the rest of the file as it is);
     returns the new SETTINGS"""
-    try:
-        with open(PATH) as f:
-            raw = json.load(f)
-    except (OSError, ValueError):
-        raw = copy.deepcopy(DEFAULTS)
+    raw = read_raw() or copy.deepcopy(DEFAULTS)  # (Broken: refused, the file stays as it is)
     sec = raw.get(section)
     if not isinstance(sec, dict):
         sec = raw[section] = copy.deepcopy(DEFAULTS.get(section) or {})

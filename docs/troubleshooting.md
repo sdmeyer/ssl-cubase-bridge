@@ -29,6 +29,16 @@ or restart Cubase. If the note stays after reloading, the app couldn't write the
 where Cubase reads them: run `./setup.sh` once in Terminal (in the bridge's folder), press Start,
 and reload again.
 
+**"This folder has a newer … script than the one installed for Cubase"**
+You updated the folder while the bridge kept running. Press **Stop**, then **Start** (or reopen
+the app): that installs the scripts. Then reload them in Cubase. If the note stays, run
+`./setup.sh` once in Terminal.
+
+**"settings.json has a mistake in it"**
+The file was edited by hand and isn't valid any more (often a comma too many). The bridge keeps
+the settings it has, and the app won't save over the file. Correct the line it names, or move
+the file away to start with the built-in settings.
+
 **"Cubase is open but its bridge scripts haven't said hello"**
 - In Cubase, open **Studio > MIDI Remote Manager**. Community UF8 Bridge, UF1 Bridge and UC1
   Bridge should be listed. If one isn't, add it on the MIDI Remote tab with **+ (Add MIDI
@@ -100,5 +110,5 @@ nothing on the controllers.
 ## Logs
 
 The bridge's log is `~/Library/Logs/SSL-Cubase-Bridge.log` (`./agent.sh log` follows it).
-**About > Copy diagnostics** in the app copies its recent lines with names, serial numbers and
-paths taken out, which is the best thing to paste into an issue.
+**About > Copy diagnostics** in the app copies those of its recent lines that hold no names,
+serial numbers or paths, which is the best thing to paste into an issue.

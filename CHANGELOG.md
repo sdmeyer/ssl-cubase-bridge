@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.34.1: Fixes. **Copy diagnostics** now copies only the kinds of log line known to hold no
+  names; before, a scan's track name, an instrument's name or a soft-key bank's name could be in
+  it. After a `git pull` with the bridge still running, the app no longer asks for a script
+  reload that can't help yet: opening the app or pressing Start installs the scripts first, and
+  a note says so when they aren't installed. A mistake in a hand-edited `settings.json` is
+  reported with its line, and nothing is saved over the file; other data files that can't be
+  read are copied (`.bak`) before being replaced. **Stop** ends only the bridge itself, never
+  another program that has its file open. About says when GitHub couldn't be reached, and tries
+  again within the hour. The Cubase scripts are unchanged.
 - v0.34.0: Getting ready for 1.0. **The app now tells you** (a note at the bottom right of every
   page) when SSL 360° holds the controllers, a controller is unplugged, Cubase runs older copies
   of the scripts and needs Reload Scripts, Cubase is open without the scripts, the running

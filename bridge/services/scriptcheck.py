@@ -23,7 +23,9 @@ GRACE = 6.0                     # seconds after a script is first heard before "
 _lock = threading.Lock()
 _heard = {}                     # unit -> when a message from its script first came
 _ids = {}                       # unit -> the ID it reported
-_expected = {"at": 0.0, "ids": {}}
+_expected = {"at": 0.0, "ids": {}, "installed": {}}
+_behind = {}                    # unit -> since when the installed script hasn't been this folder's
+SETTLE = 8.0
 
 
 def fingerprint(text):
@@ -50,15 +52,30 @@ def expected():
     tools = os.path.join(paths.ROOT, "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)
-    ids = {}
+    ids, inst = {}, {}
     try:
         import install_scripts as I
         for u in UNITS:
             ids[u] = script_id(I._rendered(u))
+            try:                                 # only through setup.sh's links: Documents is off limits
+                with open(I._live(u), encoding="utf-8") as fh:
+                    inst[u] = script_id(fh.read()) or ""
+            except OSError:
+                inst[u] = None
+            if inst[u] is not None and ids[u] and inst[u] != ids[u]:
+                _behind.setdefault(u, now)
+            else:
+                _behind.pop(u, None)
     except Exception:
         pass
-    _expected.update(at=now, ids=ids)
+    _expected.update(at=now, ids=ids, installed=inst)
     return ids
+
+
+def _not_installed(u, now):
+    """Cubase's copy isn't this folder's yet (a git pull while the bridge runs): reloading can't
+    help until it's installed. A few seconds' grace: a saved key command rewrites it anyway."""
+    return u in _behind and now - _behind[u] >= SETTLE
 
 
 def heard(unit):
@@ -75,7 +92,8 @@ def report(unit, text):
 
 
 def status(units=UNITS):
-    """unit -> "ok", "old" (Cubase runs another build: reload) or "none" (not heard from yet)"""
+    """unit -> "ok", "old" (Cubase runs another build than the one installed: reload), "install"
+    (this folder's script isn't installed yet: Stop and Start first) or "none" (not heard from)"""
     exp = expected()
     now = time.monotonic()
     out = {}
@@ -83,8 +101,11 @@ def status(units=UNITS):
         for u in units:
             if u not in _heard:
                 out[u] = "none"
+            elif _not_installed(u, now):
+                out[u] = "install"
             elif u in _ids:
-                out[u] = "ok" if not exp.get(u) or _ids[u] == exp.get(u) else "old"
+                want = _expected["installed"].get(u) or exp.get(u)
+                out[u] = "ok" if not want or _ids[u] == want else "old"
             else:
                 out[u] = "old" if now - _heard[u] > GRACE else "none"
     return out
@@ -95,4 +116,5 @@ def reset():
     with _lock:
         _heard.clear()
         _ids.clear()
+        _behind.clear()
     _expected["at"] = 0.0

@@ -8,8 +8,8 @@ sends nothing about you; turn it off in About (app.json "update_check": false). 
 release, or any error: nothing is shown.
 
 Diagnostics: what helps with a bug report, with nothing personal: versions, macOS, which
-controllers are connected, the Cubase scripts' state, and the bridge log's recent lines with
-names, serial numbers, paths and raw data taken out. The About panel shows exactly what's
+controllers are connected, the Cubase scripts' state, and those of the bridge log's recent lines
+that are known to hold no names, serial numbers or paths (SAFE_LINES). The About panel shows exactly what's
 copied before you paste it anywhere.
 """
 import json
@@ -19,6 +19,7 @@ import re
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 
 REPO = "sdmeyer/ssl-cubase-bridge"
@@ -60,12 +61,27 @@ def _write_state(st):
         pass
 
 
+def _tls():
+    """checked connections; Python from python.org has no certificates of its own until you run
+    its installer script, so macOS's are used then"""
+    import ssl
+    ctx = ssl.create_default_context()
+    if not ctx.get_ca_certs() and os.path.exists("/etc/ssl/cert.pem"):
+        ctx.load_verify_locations("/etc/ssl/cert.pem")
+    return ctx
+
+
 def fetch_latest(timeout=6):
     """the newest GitHub release: {"tag", "url", "notes", "name"} or None"""
     req = urllib.request.Request(API, headers={"Accept": "application/vnd.github+json",
                                                "User-Agent": "ssl-cubase-bridge-update-check"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        d = json.loads(r.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_tls()) as r:
+            d = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:                            # GitHub answered: nothing released
+            return None
+        raise
     if d.get("draft") or d.get("prerelease") or not parse_version(d.get("tag_name")):
         return None
     return {"tag": d["tag_name"], "url": d.get("html_url") or RELEASES,
@@ -79,13 +95,14 @@ def check_updates(enabled, force=False, fetch=fetch_latest, now=None):
         st = _read_state()
         if not enabled:
             return st
-        if not force and now - st.get("checked", 0) < DAY:
+        wait = 3600 if st.get("failed") else DAY      # it failed last time: again in an hour
+        if not force and now - st.get("tried", st.get("checked", 0)) < wait:
             return st
         try:
             latest = fetch()
-            st = {"checked": now, "latest": latest}
+            st = {"checked": now, "tried": now, "latest": latest}
         except Exception:
-            st = dict(st, checked=now)               # offline: try again tomorrow, keep what we knew
+            st = dict(st, tried=now, failed=True)    # offline: keep what we knew
         _write_state(st)
         return st
 
@@ -120,15 +137,19 @@ UNIT_NAMES = {"uf8": "UF8", "uf1": "UF1", "uc1": "UC1"}
 _ever_online = set()
 
 
-def notices(mirror_state, bridge_running, ssl360_running, cubase_running, current, update_enabled):
+def notices(mirror_state, bridge_running, ssl360_running, cubase_running, current, update_enabled,
+            settings_problem=None):
     """the messages every page shows: [{"id", "kind" (warn / info / update), "text", ...}]"""
     out = []
     if ssl360_running:
         out.append({"id": "ssl360", "kind": "warn",
                     "text": "SSL 360\u00b0 is running: it holds the controllers, so the bridge can't. "
                             "Quit SSL 360\u00b0 (and SSL360Core), then Start."})
+    if settings_problem:
+        out.append({"id": "settings", "kind": "warn", "text": settings_problem})
     bv = (mirror_state.get("bridge") or {}).get("version") if mirror_state else None
-    if bv and parse_version(bv) and parse_version(current) and bv != current:
+    outdated = bool(bv and parse_version(bv) and parse_version(current) and bv != current)
+    if outdated:
         out.append({"id": "bridgeversion", "kind": "warn",
                     "text": "The bridge that's running is v%s, this folder is v%s: Stop the bridge and Start it "
                             "again to run the new one." % (bv, current)})
@@ -146,7 +167,15 @@ def notices(mirror_state, bridge_running, ssl360_running, cubase_running, curren
                                 "SSL 360\u00b0 isn't running."})
         scripts = ((mirror_state.get("cubase") or {}).get("scripts")) or {}
         old = sorted(u for u, s in scripts.items() if s == "old")
-        if old:
+        behind = sorted(u for u, s in scripts.items() if s == "install")
+        if outdated:
+            pass                                     # Stop and Start first (above): that installs the scripts
+        elif behind:
+            out.append({"id": "install", "kind": "warn",
+                        "text": "This folder has a newer %s script than the one installed for Cubase. Press Stop, then "
+                                "Start, and reload the scripts in Cubase (Studio > MIDI Remote Manager > Reload "
+                                "Scripts). If this note stays, run ./setup.sh once in Terminal." % ", ".join(behind)})
+        elif old:
             out.append({"id": "reload", "kind": "warn",
                         "text": "Cubase is running an older copy of the %s script%s. In Cubase: Studio > "
                                 "MIDI Remote Manager > Reload Scripts (or restart Cubase)."
@@ -176,23 +205,49 @@ def cubase_running():
 
 
 # ------------------------------------------------------------------ diagnostics
-_DROP = re.compile(r"(\bIN\s+[0-9a-f]{2} |MIDI  |scanning plug-ins|maps: |SSL plug-in: |presets: )")
-_QUOTED = re.compile(r"(['\"])(?:(?!\1).)*\1")
-_SERIAL = re.compile(r"serial [^,)\s]+")
+# Only lines known to be free of names get through, each as its pattern allows: a line this list
+# doesn't know is left out and counted. (Taking names out of any line let some through: a scan's
+# file name has the track in it, v0.34.1.) A new log line stays out until it is added here.
+_UNIT = r"(?:UF8|UF1|UC1)"
+_ERR = r"\[Errno \d+\] (?:Input/Output|[A-Za-z ]){1,40}"        # libusb's own words
+SAFE_LINES = [re.compile(p + r"$") for p in (
+    r"SSL Cubase bridge [\d.]+ starting \([a-z0-9, ]+\)(?: - SELF TEST)?",
+    r"Shutting down",
+    r"Another copy of the bridge is already running",
+    _UNIT + r": virtual MIDI port \"" + _UNIT + r" Bridge\" is up",
+    r"MIDI port \"" + _UNIT + r" Bridge\": could not fix its ID \(CoreMIDI error -?\d+\)",
+    r"Mirror: http://127\.0\.0\.1:\d+ \(the SSL Bridge app shows it\)",
+    _UNIT + r": not connected \(will keep looking\)",
+    _UNIT + r": reconnecting",
+    _UNIT + r": opened \(serial \u2026, firmware rev [0-9a-f]+\)",
+    _UNIT + r": (?:lost|not responding|open failed|init failed|write error after retry)(?: \(|: )" + _ERR + r"\)?",
+    _UNIT + r": present but busy \(" + _ERR + r"\)\. Is SSL 360\u00b0 or SSL360Core running\? Will retry\.",
+    _UNIT + r": it refused the start-up handshake\. [A-Za-z0-9 :./,()]+",
+    r"UF1: EQ graph (?:\d+ band\(s\)|off \(no EQ on this track\)|redrawn \d+ time\(s\) in the last \d+ s)",
+    r"UF1: clock updates from Cubase in the last 10 s: \d+ \(typical gap \d+ ms, longest \d+ ms\)",
+    r"UC1: bus comp follows the selected track",
+    r"SSL plug-in meters: \d+ connected, \d+ streaming",
+    r"settings: (?:upgraded to layout \d+|kept the old file as settings\.json\.v\d+\.bak)",
+    r"settings: (?:using the built-in settings|keeping the ones in use)\. [A-Za-z0-9 .,()']+",
+    r"settings: re-read settings\.json",
+    r"focus mode: mouse-wheel emulation unavailable",
+    r"user keys: keyboard shortcuts unavailable",
+    r"(?:tick|scriptcheck|maps|repaint|input handler) error \([A-Za-z]+\)",
+)]
+_STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.*)$")
 
 
-def sanitize_line(line, home=None, user=None):
-    """a log line with nothing personal in it; None to leave it out"""
-    if _DROP.search(line):
+def sanitize_line(line):
+    """a log line if it is known to have nothing personal in it, else None"""
+    m = _STAMP.match(line.rstrip())
+    if not m:
         return None
-    home = home or os.path.expanduser("~")
-    user = user or os.path.basename(home)
-    line = line.replace(home, "~")
-    if user and len(user) > 2:
-        line = re.sub(re.escape(user), "<user>", line, flags=re.I)
-    line = _QUOTED.sub("'\u2026'", line)
-    line = _SERIAL.sub("serial \u2026", line)
-    return line.rstrip()
+    t = re.sub(r"serial [^,)]+", "serial \u2026", m.group(2))
+    t = re.sub(r"(settings: re-read ).*settings\.json$", r"\1settings.json", t)
+    t = re.sub(r"^(Another copy of the bridge is already running).*", r"\1", t)
+    t = re.sub(r"^((?:focus mode|user keys): [a-z -]+ unavailable).*", r"\1", t)
+    t = re.sub(r"^(?:" + _UNIT + r": )?(tick|input handler|repaint) error: .*", r"\1 error (text)", t)
+    return "%s %s" % (m.group(1), t) if any(p.match(t) for p in SAFE_LINES) else None
 
 
 def log_tail(path, n=60):
@@ -202,7 +257,8 @@ def log_tail(path, n=60):
     except OSError:
         return []
     out = [l for l in (sanitize_line(x) for x in lines) if l]
-    return out[-n:]
+    left = sum(1 for x in lines if x.strip()) - len(out)
+    return out[-n:] + (["(%d other lines left out: they may name tracks, plug-ins or files)" % left] if left else [])
 
 
 def diagnostics(info):
@@ -220,7 +276,7 @@ def diagnostics(info):
     lines.append("settings layout: %s" % info.get("settings_version"))
     lines.append("layers: %s" % ", ".join(info.get("layers") or []))
     lines.append("")
-    lines.append("Recent log (names, serial numbers and paths removed):")
+    lines.append("Recent log (only lines with no names, serial numbers or paths):")
     lines.extend(info.get("log") or ["(no log)"])
     return "\n".join(lines) + "\n"
 

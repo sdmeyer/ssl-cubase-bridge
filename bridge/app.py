@@ -60,13 +60,22 @@ def agent_running():
     return r.returncode == 0 and "state = running" in r.stdout
 
 
+BRIDGE_LOCK = os.path.expanduser("~/Library/Logs/SSL-Cubase-Bridge.lock")   # ssl_bridge.LOCK_PATH
+
+
 def other_bridge():
-    """a bridge we didn't start (./run.sh in a Terminal): its pid, or None"""
-    r = _run("pgrep", "-f", "bridge/ssl_bridge.py")
-    pids = [int(p) for p in r.stdout.split() if p.strip().isdigit()]
-    mine = _child.pid if _child and _child.poll() is None else None
-    pids = [p for p in pids if p != mine]
-    return pids[0] if pids else None
+    """a bridge we didn't start (./run.sh in a Terminal): its pid, or None. The bridge writes its
+    pid into its lock file; only that process, still running the bridge, counts (a search of every
+    command line also found an editor with ssl_bridge.py open, and Stop ended it: v0.34.1)"""
+    try:
+        with open(BRIDGE_LOCK) as f:
+            pid = int(f.read().strip())
+    except (OSError, ValueError):
+        return None
+    if pid <= 1 or pid == os.getpid() or (_child and _child.poll() is None and pid == _child.pid):
+        return None
+    cmd = _run("ps", "-p", str(pid), "-o", "command=").stdout.strip()
+    return pid if "ssl_bridge.py" in cmd else None
 
 
 def mirror_answers():
@@ -101,11 +110,28 @@ def install_scripts():
     return I.install()               # through cubase/Live/'s links when setup.sh made them (no Documents)
 
 
+def refresh_scripts():
+    """this folder's Cubase scripts through the links setup.sh made, when they differ (after a
+    git pull with the bridge still running); [] when there are no links, or they broke"""
+    try:
+        tools = os.path.join(ROOT, "tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import install_scripts as I
+        return I.install() if I.linked() else []
+    except Exception as e:
+        print("Cubase scripts: not updated (%s)" % type(e).__name__, flush=True)
+        return []
+
+
 def start():
     global _child, _message
     with _lock:
         if running():
-            return "The bridge is already running."
+            up = refresh_scripts()
+            return "The bridge is already running." + (
+                " Cubase scripts updated (%s): in Cubase, Studio > MIDI Remote Manager > Reload Scripts."
+                % ", ".join(up) if up else "")
         notes = []
         try:
             up = install_scripts()
@@ -190,7 +216,15 @@ def update_check_on():
 def notices():
     from ui import appinfo as A
     st = mirror_state()
-    return A.notices(st, bool(st) or running(), bool(ssl360()), A.cubase_running(), version(), update_check_on())
+    return A.notices(st, bool(st) or running(), bool(ssl360()), A.cubase_running(), version(), update_check_on(),
+                     settings_problem())
+
+
+def settings_problem():
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    from core import settings as S
+    return S.problem(_settings_path())
 
 
 def about():
@@ -200,6 +234,7 @@ def about():
     latest = (up or {}).get("latest") or {}
     return {"version": version(), "bridgeVersion": (st.get("bridge") or {}).get("version"),
             "updateCheck": update_check_on(), "checked": (up or {}).get("checked"),
+            "checkFailed": bool((up or {}).get("failed")),
             "latest": latest.get("tag"), "latestUrl": latest.get("url") or A.RELEASES,
             "newer": A.newer(latest.get("tag"), version()), "repo": "https://github.com/" + A.REPO,
             "releases": A.RELEASES,
@@ -395,7 +430,8 @@ def cc_layer():
 
 
 def save_cc_layer(data):
-    s = _read_settings()
+    from core import settings as S
+    s = S.read_raw(_settings_path())             # a file with a mistake in it: refused, not replaced
     o = s.setdefault("orchestral", {})
     if not o.get("profiles"):
         o["profiles"] = cc_layer()["profiles"]
@@ -728,6 +764,7 @@ def main():
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     from ui import appinfo
+    threading.Thread(target=refresh_scripts, daemon=True).start()   # new scripts since the last start
     appinfo.start_update_thread(update_check_on)       # once a day, if you leave it on (About)
     url = "http://127.0.0.1:%d/" % PORT
     try:

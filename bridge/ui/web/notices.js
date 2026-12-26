@@ -75,7 +75,7 @@
     get('/api/about').then(function (a) {
       body.appendChild(row('Version', 'v' + a.version + (a.bridgeVersion && a.bridgeVersion !== a.version ? ' (the running bridge: v' + a.bridgeVersion + ': Stop and Start it)' : '')));
       var up = el('span');
-      up.appendChild(document.createTextNode(a.newer ? a.latest + ' is available. ' : a.latest ? 'Up to date. ' : a.checked ? 'No release found. ' : 'Not checked yet. '));
+      up.appendChild(document.createTextNode(a.newer ? a.latest + ' is available. ' : a.checkFailed ? 'Couldn\u2019t reach GitHub to check; it tries again within the hour. ' : a.latest ? 'Up to date. ' : a.checked ? 'No release found. ' : 'Not checked yet. '));
       if (a.newer) up.appendChild(link('What\u2019s new', a.latestUrl));
       body.appendChild(row('Updates', up));
       var tog = el('label', 'achk'), cb = el('input'); cb.type = 'checkbox'; cb.checked = a.updateCheck;
@@ -90,7 +90,7 @@
       body.appendChild(row('Links', links));
       // diagnostics
       body.appendChild(el('h3', '', 'Diagnostics'));
-      body.appendChild(el('p', 'anote', 'For a bug report: versions, macOS, which controllers are connected, the Cubase scripts\u2019 state and the bridge\u2019s recent log, with names, serial numbers and paths taken out. This is exactly what gets copied:'));
+      body.appendChild(el('p', 'anote', 'For a bug report: versions, macOS, which controllers are connected, the Cubase scripts\u2019 state and the bridge\u2019s recent log. Only log lines known to hold no names, serial numbers or paths are included. This is exactly what gets copied:'));
       var pre = el('pre', 'adiag', 'Loading\u2026'); body.appendChild(pre);
       var copy = el('button', 'abtn primary', 'Copy diagnostics'); copy.type = 'button';
       var said = el('span', 'asaid');

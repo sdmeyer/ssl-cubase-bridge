@@ -84,7 +84,12 @@ def test_versions_and_update_check():
         def offline():
             raise OSError("no network")
         st = A.check_updates(True, fetch=offline, now=t0 + A.DAY * 3)
-        assert st["latest"]["tag"] == "v9.0.0"                # keeps what it knew
+        assert st["latest"]["tag"] == "v9.0.0" and st["failed"]   # keeps what it knew, and says so
+        n = len(calls)
+        A.check_updates(True, fetch=fetch, now=t0 + A.DAY * 3 + 600)      # not at once again
+        assert len(calls) == n
+        st = A.check_updates(True, fetch=fetch, now=t0 + A.DAY * 3 + 3700)   # within the hour
+        assert len(calls) == n + 1 and not st.get("failed")
     A.STATE_FILE = old_state
 
 
@@ -101,20 +106,135 @@ def test_notices():
     assert ids == ["ssl360", "bridgeversion", "unplugged"] and "UF1" in ns[2]["text"]
 
 
-def test_diagnostics_leave_out_personal_things():
-    home, user = "/Users/janedoe", "janedoe"
-    lines = ["2026-12-26 10:00:00 UF8: opened (serial ABC123XYZ, firmware rev 0102)",
-             "2026-12-26 10:00:01 UF8: scanning plug-ins on track 'Jane vocal take' ...",
-             "2026-12-26 10:00:02 settings: re-read /Users/janedoe/ssl-cubase-bridge/settings.json",
-             "2026-12-26 10:00:03 UF8 IN  22 03 20 00 01",
-             "2026-12-26 10:00:04 MIDI  Cubase -> UF8 Bridge  F0 7D",
-             "2026-12-26 10:00:05 UC1 presets: no SSL plug-in connected for 'Lead Vox' (comp)",
-             "2026-12-26 10:00:06 tick error: 'Bass DI' not found"]
-    out = [l for l in (A.sanitize_line(x, home, user) for x in lines) if l]
-    text = "\n".join(out)
-    for bad in ("ABC123XYZ", "Jane", "janedoe", "Lead Vox", "Bass DI", "22 03 20"):
+def test_diagnostics_only_copy_lines_known_to_be_safe():
+    T = "2026-12-26 10:00:00 "
+    keep = ["SSL Cubase bridge 0.34.1 starting (uc1, uf1, uf8)",
+            "UF8: opened (serial ABC123XYZ, firmware rev 0102)",
+            "UF1: lost ([Errno 19] No such device (it may have been disconnected))".replace(" (it may have been disconnected)", ""),
+            "UF8: not connected (will keep looking)",
+            "settings: re-read /Users/janedoe/ssl-cubase-bridge/settings.json",
+            "tick error: 'Bass DI' not found"]
+    drop = ["UF8: scan saved (3 plug-ins): /Users/janedoe/ssl-cubase-bridge/scans/2026-12-26 100000 Bass DI.txt",
+            "UF8: scanning plug-ins on track 'Bass DI' ...",
+            "UF8: Bass DI is played by MIDI CC: LAYER 3",
+            "UF8: soft-key bank Bass DI",
+            "UF8 script: Bass DI",
+            "UC1: bus comp stays on 'Bass DI'",
+            "SSL plug-in meters: Channel Strip on 'Bass DI' connected",
+            "maps: Bass DI uc1 3 = Drive",
+            "user keys: Bass DI: bad shortcut",
+            "UF8 IN  22 03 20 00 01",
+            "session: recording /Users/janedoe/Bass DI.ssls",
+            "a line nobody has thought of yet: Bass DI"]
+    got = [A.sanitize_line(T + x) for x in keep]
+    assert all(got), got
+    assert [A.sanitize_line(T + x) for x in drop] == [None] * len(drop)
+    text = "\n".join(got)
+    for bad in ("ABC123XYZ", "janedoe", "Bass DI", "/Users"):
         assert bad not in text, bad
-    assert "~/ssl-cubase-bridge/settings.json" in text and "serial \u2026" in text
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "log")
+        with open(p, "w") as f:
+            f.write("\n".join(T + x for x in keep + drop) + "\nTraceback Bass DI\n")
+        tail = A.log_tail(p)
+    assert len(tail) == len(keep) + 1 and "13 other lines" in tail[-1]
+
+
+def test_reload_note_waits_until_the_scripts_are_installed():
+    """git pull with the bridge still running: reloading can't help until they're installed"""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(BRIDGE), "tools"))
+    import install_scripts as I
+    old_live = I.LIVE
+    with tempfile.TemporaryDirectory() as d:
+        cub, I.LIVE = os.path.join(d, "Cubase"), os.path.join(d, "Live")
+        rendered = I._rendered
+        try:
+            I.link(cub)
+            scriptcheck.reset()
+            before = scriptcheck.expected()["UF8"]
+            scriptcheck.report("UF8", before)
+            assert scriptcheck.status(["UF8"]) == {"UF8": "ok"}
+            I._rendered = lambda u: scriptcheck.stamp(rendered(u).replace(scriptcheck.script_id(rendered(u)), "dev", 1) + "// new\n")
+            scriptcheck._expected["at"] = -99
+            scriptcheck.expected()
+            scriptcheck._behind["UF8"] -= scriptcheck.SETTLE + 1
+            assert scriptcheck.status(["UF8"]) == {"UF8": "install"}
+            assert I.install() == ["UF8", "UC1", "UF1"]             # Start, or reopening the app
+            scriptcheck._expected["at"] = -99
+            assert scriptcheck.status(["UF8"]) == {"UF8": "old"}      # now reloading helps
+            scriptcheck.report("UF8", scriptcheck.expected()["UF8"])
+            assert scriptcheck.status(["UF8"]) == {"UF8": "ok"}
+        finally:
+            I.LIVE, I._rendered = old_live, rendered
+            scriptcheck.reset()
+    st = {"bridge": {"version": "0.34.1", "started": time.time() - 60}, "uf8": {"online": True},
+          "cubase": {"scripts": {"UF8": "install"}}}
+    A._ever_online.clear()
+    assert [n["id"] for n in A.notices(st, True, False, True, "0.34.1", False)] == ["install"]
+    assert [n["id"] for n in A.notices(st, True, False, True, "0.34.2", False)] == ["bridgeversion"]
+
+
+def test_a_mistake_in_settings_is_never_saved_over():
+    import app
+    from core import paths, settings as ST
+    old_path, old_fn, old_set, old_m = ST.PATH, app._settings_path, ST.SETTINGS, ST._mtime[0]
+    with tempfile.TemporaryDirectory() as d:
+        ST.PATH = os.path.join(d, "settings.json")
+        app._settings_path = lambda: ST.PATH
+        bad = '{\n "user_keys": {"bank1": [{"label": "MINE"}]},\n}'
+        try:
+            with open(ST.PATH, "w") as f:
+                f.write(bad)
+            for save in (lambda: app.save_cc_layer({"profile": "Spitfire"}),
+                         lambda: ST.put_section("layers", "keys", ["daw", "midicc", "instruments"])):
+                try:
+                    save()
+                    raise AssertionError("saved over it")
+                except ST.Broken as e:
+                    assert "(line " in str(e)
+            ST._mtime[0] = -1.0
+            keep = ST.SETTINGS
+            assert ST.reload_if_changed() is False and ST.SETTINGS is keep   # in use: unchanged
+            with open(ST.PATH) as f:
+                assert f.read() == bad
+            n = A.notices({}, False, False, None, "0.34.1", False, ST.problem())
+            assert n[0]["id"] == "settings"
+            # the other stores: a copy is kept before a new one is written
+            p = os.path.join(d, "maps.json")
+            with open(p, "w") as f:
+                f.write("{oops")
+            paths.write_json(p, {"a": 1})
+            baks = [x for x in os.listdir(d) if x.startswith("maps.json.broken-")]
+            assert len(baks) == 1
+        finally:
+            ST.PATH, app._settings_path, ST.SETTINGS, ST._mtime[0] = old_path, old_fn, old_set, old_m
+
+
+def test_stop_only_finds_the_bridge():
+    import subprocess
+    import sys
+    import app
+    old = app.BRIDGE_LOCK
+    with tempfile.TemporaryDirectory() as d:
+        app.BRIDGE_LOCK = os.path.join(d, "lock")
+        fake = os.path.join(d, "ssl_bridge.py")
+        with open(fake, "w") as f:
+            f.write("import time; time.sleep(30)\n")
+        editor = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "bridge/ssl_bridge.py"])
+        bridge = subprocess.Popen([sys.executable, fake])
+        plain = subprocess.Popen(["sleep", "30"])
+        try:
+            assert app.other_bridge() is None            # no lock file: the "editor" isn't the bridge
+            for pid, want in ((bridge.pid, bridge.pid), (plain.pid, None)):   # a stale pid, reused
+                with open(app.BRIDGE_LOCK, "w") as f:
+                    f.write(str(pid))
+                assert app.other_bridge() == want
+        finally:
+            app.BRIDGE_LOCK = old
+            for p in (editor, bridge, plain):
+                p.kill()
+                p.wait()
 
 
 def test_release_notes_come_from_the_changelog():
