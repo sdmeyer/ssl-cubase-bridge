@@ -28,7 +28,7 @@ from core.common import log
 from services import lights
 from services import maps
 
-VERSION = "0.33.9"
+VERSION = "0.34.0"
 
 
 def build(names, trace):
@@ -87,6 +87,12 @@ def supervise(surfaces, stop, demo=None):
         lights.tick(surfaces)
         if now - last_maps >= 1.0:            # the app saved plug-in maps: pass them on
             last_maps = now
+            try:
+                from services import scriptcheck
+                from ui import mirror
+                mirror.cubase(scriptcheck.status([n.upper() for n in surfaces]))
+            except Exception as e:
+                log("scriptcheck: %s" % e)
             try:
                 maps.reload_if_changed(surfaces)
             except Exception as e:

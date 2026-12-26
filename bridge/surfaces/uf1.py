@@ -49,6 +49,7 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
       7F repaint request
 """
 
+from services import scriptcheck
 from ui import mirror
 import re
 import threading
@@ -401,6 +402,10 @@ class UF1Surface:
             return
         cmd, data = msg[4], list(msg[5:-1])
         dev = self.dev
+        scriptcheck.heard("UF1")
+        if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
+            scriptcheck.report("UF1", "".join(chr(c) for c in data))
+            return
         if cmd == 0x7F:
             self.repaint()
             self.tell_mode()

@@ -1,0 +1,98 @@
+"""
+Which build of each Cubase script Cubase is running, against the one this folder installs.
+
+tools/install_scripts.py writes a fingerprint of each installed script into it (SCRIPT_ID); the
+script reports it (SysEx 7E) when Cubase loads it and when the bridge says hello. When Cubase
+runs another build (it wasn't reloaded after an update, or it runs a copy from before v0.34.0,
+which reports nothing), the app asks for Studio > MIDI Remote Manager > Reload Scripts.
+"""
+import hashlib
+import os
+import re
+import sys
+import threading
+import time
+
+from core import paths
+
+UNITS = ("UF8", "UF1", "UC1")
+PLACEHOLDER = "var SCRIPT_ID = 'dev'"
+_ID_RE = re.compile(r"var SCRIPT_ID = '([0-9a-z]+)'")
+GRACE = 6.0                     # seconds after a script is first heard before "no ID" counts as old
+
+_lock = threading.Lock()
+_heard = {}                     # unit -> when a message from its script first came
+_ids = {}                       # unit -> the ID it reported
+_expected = {"at": 0.0, "ids": {}}
+
+
+def fingerprint(text):
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+
+
+def stamp(text):
+    """the script text with its fingerprint written in (install_scripts.py)"""
+    if PLACEHOLDER not in text:
+        return text
+    return text.replace(PLACEHOLDER, "var SCRIPT_ID = '%s'" % fingerprint(text), 1)
+
+
+def script_id(text):
+    m = _ID_RE.search(text or "")
+    return m.group(1) if m else None
+
+
+def expected():
+    """unit -> the ID of the script this folder installs now (your key commands included)"""
+    now = time.monotonic()
+    if now - _expected["at"] < 5.0:
+        return _expected["ids"]
+    tools = os.path.join(paths.ROOT, "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    ids = {}
+    try:
+        import install_scripts as I
+        for u in UNITS:
+            ids[u] = script_id(I._rendered(u))
+    except Exception:
+        pass
+    _expected.update(at=now, ids=ids)
+    return ids
+
+
+def heard(unit):
+    """any message from that script"""
+    if unit not in _heard:
+        with _lock:
+            _heard.setdefault(unit, time.monotonic())
+
+
+def report(unit, text):
+    with _lock:
+        _heard.setdefault(unit, time.monotonic())
+        _ids[unit] = text.strip()
+
+
+def status(units=UNITS):
+    """unit -> "ok", "old" (Cubase runs another build: reload) or "none" (not heard from yet)"""
+    exp = expected()
+    now = time.monotonic()
+    out = {}
+    with _lock:
+        for u in units:
+            if u not in _heard:
+                out[u] = "none"
+            elif u in _ids:
+                out[u] = "ok" if not exp.get(u) or _ids[u] == exp.get(u) else "old"
+            else:
+                out[u] = "old" if now - _heard[u] > GRACE else "none"
+    return out
+
+
+def reset():
+    """tests"""
+    with _lock:
+        _heard.clear()
+        _ids.clear()
+    _expected["at"] = 0.0

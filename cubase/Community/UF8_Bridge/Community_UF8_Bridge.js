@@ -1645,6 +1645,10 @@ var surface = deviceDriver.mSurface
 var CH_STRIP = 0, CH_BUTTON = 1, CH_PULSE = 2
 var DEV = 0x38
 
+// Which build of this script Cubase is running: tools/install_scripts.py writes a fingerprint
+// of the installed text here, and the script tells the bridge (7E) when it loads and when the
+// bridge says hello, so the app can ask for Reload Scripts when Cubase still runs an older one.
+var SCRIPT_ID = 'dev'
 // ------------------------------------------------------------ output + resync
 // Everything we send is remembered, so a restarted bridge can be repainted.
 
@@ -1694,6 +1698,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length < 6 || message[1] !== 0x7D || message[2] !== 0x55 || message[3] !== DEV) return
     var cmd = message[4]
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++)
             if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
@@ -2658,6 +2663,7 @@ keys['360'].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value)
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))      // which build this is
     instQuietUntil = new Date().getTime() + 1500     // states arriving at start-up
     ensureDirectAccess()
     lightModeKeys(activeDevice, vpotMode)

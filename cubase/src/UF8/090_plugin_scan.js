@@ -131,6 +131,7 @@ keys['360'].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value)
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))      // which build this is
     instQuietUntil = new Date().getTime() + 1500     // states arriving at start-up
     ensureDirectAccess()
     lightModeKeys(activeDevice, vpotMode)

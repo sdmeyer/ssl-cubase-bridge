@@ -155,3 +155,39 @@ label { color: var(--text); }
 #viewMenu .mrow { display: flex; align-items: center; gap: 10px; }
 #viewMenu .mhint { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
 #viewMenu .chk { white-space: normal; line-height: 1.35; }
+
+/* v0.34.0: notices (notices.js), bottom right on every page, and the About panel */
+#notices { position: fixed; right: 14px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; gap: 8px;
+  max-width: 460px; pointer-events: none; }
+.notice { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 10px; background: #26282c; border: 1px solid var(--line-strong); box-shadow: var(--sh2); font-size: 13px; line-height: 1.4; }
+.notice .nic { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #8f939a; }
+.notice.warn { border-color: #b8862e; } .notice.warn .nic { background: #f0a030; }
+.notice.update { border-color: var(--sel); } .notice.update .nic { background: #b08cff; }
+.notice .ntext { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.notice .nhelp { color: var(--muted); font-size: 12px; }
+.notice .nlink, #about a { color: #c2a8ff; }
+.nx { flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.nx:hover { color: var(--text); background: var(--hover); }
+.aboutbtn { height: var(--ctlh); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--ctl);
+  color: var(--text); font: inherit; cursor: pointer; flex: none; }
+.aboutbtn:hover { background: var(--ctl-hover); }
+#about { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+#about .acard { width: min(680px, 92vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--card);
+  border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--sh2); }
+#about .ahead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+#about h2 { margin: 0; font-size: 18px; font-weight: 600; }
+#about h3 { margin: 14px 0 4px; font-size: 14px; }
+#about .abody { overflow: auto; padding: 0 16px 16px; }
+#about .arow { display: flex; gap: 12px; align-items: center; padding: 5px 0; }
+#about .arow.sub { justify-content: space-between; }
+#about .alab { width: 80px; flex: none; color: var(--muted); }
+#about .anote { margin: 4px 0; color: var(--muted); font-size: 12.5px; }
+#about .adisc { margin: 14px 0 0; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+#about .adiag { margin: 6px 0; max-height: 220px; overflow: auto; padding: 8px 10px; background: var(--field); border: 1px solid var(--line);
+  border-radius: 7px; font: 11.5px/1.45 "SF Mono", Menlo, monospace; white-space: pre-wrap; color: #cfd2d6; }
+#about .abtn { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--ctl); color: var(--text); font: inherit; cursor: pointer; }
+#about .abtn.primary { background: var(--sel); border-color: var(--sel); }
+#about .abtn:disabled { opacity: .5; cursor: default; }
+#about .asaid { color: var(--muted); font-size: 12.5px; }
+body.render #notices, body.render #aboutBtn { display: none !important; }

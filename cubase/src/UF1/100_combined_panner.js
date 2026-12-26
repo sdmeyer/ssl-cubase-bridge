@@ -138,6 +138,7 @@ if (tt && tt.mPrimary && tt.mPrimary.mTransportLocator) {
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))      // which build this is
     // SOLO, CUT, fader and pan live in the "Selected track" sub-page; make sure
     // it is the active one (it wasn't always, and those keys went dead and dark)
     showStrip(am)

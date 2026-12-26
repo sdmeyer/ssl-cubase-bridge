@@ -34,6 +34,7 @@ function ascii(text, max) {
 midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length >= 6 && message[1] === 0x7D && message[2] === 0x55 &&
         message[3] === DEV && message[4] === 0x7F) {
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) if (cache[cacheKeys[i]]) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x0E, [synthOn ? 1 : 0]))
     } else if (message.length >= 6 && message[3] === DEV && (message[4] === 0x41 || message[4] === 0x43 || message[4] === 0x44)) {

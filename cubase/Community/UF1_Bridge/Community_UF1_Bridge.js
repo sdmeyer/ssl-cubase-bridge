@@ -1340,6 +1340,10 @@ var surface = deviceDriver.mSurface
 var CH_STRIP = 0, CH_BUTTON = 1, CH_PULSE = 2
 var DEV = 0x46
 
+// Which build of this script Cubase is running: tools/install_scripts.py writes a fingerprint
+// of the installed text here, and the script tells the bridge (7E) when it loads and when the
+// bridge says hello, so the app can ask for Reload Scripts when Cubase still runs an older one.
+var SCRIPT_ID = 'dev'
 // ------------------------------------------------------------ output + resync
 
 var cache = {}, cacheKeys = []
@@ -1376,6 +1380,7 @@ function ascii(text, max) {
 midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length >= 6 && message[1] === 0x7D && message[2] === 0x55 &&
         message[3] === DEV && message[4] === 0x7F) {
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) if (cache[cacheKeys[i]]) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x0E, [synthOn ? 1 : 0]))
     } else if (message.length >= 6 && message[3] === DEV && (message[4] === 0x41 || message[4] === 0x43 || message[4] === 0x44)) {
@@ -2325,6 +2330,7 @@ if (tt && tt.mPrimary && tt.mPrimary.mTransportLocator) {
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))      // which build this is
     // SOLO, CUT, fader and pan live in the "Selected track" sub-page; make sure
     // it is the active one (it wasn't always, and those keys went dead and dark)
     showStrip(am)

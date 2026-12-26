@@ -14,7 +14,20 @@ from core import paths as _paths
 
 PATH = os.path.join(paths.ROOT, "settings.json")
 
+# settings.json's layout version. When a release changes the layout, raise this and add a step
+# to MIGRATIONS (old version -> the function that brings a file up to the next one); load()
+# keeps a copy of the file as it was (settings.json.v<old>.bak) before writing the new one.
+SCHEMA = 1
+
+
+def _v0_to_v1(user):
+    return user                                  # v0.34.0: the version number itself, nothing moves
+
+
+MIGRATIONS = {0: _v0_to_v1}
+
 DEFAULTS = {
+    "version": SCHEMA,
     "orchestral": {
         "_help": "UF8 LAYER 3: the faders send these MIDI CCs on the 'SSL CC' MIDI port. "
                  "In Cubase, record-enable the instrument track; CC goes into the MIDI part. "
@@ -146,15 +159,38 @@ def load():
     except (OSError, ValueError) as e:
         log("settings: %s is not valid JSON (%s); using defaults" % (PATH, e))
         return cfg
+    user, migrated = migrate(user)
     missing = [k for k in DEFAULTS if k not in user]
     cfg = _merge(cfg, user)
-    if missing:                                  # a new version's sections: add them, keep the rest
+    if missing or migrated:                      # a new version's sections: add them, keep the rest
         try:
             _paths.write_json(PATH, cfg, indent=2)
             log("settings: added %s to %s" % (", ".join(missing), PATH))
         except OSError:
             pass
     return cfg
+
+
+def migrate(user):
+    """bring a settings dict up to SCHEMA; (dict, True if it changed). A file from a newer
+    version (a higher number) is left alone."""
+    v = user.get("version", 0) if isinstance(user.get("version", 0), int) else 0
+    if v >= SCHEMA:
+        return user, False
+    try:
+        import shutil
+        bak = "%s.v%d.bak" % (PATH, v)
+        if os.path.exists(PATH) and not os.path.exists(bak):
+            shutil.copyfile(PATH, bak)
+            log("settings: kept the old file as %s" % os.path.basename(bak))
+    except OSError:
+        pass
+    while v < SCHEMA:
+        user = MIGRATIONS[v](user)
+        v += 1
+    user["version"] = SCHEMA
+    log("settings: upgraded to layout %d" % SCHEMA)
+    return user, True
 
 
 SETTINGS = load()

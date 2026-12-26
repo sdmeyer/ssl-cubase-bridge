@@ -131,6 +131,7 @@ subCubase.mOnActivate = function (activeDevice, am) { mode = 'Cubase'; paintCuba
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))      // which build this is
     midiOutput.sendMidi(activeDevice, sysex(0x46, []))     // learned maps, please
     ensureDirectAccess(am)
     refresh(activeDevice, am)

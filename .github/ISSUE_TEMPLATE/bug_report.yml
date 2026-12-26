@@ -1,0 +1,48 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The quickest way to the details we need: in the SSL Bridge app, **About > Copy diagnostics**, then paste below. It leaves out track and plug-in names, serial numbers and paths, and the app shows you exactly what it copies.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: "1. Select a track with ...\n2. Press PLUG-IN on the UF8\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (About > Copy diagnostics)
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: controllers
+    attributes:
+      label: Your controllers
+      multiple: true
+      options: ["UF8", "UF1", "UC1"]
+  - type: input
+    id: cubase
+    attributes:
+      label: Cubase version and edition
+      placeholder: "Cubase Pro 16.0.10"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checked
+      options:
+        - label: SSL 360° (and SSL360Core) were quit while the bridge ran
+        - label: I reloaded the scripts in Cubase after updating (Studio > MIDI Remote Manager > Reload Scripts)

@@ -50,6 +50,7 @@ MIDI protocol with Community_UC1_Bridge.js (channels 1-based):
   Note <id> ch 2 (vel)      key LED on/off for keys bound to Cubase values
 """
 
+from services import scriptcheck
 from ui import mirror
 import threading
 
@@ -233,6 +234,10 @@ class UC1Surface:
             return
         cmd, data = msg[4], list(msg[5:-1])
         dev = self.dev
+        scriptcheck.heard("UC1")
+        if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
+            scriptcheck.report("UC1", "".join(chr(c) for c in data))
+            return
         if cmd in (0x40, 0x42, 0x46):          # learned maps (see maps.py)
             from services import maps
             maps.handle(cmd, "".join(chr(c) for c in data), self.peers)

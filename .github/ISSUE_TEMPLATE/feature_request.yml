@@ -1,0 +1,17 @@
+name: Idea or request
+description: Something the bridge could do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like it to do?
+      description: The job you're trying to get done on the controllers, and how you do it today.
+    validations:
+      required: true
+  - type: dropdown
+    id: controllers
+    attributes:
+      label: Which controllers?
+      multiple: true
+      options: ["UF8", "UF1", "UC1", "The app"]

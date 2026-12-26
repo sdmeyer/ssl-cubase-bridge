@@ -47,6 +47,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length < 6 || message[1] !== 0x7D || message[2] !== 0x55 || message[3] !== DEV) return
     var cmd = message[4]
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++)
             if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])

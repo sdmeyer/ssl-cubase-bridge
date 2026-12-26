@@ -142,6 +142,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length < 6 || message[1] !== 0x7D || message[2] !== 0x55 || message[3] !== DEV) return
     var cmd = message[4]
     if (cmd === 0x7F) {
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x46, []))
     } else if (cmd === 0x26 && message.length >= 8) {   // BUS COMP encoder: stay on this track's bus comp

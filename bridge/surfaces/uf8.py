@@ -48,6 +48,7 @@ the tick), uf8_paint.py (everything drawn on the UF8), uf8_layer3.py (LAYER 3, M
 uf8_banks.py (DAW Control's soft-key banks), uf8_device.py (USB) and uf8_common.py (constants).
 """
 
+from services import scriptcheck
 from ui import mirror
 import threading
 import time
@@ -344,6 +345,10 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         if len(msg) < 6 or msg[1] != 0x7D or msg[2] != 0x55 or msg[3] != DEV_BYTE:
             return
         cmd = msg[4]
+        scriptcheck.heard("UF8")
+        if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
+            scriptcheck.report("UF8", "".join(chr(c) for c in msg[6:-1]))
+            return
         if cmd == 0x7F:
             self.repaint()
             mixer.hello()                    # the app's Mixer feed, if its page is open

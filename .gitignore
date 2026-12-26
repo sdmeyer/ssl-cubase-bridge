@@ -7,6 +7,7 @@ __pycache__/
 
 # Created in the bridge folder when it runs (your settings, maps and scans)
 /settings.json
+/settings.json.*.bak
 /maps.json
 /instrument_maps.json
 /plugin_names.json
@@ -20,6 +21,7 @@ __pycache__/
 /cubase_plugins.json
 /cubase/Live/              # second names for the scripts in Cubase's folder (v0.29.0); keep it
 /sessions/
+/soak-*.csv
 
 # Raw plug-in scans: they list your project's tracks; share the rebuilt library instead
 library/scans/*.txt

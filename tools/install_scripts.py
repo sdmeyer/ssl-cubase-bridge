@@ -48,8 +48,9 @@ def _rendered(unit):
     src = os.path.join(ROOT, "cubase", "Community", d, f)
     if not os.path.exists(src):
         return None
+    from services import scriptcheck
     with open(src) as fh:
-        return SC.render(unit.lower(), fh.read())
+        return scriptcheck.stamp(SC.render(unit.lower(), fh.read()))   # its build ID written in (v0.34.0)
 
 
 def _live(unit):

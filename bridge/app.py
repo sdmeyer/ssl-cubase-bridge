@@ -162,6 +162,60 @@ def stop():
         return ""
 
 
+def version():
+    """this folder's version (ssl_bridge.py's VERSION, read without importing it)"""
+    import re
+    try:
+        with open(os.path.join(HERE, "ssl_bridge.py")) as fh:
+            m = re.search(r'^VERSION = "([^"]+)"', fh.read(), re.M)
+        return m.group(1) if m else "?"
+    except OSError:
+        return "?"
+
+
+def mirror_state():
+    """the running bridge's state (its mirror port), or {}"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8760/state", timeout=0.6) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return {}
+
+
+def update_check_on():
+    return load_prefs().get("update_check", True) is not False
+
+
+def notices():
+    from ui import appinfo as A
+    st = mirror_state()
+    return A.notices(st, bool(st) or running(), bool(ssl360()), A.cubase_running(), version(), update_check_on())
+
+
+def about():
+    from ui import appinfo as A
+    st = mirror_state()
+    up = A._read_state()
+    latest = (up or {}).get("latest") or {}
+    return {"version": version(), "bridgeVersion": (st.get("bridge") or {}).get("version"),
+            "updateCheck": update_check_on(), "checked": (up or {}).get("checked"),
+            "latest": latest.get("tag"), "latestUrl": latest.get("url") or A.RELEASES,
+            "newer": A.newer(latest.get("tag"), version()), "repo": "https://github.com/" + A.REPO,
+            "releases": A.RELEASES,
+            "playlist": "https://www.youtube.com/playlist?list=PLc6wHvnLZdnQ"}
+
+
+def diagnostics_text():
+    from ui import appinfo as A
+    st = mirror_state()
+    s = _read_settings()
+    return A.diagnostics({"version": version(), "bridge_version": (st.get("bridge") or {}).get("version"),
+                          "running": bool(st) or running(), "agent": agent_installed(), "ssl360": ssl360(),
+                          "cubase": A.cubase_running(), "mirror": st, "settings_version": s.get("version", 0),
+                          "layers": ((s.get("layers") or {}).get("keys") or []), "log": A.log_tail(LOG)})
+
+
 def load_prefs():
     try:
         with open(PREFS) as fh:
@@ -497,6 +551,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"running": running(), "agent": agent_installed(), "message": _message})
         elif path == "/api/prefs":
             self._json(load_prefs())
+        elif path == "/api/notices":                 # every page's messages (notices.js)
+            self._json({"notices": notices()})
+        elif path == "/api/about":
+            self._json(about())
+        elif path == "/api/diagnostics":
+            self._json({"text": diagnostics_text()})
         elif path in ("/api/instruments", "/api/plugins"):
             self._json(library_list("instrument" if path == "/api/instruments" else "insert"))
         elif path in ("/api/instrument", "/api/plugin"):
@@ -576,6 +636,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": str(e)}, 400)
         elif path == "/api/stop":
             self._json({"message": stop(), "running": running()})
+        elif path == "/api/diagnostics/copy":
+            from ui import appinfo as A
+            t = diagnostics_text()
+            self._json({"copied": A.to_clipboard(t), "text": t})
+        elif path == "/api/update/check":            # About: Check now
+            from ui import appinfo as A
+            A.check_updates(update_check_on(), force=True)
+            self._json(about())
         elif path in ("/api/instrument", "/api/instrument/reset", "/api/cclayer", "/api/plugin",
                       "/api/name", "/api/kind", "/api/link", "/api/vst3/rescan", "/api/eqcurve", "/api/auto/save"):
             try:
@@ -659,6 +727,8 @@ def main():
         return
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    from ui import appinfo
+    appinfo.start_update_thread(update_check_on)       # once a day, if you leave it on (About)
     url = "http://127.0.0.1:%d/" % PORT
     try:
         import webview

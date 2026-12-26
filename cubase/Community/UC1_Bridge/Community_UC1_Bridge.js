@@ -1631,6 +1631,10 @@ var BTN_CHANNEL_IN = 0x1E, BTN_BC_IN = 0x0C, BTN_FINE = 0x1F
 var BTN_SOLO = 0x1C, BTN_CUT = 0x1D, BTN_SOLO_CLEAR = 0x1B, BTN_POLARITY = 0x19
 var PLUGIN_KEYS = [0x08, 0x09, 0x0A, 0x0B, 0x14, 0x15, 0x16, 0x17, 0x18, 0x1A]
 
+// Which build of this script Cubase is running: tools/install_scripts.py writes a fingerprint
+// of the installed text here, and the script tells the bridge (7E) when it loads and when the
+// bridge says hello, so the app can ask for Reload Scripts when Cubase still runs an older one.
+var SCRIPT_ID = 'dev'
 // ------------------------------------------------------------ output + resync
 
 var cache = {}, cacheKeys = []
@@ -1981,6 +1985,7 @@ subCubase.mOnActivate = function (activeDevice, am) { mode = 'Cubase'; paintCuba
 
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
+    midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))      // which build this is
     midiOutput.sendMidi(activeDevice, sysex(0x46, []))     // learned maps, please
     ensureDirectAccess(am)
     refresh(activeDevice, am)
@@ -2281,6 +2286,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (message.length < 6 || message[1] !== 0x7D || message[2] !== 0x55 || message[3] !== DEV) return
     var cmd = message[4]
     if (cmd === 0x7F) {
+        midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x46, []))
     } else if (cmd === 0x26 && message.length >= 8) {   // BUS COMP encoder: stay on this track's bus comp

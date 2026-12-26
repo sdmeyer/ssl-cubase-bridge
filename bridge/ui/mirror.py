@@ -609,6 +609,17 @@ def uf1_user(names):
         pass
 
 
+def cubase(scripts):
+    """the Cubase scripts' state (services/scriptcheck.py): unit -> ok / old / none"""
+    try:
+        with _lock:
+            if STATE.get("cubase", {}).get("scripts") != scripts:
+                STATE["cubase"] = {"scripts": dict(scripts)}
+                _bump()
+    except Exception:
+        pass
+
+
 def snapshot():
     with _lock:
         return json.dumps(STATE, separators=(",", ":")), _version

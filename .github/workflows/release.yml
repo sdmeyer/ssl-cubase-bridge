@@ -1,0 +1,46 @@
+# Pushing a version tag (v0.34.0, v1.0.0 ...) publishes a GitHub Release: the tests run first,
+# the notes are that version's CHANGELOG.md entry, and a zip of the folder is attached. The
+# app's update check reads the newest release (bridge/ui/appinfo.py). GitHub starts no workflow
+# when more than three tags arrive in one push: then run this one by hand (Actions > Release >
+# Run workflow) with the newest tag.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to publish, e.g. v0.34.0"
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Tests
+        run: |
+          python -m pip install --quiet pyusb
+          python tools/build_scripts.py --check
+          python tests/run.py
+      - name: Notes from CHANGELOG.md
+        run: python tools/release_notes.py "${TAG}" > notes.md
+      - name: Zip
+        run: git archive --format=zip --prefix=ssl-cubase-bridge/ -o "ssl-cubase-bridge-${TAG}.zip" HEAD
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${TAG}" "ssl-cubase-bridge-${TAG}.zip" \
+            --title "SSL Cubase Bridge ${TAG}" --notes-file notes.md --verify-tag

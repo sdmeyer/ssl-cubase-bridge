@@ -3,6 +3,20 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.34.0: Getting ready for 1.0. **The app now tells you** (a note at the bottom right of every
+  page) when SSL 360° holds the controllers, a controller is unplugged, Cubase runs older copies
+  of the scripts and needs Reload Scripts, Cubase is open without the scripts, the running
+  bridge is an older version than the folder, or a new version is out (checked on GitHub once a
+  day; About turns it off). **About** in the top bar: version, the update check and **Copy
+  diagnostics** for bug reports (versions, controllers, the scripts' state and the recent log
+  with names, serial numbers and paths taken out). The Cubase scripts report which build they
+  are (SysEx 7E), so the app knows when they need reloading: **reload the scripts in Cubase
+  once after this update** (Studio > MIDI Remote Manager > Reload Scripts). `settings.json`
+  gets a layout version; older files are upgraded, with a copy kept as `settings.json.v0.bak`.
+  The README is now a short start, with the rest in `docs/`: User guide, Troubleshooting, Known
+  limitations, Security and privacy, Beta testing, Developing and releasing. GitHub: tests on
+  every push, a Release (notes from this changelog, a zip) for every version tag, and issue
+  templates. `tools/soak.py` watches a running bridge for hours.
 - v0.33.9: Instruments: the line under the instrument's name (controls, scan date, ID) and the
   description in the top bar are gone. MIDI CC: the same, the top bar's description and the line
   under "MIDI CC layer".

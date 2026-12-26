@@ -1,0 +1,25 @@
+# Security and privacy
+
+- **Nothing about you leaves the Mac.** The app (127.0.0.1:8759) and the bridge's mirror
+  (127.0.0.1:8760) listen on this Mac only.
+- **Only SSL Bridge's own pages can change anything.** A web page open in your browser can
+  still reach 127.0.0.1, so both servers refuse a change (loading or removing plug-ins,
+  recording, Start / Stop, saving keys, maps or settings) that comes from another web site,
+  and refuse any request addressed to a DNS name rather than 127.0.0.1 or localhost (DNS
+  rebinding). Other sites can't read the state (track names, plug-ins) either: the servers
+  only allow local pages to read their answers. A program running on the Mac can still use
+  them, as it could the rest of your account. See `bridge/core/httpsec.py`.
+- **Keyboard shortcuts** fire only when you press a key on the controllers, at most 64
+  steps a key, waits of at most 5 seconds each.
+- **Your projects stay yours.** Raw plug-in scans list your tracks, so they are never part of
+  the shared library (`library/scans/*.txt` is ignored by git). The library keeps each
+  plug-in's controls, with no track names. Your `settings.json`, maps, scans, sessions and
+  Cubase's key commands stay in your folder and out of git.
+- **The update check** (on by default, About in the app turns it off) asks GitHub once a day
+  for the newest release of this project. The request carries nothing about you, your setup or
+  your projects; GitHub sees your IP address, as with any web request. Offline, nothing
+  happens. See `bridge/ui/appinfo.py`.
+- **Copy diagnostics** (About in the app) copies versions, macOS, which controllers are
+  connected, the Cubase scripts' state and recent log lines, with track and plug-in names,
+  serial numbers, raw controller data and your home folder's path taken out. The app shows the
+  exact text before you paste it anywhere; nothing is sent by the app itself.
