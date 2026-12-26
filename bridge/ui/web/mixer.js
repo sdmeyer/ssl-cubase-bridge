@@ -188,7 +188,7 @@
 
   // ---------------------------------------------------------------- pieces
   function knobHtml(s, k, label, c, colour, useTitle) {
-    if (!c) return '<div class="cell"><div class="hole" aria-hidden="true"></div></div>';
+    if (!c) return '<div class="cell no" title="' + esc(label) + ': not mapped"><div class="hole" aria-hidden="true"></div></div>';
     var v = Math.max(0, Math.min(1, c[0])), a = (v * 270).toFixed(1), lab = useTitle && c[2] ? c[2] : label;
     var vu = valUnit(c[1], curStrip + ':' + k), hot = hotK && hotK.i === curStrip && hotK.k === String(k);
     var light = colour === 'flt' || colour === 'comp';
@@ -200,21 +200,21 @@
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
-    if (keys[id] === undefined) return '';
+    if (keys[id] === undefined) return '<div class="cell no sq" title="' + esc(p[2]) + ': not mapped"><div class="hole" aria-hidden="true"></div></div>';
     return '<div class="cell"><button type="button" class="sw' + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] +
            '" aria-label="' + esc(p[2]) + '"><i></i></button><div class="l">' + esc(p[2]) + '</div></div>';
   }
+  // every row and every place in it, on every strip: a dashed outline where the plug-in has nothing
+  // mapped, so a control is always where it is on the next strip
   function rowsHtml(rows, m, useTitle) {
     var out = [];
     rows.forEach(function (r) {
-      var items = r[2], has = false, keys = 0, knobs = 0, html = '';
-      items.forEach(function (it) {
-        if (typeof it === 'string') { var kh = keyHtml(it, m.keys); if (kh) { html += kh; keys++; } return; }
-        if (m.controls[it[0]]) has = true;
+      var knobs = 0, html = '';
+      r[2].forEach(function (it) {
+        if (typeof it === 'string') { html += keyHtml(it, m.keys); return; }
         knobs++;
         html += knobHtml(m, it[0], it[1], m.controls[it[0]], r[1], useTitle);
       });
-      if (r[0] && knobs ? !has : !(has || keys)) return;     // a labelled row with no knob mapped; a row with nothing
       var side = !r[0] && !knobs && out.length > 0 && out[out.length - 1].knobs;    // switches only, under knobs: beside them on a wide strip
       html = '<div class="ritems' + (side ? ' sws' : '') + '">' + html + '</div>';
       if (!r[0] && out.length) { out[out.length - 1].items += html; if (side) out[out.length - 1].side = true; }   // carries on the row above
@@ -226,6 +226,10 @@
         '<div class="rgrp' + (r.side ? ' side' : '') + '">' + r.items + '</div></div>';
     }).join('');
   }
+  function anyMapped(rows, m) {                  // does the plug-in have anything in these rows?
+    return rows.some(function (r) { return r[2].some(function (it) { return typeof it === 'string' ? m.keys[it.split(':')[1]] !== undefined : !!m.controls[it[0]]; }); });
+  }
+  var BLANK = '<div class="scope blank" aria-hidden="true"></div>';      // where a meter or graph would be
   function grOf(m, which) {
     if (!m.gr) return 0;
     if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
@@ -290,10 +294,10 @@
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
-    if (ins && ins.kind === 'cubase') {           // no dynamics to give: its heading stays, so EQ lines up with the other strips
+    if (ins && ins.kind === 'cubase') {           // no dynamics to give: their places stay
       var fc = isFolded(i, 'eq', m), ce = rowsHtml(CUBE, m, false);
-      return noDyn() + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
-             '<div class="brows">' + (m.eq ? curveSvg(m.eq) : '') + ce + '</div></div>';
+      return dynBlock(m, i, CS_DYN, '', false) + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
+             '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + ce + '</div></div>';
     }
     if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
@@ -301,23 +305,22 @@
     if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
     var named = ins.kind === 'fx' || ins.kind === 'other', out = head;
     var isBc = m.controls['14'] || m.controls['18'] || m.controls['16'];
-    var dyn = rowsHtml(isBc ? BC_DYN : CS_DYN, m, named);
+    var DYN = isBc ? BC_DYN : CS_DYN;
     // a compressor or channel strip's dynamics get a gain-reduction VU: live where SSL's meters
     // give one, otherwise dimmed with no printing (Cubase gives scripts no gain reduction)
     var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
-    var vu = dyn && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? '<div class="grrow">' + vuSvg(hasGr) + grLeds(!isBc) + '</div>' : '';
-    var fd = isFolded(i, 'dyn', m), fe = isFolded(i, 'eq', m);
-    // both headings always, out or empty, so DYNAMICS and EQ sit on the same lines on every strip
-    out += dyn ? '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + vu + dyn + '</div></div>'
-               : noDyn();
-    var eq = rowsHtml(EQ, m, named);
-    var tk = eq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
-    out += '<div class="block eqb' + (fe || !eq ? ' folded' : '') + (autoOff('eq', m) || !eq ? ' out' : '') + (eq ? '' : ' none') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe || !eq) +
-           '<div class="brows">' + (eq ? (m.eq ? curveSvg(m.eq) : '') + eq : '') + '</div></div>';
-    return out;
+    var vu = anyMapped(DYN, m) && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? '<div class="grrow">' + vuSvg(hasGr) + grLeds(!isBc) + '</div>' : '';
+    out += dynBlock(m, i, DYN, vu, named);
+    var fe = isFolded(i, 'eq', m), hasEq = anyMapped(EQ, m);
+    var tk = hasEq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
+    return out + '<div class="block eqb' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + (hasEq ? '' : ' none') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) +
+           '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + rowsHtml(EQ, m, named) + '</div></div>';
   }
-  function noDyn() {                              // a DYNAMICS heading with nothing under it
-    return '<div class="block dynb folded out none">' + foldHead('dyn', 'DYNAMICS', '', true) + '<div class="brows"></div></div>';
+  // DYNAMICS, on every strip: all its places, so it and EQ sit on the same lines everywhere
+  function dynBlock(m, i, rows, vu, named) {
+    var fd = isFolded(i, 'dyn', m), has = anyMapped(rows, m);
+    return '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead('dyn', 'DYNAMICS', has ? headKey('22', 'IN', m.keys) : '', fd) +
+           '<div class="brows">' + (vu || '<div class="grrow">' + BLANK + '</div>') + rowsHtml(rows, m, named) + '</div></div>';
   }
   // PLUGIN off on the UF8: the sends instead of the plug-in's controls, two to a row, as many as
   // the strip with the most sends uses

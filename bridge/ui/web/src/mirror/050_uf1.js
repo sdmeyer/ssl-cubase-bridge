@@ -110,7 +110,7 @@
     k('BANK <', 525.5, 712.5, '', { icon: '\u25c0' }); k('BANK >', 572.5, 712.5, '', { icon: '\u25b6' });
     p.label(549, p.below(724.5), 0, 'BANK');
     k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0', iconSize: 5.5 }); k('SCRUB', 667, 712.5, 'SCRUB');
-    p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': p.S(48) + ' ' + p.S(18), 'stroke-dashoffset': p.S(9) });
+    Look.cross(p.svg, p.X(431.75), p.Y(840), p.S(41.25), p.S(12), p.S(0.8));
     k('NAV UP', 431.5, 798.5, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840.5, '', { icon: '\u25c0' });
     k('NAV', 431.5, 840.5, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840.5, '', { icon: '\u25b6' });
     k('NAV DOWN', 431.5, 881, '', { icon: '\u25bc' });

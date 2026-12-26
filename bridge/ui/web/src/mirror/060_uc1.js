@@ -37,14 +37,14 @@
     // filters + EQ
     uknob('LowPass', 166, 411, GREY, 'LPF');                 // LPF on top, HPF below, as on the panel
     uknob('HighPass', 232.5, 449, GREY, 'HPF');
-    p.label(118, 489, 5.6, 'FILTERS', { 'text-anchor': 'start', 'font-weight': 700 });
-    p.line(110, 504, 266, 504, { stroke: '#cfcfcf' });
+    p.label(122.5, 486, 5.6, 'FILTERS', { 'text-anchor': 'start', 'font-weight': 700 });
+    Look.uc1Lines(p);
     p.label(132, 521, 5.4, 'HF');
     ukey('HfBell', 247, 519.5, 15, 'BELL', 14, Look.ON, -1);
     uknob('HfGain', 166, 541.5, RED, 'GAIN'); uknob('HfFreq', 232.5, 580, RED, 'FREQ');
     p.label(136, 680, 5.4, 'HMF');
     uknob('HmfGain', 166, 635, GREEN, 'GAIN'); uknob('HmfFreq', 232.5, 673.5, GREEN, 'FREQ'); uknob('HmfQ', 166, 712.5, GREEN, 'Q');
-    p.label(128, 769, 5.6, 'EQ', { 'font-weight': 700 });
+    p.label(128, 762, 5.6, 'EQ', { 'font-weight': 700 });
     ukey('EqType', 247, 743.5, 15, 'E', 14, Look.ON, -1); ukey('EqIn', 247, 774.5, 15, 'IN', 14, Look.ON, -1);
     uknob('LmfGain', 166, 806.5, BLUE, 'GAIN'); uknob('LmfFreq', 232.5, 845, BLUE, 'FREQ'); uknob('LmfQ', 166, 883.5, BLUE, 'Q');
     p.label(136, 850, 5.4, 'LMF'); p.label(132, 950, 5.4, 'LF');
@@ -106,7 +106,6 @@
     uknob('CompRatio', 686, 464, GREY, 'RATIO'); uknob('CompThreshold', 753, 501, GREY, 'THRESHOLD');
     uknob('CompRelease', 686, 541.5, GREY, 'RELEASE');
     ukey('DynIn', 672.5, 593, 15, 'IN', -15, Look.ON, 11);
-    p.rect(758, 560, 38, 66, { fill: 'none', stroke: '#cfcfcf' });
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
       var y = 573 + r * 10;
@@ -127,7 +126,6 @@
     ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, Look.ON, 11);
     ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, Look.ON, 11);
     p.label(782, 820, 5.6, 'GATE/', { 'font-weight': 700 }); p.label(782, 828, 5.6, 'EXPANDER', { 'font-weight': 700 });
-    p.line(660, 844, 806, 844, { stroke: '#cfcfcf' });
     p.label(785, 860, 5.8, 'CHANNEL', { 'font-weight': 700 });
     ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, Look.ON, 11);
     ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, Look.ON, 11);

@@ -369,3 +369,17 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* the transport's signs glow while lit */
 #mixTransport .tk.on { text-shadow: 0 0 5px currentColor; }
 #mixTransport .tk.on svg { filter: drop-shadow(0 0 2px currentColor); }
+
+/* v0.43: every knob's place on every strip; a dashed outline where nothing is mapped (a square one
+   for a switch), as tall as a knob with its label and value so the rows keep their lines */
+.cell.no { min-height: 65px; }
+.cell.no.sq { min-height: 49px; }
+.cell.no.sq .hole { width: 20px; height: 20px; margin: 7px 0 0; border-radius: 3px; }
+.scope.blank { background: none; border: 1px dashed #43464c; aspect-ratio: 172 / 70; }
+.grrow .scope.blank { aspect-ratio: auto; }
+.block.none .rlab { opacity: .6; }
+.block.none .fold svg { opacity: 1; }
+@container strip (min-width: 212px) {
+  .sws .cell.no.sq { min-height: 16px; }
+  .sws .cell.no.sq .hole { width: 12px; height: 12px; margin: 2px 1px; border-radius: 2px; }
+}

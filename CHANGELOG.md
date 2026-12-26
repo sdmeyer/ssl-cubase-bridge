@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.43.0: The drawings, closer to the hardware. The **UC1** has the lines between its sections (HF /
+  HMF, EQ with its E and IN keys, LMF / LF, the dynamics IN key to its meter), on Controllers and
+  Plugins, in the same grey as the UF8's. The circle through the UF1's **NAV** keys and the UF8's
+  zoom pad is even all the way round. The **Mixer draws every knob's place on every strip**, dashed
+  where the plug-in has nothing mapped, so a control is always where it is on the next strip. The Cubase scripts are unchanged.
 - v0.42.0: Every lit button in the Mixer (FAST, S/C, PEAK, EXP, BELL, E, CS) has the **power keys'
   peach**, and so do the knobs' level rings. **Wide** strips stop at 240 px (340 before). On the
   drawings of the UF8, UF1 and UC1, on every page: encoders sit in the middle of the line round

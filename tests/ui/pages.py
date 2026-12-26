@@ -330,6 +330,49 @@ def test_encoder_lines_are_centred_and_as_far_from_every_knob():
             assert abs(above - below) < 0.3 and 6 < above < 9, (path, above, below)
 
 
+def test_the_uc1s_lines_and_the_key_crosses_are_on_every_drawing():
+    """the UC1's section lines on both its drawings; the circle through NAV and the zoom pad even"""
+    lines = "s => document.querySelectorAll(s + ' [data-uc1line]').length"
+    go("index.html")
+    n = PAGE.evaluate(lines, "#rig")
+    assert n >= 15, n
+    go("mapping.html#plugins")
+    wait("the UC1", lambda: PAGE.evaluate(lines, ".face-uc1") == n)
+    even = """() => [...document.querySelectorAll('[data-cross]')].map(c => { const b = c.getBBox(), L = c.getTotalLength();
+      const at = f => c.getPointAtLength(f * L), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const gap = [0.125, 0.375, 0.625, 0.875].map(at).map(p => Math.hypot(p.x - x, p.y - y)); return [b.width - b.height, Math.max(...gap) - Math.min(...gap)]; })"""
+    for path, k in (("index.html", 2), ("mapping.html#keys", 1), ("mapping.html#keys/uf1", 1)):
+        PAGE.goto("about:blank")
+        go(path)
+        wait("the crosses", lambda: PAGE.locator("[data-cross]").count() == k)
+        for wh, gap in PAGE.evaluate(even):
+            assert abs(wh) < 0.1 and gap < 0.1, (path, wh, gap)
+
+
+def test_every_strip_draws_every_knob():
+    """a strip with little mapped has the same places as a full one, dashed, on the same lines"""
+    u = build()["uf8"]
+    full = "|".join("%d~400~1.0~K%d" % (k, k) for k in list(range(13)) + [22, 23, 24, 25, 26, 27, 28, 29]) + "|" + "|".join("b%d~1" % k for k in (8, 9, 10, 11, 20, 21, 22, 23, 24, 26))
+    u.on_midi(sx(0x38, 0x52, 0, 1, *T(full)))
+    u.on_midi(sx(0x38, 0x52, 1, 1, *T("12~500~0.0 dB~In|22~500~0.0 dB~Out")))
+    js = """() => [...document.querySelectorAll('.strip')].slice(0, 2).map(s => { const y0 = s.getBoundingClientRect().top;
+      return { holes: s.querySelectorAll('.knob, .sw, .cell .hole').length, dashed: s.querySelectorAll('.cell .hole').length,
+               lines: [...s.querySelectorAll('.rlab, .bhead')].map(e => Math.round(e.getBoundingClientRect().top - y0)) }; })"""
+    try:
+        for wide in (False, True):
+            PAGE.set_viewport_size({"width": 1900, "height": 1200})
+            go("mixer.html")
+            wait("strips", lambda: PAGE.locator(".strip").nth(1).locator(".knob").count() == 2)
+            if wide:
+                PAGE.keyboard.press("w")
+                PAGE.wait_for_timeout(300)
+            a, b = PAGE.evaluate(js)
+            assert a["dashed"] == 0 and b["dashed"] == a["holes"] - 2 and a["holes"] == b["holes"], (a, b)
+            assert a["lines"] == b["lines"], (wide, a["lines"], b["lines"])
+    finally:
+        world()
+
+
 def test_every_menu_has_its_arrow():
     for path in ("index.html", "mapping.html#keys", "mapping.html#instruments"):
         go(path)

@@ -62,6 +62,33 @@
     el('path', { d: 'M' + (x - dx) + ' ' + (y + dy) + ' A' + rr + ' ' + rr + ' 0 1 1 ' + (x + dx) + ' ' + (y + dy),
                  fill: 'none', stroke: '#9a9da3', 'stroke-width': 1.2 / unit, 'data-arc': rr.toFixed(2), 'data-at': x + ',' + y }, svg);
   }
+  // the open circle through a cross of four keys (the UF1's NAV, the UF8's zoom pad): four equal
+  // arcs, each stopping the same distance short of the keys. rad: middle to key middles; half: half a key
+  function cross(svg, x, y, rad, half, width) {
+    var t = Math.asin(half * 1.33 / rad), d = '';
+    for (var q = 0; q < 4; q++) {
+      var a = q * Math.PI / 2 + t, b = (q + 1) * Math.PI / 2 - t;
+      d += 'M' + (x + rad * Math.sin(a)).toFixed(2) + ' ' + (y - rad * Math.cos(a)).toFixed(2) + ' A' + rad + ' ' + rad + ' 0 0 1 ' +
+           (x + rad * Math.sin(b)).toFixed(2) + ' ' + (y - rad * Math.cos(b)).toFixed(2) + ' ';
+    }
+    return el('path', { d: d, fill: 'none', stroke: LINE, 'stroke-width': width, 'data-cross': '' }, svg);
+  }
+  // the UC1's printed lines between its sections, measured off the front panel in SSL's user guide:
+  // under FILTERS, HF / HMF, EQ with its bracket round E and IN, LMF / LF, the dynamics IN key to
+  // its meter's bracket, GATE / CHANNEL. p.line works in the drawing's units on both pages
+  var UC1_LINES = [[[122.5, 495], [265, 495]], [[135, 589], [183.5, 589], [217, 627.5], [264, 627.5]],
+    [[141, 759], [223, 759]], [[264, 720.5], [223, 720.5], [223, 798], [264, 798]],
+    [[135, 930.5], [183.5, 930.5], [217, 892], [264, 892]],
+    [[699, 593.5], [758, 593.5]], [[797, 557.5], [758, 557.5], [758, 628], [797, 628]], [[656, 844], [797, 844]]];
+  // names: the Plugins page prints a parameter under each knob, so the HF / HMF step moves left a little
+  function uc1Lines(p, names) {
+    UC1_LINES.forEach(function (pts, n) {
+      if (names && n === 1) pts = pts.map(function (q, i) { return i === 1 || i === 2 ? [q[0] - 14, q[1]] : q; });
+      for (var i = 1; i < pts.length; i++) p.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], { stroke: LINE, 'stroke-linecap': 'round', 'data-uc1line': '' });
+    });
+  }
+  var LINE = '#8a8d93';                           // a line printed on a panel, on every controller
+
   // dark on a light cap, white on a dark or coloured one
   function pointer(colour) { return colour && colour !== '#141414' && ink(unhex(colour)) === '#111' ? '#2b2c2f' : '#f2f2f2'; }
   function unhex(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
@@ -101,7 +128,7 @@
   function ink(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; }
 
   window.Look = {
-    knob: knob, lift: lift, arc: arc, pointer: pointer, raise: raise, led: led, lit: lit,
+    knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
     paint: function (b, c) {
       b.style.backgroundColor = c ? rgb(c) : '#1c1d20';

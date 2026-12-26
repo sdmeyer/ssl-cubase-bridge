@@ -40,7 +40,7 @@
       return el('circle', a, svg);
     };
     p.line = function (x1, y1, x2, y2, attrs) {
-      var a = { x1: p.X(x1), y1: p.Y(y1), x2: p.X(x2), y2: p.Y(y2), stroke: '#8a8d93', 'stroke-width': p.S(0.8) };
+      var a = { x1: p.X(x1), y1: p.Y(y1), x2: p.X(x2), y2: p.Y(y2), stroke: Look.LINE, 'stroke-width': p.S(0.8) };
       for (var kk in (attrs || {})) a[kk] = attrs[kk];
       return el('line', a, svg);
     };

@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.42.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.43.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 

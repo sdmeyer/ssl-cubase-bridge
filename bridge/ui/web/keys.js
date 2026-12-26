@@ -162,7 +162,7 @@
     [410.5, 490.5, 570, 650.5].forEach(function (x) { F.deadKnob(p, x, 605, 16); });   // the four V-Pots under the screen
     F.deadKnob(p, 431.5, 699, 31, null, true); p.label(431.5, 744, 'CHANNEL');
     p.line(518, 689, 678, 689, { stroke: '#8a8d93' });
-    p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': '48 18', 'stroke-dashoffset': '9' });
+    Look.cross(p.svg, 431.75, 840, 41.25, 12, 0.8);
     F.deadKnob(p, 614, 840.5, 76);
     p.circle(644, 802.5, 15, { fill: '#121315', stroke: '#45474c' });   // the jog wheel's finger dimple
     p.label(549, p.below(724.5), 'BANK');

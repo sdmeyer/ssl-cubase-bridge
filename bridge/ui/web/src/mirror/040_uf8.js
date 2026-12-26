@@ -76,7 +76,7 @@
     k('BANK <', 773, 631, '', { icon: '\u25c0' }); k('BANK >', 799, 631, '', { icon: '\u25b6' });
     p.label(786, p.below(638.5), 0, 'BANK');
     p.line(752, 661.5, 830, 661.5);
-    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': p.S(30) + ' ' + p.S(7.7), 'stroke-dashoffset': p.S(3.9) });
+    Look.cross(p.svg, p.X(785.5), p.Y(705.5), p.S(26.25), p.S(7.5), p.S(0.8));
     k('ZOOM UP', 785.5, 679, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.5, 706, '', { icon: '\u25c0' });
     k('ZOOM', 785.5, 706, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.5, 706, '', { icon: '\u25b6' });
     k('ZOOM DOWN', 785.5, 732, '', { icon: '\u25bc' });

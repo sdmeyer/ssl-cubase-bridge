@@ -230,7 +230,8 @@ treat it.
     EQ IN in the heading). Any other plug-in uses its UC1 map, so its controls land on the same
     knobs: a compressor on the compressor's knobs (and its other controls in rows below), an EQ
     on the EQ's, an effect as rows named after its own parameters. A plug-in with no UC1 map
-    asks you to map it. Drag or scroll a knob to turn it; click a switch. Above the knobs, an
+    asks you to map it. Every strip draws every knob's and switch's place, with a dashed outline
+    where the plug-in has nothing mapped. Drag or scroll a knob to turn it; click a switch. Above the knobs, an
     **EQ curve** when the plug-in has an EQ, or a **gain-reduction VU** (the same size, on the
     same dark screen) for a bus compressor.
     Each section has its own screen: the EQ curve over the EQ, and over the dynamics of a
@@ -245,8 +246,7 @@ treat it.
     heading) show or hide that section on every strip; keys **D** and **E** do the same, and
     **Shortcuts** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
-    click its heading to open it anyway. The DYNAMICS and EQ headings are always there, even with
-    nothing under them, and every DYNAMICS section is as tall as the tallest, so the EQ headings
+    click its heading to open it anyway. The DYNAMICS and EQ headings are always there, and every DYNAMICS section is as tall as the tallest, so the EQ headings
     share a line across the strips. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most (kilohertz as 5.4k), with the unit small beside the
     readout (a word such as OUT shows alone); the labels are all one size. A line above EQ

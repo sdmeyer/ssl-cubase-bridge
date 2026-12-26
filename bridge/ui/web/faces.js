@@ -55,8 +55,8 @@
     p.circle = function (x, y, r, a) { a = a || {}; a.cx = x; a.cy = y; a.r = r; return svgEl('circle', a, svg); };
     p.line = function (x1, y1, x2, y2, a) {
       a = a || {}; a.x1 = x1; a.y1 = y1; a.x2 = x2; a.y2 = y2;
-      if (!a.stroke) a.stroke = '#6a6d73';
-      if (!a['stroke-width']) a['stroke-width'] = 0.7;
+      if (!a.stroke) a.stroke = Look.LINE;
+      if (!a['stroke-width']) a['stroke-width'] = 0.8;
       return svgEl('line', a, svg);
     };
     p.text = function (x, y, size, s, a) {
@@ -226,7 +226,7 @@
     for (var i = 0; i < 8; i++) (function (i) {
       var dx = i * 69.8, cx = 201.5 + dx, s = strips ? strips[i] : STATIC;
       // soft key above the screen
-      p.line(cx, 306, cx, 322);
+      p.line(cx, 306, cx, 322, { stroke: '#6a6d73' });
       var k = p.centre(classes('fk fkey', s.key), cx, 300.5, 22, 11);
       wire(k, s.key);
       if (s.key.on) Look.paint(k, roleColour('uf8', 'Synth switch: on') || [255, 128, 0]);   // as its lamp
@@ -253,7 +253,7 @@
       if (vv && (s.vpot.label || '').length + vv.length <= 11) div('v', vv, low);
       var bar = div('bar', null, low); div('f', null, bar).style.width = Math.round((s.vpot.pos === undefined ? 0 : s.vpot.pos) * 100) + '%';
       // V-Pot
-      p.line(cx, 401, cx, 418);
+      p.line(cx, 401, cx, 418, { stroke: '#6a6d73' });
       deadKnob(p, cx, 434, 12, null, true);
       var pot = p.centre(classes('fk fpot', s.vpot), cx, 434, 26, 26);
       wire(pot, s.vpot);
@@ -335,7 +335,7 @@
     p.label(786, 583, 'CHANNEL');
     p.label(786, p.below(638.5), 'BANK');
     p.line(752, 661.5, 830, 661.5);
-    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-width': 0.7, 'stroke-dasharray': '30 7.7', 'stroke-dashoffset': 3.9 });
+    Look.cross(p.svg, 785.5, 705.5, 26.25, 7.5, 0.8);
     UF8_KEYS.forEach(function (k) {
       var key = { name: k[0], lamp: k[1], x: k[2], y: k[3], w: 15, h: 15, icon: k[4], label: k[5] || '' };
       if (draw && draw(p, key)) return;
@@ -418,12 +418,16 @@
     p.rect(282.5, 816, 355, 206.5, { fill: '#17181a' });         // CHANNEL knob and screen: as dark as the meters
     // section titles and the panel's printing
     var T = function (x, y, s, a) { return p.label(x, y, s, a || { fill: '#f0f0f0', 'font-weight': 700 }); };
-    T(118, 489, 'FILTERS', { fill: '#f0f0f0', 'font-weight': 700, 'text-anchor': 'start' });
-    p.line(110, 504, 266, 504, { stroke: '#cfcfcf' });
-    T(132, 521, 'HF'); T(136, 680, 'HMF'); T(128, 769, 'EQ'); T(136, 850, 'LMF'); T(132, 950, 'LF');
+    T(122.5, 486, 'FILTERS', { fill: '#f0f0f0', 'font-weight': 700, 'text-anchor': 'start' });
+    Look.uc1Lines(p, true);
+    ['20', '14', '10', '6', '3'].forEach(function (db, i) {       // the gain-reduction LEDs, as on the Controllers page
+      Look.led(p.circle(768.5, 573 + i * 10, 2.8), i < 2 ? '#3a1214' : '#3a2410');
+      p.label(779.5, 574.6 + i * 10, db, { fill: '#f0f0f0' });
+      Look.led(p.circle(790.5, 573 + i * 10, 2.8), '#12301a');
+    });
+    T(132, 521, 'HF'); T(136, 680, 'HMF'); T(128, 762, 'EQ'); T(136, 850, 'LMF'); T(132, 950, 'LF');
     T(328, 390, 'INPUT'); T(591, 390, 'OUTPUT'); T(460.5, 390, 'BUS COMPRESSOR');
     T(773, 395, 'COMPRESSOR'); T(782, 820, 'GATE/'); T(782, 828, 'EXPANDER'); T(785, 860, 'CHANNEL');
-    p.line(660, 844, 806, 844, { stroke: '#cfcfcf' });
     // meters, the GR meter and the centre panel, drawn only
     var ROWS = [408, 429, 450, 471, 492, 513, 534, 555, 575.5, 596.5, 617.5, 638.5, 659.5, 680.5, 701.5, 722.5];
     ROWS.forEach(function (y) {
@@ -433,14 +437,13 @@
     p.rect(409, 407, 102, 70, { rx: 1.5, fill: '#2c2e31' });
     p.text(458, 455, 4.4, 'dB', { fill: '#e8e8e8' });
     p.line(458, 470, 458, 424, { stroke: '#f2f2f2', 'stroke-width': 1, transform: 'rotate(-50 458 470)' });
-    p.rect(758, 560, 38, 66, { fill: 'none', stroke: '#cfcfcf', 'stroke-width': 0.6 });
     p.rect(302.5, 851.5, 55, 21, { fill: '#120404' });
     p.rect(378.5, 834, 84, 68.5, { fill: '#000' });
     p.rect(381.5, 835, 78, 8, { fill: '#f4f4f4' });
     deadKnob(p, 328, 925, 19, null, true); p.label(328, 965, 'CHANNEL', { fill: '#e8e8e8' });
     deadKnob(p, 517.5, 857.5, 15, null, true); p.label(517.5, 926, 'BUS', { fill: '#e8e8e8' }); p.label(517.5, 926 + 9.5 / p.k, 'COMP', { fill: '#e8e8e8' });
     [['\u2190', 396.5], ['CONFIRM', 445], ['ROUTING', 493.5], ['PRESETS', 542]].forEach(function (r) {
-      p.circle(r[1], 940, 7.5, { fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
+      p.circle(r[1], 940, 7.5, { fill: '#26272a', stroke: '#5a5c61', 'stroke-width': 0.6 });
       p.label(r[1], p.below(947.5), r[0], { fill: '#e8e8e8' });
     });
     Look.raise(p.rect(484.5, 683.5, 28, 28, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 })); p.label(498.5, p.below(711.5), 'IN', { fill: '#e8e8e8' });
@@ -499,7 +502,7 @@
     });
     p.rect(BL, BT, BW, BH, { fill: '#000', stroke: '#45474c' });
     (m.soft || []).forEach(function (s, i) { p.text(bx(0.13 + i * 0.2425), by(0.095), 7, s, { fill: '#fff', 'font-weight': 700 }); });
-    p.line(BL, by(0.135), BL + BW, by(0.135));
+    p.line(BL, by(0.135), BL + BW, by(0.135), { stroke: '#6a6d73' });
     // the plug-in's name where the UF1 shows its timecode: segment lettering, as on the Controllers page
     // (DSEG14: 0.816 em a character, 0.2 em a space); long names get smaller to fit the screen
     var tt = (m.title || '').toUpperCase(), em = 0;
@@ -513,7 +516,7 @@
     p.rect(GX, GY, GW, GH, { fill: '#050506', stroke: '#6a6d73', 'stroke-width': 0.6 });
     for (var gx = 1; gx < 10; gx++) p.line(GX + GW * gx / 10, GY, GX + GW * gx / 10, GY + GH, { stroke: '#26282c', 'stroke-width': 0.4 });
     for (var gy = 1; gy < 4; gy++) p.line(GX, GY + GH * gy / 4, GX + GW, GY + GH * gy / 4, { stroke: gy === 2 ? '#3a3c40' : '#26282c', 'stroke-width': 0.4 });
-    p.line(BL, by(0.8), BL + BW, by(0.8));
+    p.line(BL, by(0.8), BL + BW, by(0.8), { stroke: '#6a6d73' });
     (m.pots || []).forEach(function (s, i) { p.text(bx(0.125 + i * 0.25), by(0.9), 6, s, { fill: '#fff' }); });
     var g = svgEl('g', {}, p.svg);
     if (m.graph) m.graph(g, GX, GY, GW, GH);

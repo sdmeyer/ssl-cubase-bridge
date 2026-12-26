@@ -81,7 +81,7 @@
       return el('circle', a, svg);
     };
     p.line = function (x1, y1, x2, y2, attrs) {
-      var a = { x1: p.X(x1), y1: p.Y(y1), x2: p.X(x2), y2: p.Y(y2), stroke: '#8a8d93', 'stroke-width': p.S(0.8) };
+      var a = { x1: p.X(x1), y1: p.Y(y1), x2: p.X(x2), y2: p.Y(y2), stroke: Look.LINE, 'stroke-width': p.S(0.8) };
       for (var kk in (attrs || {})) a[kk] = attrs[kk];
       return el('line', a, svg);
     };
@@ -397,7 +397,7 @@
     k('BANK <', 773, 631, '', { icon: '\u25c0' }); k('BANK >', 799, 631, '', { icon: '\u25b6' });
     p.label(786, p.below(638.5), 0, 'BANK');
     p.line(752, 661.5, 830, 661.5);
-    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': p.S(30) + ' ' + p.S(7.7), 'stroke-dashoffset': p.S(3.9) });
+    Look.cross(p.svg, p.X(785.5), p.Y(705.5), p.S(26.25), p.S(7.5), p.S(0.8));
     k('ZOOM UP', 785.5, 679, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.5, 706, '', { icon: '\u25c0' });
     k('ZOOM', 785.5, 706, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.5, 706, '', { icon: '\u25b6' });
     k('ZOOM DOWN', 785.5, 732, '', { icon: '\u25bc' });
@@ -524,7 +524,7 @@
     k('BANK <', 525.5, 712.5, '', { icon: '\u25c0' }); k('BANK >', 572.5, 712.5, '', { icon: '\u25b6' });
     p.label(549, p.below(724.5), 0, 'BANK');
     k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0', iconSize: 5.5 }); k('SCRUB', 667, 712.5, 'SCRUB');
-    p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': p.S(48) + ' ' + p.S(18), 'stroke-dashoffset': p.S(9) });
+    Look.cross(p.svg, p.X(431.75), p.Y(840), p.S(41.25), p.S(12), p.S(0.8));
     k('NAV UP', 431.5, 798.5, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840.5, '', { icon: '\u25c0' });
     k('NAV', 431.5, 840.5, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840.5, '', { icon: '\u25b6' });
     k('NAV DOWN', 431.5, 881, '', { icon: '\u25bc' });
@@ -580,14 +580,14 @@
     // filters + EQ
     uknob('LowPass', 166, 411, GREY, 'LPF');                 // LPF on top, HPF below, as on the panel
     uknob('HighPass', 232.5, 449, GREY, 'HPF');
-    p.label(118, 489, 5.6, 'FILTERS', { 'text-anchor': 'start', 'font-weight': 700 });
-    p.line(110, 504, 266, 504, { stroke: '#cfcfcf' });
+    p.label(122.5, 486, 5.6, 'FILTERS', { 'text-anchor': 'start', 'font-weight': 700 });
+    Look.uc1Lines(p);
     p.label(132, 521, 5.4, 'HF');
     ukey('HfBell', 247, 519.5, 15, 'BELL', 14, Look.ON, -1);
     uknob('HfGain', 166, 541.5, RED, 'GAIN'); uknob('HfFreq', 232.5, 580, RED, 'FREQ');
     p.label(136, 680, 5.4, 'HMF');
     uknob('HmfGain', 166, 635, GREEN, 'GAIN'); uknob('HmfFreq', 232.5, 673.5, GREEN, 'FREQ'); uknob('HmfQ', 166, 712.5, GREEN, 'Q');
-    p.label(128, 769, 5.6, 'EQ', { 'font-weight': 700 });
+    p.label(128, 762, 5.6, 'EQ', { 'font-weight': 700 });
     ukey('EqType', 247, 743.5, 15, 'E', 14, Look.ON, -1); ukey('EqIn', 247, 774.5, 15, 'IN', 14, Look.ON, -1);
     uknob('LmfGain', 166, 806.5, BLUE, 'GAIN'); uknob('LmfFreq', 232.5, 845, BLUE, 'FREQ'); uknob('LmfQ', 166, 883.5, BLUE, 'Q');
     p.label(136, 850, 5.4, 'LMF'); p.label(132, 950, 5.4, 'LF');
@@ -649,7 +649,6 @@
     uknob('CompRatio', 686, 464, GREY, 'RATIO'); uknob('CompThreshold', 753, 501, GREY, 'THRESHOLD');
     uknob('CompRelease', 686, 541.5, GREY, 'RELEASE');
     ukey('DynIn', 672.5, 593, 15, 'IN', -15, Look.ON, 11);
-    p.rect(758, 560, 38, 66, { fill: 'none', stroke: '#cfcfcf' });
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
       var y = 573 + r * 10;
@@ -670,7 +669,6 @@
     ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, Look.ON, 11);
     ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, Look.ON, 11);
     p.label(782, 820, 5.6, 'GATE/', { 'font-weight': 700 }); p.label(782, 828, 5.6, 'EXPANDER', { 'font-weight': 700 });
-    p.line(660, 844, 806, 844, { stroke: '#cfcfcf' });
     p.label(785, 860, 5.8, 'CHANNEL', { 'font-weight': 700 });
     ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, Look.ON, 11);
     ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, Look.ON, 11);
