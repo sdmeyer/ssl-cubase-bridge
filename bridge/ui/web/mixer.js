@@ -311,6 +311,7 @@
       replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
+    potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
     var sel = m.sel, pan = m.pan[1] || 'C';
     var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
@@ -416,16 +417,48 @@
                               m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
-        var zold = built[i].querySelector('.izone'), top = zold ? zold.scrollTop : 0;
-        built[i].innerHTML = stripHtml(i, mv, u, rows, plug, nSends);
-        var znew = built[i].querySelector('.izone');
-        if (znew && top) znew.scrollTop = top;       // a value changing doesn't scroll you back up
+        // update the strip in place: only what changed (a value, a lamp, a name), never emptied and
+        // rebuilt, so nothing flickers and the knob area keeps its scroll, focus and hover
+        tmpl.innerHTML = stripHtml(i, mv, u, rows, plug, nSends);
+        morphKids(built[i], tmpl);
         built[i].classList.toggle('sel', !!m.sel);
         built[i].classList.toggle('empty', !m.name);
       }
       meters(built[i], m);
     }
     if (changed) fitZones();
+    moreHints();
+  }
+  // no scroll bar: a soft fade at the foot of a knob area says there's more below
+  function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
+  function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), moreHint); }
+  stripsEl.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('izone')) moreHint(e.target); }, true);
+  window.addEventListener('resize', moreHints);
+
+  // ---- in-place update: the live strip made to match freshly drawn HTML, node by node
+  var tmpl = document.createElement('section');
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.parentNode.replaceChild(b, a); return; }
+    if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1) return;
+    var k, at;
+    for (k = 0; k < b.attributes.length; k++) {
+      at = b.attributes[k];
+      if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    }
+    for (k = a.attributes.length - 1; k >= 0; k--) {
+      at = a.attributes[k];
+      if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    }
+    morphKids(a, b);
+  }
+  function morphKids(a, b) {
+    var want = Array.prototype.slice.call(b.childNodes), k;
+    for (k = 0; k < want.length; k++) {
+      if (k < a.childNodes.length) morph(a.childNodes[k], want[k]);
+      else a.appendChild(want[k]);
+    }
+    while (a.childNodes.length > want.length) a.removeChild(a.lastChild);
   }
 
   function fitZones() { }                          // the strips share the window's height; the middle scrolls

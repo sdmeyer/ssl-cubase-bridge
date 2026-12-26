@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.29.1: Mixer: **no more flicker** when a control moves (a UC1 knob, a fader). A strip was
+  emptied and redrawn for every change; now only what changed is updated, so its knob area also
+  keeps its scroll, focus and hover. The knob areas scroll without a scroll bar; a soft fade at
+  the foot shows when there's more below.
 - v0.29.0: **The app updates the Cubase scripts without the macOS warning**: `./setup.sh` gives
   each script a second name in `cubase/Live/` (a hard link: the same file, so Cubase still sees
   an ordinary file), and the app rewrites them there, in place. Run `./setup.sh` once. **Mixer**:
