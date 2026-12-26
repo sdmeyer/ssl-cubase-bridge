@@ -18,6 +18,7 @@ __pycache__/
 /scans/
 /probes/
 /cubase_plugins.json
+/cubase/Live/
 /sessions/
 
 # Raw plug-in scans: they list your project's tracks; share the rebuilt library instead

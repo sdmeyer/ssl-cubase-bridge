@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.28.3: **No more "macOS didn't let the app update the Cubase scripts".** The app wrote the
+  scripts into Documents, which macOS doesn't let apps opened from Finder do, so every update
+  warned. `./setup.sh` now links Cubase's three script folders to `cubase/Live/` in the bridge
+  folder (once, from Terminal); the app writes the scripts there from then on. Run
+  `./setup.sh` once after this update.
 - v0.28.2: Mixer: **picking an insert on the UF8** (the slot keys, or opening its window in
   Cubase) now shows it on its track's strip in the Mixer too. A **transport display** in the
   bar after the page tabs: Cubase's time as the UF1 shows it, with rewind, forward, stop, play,

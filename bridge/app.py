@@ -37,7 +37,6 @@ LABEL = "com.community.ssl-cubase-bridge"
 PLIST = os.path.expanduser("~/Library/LaunchAgents/%s.plist" % LABEL)
 LOG = os.path.expanduser("~/Library/Logs/SSL-Cubase-Bridge.log")
 PREFS = os.path.expanduser("~/Library/Application Support/SSL-Cubase-Bridge/app.json")
-SCRIPTS = os.path.expanduser("~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community")
 DOMAIN = "gui/%d" % os.getuid()
 
 _child = None
@@ -99,7 +98,7 @@ def install_scripts():
     if HERE not in sys.path:
         sys.path.insert(0, HERE)
     import install_scripts as I
-    return I.install(SCRIPTS)
+    return I.install()               # cubase/Live/ once setup.sh linked Cubase's folders there
 
 
 def start():
@@ -114,9 +113,9 @@ def start():
                 notes.append("Cubase scripts updated (%s): in Cubase, Studio > MIDI Remote Manager > "
                              "Reload Scripts, or restart Cubase." % ", ".join(up))
         except PermissionError:
-            notes.append("macOS didn't let the app update the Cubase scripts in Documents: allow SSL "
-                         "Bridge under System Settings > Privacy & Security > Files and Folders, or "
-                         "run ./setup.sh after an update.")
+            notes.append("macOS didn't let the app update the Cubase scripts in Documents. Run ./setup.sh "
+                         "once in Terminal: it links Cubase's script folders to this folder, and the app "
+                         "won't need Documents again.")
         except Exception as e:
             notes.append("Couldn't update the Cubase scripts: %s" % e)
         busy = ssl360()
