@@ -198,17 +198,14 @@ function imapMessage(activeDevice, cmd, message) {
 function showSynthPage(activeDevice) {
     if (!synthView) return
     var pg = synthView.pages[synthPage] || { faders: emptyRow(), vpots: emptyRow(), keys: emptyRow() }
-    var anyPot = false
-    for (var i = 0; i < 8; i++) if (pg.vpots[i]) anyPot = true
-    if (synthView.qc && !anyPot) {                       // Quick Controls on faders and V-Pots
+    if (synthView.qc) {                                  // Quick Controls on faders and V-Pots (the page's own wait)
         if (fxView) closeFx(activeDevice)
         clearSynthKeys(activeDevice)
         qcFlipSub.mAction.mActivate.trigger(gMapping)
     } else {
-        if (synthView.qc) qcFaderSub.mAction.mActivate.trigger(gMapping)
-        else if (vpotMode === 'Synth') modes[0].sub.mAction.mActivate.trigger(gMapping)
+        if (vpotMode === 'Synth') modes[0].sub.mAction.mActivate.trigger(gMapping)
         openFx(activeDevice, synthView.inst, pg.vpots, synthPage * 8,
-               { synth: true, faders: pg.faders, keys: pg.keys, qcFaders: !!synthView.qc })
+               { synth: true, faders: pg.faders, keys: pg.keys, qcFaders: false })
         for (var k = 0; k < 8; k++) paintSynthKey(activeDevice, k)
     }
     lightSoftKeys(activeDevice)

@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.27.0). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.27.1). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -421,8 +421,10 @@ wide the window.
 **Follow the controller** (a tick box beside each page's title, on unless you untick it):
 touch a UF8 fader, turn a V-Pot or press a soft key and the page picks that control, so you
 don't have to find it on the drawing. On Instruments, SOFT 1–5 also pick the page. On Key
-Mapping, any key you press on the UF8 or UF1 is picked (switching to that controller), and in
-a USER mode the UF1's V-Pots and soft keys pick their rows in the panel.
+Mapping, any key you press on the UF8 or UF1 is picked (switching to that controller), SOFT
+1–5 show that soft-key bank, and in a USER mode the UF1's V-Pots and soft keys pick their rows
+in the panel. Key Mapping draws the bank shown on the UF8's strip screens and soft keys (click
+one to edit it), and the USER mode shown on the UF1's screen.
 
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
 strips; the same SOFT key again, or **V-POT**, gives them back their own job (open the

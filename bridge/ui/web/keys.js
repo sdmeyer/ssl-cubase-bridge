@@ -84,7 +84,8 @@
   [410.5, 490.5, 570, 650.5].forEach(function (x, i) { UF1_POS['Soft ' + (i + 1)] = [x, 364, 32, 17]; });
   [['T Left', '\u25c0'], ['T Right', '\u25b6'], ['Cycle', '\u27f3'], ['Click', '\u266a'], ['T 1', '1'], ['T 2', '2'], ['Shift', '\u21e7']]
     .forEach(function (b, j) { UF1_POS[b[0]] = [384.5 + j * 47, 948.5, 24, 18, b[1]]; });
-  var UF1_LABEL = { 'Solo': 'SOLO', 'Cut': 'CUT', 'Sel': 'SEL', 'Flip': 'FLIP', 'Master': 'MASTER', 'Scrub': 'SCRUB', 'Cycle': '', 'Click': '' };
+  var UF1_LABEL = { 'Solo': 'SOLO', 'Cut': 'CUT', 'Sel': 'SEL', 'Flip': 'FLIP', 'Master': 'MASTER', 'Scrub': 'SCRUB', '360': 'LAYER',
+                   'T Left': 'OFF', 'T Right': 'READ', 'Cycle': 'WRT', 'Click': 'TRIM', 'T 1': 'LTCH', 'T 2': 'TCH' };
 
   // the colour a key's lamp shows most of the time: its own colour, else white
   function keyColour(k) {
@@ -102,7 +103,10 @@
     var c = keyColour(k), lit = k.roles.length > 0;
     var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : '') + (lit ? '' : ' dark'),
                      pos[0], pos[1], pos[2], pos[3]);
-    if (lit) { b.style.background = 'linear-gradient(' + hex(c) + 'cc, ' + hex(c) + '77)'; b.style.borderColor = hex(c); }
+    if (lit) {                                    // as the Controllers page draws a lit key: its colour, flat
+      b.style.background = hex(c);
+      b.style.color = (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) > 150 ? '#111' : '#f2f2f2';
+    }
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
     p.fs(b, 6, 7);
     b.textContent = pos[4] || '';
@@ -111,9 +115,25 @@
     return b;
   }
 
+  // the soft-key bank shown in the panel, on the keys above the strips and the top of each screen
+  function bankStrips() {
+    var v = window.SoftKeysPage && SoftKeysPage.bankView && SoftKeysPage.bankView();
+    var fixed = { fixed: true };
+    return [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) {
+      var k = v && v.kind !== 'strip' ? v.keys[i] : null;
+      if (!k) return { key: { fixed: true, label: v && v.kind === 'strip' && i === 0 ? 'STRIP' : '' }, vpot: fixed, fader: fixed };
+      return { key: { label: k.label, title: 'SOFT ' + (v.bank + 1) + ' ' + v.name + ', key ' + (i + 1) + (k.title ? ': ' + k.title : ''),
+                      empty: !k.label && !k.press, sel: k.sel,
+                      wire: function (node) {
+                        if ((k.label || k.press) && node.classList.contains('fkey')) node.style.background = hex(k.colour || [230, 230, 230]);
+                        node.onclick = function () { selKey = null; SoftKeysPage.pickKey('uf8', 0, i); draw(); };
+                      } },
+               vpot: fixed, fader: fixed };
+    });
+  }
   function drawUF8(box) {
     var p = F.Panel(box, 'UF8', 52, 275, 785, 482);
-    F.uf8Strips(p);                                   // the strips, drawn only: as on the Instruments page
+    F.uf8Strips(p, bankStrips());                     // the strips as on the Instruments page, the soft-key bank on top
     p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
     p.label(106.5, 441, 'SEND / PLUGIN'); p.label(106.5, p.below(600), 'PAGE'); p.label(106.5, 670, 'AUTOMATION');
     p.label(786, 299, 'SOFT KEYS'); p.label(786, 469, 'SELECTION MODE'); p.label(786, 583, 'CHANNEL'); p.label(786, p.below(638.5), 'BANK');
@@ -127,14 +147,30 @@
     p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }
 
+  // the big screen: in a USER mode (the panel's USER 1-3), its key labels and V-Pot names
+  function uf1Screen(p) {
+    var u = window.SoftKeysPage && SoftKeysPage.userView && SoftKeysPage.userView();
+    var BL = 391, BT = 403.5, BW = 279, BH = 160;
+    if (!u) { p.text(530.5, 490, 9, 'screen', { fill: '#45474c' }); return; }
+    p.line(BL, BT + BH * 0.135, BL + BW, BT + BH * 0.135, { stroke: '#6a6d73' });
+    u.keys.forEach(function (t, i) { p.text(BL + BW * (0.13 + i * 0.2425), BT + BH * 0.095, 7, t, { 'font-weight': 700, fill: '#fff' }); });
+    p.text(530.5, BT + BH * 0.42, 8, 'USER ' + (u.set + 1) + '  \u00b7  V-POTS ' + (u.page ? '5\u20138' : '1\u20134'), { fill: '#9a9da3', 'font-weight': 700 });
+    p.line(BL, BT + BH * 0.8, BL + BW, BT + BH * 0.8, { stroke: '#6a6d73' });
+    u.pots.forEach(function (t, i) {
+      p.text(BL + BW * (0.012 + i * 0.247), BT + BH * 0.885, 5.2, t || 'V-Pot ' + (u.page * 4 + i + 1), { 'text-anchor': 'start', 'font-weight': 700, fill: t ? '#fff' : '#6a6d73' });
+    });
+  }
+
   function drawUF1(box) {
     var p = F.Panel(box, 'UF1', 155, 325, 587.5, 757.5);
     p.rect(209, 334, 133, 696, { rx: 2, fill: '#17181a', stroke: '#6a6d73' });
     p.rect(233.5, 410, 84, 106, { fill: '#0b0c0d', stroke: '#45474c' });
+    p.line(275, 372.5, 275, 410, { stroke: '#6a6d73' }); p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
     F.deadKnob(p, 275, 572.5, 15);
     p.rect(282.4, 650, 3.2, 315, { rx: 1.6, fill: '#060607', stroke: '#45474c', 'stroke-width': 0.6 });
     p.rect(391, 403.5, 279, 160, { fill: '#000', stroke: '#45474c' });
-    p.text(530.5, 490, 9, 'screen', { fill: '#45474c' });
+    uf1Screen(p);
+    [410.5, 490.5, 570, 650.5].forEach(function (x) { F.deadKnob(p, x, 605, 16); });   // the four V-Pots under the screen
     F.deadKnob(p, 431.5, 699, 31); p.label(431.5, 744, 'CHANNEL');
     p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73' });
     F.deadKnob(p, 614, 840.5, 76);
@@ -280,7 +316,13 @@
   }
   // the right-hand panel, one scrolling column: the editor of the key you picked (a controller
   // key, a soft key or a USER key), then the soft-key banks or USER keys, then all colours
-  var softHooks = { onSelect: function () { selKey = null; draw(); }, onChange: function () { drawPicker(); } };
+  var softHooks = { onSelect: function () { selKey = null; draw(); }, onChange: function () { drawPicker(); redrawFace(); } };
+  function redrawFace() {                         // the drawing again (bank labels, USER screen), the panel left alone
+    var w = host && host.querySelector('.facewrap');
+    if (!w || !data) return;
+    w.innerHTML = '';
+    (surface === 'uf8' ? drawUF8 : drawUF1)(w);
+  }
   function drawPicker() {
     var panel = opts.picker, top = panel.firstChild ? panel.firstChild.scrollTop : 0;
     panel.innerHTML = '';
@@ -345,6 +387,9 @@
     if (h.kind !== 'key') return;
     if (uf1User && h.id >= 0x19 && h.id <= 0x1C && window.SoftKeysPage) {
       surface = 'uf1'; selKey = null; SoftKeysPage.pickKey('uf1', h.user[0], h.id - 0x19); draw(); return;
+    }
+    if (h.dev === 'uf8' && h.id >= 0x69 && h.id <= 0x6D && window.SoftKeysPage) {   // SOFT 1-5: that bank, on the strips
+      surface = 'uf8'; selKey = null; SoftKeysPage.pickBank(h.id - 0x69); draw(); return;
     }
     var k = data.surfaces[h.dev] && data.surfaces[h.dev].keys.filter(function (x) { return x.id === h.id; })[0];
     if (k) {

@@ -238,6 +238,22 @@
       sel = { where: where, set: where === 'uf1' ? set : 0, bank: where === 'uf1' ? 0 : sel.bank, key: key }; vsel = null;
     },
     pickVpot: function (set, i) { uset = set; sel.key = null; vsel = set * 8 + i; loadMapped(); },
+    pickBank: function (b) { sel = { where: 'uf8', set: 0, bank: b, key: null }; vsel = null; },
+    // for the drawings (keys.js): the UF8 bank shown, its eight keys; the UF1 USER mode shown
+    bankView: function () {
+      if (!data || !data.banks[sel.bank]) return null;
+      var b = data.banks[sel.bank];
+      return { bank: sel.bank, name: b.name, kind: b.kind, keys: b.keys.map(function (k, i) {
+        return { label: k.label || '', colour: rgb(k.colour), press: k.press, title: k.label + (k.press ? ': ' + cmdText(k.press) : ''),
+                 sel: sel.where === 'uf8' && sel.key === i };
+      }) };
+    },
+    userView: function () {
+      if (!data) return null;
+      var vp = (data.vpots || [])[uset] || [], page = vsel !== null && Math.floor(vsel / 8) === uset ? Math.floor((vsel % 8) / 4) : 0;
+      var pots = [0, 1, 2, 3].map(function (i) { var n = page * 4 + i, v = vp[n] || {}; return v.label || (mapped && mapped[uset * 8 + n]) || ''; });
+      return { set: uset, page: page, keys: data.users[uset][0].map(function (k, i) { return k.label || 'USER ' + (uset + 1) + '.' + (i + 1); }), pots: pots };
+    },
     clear: function () { sel.key = null; }
   };
 })();

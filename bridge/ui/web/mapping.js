@@ -388,6 +388,8 @@
     var box = $('picker');
     box.innerHTML = '';
     if (!pick || !cur) { box.appendChild(el('div', 'empty', sec === 'plugins' ? 'Click a UC1 control or an EQ band field to assign a parameter.'
+                                                                               : cur && cur.map && cur.map.faders_qc
+                                                                               ? 'The faders and V-Pots hold the track\u2019s Quick Controls (set them in Cubase\u2019s Quick Controls tab). Pick Parameters beside \u201cFaders hold\u201d to map this instrument\u2019s own; your map is kept.'
                                                                                : 'Click a soft key, V-Pot or fader to assign a parameter.')); return; }
     var e = pick.entry;
     var ph = el('div', 'ph');
@@ -494,7 +496,7 @@
     },
     picker: function () {
       var s = inst.sel;
-      if (!s || (s.kind === 'faders' && cur.map.faders_qc)) { pick = null; drawPicker(); return; }
+      if (!s || cur.map.faders_qc) { pick = null; drawPicker(); return; }
       pick = { title: KIND_NAME[s.kind] + ' ' + (s.idx + 1), sub: 'page ' + (inst.page + 1) + ' ' + inst.pg().name,
                entry: inst.pg()[s.kind][s.idx], labelMax: cur.label_max[s.kind], switches: s.kind === 'keys',
                set: function (tag) { inst.assign(s.kind, s.idx, tag); },
@@ -562,7 +564,7 @@
       var seg = el('span', 'seg');
       [['Parameters', false], ['Quick Controls', true]].forEach(function (o) {
         var b = el('button', cur.map.faders_qc === o[1] ? 'on' : '', o[0]);
-        b.title = o[1] ? 'The track\u2019s Quick Controls 1\u20138, on every page. Without V-Pots on a page they hold the QCs too.'
+        b.title = o[1] ? 'The track\u2019s Quick Controls 1\u20138 on the faders and V-Pots, on every page. The parameters you set are kept for Parameters.'
                        : 'The parameters you put on them, by Direct Access (the motors follow).';
         b.onclick = function () { if (cur.map.faders_qc !== o[1]) { cur.map.faders_qc = o[1]; inst.save(); inst.draw(); inst.picker(); } };
         seg.appendChild(b);
@@ -589,7 +591,8 @@
     goPage: function (i) { if (inst.page !== i) { inst.page = i; inst.draw(); inst.picker(); } },
     // one control as the face draws it
     ctl: function (kind, i) {
-      var e = inst.pg()[kind][i], qc = kind === 'faders' && cur.map.faders_qc, sel = inst.sel;
+      var allQc = !!cur.map.faders_qc, qc = allQc && kind !== 'keys', sel = inst.sel;
+      var e = allQc ? null : inst.pg()[kind][i];      // Quick Controls: the page's parameters wait (kept for Parameters)
       var p = e && cur.byTag[e.tag];
       var val = p ? (p[2] + (p[3] ? ' ' + p[3] : '')).trim() : '';
       var num = p ? parseFloat(String(p[2]).replace(',', '.')) : NaN;
@@ -597,7 +600,7 @@
         label: qc ? 'QC ' + (i + 1) : e ? e.label : '', value: qc ? '' : val,
         pos: !isNaN(num) && num >= 0 && num <= 1 ? num : !isNaN(num) && num >= 0 && num <= 100 && /%/.test(p[3] || p[2]) ? num / 100 : undefined,
         title: qc ? 'Quick Control ' + (i + 1) + ' of the track' : KIND_NAME[kind] + ' ' + (i + 1) + ': ' + (e ? e.title + (val ? ' (' + val + ')' : '') : 'nothing \u2014 click to assign'),
-        empty: !e && !qc, fixed: qc, sel: !!(sel && sel.kind === kind && sel.idx === i),
+        empty: !e && !qc, fixed: allQc, sel: !!(sel && sel.kind === kind && sel.idx === i),
         on: kind === 'keys' && !!p && /^(on|enabled?|yes|true|active)$/i.test(p[2]),
         wire: function (c) {
           c.onclick = function () { inst.select(kind, i); };

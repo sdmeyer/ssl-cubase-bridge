@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.27.1: Key Mapping: SOFT 1–5 on the UF8 switch the soft-key bank shown; the bank's labels
+  and colours are drawn on the UF8's screens and soft keys (click one to edit it); the UF1 shows
+  the USER mode's key labels and V-Pot names on its screen. The UF1 drawing matches the
+  Controllers page (flat lit keys, the four V-Pots under the screen, LAYER and the automation
+  labels). Instruments: **Quick Controls** now means the faders and V-Pots both hold the
+  track's Quick Controls, on the UF8 and on the page; the page's parameters are kept for when
+  you switch back to Parameters.
 - v0.27.0: **UF1 USER 1–3 reworked**: each mode now has **eight V-Pots** (two pages of four,
   5-8 flips the page) and **four keys**, in place of five banks of keys. Map the V-Pots to
   anything in Cubase's MIDI Remote Mapping Assistant; the UF1's screen shows what each one is
