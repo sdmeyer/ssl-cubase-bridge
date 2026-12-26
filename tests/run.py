@@ -42,7 +42,7 @@ def script_for(case):
 def check_built():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_scripts.py"), "--check"],
                        capture_output=True, text=True)
-    print(("  ok    built scripts match cubase/src" if r.returncode == 0 else
+    print(("  ok    built scripts match cubase/src and bridge/ui/web/src" if r.returncode == 0 else
            "  FAIL  " + (r.stderr or r.stdout).strip()))
     return (1, 0) if r.returncode == 0 else (0, 1)
 

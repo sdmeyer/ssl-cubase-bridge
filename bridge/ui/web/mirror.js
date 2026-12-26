@@ -1,3 +1,4 @@
+// Built from bridge/ui/web/src/mirror/ by tools/build_scripts.py: edit the parts there, then run it.
 // On-screen mirror of the UF8, UF1 and UC1, drawn from the bridge's live state
 // (http://127.0.0.1:8760/events). Display only: nothing here sends to the controllers.
 //

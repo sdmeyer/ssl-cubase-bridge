@@ -1,0 +1,75 @@
+"""
+DAW Control's soft-key banks on the UF8: SOFT 1-5 put a bank of commands on the eight keys
+above the strips. Mixed into UF8Surface (surfaces/uf8.py).
+"""
+
+from protocol import uf8_protocol as P
+from core.common import log
+from protocol.uf8_global_leds import lamp_frames, top_soft_frames
+from services import surface_config as SC
+from surfaces.uf8_common import (BANK_KEYS, WHITE_127, DEV_BYTE, CH_BUTTON)
+
+
+class BanksMixin:
+    # ------------------------------------------------ DAW Control: soft-key banks
+    def bank_keys(self):
+        """True while the top soft keys hold a bank of commands (DAW Control, SOFT 1-5)"""
+        return (bool(self.bank) and self.layer == 1 and not self.orch and not self.fx_pages
+                and SC.banks()[self.bank - 1]["kind"] == "keys")
+
+    def strip_bank(self):
+        """True while the channel strip is across the strips (DAW Control, a bank of that kind)"""
+        return bool(self.bank) and self.layer == 1 and not self.orch and SC.banks()[self.bank - 1]["kind"] == "strip"
+
+    def set_bank(self, n):
+        """0 = the top soft keys' own job (the track's instrument), 1-5 a bank; the script is told"""
+        self.bank = n
+        self.bank_down.clear()
+        kind = 1 if n and SC.banks()[n - 1]["kind"] == "strip" else 0
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x19, 0, n, kind, 0xF7])
+        self.paint_bank_keys()
+        self.paint_top_keys()
+        log("UF8: soft-key bank %s" % (SC.banks()[n - 1]["name"] if n else "off (the tracks' own)"))
+
+    def paint_bank_keys(self):
+        """SOFT 1-5 on DAW Control: the bank shown lit, the others dim; elsewhere the script's"""
+        if self.layer != 1 or self.orch:
+            for bid in BANK_KEYS:
+                self.paint_gled(bid)
+            return
+        on = SC.own_colour("uf8", "Soft-key bank: chosen", (127, 90, 0))
+        off = SC.own_colour("uf8", "Soft-key bank: others", WHITE_127)
+        for n, bid in enumerate(BANK_KEYS, 1):
+            for fr in lamp_frames(bid, 2 if n == self.bank else 1, on if n == self.bank else off):
+                self.dev.send(fr)
+
+    def paint_top_key(self, i):
+        if self.bank_keys():
+            k = SC.bank_key(self.bank, i)
+            st = 0 if not (k["label"] or k["press"]) else 2 if i in self.bank_down else 1
+            self.dev.send_many(top_soft_frames(i, st, k["rgb"]))
+            self.dev.send(P.plugin_slot_name(i, k["label"].ljust(8)))
+        else:
+            self.dev.send_many(top_soft_frames(i, self.topsoft[i], self.topsoft_rgb[i]))
+            self.dev.send(P.plugin_slot_name(i, self.top_zone[i].ljust(8)))
+
+    def paint_top_keys(self):
+        if self.orch:
+            return
+        for i in range(8):
+            self.paint_top_key(i)
+
+    def bank_press(self, i, pressed):
+        """a top soft key in a bank: your shortcut here, a Cubase command in the script"""
+        if pressed:
+            self.bank_down.add(i)
+        else:
+            self.bank_down.discard(i)
+        self.paint_top_key(i)
+        k = SC.bank_key(self.bank, i)
+        c = k["shift"] if SC.SHIFT[0] else k["press"]
+        if pressed and c and c[0] == "keys":
+            from services import keys
+            keys.send(c[1], "UF8 bank %d key %d" % (self.bank, i + 1))
+        elif c and c[0] == "cmd":
+            self.midi([0x90 | CH_BUTTON, 0x18 + i, 127 if pressed else 0])

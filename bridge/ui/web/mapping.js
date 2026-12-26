@@ -1,3 +1,4 @@
+// Built from bridge/ui/web/src/mapping/ by tools/build_scripts.py: edit the parts there, then run it.
 // Mapping pages (mapping.html), beside the controllers view; the sections follow the UF8's
 // layers: DAW Control (#keys, #softkeys, #plugins), Instruments, MIDI CC.
 //   #keys         Key Mapping: the UF8's and UF1's key colours and commands -> settings.json

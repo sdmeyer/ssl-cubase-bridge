@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.28.0). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.28.1). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -901,6 +901,10 @@ For changes to the defaults that everyone gets:
 - **The Cubase scripts:** edit the parts in `cubase/src/UF8|UF1|UC1/`, then run
   `python3 tools/build_scripts.py`; the built scripts in `cubase/Community/` are what Cubase
   loads (don't edit those).
+- **The Controllers and mapping pages' scripts:** `mirror.js` and `mapping.js` are built the
+  same way from `bridge/ui/web/src/mirror/` and `bridge/ui/web/src/mapping/` (one part per
+  section: each controller's drawing, playback, recording; Instruments, Plugins, MIDI CC …).
+  Edit the parts, then run `python3 tools/build_scripts.py`.
 - **The bridge ↔ script messages:** `bridge/protocol/commands.py`; `docs/cubase-protocol.md`
   is written from it (`python3 tools/gen_protocol_doc.py`).
 
@@ -943,7 +947,9 @@ bridge/
                        commands.py       every SysEx between the bridge and the Cubase scripts
                        *_init_data.py, uf8_global_leds.py  generated from Rea-Sixty's captures
   surfaces/          uf8.py, uf1.py, uc1.py: one controller each (state, input, painting);
-                     each documents its plain-MIDI side at the top
+                     each documents its plain-MIDI side at the top. The UF8 is split:
+                     uf8_paint.py (drawing), uf8_layer3.py (MIDI CC layer), uf8_banks.py
+                     (soft-key banks), uf8_device.py (USB), uf8_common.py (constants)
   services/          lights (brightness, dim, sleep), keys (keystrokes), scroll (mouse wheel),
                      maps (plug-in maps: learned and from the app), cubase_commands (Cubase's command list, for the app), surface_config (your UF8 /
                      UF1 key colours and commands), plugin_library,
@@ -955,7 +961,9 @@ bridge/
                      session.py (recording sessions; exports)
                      and web/ (the mirror page; mapping.html: DAW Control (Key Mapping: keys.js
                      with softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js;
-                     mixer.html / mixer.js / mixer.css: the Mixer page)
+                     mixer.html / mixer.js / mixer.css: the Mixer page; icons.js: shared key
+                     icons; src/mirror/ and src/mapping/: the parts mirror.js and mapping.js
+                     are built from)
 cubase/src/UF8|UF1|UC1/   the three MIDI Remote scripts in parts (NNN_<part>.js, joined in name
                      order); edit these
 cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include;
@@ -967,7 +975,7 @@ library/             plugins/ (each plug-in's controls, by class ID), instrument
                      graph do by themselves), cc_presets.json (MIDI CC profiles), baseline/
                      (default plug-in names, kinds and links), scans/ (scans to add: see its README)
 tests/               run.py runs everything (see Tests)
-tools/               build_scripts.py (joins the script parts), gen_protocol_doc.py,
+tools/               build_scripts.py (joins the script and page parts), gen_protocol_doc.py,
                      build_library.py + auto_defaults.js + run_engine.js (the library),
                      import_installed.py (another copy's scans and settings into the library),
                      install_scripts.py (the scripts into Cubase, with your key commands),
@@ -985,7 +993,8 @@ sessions/                             your recorded sessions and their videos
 
 `python3 tests/run.py` runs every test without the controllers or Cubase:
 
-- the built Cubase scripts match their parts in `cubase/src/` (run `tools/build_scripts.py`
+- the built Cubase scripts and page scripts match their parts in `cubase/src/` and
+  `bridge/ui/web/src/` (run `tools/build_scripts.py`
   after editing a part).
 
 - `tests/py/`: the bridge with fake USB (faders, idle dimming, LAYER 2, and a check that both

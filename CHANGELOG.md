@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.28.1: **Refactor, no change in behaviour.** `uf8.py` (1,141 lines) is split into
+  `uf8.py` (state, input, Cubase's MIDI, the tick: about 600 lines), `uf8_paint.py`, `uf8_layer3.py`,
+  `uf8_banks.py`, `uf8_device.py` and `uf8_common.py`; every method is unchanged. `mirror.js`
+  and `mapping.js` are now built from parts (`bridge/ui/web/src/`, one per section, the
+  largest 320 lines) by `tools/build_scripts.py`, as the Cubase scripts are; the tests check
+  the built files are up to date. Every page draws exactly as before.
 - v0.28.0 (quality build): **Security**: the app and the bridge's mirror server now refuse
   changes from other web sites (any page open in a browser could reach them before: load or
   remove plug-ins in Cubase, start or stop recording or the bridge, rewrite keys and maps),
