@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 
-from core import paths
+from core import oops, paths
 
 UNITS = ("UF8", "UF1", "UC1")
 PLACEHOLDER = "var SCRIPT_ID = 'dev'"
@@ -67,7 +67,7 @@ def expected():
             else:
                 _behind.pop(u, None)
     except Exception:
-        pass
+        oops.note()
     _expected.update(at=now, ids=ids, installed=inst)
     return ids
 
@@ -89,6 +89,30 @@ def report(unit, text):
     with _lock:
         _heard.setdefault(unit, time.monotonic())
         _ids[unit] = text.strip()
+
+
+_caught = {}                    # unit -> {"where type": times}
+
+
+def caught(unit, text):
+    f = text.split("~")
+    if len(f) == 3 and re.match(r"^[\w.]{1,80}$", f[0]) and re.match(r"^[A-Za-z]{1,20}$", f[1]) and f[2].isdigit():
+        with _lock:
+            _caught.setdefault(unit, {})["%s %s" % (f[0], f[1])] = int(f[2])
+
+
+def caught_errors(surfaces, wait=0.6):
+    """what the scripts caught so far: asked for now, whatever came back within `wait` seconds"""
+    with _lock:
+        _caught.clear()
+    for s in surfaces:
+        try:
+            s.ask_errors()
+        except Exception:
+            oops.note()
+    time.sleep(wait)
+    with _lock:
+        return {u: dict(d) for u, d in _caught.items()}
 
 
 def status(units=UNITS):

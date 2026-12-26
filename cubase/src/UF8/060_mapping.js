@@ -8,7 +8,7 @@ var host = page.mHostAccess
 var bank = host.mMixConsole.makeMixerBankZone().excludeInputChannels().excludeOutputChannels()
 // Bank over the channels the MixConsole shows, so hiding folders (Stream Deck,
 // visibility agents) also takes them off the UF8. Older Cubase: no-op.
-try { bank.setFollowVisibility(true) } catch (e) { }
+try { bank.setFollowVisibility(true) } catch (e) { oops('mapping.load', e) }
 
 page.makeActionBinding(keys['Bank Left'].mSurfaceValue, bank.mAction.mPrevBank)
 page.makeActionBinding(keys['Bank Right'].mSurfaceValue, bank.mAction.mNextBank)
@@ -43,7 +43,7 @@ try {
     page.makeCommandBinding(encRight.mSurfaceValue, 'Transport', 'Nudge Cursor Right').setSubPage(encSubs[1])
     page.makeCommandBinding(encLeft.mSurfaceValue, 'Nudge', 'Left').setSubPage(encSubs[2])
     page.makeCommandBinding(encRight.mSurfaceValue, 'Nudge', 'Right').setSubPage(encSubs[2])
-} catch (e) { }
+} catch (e) { oops('mapping.load.2', e) }
 function lightEncKeys(activeDevice) {
     for (var i = 1; i < ENC_MODES.length; i++)
         send(activeDevice, 'g' + ENC_MODES[i][1], sysex(0x07, ENC_MODES[i][1], encMode === i ? [1].concat(PURPLE) : [1]))
@@ -82,7 +82,7 @@ function command(key, category, name, sub) {
     try {
         var b = page.makeCommandBinding(keys[key].mSurfaceValue, category, name)
         if (sub) b.setSubPage(sub)
-    } catch (e) { }
+    } catch (e) { oops('mapping.command', e) }
 }
 if (userKey('Touch')) bindUserKey('Touch')
 else command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole

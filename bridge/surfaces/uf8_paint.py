@@ -4,6 +4,7 @@ full repaint. Mixed into UF8Surface (surfaces/uf8.py).
 """
 
 import time
+from core import oops
 from protocol import uf8_protocol as P
 from core.common import smart_abbrev
 from protocol.uf8_global_leds import GLOBAL_LEDS, lamp_frames, top_soft_frames
@@ -92,7 +93,7 @@ class PaintMixin:
             from ui import mirror
             mirror.uf8_lamp(bid, rgb)            # the Controllers page draws it in this colour
         except Exception:
-            pass
+            oops.note()
         for fr in lamp_frames(bid, st, rgb):
             self.dev.send(fr)
 

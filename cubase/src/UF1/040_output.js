@@ -43,6 +43,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
             eqCls = {}
             if (gMapping) eqCheck(activeDevice)
         }
+    } else if (message.length >= 6 && message[3] === DEV && message[4] === 0x7D) {   // diagnostics
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, ascii(or[oi], 90)))
     } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x10) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {

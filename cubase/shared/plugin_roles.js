@@ -6,6 +6,9 @@
 
 var PluginRoles = (function () {
 
+    // a caught error, counted by the script around this (oops.js); the app's page has no counter
+    function quiet(where, e) { if (typeof oops === 'function') oops(where, e) }
+
     // UC1 knob ids. EQ/strip ("cs") and bus compressor ("bc") sections.
     // Each entry: [knob, patterns...]; a pattern is a RegExp tested on the
     // lower-case parameter title. Earlier patterns and earlier params win.
@@ -884,7 +887,7 @@ var PluginRoles = (function () {
             var slot = parseInt(da.getObjectTitle(am, slotObj), 10)
             if (!(slot > 0)) continue
             var type = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.inserts', e) }
             if (!type || type === 'No Effect') continue
             if (da.getNumberOfChildObjects(am, slotObj) < 1) continue
             var obj = da.getChildObjectID(am, slotObj, 0)
@@ -905,7 +908,7 @@ var PluginRoles = (function () {
             if (depth > 0 && CONTAINERS.test(title)) return
             if (depth > 0) {
                 var un = ''
-                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { }
+                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { quiet('plugin_roles.instrument', e) }
                 if (/^[0-9A-F]{32}-\d+$/i.test(un) && da.getNumberOfParameters(am, id) > 0) {
                     found = { obj: id, name: title, slotObj: -1, slot: 0, cid: un.replace(/-\d+$/, '') }
                     return
@@ -914,7 +917,7 @@ var PluginRoles = (function () {
             var n = da.getNumberOfChildObjects(am, id)
             for (var i = 0; i < n; i++) walk(da.getChildObjectID(am, id, i), depth + 1)
         }
-        try { walk(da.getBaseObjectID(am), 0) } catch (e) { }
+        try { walk(da.getBaseObjectID(am), 0) } catch (e) { quiet('plugin_roles.instrument.2', e) }
         return found
     }
 
@@ -930,7 +933,7 @@ var PluginRoles = (function () {
         for (var i = 0; i < CHANNEL_TYPES.length; i++) {
             if (!CHANNEL_TYPES[i][0].test(tn)) continue
             var t = CHANNEL_TYPES[i][1]
-            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { }
+            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { quiet('plugin_roles.channelType', e) }
             return t
         }
         return tn.replace(/channel$/i, '').toUpperCase().slice(0, 7)
@@ -1007,14 +1010,14 @@ var PluginRoles = (function () {
     function nudgeParam(da, am, obj, param, step, search) {
         var v = nudge(da, am, obj, param.tag, step, search)
         if (param.gang) for (var i = 0; i < param.gang.length; i++)
-            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { }
+            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { quiet('plugin_roles.nudgeParam', e) }
         return v
     }
 
     function shown(da, am, obj, tag) {
         var v = '', u = ''
-        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { }
-        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { }
+        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { quiet('plugin_roles.shown', e) }
+        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { quiet('plugin_roles.shown.2', e) }
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
@@ -1265,9 +1268,9 @@ var PluginRoles = (function () {
         var n = da.getNumberOfChildObjects(am, st)
         for (var i = 0; i < n; i++) {
             var slotObj = da.getChildObjectID(am, st, i), type = '', on = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.stripEq', e) }
             if (type !== 'EQ') continue
-            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { }
+            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { quiet('plugin_roles.stripEq.2', e) }
             if (/off/i.test(on) || da.getNumberOfChildObjects(am, slotObj) < 1) return null
             var obj = da.getChildObjectID(am, slotObj, 0)
             return { slot: 0, slotObj: slotObj, obj: obj, name: 'Channel EQ', cid: cid(da, am, obj) }

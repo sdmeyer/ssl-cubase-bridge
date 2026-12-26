@@ -245,3 +245,12 @@ def test_release_notes_come_from_the_changelog():
     assert R.entry("v1.2.0", text) == "New thing that needs Reload Scripts in Cubase."
     assert R.entry("1.1.0", text) == "Old."
     assert "Reload Scripts (the app reminds you)" in R.notes("v1.2.0", text)
+
+
+def test_release_versions_must_agree():
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(BRIDGE), "tools"))
+    import check_release as C
+    assert C.problems() == []
+    v = C.versions()["bridge/ssl_bridge.py"]
+    assert C.problems("v" + v) == [] and len(C.problems("v99.0.0")) == 3

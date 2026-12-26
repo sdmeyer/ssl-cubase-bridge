@@ -42,6 +42,34 @@
 // Built from cubase/src/UF8/ by tools/build_scripts.py: edit the parts there, not this file.
 // Wire protocol: bridge/protocol/commands.py (SysEx), bridge/surfaces/uf8.py (plain MIDI)
 
+// ==== BEGIN oops (shared; edit cubase/shared/oops.js, then run tools/build_scripts.py)
+// Errors this script catches and carries on from (an older Cubase without a feature, an object
+// that just went away), counted by where they happened. The bridge asks for them (7D) when
+// someone copies diagnostics. Only the place and the error's type are kept, never its text.
+var oopsCounts = {}, oopsKinds = 0
+
+function oops(where, e) {
+    var type = 'Error'
+    try { if (e && e.name) type = String(e.name).replace(/[^A-Za-z]/g, '').substring(0, 20) || type } catch (x) { type = 'Error' }
+    var k = where + '~' + type
+    if (oopsCounts[k] === undefined) {
+        if (oopsKinds >= 100) return
+        oopsKinds++
+        oopsCounts[k] = 0
+    }
+    if (oopsCounts[k] < 999999) oopsCounts[k]++
+}
+
+// "where~type~times" for the most frequent, one message each
+function oopsRows() {
+    var ks = []
+    for (var k in oopsCounts) ks.push(k)
+    ks.sort(function (a, b) { return oopsCounts[b] - oopsCounts[a] })
+    var out = []
+    for (var i = 0; i < ks.length && i < 40; i++) out.push(ks[i] + '~' + oopsCounts[ks[i]])
+    return out
+}
+// ==== END oops
 // ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
 // Finds what each plug-in parameter means from its name, so any compressor, EQ,
 // channel strip, reverb or delay lands on the same knobs without setup.
@@ -49,6 +77,9 @@
 // SSL, Plugin Alliance, Pulsar, Valhalla, Relab, Soundtoys and others).
 
 var PluginRoles = (function () {
+
+    // a caught error, counted by the script around this (oops.js); the app's page has no counter
+    function quiet(where, e) { if (typeof oops === 'function') oops(where, e) }
 
     // UC1 knob ids. EQ/strip ("cs") and bus compressor ("bc") sections.
     // Each entry: [knob, patterns...]; a pattern is a RegExp tested on the
@@ -928,7 +959,7 @@ var PluginRoles = (function () {
             var slot = parseInt(da.getObjectTitle(am, slotObj), 10)
             if (!(slot > 0)) continue
             var type = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.inserts', e) }
             if (!type || type === 'No Effect') continue
             if (da.getNumberOfChildObjects(am, slotObj) < 1) continue
             var obj = da.getChildObjectID(am, slotObj, 0)
@@ -949,7 +980,7 @@ var PluginRoles = (function () {
             if (depth > 0 && CONTAINERS.test(title)) return
             if (depth > 0) {
                 var un = ''
-                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { }
+                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { quiet('plugin_roles.instrument', e) }
                 if (/^[0-9A-F]{32}-\d+$/i.test(un) && da.getNumberOfParameters(am, id) > 0) {
                     found = { obj: id, name: title, slotObj: -1, slot: 0, cid: un.replace(/-\d+$/, '') }
                     return
@@ -958,7 +989,7 @@ var PluginRoles = (function () {
             var n = da.getNumberOfChildObjects(am, id)
             for (var i = 0; i < n; i++) walk(da.getChildObjectID(am, id, i), depth + 1)
         }
-        try { walk(da.getBaseObjectID(am), 0) } catch (e) { }
+        try { walk(da.getBaseObjectID(am), 0) } catch (e) { quiet('plugin_roles.instrument.2', e) }
         return found
     }
 
@@ -974,7 +1005,7 @@ var PluginRoles = (function () {
         for (var i = 0; i < CHANNEL_TYPES.length; i++) {
             if (!CHANNEL_TYPES[i][0].test(tn)) continue
             var t = CHANNEL_TYPES[i][1]
-            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { }
+            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { quiet('plugin_roles.channelType', e) }
             return t
         }
         return tn.replace(/channel$/i, '').toUpperCase().slice(0, 7)
@@ -1051,14 +1082,14 @@ var PluginRoles = (function () {
     function nudgeParam(da, am, obj, param, step, search) {
         var v = nudge(da, am, obj, param.tag, step, search)
         if (param.gang) for (var i = 0; i < param.gang.length; i++)
-            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { }
+            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { quiet('plugin_roles.nudgeParam', e) }
         return v
     }
 
     function shown(da, am, obj, tag) {
         var v = '', u = ''
-        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { }
-        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { }
+        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { quiet('plugin_roles.shown', e) }
+        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { quiet('plugin_roles.shown.2', e) }
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
@@ -1309,9 +1340,9 @@ var PluginRoles = (function () {
         var n = da.getNumberOfChildObjects(am, st)
         for (var i = 0; i < n; i++) {
             var slotObj = da.getChildObjectID(am, st, i), type = '', on = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.stripEq', e) }
             if (type !== 'EQ') continue
-            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { }
+            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { quiet('plugin_roles.stripEq.2', e) }
             if (/off/i.test(on) || da.getNumberOfChildObjects(am, slotObj) < 1) return null
             var obj = da.getChildObjectID(am, slotObj, 0)
             return { slot: 0, slotObj: slotObj, obj: obj, name: 'Channel EQ', cid: cid(da, am, obj) }
@@ -1711,6 +1742,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         updateColours(activeDevice)
         if (fxView) paintFx(activeDevice)
         if (qcView) paintQcNames(activeDevice)
+    } else if (cmd === 0x7D) {                    // diagnostics: the errors caught so far
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, 0, ascii(or[oi], 90)))
     } else if (cmd === 0x15 && message.length >= 8) {   // CHANNEL encoder, Track mode: step the strips
         if (encMode === 0) {
             var steps = message[6] - 64
@@ -1850,7 +1883,7 @@ function bindUserKey(name, builtin, when, after) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
             vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + id)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onKey[id]
@@ -1882,7 +1915,7 @@ function bindBanks() {                  // once the page is made (060)
         for (var bst in USER_BANKS[bk]) {
             var bc = USER_BANKS[bk][bst]
             var bv = surface.makeCustomValueVariable('bank' + bk.replace('.', '_') + bst)
-            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { }
+            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
             bankVars[bk][bst] = bv
         }
     }
@@ -1904,7 +1937,7 @@ var host = page.mHostAccess
 var bank = host.mMixConsole.makeMixerBankZone().excludeInputChannels().excludeOutputChannels()
 // Bank over the channels the MixConsole shows, so hiding folders (Stream Deck,
 // visibility agents) also takes them off the UF8. Older Cubase: no-op.
-try { bank.setFollowVisibility(true) } catch (e) { }
+try { bank.setFollowVisibility(true) } catch (e) { oops('mapping.load', e) }
 
 page.makeActionBinding(keys['Bank Left'].mSurfaceValue, bank.mAction.mPrevBank)
 page.makeActionBinding(keys['Bank Right'].mSurfaceValue, bank.mAction.mNextBank)
@@ -1939,7 +1972,7 @@ try {
     page.makeCommandBinding(encRight.mSurfaceValue, 'Transport', 'Nudge Cursor Right').setSubPage(encSubs[1])
     page.makeCommandBinding(encLeft.mSurfaceValue, 'Nudge', 'Left').setSubPage(encSubs[2])
     page.makeCommandBinding(encRight.mSurfaceValue, 'Nudge', 'Right').setSubPage(encSubs[2])
-} catch (e) { }
+} catch (e) { oops('mapping.load.2', e) }
 function lightEncKeys(activeDevice) {
     for (var i = 1; i < ENC_MODES.length; i++)
         send(activeDevice, 'g' + ENC_MODES[i][1], sysex(0x07, ENC_MODES[i][1], encMode === i ? [1].concat(PURPLE) : [1]))
@@ -1978,7 +2011,7 @@ function command(key, category, name, sub) {
     try {
         var b = page.makeCommandBinding(keys[key].mSurfaceValue, category, name)
         if (sub) b.setSubPage(sub)
-    } catch (e) { }
+    } catch (e) { oops('mapping.command', e) }
 }
 if (userKey('Touch')) bindUserKey('Touch')
 else command('Touch', 'Devices', 'Mixer')            // TOUCH: open / close the MixConsole
@@ -2160,7 +2193,7 @@ function synthPagesFor(inst) {
     var key = inst.obj + ':' + inst.cid
     if (!synthCache[key]) {
         var r = { pages: [[], [], [], [], []] }
-        try { r = PluginRoles.synthPages(inst.name, inst.cid, PluginRoles.params(da, gMapping, inst.obj)) } catch (e) { }
+        try { r = PluginRoles.synthPages(inst.name, inst.cid, PluginRoles.params(da, gMapping, inst.obj)) } catch (e) { oops('vpot_modes_sel.synthPagesFor', e) }
         synthCache[key] = r
     }
     return synthCache[key]
@@ -2250,7 +2283,7 @@ function showSynthPage(activeDevice) {
 function synthRefresh(activeDevice) {
     if (!layer2 || !ensureDirectAccess() || !gMapping) return
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('vpot_modes_sel.synthRefresh', e) }
     pendingSynth = false
     var inst = PluginRoles.instrument(da, gMapping)
     synthBase = base
@@ -2466,8 +2499,8 @@ function wireStrip(i) {
     // top soft key above the strip: that track's instrument or Channel Settings
     s.instWinVar = surface.makeCustomValueVariable('instWin' + i)
     s.editWinVar = surface.makeCustomValueVariable('editWin' + i)
-    try { page.makeValueBinding(s.instWinVar, ch.mValue.mInstrumentOpen) } catch (e) { }
-    try { page.makeValueBinding(s.editWinVar, ch.mValue.mEditorOpen) } catch (e) { }
+    try { page.makeValueBinding(s.instWinVar, ch.mValue.mInstrumentOpen) } catch (e) { oops('strips.s.vpotPush.mSurfaceValue.mOnProcessValueChange', e) }
+    try { page.makeValueBinding(s.editWinVar, ch.mValue.mEditorOpen) } catch (e) { oops('strips.s.vpotPush.mSurfaceValue.mOnProcessValueChange.2', e) }
     s.instWinVar.mOnProcessValueChange = function (activeDevice, v) { instWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
     s.editWinVar.mOnProcessValueChange = function (activeDevice, v) { editWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
     onKey[0x18 + i] = function (activeDevice) { topSoftPress(activeDevice, i) }
@@ -2560,7 +2593,7 @@ host.mTrackSelection.mMixerChannel.mOnTitleChange = function (activeDevice, am, 
     if (changed) followChanged(activeDevice)        // window follow: later, never in here
     if (changed && layer2) {
         var b = -1
-        try { b = da.getBaseObjectID(am) } catch (e) { }
+        try { b = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.host.mTrackSelection.mMixerChannel.mOnTitleChange', e) }
         if (b === synthBase) pendingSynth = true        // Cubase hasn't switched yet
         else synthRefresh(activeDevice)
     }
@@ -2602,7 +2635,7 @@ function scanWalk(activeDevice, dd, am, id, depth, path, count) {
     count.objects++
     var title = '', n = 0
     function opt(name, args) { try { return typeof dd[name] === 'function' ? dd[name].apply(dd, args) : undefined } catch (e) { return undefined } }
-    try { title = dd.getObjectTitle(am, id) } catch (e) { }
+    try { title = dd.getObjectTitle(am, id) } catch (e) { oops('plugin_scan.opt', e) }
     try { n = dd.getNumberOfParameters(am, id) } catch (e) { n = 0 }
     var extra = []
     var tn = opt('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
@@ -2613,11 +2646,11 @@ function scanWalk(activeDevice, dd, am, id, depth, path, count) {
         ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
     for (var i = 0; i < n; i++) {
         var tag = -1, t = '', dv = '', u = '', pv = ''
-        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { }
-        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { }
-        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { }
-        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { }
-        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
+        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { oops('plugin_scan.opt.2', e) }
+        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { oops('plugin_scan.opt.3', e) }
+        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { oops('plugin_scan.opt.4', e) }
+        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { oops('plugin_scan.opt.5', e) }
+        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { oops('plugin_scan.opt.6', e) }
         var steps = opt('getParameterStepCount', [am, id, tag])
         var flags = opt('getParameterFlags', [am, id, tag])
         scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
@@ -2646,11 +2679,11 @@ function scan(activeDevice) {
     var am = gMapping
     scanLine(activeDevice, 0x20, selName)
     var methods = []
-    try { for (var k in da) methods.push(k) } catch (e) { }
+    try { for (var k in da) methods.push(k) } catch (e) { oops('plugin_scan.scan', e) }
     scanLine(activeDevice, 0x21, 'API ' + methods.join(' '))
     var count = { objects: 0, params: 0 }
     var base = -1
-    try { base = da.getBaseObjectID(am) } catch (e) { }
+    try { base = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.scan.2', e) }
     if (base < 0) scanLine(activeDevice, 0x21, 'SCAN FAILED: no base object for the selected track')
     else scanWalk(activeDevice, da, am, base, 0, '', count)
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters')
@@ -2676,7 +2709,7 @@ page.mOnActivate = function (activeDevice, am) {
     uniformSent = -1
     updateColours(activeDevice)
     midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
-    try { encSubs[encMode].mAction.mActivate.trigger(am) } catch (e) { }   // Track mode really on
+    try { encSubs[encMode].mAction.mActivate.trigger(am) } catch (e) { oops('plugin_scan.page.mOnActivate', e) }   // Track mode really on
 }
 
 // ------------------------------------------------------------ plug-in mode
@@ -2725,7 +2758,7 @@ function slotKind(ins) {
             }
             if (MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
         }
-    } catch (e) { }
+    } catch (e) { oops('plugin_mode.slotKind', e) }
     slotKinds[ins.obj] = { name: ins.name, kind: kind }
     return kind
 }
@@ -2736,8 +2769,8 @@ function paintSlots(activeDevice) {
     for (var i = 0; i < list.length; i++) {
         if (list[i].slot > 8) continue
         var off = false
-        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { }
-        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { }   // deactivated
+        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { oops('plugin_mode.paintSlots', e) }
+        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { oops('plugin_mode.paintSlots.2', e) }   // deactivated
         state[list[i].slot - 1] = off ? 1 : 2
         colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
     }
@@ -2767,7 +2800,7 @@ function pluginOnUf8(activeDevice) {
         var pages = uc1Pages(list[i])
         if (!pages) continue
         var e = null
-        try { e = csEntry(da, gMapping, list[i]) } catch (x) { }
+        try { e = csEntry(da, gMapping, list[i]) } catch (x) { oops('plugin_mode.pluginOnUf8', x) }
         if (!best || (e && e.kind === 'cs' && best.kind !== 'cs')) best = { ins: list[i], pages: pages, kind: e ? e.kind : '' }
         if (best.kind === 'cs') break
     }
@@ -2809,13 +2842,13 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
     followSlot = ins.slot
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
-    try { followBase = da.getBaseObjectID(am) } catch (e) { }
+    try { followBase = da.getBaseObjectID(am) } catch (e) { oops('plugin_mode.focusInsert', e) }
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
     var r = { kind: null }, pages = null
-    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
+    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
     if (layer2) {
@@ -2852,7 +2885,7 @@ onKey[KEY_CHANNEL] = function (activeDevice) {
 function followSelection(activeDevice) {
     if (!followSel || !followSlot || !ensureDirectAccess() || !gMapping) { pendingFollow = false; return }
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('windows_follow.followSelection', e) }
     if (base === followBase) { pendingFollow = true; return }   // Cubase hasn't switched yet
     pendingFollow = false
     var list = slotList(), ins = null
@@ -2885,7 +2918,7 @@ var editInstVar = surface.makeCustomValueVariable('editInstrument')
 var instVar = surface.makeCustomValueVariable('instOpenSel')        // read only: is it open?
 page.makeCommandBinding(closeAllVar, 'Windows', 'Close All Plug-in Windows')
 page.makeCommandBinding(editInstVar, 'Edit', 'Edit VST Instrument')
-try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { }
+try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { oops('windows_follow.followSelection.2', e) }
 var instToken = 0, followStep = 0, instFollowing = false, instIsOpen = false, instQuietUntil = 0
 function nowMs() { return new Date().getTime() }
 function instFollows() { return followSel && instFollowing }
@@ -2974,12 +3007,12 @@ function topSoftPress(activeDevice, i) {
 var TOKEN_PROJSEL_1 = SOFT_TOKEN, TOKEN_PROJSEL_2 = SOFT_TOKEN + 1, TOKEN_PROJSEL_3 = SOFT_TOKEN + 2
 var syncSelToggle = surface.makeCustomValueVariable('syncSelToggle')
 var syncSelBound = false
-try { page.makeCommandBinding(syncSelToggle, 'Preferences', 'Project & MixConsole - Sync Selection in Project Window and MixConsole'); syncSelBound = true } catch (e) { }
+try { page.makeCommandBinding(syncSelToggle, 'Preferences', 'Project & MixConsole - Sync Selection in Project Window and MixConsole'); syncSelBound = true } catch (e) { oops('keys_soft_quick_channel.topSoftPress', e) }
 var projSel = -1, projSelAt = 0
 function projSelBusy() { return projSel >= 0 && nowMs() - projSelAt < 2500 }
 // each step goes to the bridge's log (~/Library/Logs/SSL-Cubase-Bridge.log), to see where it stops
 function projLog(activeDevice, t) {
-    try { bridgeMsg(activeDevice, 0x1A, ascii('select in project: ' + t, 110)) } catch (e) { }
+    try { bridgeMsg(activeDevice, 0x1A, ascii('select in project: ' + t, 110)) } catch (e) { oops('keys_soft_quick_channel.projLog', e) }
 }
 // AUTO (under SELECTION MODE): select the selected mixer channel's track in the Project window.
 // The key lights while it runs.
@@ -3035,8 +3068,8 @@ for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
     var name = Q[0] === 0x44 ? 'Quick 2' : 'Quick 3'
     if (userKey(name)) { bindUserKey(name); return }      // yours (Keys page)
     var plain = surface.makeCustomValueVariable('quick' + Q[0]), shifted = surface.makeCustomValueVariable('quickShift' + Q[0])
-    try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { }
-    try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { }
+    try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { oops('keys_soft_quick_channel.projSelCallback', e) }
+    try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { oops('keys_soft_quick_channel.projSelCallback.2', e) }
     onKey[Q[0]] = function (activeDevice) { pressCommand(activeDevice, shiftHeld ? shifted : plain) }
 })(quickCmds[qk])
 
@@ -3092,7 +3125,7 @@ function stepCallback(activeDevice) {
 // Enabling an instrument track also opens its instrument window once it has loaded.
 // TRIM: the bridge sends the \ key (open / close instrument), so nothing is bound here.
 var latchVar = surface.makeCustomValueVariable('latchDisableTrack')
-try { page.makeCommandBinding(latchVar, 'Audio', 'Disable/Enable Track') } catch (e) { }
+try { page.makeCommandBinding(latchVar, 'Audio', 'Disable/Enable Track') } catch (e) { oops('latch.load', e) }
 var TAG_CHANNEL_ON = 4119            // the channel's "On" parameter: enabled
 var SEEK = [-1, 1, 1, -1]            // look one track up, then one down, then go back
 var latch = null
@@ -3107,7 +3140,7 @@ onKey[keyIds['Latch']] = function (activeDevice) {
     var am = gMapping
     latch = { title: selName, step: 0, seek: 0, waits: 0, wasOn: am && ensureDirectAccess() ? channelOn(am) : null,
               hadInst: false, done: false }
-    if (am && da) try { latch.hadInst = !!PluginRoles.instrument(da, am) } catch (e) { }
+    if (am && da) try { latch.hadInst = !!PluginRoles.instrument(da, am) } catch (e) { oops('latch.onKeykeyIdsLatch', e) }
     latchLog((latch.wasOn === false ? 'enabling ' : latch.wasOn ? 'disabling ' : 'toggling ') + latch.title)
     pressCommand(activeDevice, latchVar)
     bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH])
@@ -3137,7 +3170,7 @@ function latchCallback(activeDevice) {
     var am = gMapping
     if (!am || !da || L.wasOn !== false) { latch = null; return }
     var inst = null
-    try { inst = PluginRoles.instrument(da, am) } catch (e) { }
+    try { inst = PluginRoles.instrument(da, am) } catch (e) { oops('latch.again', e) }
     if (inst && channelOn(am) !== false) {
         latch = null
         if (!instIsOpen) {
@@ -3166,8 +3199,8 @@ function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
     if (stripDa[i] === undefined) {
         try { stripDa[i] = host.makeDirectAccess(strips[i].ch) } catch (e) { stripDa[i] = null }
-        try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { }
-        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { }   // the app's Mixer: values at once
+        try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { oops('combined_panner.stripAccess', e) }
+        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { oops('combined_panner.stripAccess.2', e) }   // the app's Mixer: values at once
     }
     return stripDa[i]
 }
@@ -3179,16 +3212,16 @@ function findPanner(i) {
         for (var k = 0; k < n; k++) {
             var id = d.getChildObjectID(am, base, k)
             if (!/panner/i.test(String(d.getObjectTitle(am, id) || ''))) continue
-            try { d.getParameterProcessValue(am, id, TAG_PAN_R); return id } catch (e) { }
+            try { d.getParameterProcessValue(am, id, TAG_PAN_R); return id } catch (e) { oops('combined_panner.findPanner', e) }
         }
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.findPanner.2', e) }
     return -1
 }
 function checkPanner(i) {
     panStale[i] = false
     panObj[i] = chTitle[i] ? findPanner(i) : -1
     var was = combined[i], mode = ''
-    if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { }
+    if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { oops('combined_panner.checkPanner', e) }
     combined[i] = panObj[i] >= 0 && /combined/i.test(mode)
     if (!combined[i]) widthMode[i] = false
     if (was && !combined[i]) panBack[i] = true          // e.g. now a balance panner: show Cubase's readout again
@@ -3237,7 +3270,7 @@ function panTurn(activeDevice, i, d) {
     try {
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, l)
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, r)
-    } catch (err) { }
+    } catch (err) { oops('combined_panner.panTurn', err) }
     paintPan(activeDevice, i)
 }
 // width mode of the selected track's strip is shared with the UF1's pot (they mirror)
@@ -3250,7 +3283,7 @@ function panReset(activeDevice, i) {
     try {
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, 0)
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, 1)
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.panReset', e) }
 }
 // tell the bridge which strips' V-Pot turns come here (SysEx 3B <mask lo> <mask hi>)
 function panRoute(activeDevice, repaint) {
@@ -3288,7 +3321,7 @@ function stripNumbers(activeDevice) {
                 // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
                 var idx = d.getMixerChannelIndex(gMapping, obj)
                 if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
-            } catch (e) { }
+            } catch (e) { oops('combined_panner.stripNumbers', e) }
         }
         send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(n, 3)))
         send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(t, 7)))
@@ -3407,7 +3440,7 @@ function csPaintStrip(activeDevice, i) {
     var d = stripDa[i], am = gMapping, v = 0
     var val = String(PluginRoles.shown(d, am, x.e.obj, x.tag) || '').substring(0, 8)
     midiOutput.sendMidi(activeDevice, sysex(0x03, i, ascii(lineOf(KNOB_LABELS[csKnob()], val), 19)))
-    try { v = d.getParameterProcessValue(am, x.e.obj, x.tag) } catch (e) { }
+    try { v = d.getParameterProcessValue(am, x.e.obj, x.tag) } catch (e) { oops('channel_strip_view.csPaintStrip', e) }
     midiOutput.sendMidi(activeDevice, sysex(0x06, i, [Math.round((x.invert ? 1 - v : v) * 127)]))
 }
 function csPaint(activeDevice) {
@@ -3420,7 +3453,7 @@ function csTurn(activeDevice, i, d) {
     if (!x) return
     lastOwnWrite = new Date().getTime()
     if (x.invert) d = -d
-    try { PluginRoles.nudge(stripDa[i], gMapping, x.e.obj, x.tag, 0.01 * d, true) } catch (e) { }
+    try { PluginRoles.nudge(stripDa[i], gMapping, x.e.obj, x.tag, 0.01 * d, true) } catch (e) { oops('channel_strip_view.csTurn', e) }
     csPaintStrip(activeDevice, i)
 }
 // a key above the strips: the control; SHIFT: strip i's plug-in on / off
@@ -3431,7 +3464,7 @@ function csKeyPress(activeDevice, i) {
         try {
             var b = d.getParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS)
             d.setParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS, b > 0.5 ? 0 : 1)
-        } catch (e2) { }
+        } catch (e2) { oops('channel_strip_view.csKeyPress', e2) }
         return
     }
     if (CS_PAGES[csPage].knobs[i] === undefined) return
@@ -3690,7 +3723,7 @@ function learnTouched(objID, tag) {
     if (!learnOn || !fxView || objID !== fxView.obj) return
     if (new Date().getTime() - lastOwnWrite < 400) return      // our own V-Pot turn
     var title = ''
-    try { title = String(da.getParameterTitle(gMapping, objID, tag, 64)) } catch (e) { }
+    try { title = String(da.getParameterTitle(gMapping, objID, tag, 64)) } catch (e) { oops('learn_mode.learnTouched', e) }
     pending = { obj: objID, tag: tag, title: title, t: new Date().getTime() }
 }
 
@@ -3900,7 +3933,7 @@ function mixKind(i, d, am, ins, e) {
             }
             if (/verb|delay|echo/i.test(ins.name) || MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
         }
-    } catch (x) { }
+    } catch (x) { oops('mixer_feed.mixKind', x) }
     mixKinds[key] = { name: ins.name, kind: kind }
     return kind
 }
@@ -3940,7 +3973,7 @@ function mixStrip(activeDevice, i) {
     for (var n = 0; n < list.length; n++) {
         var ins = list[n], e = null, on = true
         try { e = csEntry(d, am, ins) } catch (x) { e = null }
-        try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
+        try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { oops('mixer_feed.mixStrip', x) }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
         rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
@@ -3981,19 +4014,19 @@ function mixControls(activeDevice, i) {
     if (x && x.e && d && am) {
         for (var k in x.e.knob) {
             var tag = x.e.knob[k], v = 0, t = '', title = ''
-            try { v = d.getParameterProcessValue(am, x.obj, tag) } catch (er) { }
+            try { v = d.getParameterProcessValue(am, x.obj, tag) } catch (er) { oops('mixer_feed.mixControls', er) }
             if (x.e.invert[k]) v = 1 - v
-            try { t = String(PluginRoles.shown(d, am, x.obj, tag)).substring(0, 10) } catch (er) { }
-            try { title = String(d.getParameterTitle(am, x.obj, tag, 16)) } catch (er) { }
+            try { t = String(PluginRoles.shown(d, am, x.obj, tag)).substring(0, 10) } catch (er) { oops('mixer_feed.mixControls.2', er) }
+            try { title = String(d.getParameterTitle(am, x.obj, tag, 16)) } catch (er) { oops('mixer_feed.mixControls.3', er) }
             items.push(k + '~' + Math.round(v * 1000) + '~' + mixClean(t) + '~' + mixClean(title))
         }
         if (x.keys === undefined) {
             x.keys = {}
-            try { var c = exactMap(x.name, PluginRoles.params(d, am, x.obj)); if (c) x.keys = c.key } catch (er) { }
+            try { var c = exactMap(x.name, PluginRoles.params(d, am, x.obj)); if (c) x.keys = c.key } catch (er) { oops('mixer_feed.mixControls.4', er) }
         }
         for (var b in x.keys) {
             var on = 0
-            try { on = d.getParameterProcessValue(am, x.obj, x.keys[b]) > 0.5 ? 1 : 0 } catch (er) { }
+            try { on = d.getParameterProcessValue(am, x.obj, x.keys[b]) > 0.5 ? 1 : 0 } catch (er) { oops('mixer_feed.mixControls.5', er) }
             items.push('b' + b + '~' + on)
         }
     }
@@ -4040,11 +4073,11 @@ function mixMessage(activeDevice, cmd, message) {
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
         else if (b === 1) {
             var d = stripAccess(i), list = []
-            try { list = PluginRoles.inserts(d, gMapping) } catch (x) { }
+            try { list = PluginRoles.inserts(d, gMapping) } catch (x) { oops('mixer_feed.mixMessage', x) }
             for (var n = 0; n < list.length; n++) if (list[n].slot === a) try {
                 var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
                 d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
-            } catch (x) { }
+            } catch (x) { oops('mixer_feed.mixMessage.2', x) }
         } else mixPick[i] = a
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
@@ -4060,7 +4093,7 @@ function mixMessage(activeDevice, cmd, message) {
                 var step = (b - 64) * 0.005
                 PluginRoles.nudge(dd, gMapping, x.obj, x.e.knob[a], x.e.invert[a] ? -step : step, true)
             }
-        } catch (er) { }
+        } catch (er) { oops('mixer_feed.mixMessage.3', er) }
         mixControls(activeDevice, i)
     } else if (cmd === 0x1F && message.length >= 10 && a < MIX_SWITCH + 3) {   // <field> <hi> <lo>
         mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
@@ -4108,25 +4141,25 @@ function pmSlot(d, am, n) {
             var s = d.getChildObjectID(am, ins, j)
             if (parseInt(d.getObjectTitle(am, s), 10) === n) return s
         }
-    } catch (e) { }
+    } catch (e) { oops('plugin_manager.pmSlot', e) }
     return -1
 }
 function pmSlotState(d, am, s) {
     var type = '', kids = 0, name = '', cid = ''
     try { type = String(d.getParameterDisplayValue(am, s, PluginRoles.TAG_SLOT_TYPE)) } catch (e) { type = '?' }
-    try { kids = d.getNumberOfChildObjects(am, s) } catch (e) { }
+    try { kids = d.getNumberOfChildObjects(am, s) } catch (e) { oops('plugin_manager.pmSlotState', e) }
     if (kids > 0) try {
         var o = d.getChildObjectID(am, s, 0)
         name = String(d.getObjectTitle(am, o) || '')
         cid = PluginRoles.cid(d, am, o)
-    } catch (e) { }
+    } catch (e) { oops('plugin_manager.pmSlotState.2', e) }
     return { type: type, kids: kids, name: name, cid: cid }
 }
 function pmField(o, re) {                        // the first text field whose name matches
-    try { for (var k in o) if (re.test(k) && typeof o[k] !== 'function' && typeof o[k] !== 'object') return String(o[k]) } catch (e) { }
+    try { for (var k in o) if (re.test(k) && typeof o[k] !== 'function' && typeof o[k] !== 'object') return String(o[k]) } catch (e) { oops('plugin_manager.pmField', e) }
     return ''
 }
-function pmUid(e) { var u = ''; try { u = e.mPluginUID } catch (x) { } return u === undefined || u === null ? pmField(e, /uid|id$/i) : String(u) }
+function pmUid(e) { var u = ''; try { u = e.mPluginUID } catch (x) { oops('plugin_manager.pmUid', x) } return u === undefined || u === null ? pmField(e, /uid|id$/i) : String(u) }
 
 // Cubase's collections for a slot: [{ name, entries: [...] }], or a reason it couldn't
 function pmCollections(d, am, s) {
@@ -4184,9 +4217,9 @@ function pmRemove(activeDevice, i, slot) {
     var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1, pm = pmManager(d), how = ''
     if (s < 0) how = 'slot ' + slot + ' not found'
     else {
-        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { }
+        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { oops('plugin_manager.pmRemove', e) }
         if (pmSlotState(d, am, s).kids > 0) {
-            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { }
+            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { oops('plugin_manager.pmRemove.2', e) }
             how = pmSlotState(d, am, s).kids > 0 ? 'still there' : 'removed (effect type)'
         } else how = 'removed'
     }
@@ -4201,7 +4234,7 @@ function pmScan(activeDevice, i, slot) {
     if (s < 0 || pmSlotState(d, am, s).kids < 1) return
     var track = chTitle[i] || ('Strip ' + (i + 1)), count = { objects: 0, params: 0 }
     scanLine(activeDevice, 0x20, track)
-    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { }
+    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { oops('plugin_manager.pmScan', e) }
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters (slot ' + slot + ', from the app\'s Mixer)')
 }
 

@@ -33,7 +33,7 @@ function learnTouched(objID, tag) {
     if (!learnOn || !fxView || objID !== fxView.obj) return
     if (new Date().getTime() - lastOwnWrite < 400) return      // our own V-Pot turn
     var title = ''
-    try { title = String(da.getParameterTitle(gMapping, objID, tag, 64)) } catch (e) { }
+    try { title = String(da.getParameterTitle(gMapping, objID, tag, 64)) } catch (e) { oops('learn_mode.learnTouched', e) }
     pending = { obj: objID, tag: tag, title: title, t: new Date().getTime() }
 }
 

@@ -12,6 +12,7 @@ import json
 import os
 import re
 
+from core import oops
 from core import paths
 from core import paths as _paths
 
@@ -64,7 +65,7 @@ def _by_maker(d):
         for c, q in known.items():
             scanned_as[id(q)] = c
     except Exception:
-        pass
+        oops.note()
     for q in inv.get("plugins") or []:
         k = makers.get(vendor_key(q.get("vendor") or ""))
         if not k:

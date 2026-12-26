@@ -24,6 +24,34 @@
 // SSL knob-to-parameter tables are generated from Rea-Sixty's UC1PluginMap.cpp
 // and its plug-in parameter dumps (MIT, (c) 2026 Frank Acklin).
 
+// ==== BEGIN oops (shared; edit cubase/shared/oops.js, then run tools/build_scripts.py)
+// Errors this script catches and carries on from (an older Cubase without a feature, an object
+// that just went away), counted by where they happened. The bridge asks for them (7D) when
+// someone copies diagnostics. Only the place and the error's type are kept, never its text.
+var oopsCounts = {}, oopsKinds = 0
+
+function oops(where, e) {
+    var type = 'Error'
+    try { if (e && e.name) type = String(e.name).replace(/[^A-Za-z]/g, '').substring(0, 20) || type } catch (x) { type = 'Error' }
+    var k = where + '~' + type
+    if (oopsCounts[k] === undefined) {
+        if (oopsKinds >= 100) return
+        oopsKinds++
+        oopsCounts[k] = 0
+    }
+    if (oopsCounts[k] < 999999) oopsCounts[k]++
+}
+
+// "where~type~times" for the most frequent, one message each
+function oopsRows() {
+    var ks = []
+    for (var k in oopsCounts) ks.push(k)
+    ks.sort(function (a, b) { return oopsCounts[b] - oopsCounts[a] })
+    var out = []
+    for (var i = 0; i < ks.length && i < 40; i++) out.push(ks[i] + '~' + oopsCounts[ks[i]])
+    return out
+}
+// ==== END oops
 // ==== BEGIN ssl_plugin_maps (shared; edit cubase/shared/ssl_plugin_maps.js, then run tools/build_scripts.py)
 // SSL's own plug-ins mapped knob by knob to the UC1 (exact titles), the UC1's knob names, and
 // exactMap(): the UC1 (and the UF8's channel strip across the strips) use these.
@@ -319,6 +347,9 @@ function exactMap(name, params) {
 // SSL, Plugin Alliance, Pulsar, Valhalla, Relab, Soundtoys and others).
 
 var PluginRoles = (function () {
+
+    // a caught error, counted by the script around this (oops.js); the app's page has no counter
+    function quiet(where, e) { if (typeof oops === 'function') oops(where, e) }
 
     // UC1 knob ids. EQ/strip ("cs") and bus compressor ("bc") sections.
     // Each entry: [knob, patterns...]; a pattern is a RegExp tested on the
@@ -1198,7 +1229,7 @@ var PluginRoles = (function () {
             var slot = parseInt(da.getObjectTitle(am, slotObj), 10)
             if (!(slot > 0)) continue
             var type = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.inserts', e) }
             if (!type || type === 'No Effect') continue
             if (da.getNumberOfChildObjects(am, slotObj) < 1) continue
             var obj = da.getChildObjectID(am, slotObj, 0)
@@ -1219,7 +1250,7 @@ var PluginRoles = (function () {
             if (depth > 0 && CONTAINERS.test(title)) return
             if (depth > 0) {
                 var un = ''
-                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { }
+                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { quiet('plugin_roles.instrument', e) }
                 if (/^[0-9A-F]{32}-\d+$/i.test(un) && da.getNumberOfParameters(am, id) > 0) {
                     found = { obj: id, name: title, slotObj: -1, slot: 0, cid: un.replace(/-\d+$/, '') }
                     return
@@ -1228,7 +1259,7 @@ var PluginRoles = (function () {
             var n = da.getNumberOfChildObjects(am, id)
             for (var i = 0; i < n; i++) walk(da.getChildObjectID(am, id, i), depth + 1)
         }
-        try { walk(da.getBaseObjectID(am), 0) } catch (e) { }
+        try { walk(da.getBaseObjectID(am), 0) } catch (e) { quiet('plugin_roles.instrument.2', e) }
         return found
     }
 
@@ -1244,7 +1275,7 @@ var PluginRoles = (function () {
         for (var i = 0; i < CHANNEL_TYPES.length; i++) {
             if (!CHANNEL_TYPES[i][0].test(tn)) continue
             var t = CHANNEL_TYPES[i][1]
-            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { }
+            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { quiet('plugin_roles.channelType', e) }
             return t
         }
         return tn.replace(/channel$/i, '').toUpperCase().slice(0, 7)
@@ -1321,14 +1352,14 @@ var PluginRoles = (function () {
     function nudgeParam(da, am, obj, param, step, search) {
         var v = nudge(da, am, obj, param.tag, step, search)
         if (param.gang) for (var i = 0; i < param.gang.length; i++)
-            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { }
+            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { quiet('plugin_roles.nudgeParam', e) }
         return v
     }
 
     function shown(da, am, obj, tag) {
         var v = '', u = ''
-        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { }
-        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { }
+        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { quiet('plugin_roles.shown', e) }
+        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { quiet('plugin_roles.shown.2', e) }
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
@@ -1579,9 +1610,9 @@ var PluginRoles = (function () {
         var n = da.getNumberOfChildObjects(am, st)
         for (var i = 0; i < n; i++) {
             var slotObj = da.getChildObjectID(am, st, i), type = '', on = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.stripEq', e) }
             if (type !== 'EQ') continue
-            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { }
+            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { quiet('plugin_roles.stripEq.2', e) }
             if (/off/i.test(on) || da.getNumberOfChildObjects(am, slotObj) < 1) return null
             var obj = da.getChildObjectID(am, slotObj, 0)
             return { slot: 0, slotObj: slotObj, obj: obj, name: 'Channel EQ', cid: cid(da, am, obj) }
@@ -1723,13 +1754,13 @@ var lastTurn = { k: -1, t: 0 }
 // track-level keys, any mode
 page.makeValueBinding(buttons[BTN_SOLO].mSurfaceValue, sel.mValue.mSolo).setTypeToggle()
 page.makeValueBinding(buttons[BTN_CUT].mSurfaceValue, sel.mValue.mMute).setTypeToggle()
-try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { }
+try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { oops('mapping.load', e) }
 page.makeActionBinding(pulses[0].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack)
 page.makeActionBinding(pulses[1].mSurfaceValue, host.mTrackSelection.mAction.mNextTrack)
 page.makeValueBinding(pulses[4].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
 page.makeValueBinding(pulses[5].mSurfaceValue, host.mTransport.mValue.mStop)
-try { page.makeCommandBinding(pulses[6].mSurfaceValue, 'Transport', 'Nudge Cursor Left') } catch (e) { }
-try { page.makeCommandBinding(pulses[7].mSurfaceValue, 'Transport', 'Nudge Cursor Right') } catch (e) { }
+try { page.makeCommandBinding(pulses[6].mSurfaceValue, 'Transport', 'Nudge Cursor Left') } catch (e) { oops('mapping.load.2', e) }
+try { page.makeCommandBinding(pulses[7].mSurfaceValue, 'Transport', 'Nudge Cursor Right') } catch (e) { oops('mapping.load.3', e) }
 if (sel.mValue.mVUMeter) page.makeValueBinding(meterVar, sel.mValue.mVUMeter)
 
 // Cubase-channel fallback
@@ -1873,7 +1904,7 @@ function sameName(a, b) {
 function bcAccess(am) {
     if (bcda === null) {
         try { bcda = host.makeDirectAccess(bcCh) } catch (e) { bcda = false }
-        try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { }
+        try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { oops('bus_comp.bcAccess', e) }
         if (bcda) bcda.mOnParameterChange = function (activeDevice, am2, objID, tag) {
             var e = found.bc
             if (!bcLock || !e || e.da !== bcda || mode !== 'SSL') return
@@ -1903,7 +1934,7 @@ function bcSeek(activeDevice) {
     if (L.here) { L.here = false; refresh(activeDevice, am) }          // channels moved: look again
     if (++L.tries > 300) { bcLog('could not reach ' + L.name); bcLock = null; refresh(activeDevice, am); return }
     var idx = -1
-    try { idx = bcda.getMixerChannelIndex(am, bcda.getBaseObjectID(am)) } catch (e) { }
+    try { idx = bcda.getMixerChannelIndex(am, bcda.getBaseObjectID(am)) } catch (e) { oops('bus_comp.bcSeek', e) }
     if (L.hint >= 0 && L.tries <= 3 && idx >= 0 && idx !== L.hint) {   // jump near SSL's track index
         for (var n = Math.min(64, Math.abs(L.hint - idx)); n > 0; n--) pressVar(activeDevice, L.hint > idx ? bcRightVar : bcLeftVar)
         return
@@ -1968,7 +1999,7 @@ function refresh(activeDevice, am) {
     if (da) try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am)) + 1
         send(activeDevice, 'num', sysex(0x09, [(idx >> 7) & 0x7F, idx & 0x7F]))
-    } catch (e) { }
+    } catch (e) { oops('bus_comp.refresh', e) }
     if (found.cs || found.bc) {
         if (mode !== 'SSL') subSSL.mAction.mActivate.trigger(am)
         mode = 'SSL'
@@ -2016,7 +2047,7 @@ meterVar.mOnProcessValueChange = function (activeDevice, value) {
         meterLogMax = Math.max(meterLogMax, value)
         if (t - meterLogAt > 2000) {
             meterLogAt = t
-            try { console.log('UC1 meter: raw peak ' + meterLogMax.toFixed(4) + ' = ' + (meterLogMax > 0 ? (20 * Math.log(meterLogMax) / Math.LN10).toFixed(1) : '-inf') + ' dB if amplitude') } catch (e) { }
+            try { console.log('UC1 meter: raw peak ' + meterLogMax.toFixed(4) + ' = ' + (meterLogMax > 0 ? (20 * Math.log(meterLogMax) / Math.LN10).toFixed(1) : '-inf') + ' dB if amplitude') } catch (e) { oops('bus_comp.meterVar.mOnProcessValueChange', e) }
             meterLogMax = 0
         }
     }
@@ -2031,7 +2062,7 @@ function wireDirectAccess() {
         if (learnOn && now() - lastOwnWrite > 400) {         // learn: remember the control touched
             for (var li = 0; li < lastInserts.length; li++) if (lastInserts[li].obj === objID) {
                 var t = ''
-                try { t = String(da.getParameterTitle(am, objID, tag, 64)) } catch (e) { }
+                try { t = String(da.getParameterTitle(am, objID, tag, 64)) } catch (e) { oops('bus_comp.da.mOnParameterChange', e) }
                 pending = { ins: lastInserts[li], tag: tag, title: t, t: now() }
                 readout(activeDevice, 0x12, 'LEARN: turn a knob', t)
             }
@@ -2071,7 +2102,7 @@ function ensureDirectAccess(am) {
     if (da) return da
     try { da = host.makeDirectAccess(sel) } catch (e) { da = null; return null }
     wireDirectAccess()
-    try { if (da.activate) da.activate(am) } catch (e) { }
+    try { if (da.activate) da.activate(am) } catch (e) { oops('bus_comp.ensureDirectAccess', e) }
     return da
 }
 
@@ -2225,7 +2256,7 @@ function sendExtValue(activeDevice, am, idx) {
     var it = extItems[idx]
     if (!it || it.tag < 0 || !found.cs) return
     var v = 0, txt = ''
-    try { v = da.getParameterProcessValue(am, found.cs.obj, it.tag) } catch (e) { }
+    try { v = da.getParameterProcessValue(am, found.cs.obj, it.tag) } catch (e) { oops('central_panel.sendExtValue', e) }
     txt = PluginRoles.shown(da, am, found.cs.obj, it.tag)
     var w = Math.max(0, Math.min(16383, Math.round(v * 16383)))
     midiOutput.sendMidi(activeDevice, sysex(0x31, [idx, w >> 7, w & 0x7F].concat(ascii(txt, 12))))
@@ -2265,7 +2296,7 @@ function routing(activeDevice, am, d) {
         at = Math.floor(pos / 2); ext = pos % 2
         lastOwnWrite = now()
         var want = ROUTE[at].concat([ext])
-        for (var k = 0; k < 5; k++) if (tags[k] >= 0) try { da.setParameterProcessValue(am, obj, tags[k], want[k]) } catch (e2) { }
+        for (var k = 0; k < 5; k++) if (tags[k] >= 0) try { da.setParameterProcessValue(am, obj, tags[k], want[k]) } catch (e2) { oops('central_panel.on', e2) }
     }
     var ob = (at + 1) | (ext ? 0x80 : 0)
     var txt = 'Order ' + (at + 1) + (ext ? 'b' : '')
@@ -2279,7 +2310,7 @@ function toggleEditor(am, e) {
         var t = PluginRoles.TAG_SLOT_EDIT
         var d = e.da || da
         d.setParameterProcessValue(am, e.slotObj, t, d.getParameterProcessValue(am, e.slotObj, t) > 0.5 ? 0 : 1)
-    } catch (err) { }
+    } catch (err) { oops('central_panel.toggleEditor', err) }
 }
 
 midiInput.mOnSysex = function (activeDevice, message) {
@@ -2289,6 +2320,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x46, []))
+    } else if (cmd === 0x7D) {                           // diagnostics: the errors caught so far
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, ascii(or[oi], 90)))
     } else if (cmd === 0x26 && message.length >= 8) {   // BUS COMP encoder: stay on this track's bus comp
         if (!message[5]) { bcLock = null; bcLog('follows the selected track') }
         else {

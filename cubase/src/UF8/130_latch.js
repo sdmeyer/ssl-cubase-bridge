@@ -5,7 +5,7 @@
 // Enabling an instrument track also opens its instrument window once it has loaded.
 // TRIM: the bridge sends the \ key (open / close instrument), so nothing is bound here.
 var latchVar = surface.makeCustomValueVariable('latchDisableTrack')
-try { page.makeCommandBinding(latchVar, 'Audio', 'Disable/Enable Track') } catch (e) { }
+try { page.makeCommandBinding(latchVar, 'Audio', 'Disable/Enable Track') } catch (e) { oops('latch.load', e) }
 var TAG_CHANNEL_ON = 4119            // the channel's "On" parameter: enabled
 var SEEK = [-1, 1, 1, -1]            // look one track up, then one down, then go back
 var latch = null
@@ -20,7 +20,7 @@ onKey[keyIds['Latch']] = function (activeDevice) {
     var am = gMapping
     latch = { title: selName, step: 0, seek: 0, waits: 0, wasOn: am && ensureDirectAccess() ? channelOn(am) : null,
               hadInst: false, done: false }
-    if (am && da) try { latch.hadInst = !!PluginRoles.instrument(da, am) } catch (e) { }
+    if (am && da) try { latch.hadInst = !!PluginRoles.instrument(da, am) } catch (e) { oops('latch.onKeykeyIdsLatch', e) }
     latchLog((latch.wasOn === false ? 'enabling ' : latch.wasOn ? 'disabling ' : 'toggling ') + latch.title)
     pressCommand(activeDevice, latchVar)
     bridgeMsg(activeDevice, 0x37, [TOKEN_LATCH])
@@ -50,7 +50,7 @@ function latchCallback(activeDevice) {
     var am = gMapping
     if (!am || !da || L.wasOn !== false) { latch = null; return }
     var inst = null
-    try { inst = PluginRoles.instrument(da, am) } catch (e) { }
+    try { inst = PluginRoles.instrument(da, am) } catch (e) { oops('latch.again', e) }
     if (inst && channelOn(am) !== false) {
         latch = null
         if (!instIsOpen) {

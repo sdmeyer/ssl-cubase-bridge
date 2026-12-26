@@ -17,7 +17,7 @@ echo "Using $PY ($($PY --version))"
 # (tools/session_video.py, tools/demo_compose.py): Playwright + its Chromium, and ffmpeg
 if [ "$1" = "demo" ]; then
   ./.venv/bin/pip install --quiet --upgrade pip
-  ./.venv/bin/pip install --quiet playwright imageio-ffmpeg
+  ./.venv/bin/pip install --quiet -r requirements-extra.txt
   # Exports draw with Google Chrome (or Microsoft Edge) when it's installed: nothing to download.
   # Otherwise Playwright downloads its own Chromium (~150 MB). Its downloader can fail with
   # "connect EBADF ::ffff:…" on some networks (it tries IPv6 first): retry with IPv4 first.
@@ -38,9 +38,11 @@ if [ "$1" = "demo" ]; then
   exit 0
 fi
 ./.venv/bin/pip install --quiet --upgrade pip
-./.venv/bin/pip install --quiet pyusb python-rtmidi
-./.venv/bin/pip install --quiet pywebview || echo "pywebview did not install: the SSL Bridge app will open its mirror in your browser instead."
-if ! ./.venv/bin/pip install --quiet libusb-package; then
+# the versions the bridge was tested with (requirements.txt)
+want() { grep "^$1==" requirements.txt; }
+./.venv/bin/pip install --quiet "$(want pyusb)" "$(want python-rtmidi)"
+./.venv/bin/pip install --quiet "$(want pywebview)" || echo "pywebview did not install: the SSL Bridge app will open its mirror in your browser instead."
+if ! ./.venv/bin/pip install --quiet "$(want libusb-package)"; then
   echo "libusb-package did not install; falling back to Homebrew's libusb."
   command -v brew >/dev/null && brew install libusb || { echo "Install Homebrew libusb:  brew install libusb"; exit 1; }
 fi
@@ -72,6 +74,7 @@ case "$(pwd)/" in
     echo ;;
 esac
 APP="$HOME/Applications/SSL Bridge.app"
+VER=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' bridge/ssl_bridge.py)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp assets/SSLBridge.icns "$APP/Contents/Resources/SSLBridge.icns" 2>/dev/null || true   # a UF8 screen (tools/make_icon.py)
 cat > "$APP/Contents/Info.plist" <<PL
@@ -88,7 +91,7 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VER</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

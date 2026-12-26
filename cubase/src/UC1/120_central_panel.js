@@ -81,7 +81,7 @@ function sendExtValue(activeDevice, am, idx) {
     var it = extItems[idx]
     if (!it || it.tag < 0 || !found.cs) return
     var v = 0, txt = ''
-    try { v = da.getParameterProcessValue(am, found.cs.obj, it.tag) } catch (e) { }
+    try { v = da.getParameterProcessValue(am, found.cs.obj, it.tag) } catch (e) { oops('central_panel.sendExtValue', e) }
     txt = PluginRoles.shown(da, am, found.cs.obj, it.tag)
     var w = Math.max(0, Math.min(16383, Math.round(v * 16383)))
     midiOutput.sendMidi(activeDevice, sysex(0x31, [idx, w >> 7, w & 0x7F].concat(ascii(txt, 12))))
@@ -121,7 +121,7 @@ function routing(activeDevice, am, d) {
         at = Math.floor(pos / 2); ext = pos % 2
         lastOwnWrite = now()
         var want = ROUTE[at].concat([ext])
-        for (var k = 0; k < 5; k++) if (tags[k] >= 0) try { da.setParameterProcessValue(am, obj, tags[k], want[k]) } catch (e2) { }
+        for (var k = 0; k < 5; k++) if (tags[k] >= 0) try { da.setParameterProcessValue(am, obj, tags[k], want[k]) } catch (e2) { oops('central_panel.on', e2) }
     }
     var ob = (at + 1) | (ext ? 0x80 : 0)
     var txt = 'Order ' + (at + 1) + (ext ? 'b' : '')
@@ -135,7 +135,7 @@ function toggleEditor(am, e) {
         var t = PluginRoles.TAG_SLOT_EDIT
         var d = e.da || da
         d.setParameterProcessValue(am, e.slotObj, t, d.getParameterProcessValue(am, e.slotObj, t) > 0.5 ? 0 : 1)
-    } catch (err) { }
+    } catch (err) { oops('central_panel.toggleEditor', err) }
 }
 
 midiInput.mOnSysex = function (activeDevice, message) {
@@ -145,6 +145,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         midiOutput.sendMidi(activeDevice, sysex(0x7E, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++) midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x46, []))
+    } else if (cmd === 0x7D) {                           // diagnostics: the errors caught so far
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, ascii(or[oi], 90)))
     } else if (cmd === 0x26 && message.length >= 8) {   // BUS COMP encoder: stay on this track's bus comp
         if (!message[5]) { bcLock = null; bcLog('follows the selected track') }
         else {

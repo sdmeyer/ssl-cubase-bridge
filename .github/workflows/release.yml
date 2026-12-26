@@ -31,7 +31,8 @@ jobs:
           node-version: "20"
       - name: Tests
         run: |
-          python -m pip install --quiet pyusb
+          python tools/check_release.py "${TAG}"
+          python -m pip install --quiet "$(grep '^pyusb' requirements.txt)"
           python tools/build_scripts.py --check
           python tests/run.py
       - name: Notes from CHANGELOG.md

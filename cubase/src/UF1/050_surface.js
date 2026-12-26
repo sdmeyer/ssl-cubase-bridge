@@ -10,7 +10,7 @@ function makeButton(x, y, id, name) {
         remember('n' + id, [0x90 | CH_BUTTON, id, value > 0.5 ? 127 : 0])
         if (name === 'Shift') {
             shiftHeld = value > 0.5
-            try { (shiftHeld ? zoneShift : zonePlain).mAction.mActivate.trigger(gMapping) } catch (e) { }
+            try { (shiftHeld ? zoneShift : zonePlain).mAction.mActivate.trigger(gMapping) } catch (e) { oops('surface.b.mSurfaceValue.mOnProcessValueChange', e) }
         }
         if (value > 0.5 && onPress[name]) onPress[name](activeDevice)
     }

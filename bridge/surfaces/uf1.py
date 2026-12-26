@@ -49,6 +49,7 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
       7F repaint request
 """
 
+from core import oops
 from services import scriptcheck
 from ui import mirror
 import re
@@ -89,6 +90,19 @@ class UF1Device(UsbDevice):
     PID = F.PID
     READ_SIZE = 512
 
+    # frames that carry only a current value: the clock, the channel meter and the fader
+    _LIVE = (0x0009, 0x000A, 0x0015, 0x0016, F.TIMECODE)
+
+    def latest_key(self, f):
+        if f[1] == 0x67:
+            a = (f[3] << 8) | f[4]
+            return ("latest", "screen", a) if a in self._LIVE else ("barrier", "screen")
+        if f[1] == 0x1E:
+            return ("latest", "fader", 0)
+        if f[1] == 0x1D:
+            return ("barrier", "fader")
+        return None
+
     def __init__(self, on_frame, trace=False):
         super().__init__(trace)
         self.on_frame = on_frame
@@ -110,7 +124,7 @@ class UF1Device(UsbDevice):
                 else:
                     dev.ctrl_transfer(0xC0, req, val, idx, 2, 1000)
             except Exception:
-                pass   # best effort, as in Rea-Sixty
+                oops.note()   # best effort, as in Rea-Sixty
         for ep in (self.EP_OUT, self.EP_IN):
             try:
                 dev.clear_halt(ep)
@@ -271,7 +285,7 @@ class UF1Surface:
             elif op == 0x24 and len(p) >= 2:
                 mirror.turned("UF1", p[0])
         except Exception:
-            pass
+            oops.note()
         if op == 0x21 and len(p) >= 3:
             if not self.touched:
                 return
@@ -397,12 +411,19 @@ class UF1Surface:
                     self.lamps[msg[1]] = 2 if on else 1
                     self.paint_lamp(msg[1])
 
+    def ask_errors(self):
+        """diagnostics: the script answers with the errors it caught (7D)"""
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x7D, 0xF7])
+
     def on_sysex(self, msg):
         if len(msg) < 6 or msg[1] != 0x7D or msg[2] != 0x55 or msg[3] != DEV_BYTE:
             return
         cmd, data = msg[4], list(msg[5:-1])
         dev = self.dev
         scriptcheck.heard("UF1")
+        if cmd == 0x7D:                      # an error the script caught (diagnostics)
+            scriptcheck.caught("UF1", "".join(chr(c) for c in data))
+            return
         if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
             scriptcheck.report("UF1", "".join(chr(c) for c in data))
             return
@@ -480,7 +501,7 @@ class UF1Surface:
             try:
                 mirror.uf1_user([u[0] for u in self.uv])
             except Exception:
-                pass
+                oops.note()
             if self.user and data[0] // 4 == self.uset * 2 + self.page:
                 self.paint_vpots()
         elif cmd == 0x1D and len(data) >= 3 and data[0] < 24:
@@ -575,7 +596,7 @@ class UF1Surface:
         try:
             mirror.uf1_mode(self.uset if self.user else None, self.page)
         except Exception:
-            pass
+            oops.note()
 
     def paint_screen(self):
         """the V-Pot rows, bars and header for the mode in force"""

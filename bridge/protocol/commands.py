@@ -77,6 +77,7 @@ COMMANDS = [
     ("UF8", TO_BRIDGE, 0x5D, "pm_list_end", "<count TAB note>", "Cubase's plug-in list ends"),
     ("UF8", TO_BRIDGE, 0x54, "mixer_eq", "<EQ bytes>", "the app's Mixer: the shown insert's EQ, as SysEx 11 to the UF1"),
     ("UF8", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UF8", TO_BRIDGE, 0x7D, "caught_errors", "<where~type~times>", "an error the script caught and carried on from, one message each (diagnostics)"),
     ("UF8", TO_BRIDGE, 0x7E, "script_id", "<text>", "the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one"),
     ("UF8", TO_SCRIPT, 0x10, "vpot_turn", "pot d+64", "a V-Pot turn while the effects view is on"),
     ("UF8", TO_SCRIPT, 0x13, "uf1_shift", "0|1", "SHIFT on the UF1"),
@@ -110,6 +111,7 @@ COMMANDS = [
     ("UF8", TO_SCRIPT, 0x43, "maps_begin", "", "learned maps follow"),
     ("UF8", TO_SCRIPT, 0x44, "maps_end", "", "learned maps done"),
     ("UF8", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+    ("UF8", TO_SCRIPT, 0x7D, "errors_please", "", "diagnostics: send the errors caught so far"),
     # ------------------------------------------------------------------ UF1
     ("UF1", TO_BRIDGE, 0x01, "name", "<text>", "track name"),
     ("UF1", TO_BRIDGE, 0x02, "colour", "r g b active", "track colour"),
@@ -135,6 +137,7 @@ COMMANDS = [
     ("UF1", TO_BRIDGE, 0x1C, "user_vpot_text", "slot <label> 09 <value>", "what USER V-Pot slot (set * 8 + n) is mapped to in Cubase; no label = nothing"),
     ("UF1", TO_BRIDGE, 0x1D, "user_vpot_bar", "slot pos empty", "a USER V-Pot slot's value"),
     ("UF1", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UF1", TO_BRIDGE, 0x7D, "caught_errors", "<where~type~times>", "an error the script caught and carried on from, one message each (diagnostics)"),
     ("UF1", TO_BRIDGE, 0x7E, "script_id", "<text>", "the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one"),
     ("UF1", TO_SCRIPT, 0x10, "vpot_turn", "i d+64", "V-Pot i turned, while 0E is on"),
     ("UF1", TO_SCRIPT, 0x12, "poll", "", "poll (~7 a second): re-read the EQ, panner, master"),
@@ -149,6 +152,7 @@ COMMANDS = [
     ("UF1", TO_SCRIPT, 0x43, "maps_begin", "", "plug-in maps follow"),
     ("UF1", TO_SCRIPT, 0x44, "maps_end", "", "plug-in maps done"),
     ("UF1", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+    ("UF1", TO_SCRIPT, 0x7D, "errors_please", "", "diagnostics: send the errors caught so far"),
     # ------------------------------------------------------------------ UC1
     ("UC1", TO_BRIDGE, 0x01, "cs_track", "<text>", "channel-strip track name (small carousel)"),
     ("UC1", TO_BRIDGE, 0x02, "colour", "r g b active", "track colour"),
@@ -169,6 +173,7 @@ COMMANDS = [
     ("UC1", TO_BRIDGE, 0x40, "map_learn", "cid name surface control tag title", "learned map: learn"),
     ("UC1", TO_BRIDGE, 0x46, "maps_please", "", "send me the learned maps"),
     ("UC1", TO_BRIDGE, 0x7F, "hello", "", "repaint request"),
+    ("UC1", TO_BRIDGE, 0x7D, "caught_errors", "<where~type~times>", "an error the script caught and carried on from, one message each (diagnostics)"),
     ("UC1", TO_BRIDGE, 0x7E, "script_id", "<text>", "the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one"),
     ("UC1", TO_SCRIPT, 0x10, "knob_turn", "knob d+64", "a knob turned (raw detents)"),
     ("UC1", TO_SCRIPT, 0x11, "key", "key 0|1", "a key pressed / released"),
@@ -186,6 +191,7 @@ COMMANDS = [
     ("UC1", TO_SCRIPT, 0x44, "maps_end", "", "learned maps done"),
     ("UC1", TO_SCRIPT, 0x45, "learn_mode", "0|1", "learn mode on / off, relayed from the UF8"),
     ("UC1", TO_SCRIPT, 0x7F, "hello", "", "the bridge is here: send everything again"),
+    ("UC1", TO_SCRIPT, 0x7D, "errors_please", "", "diagnostics: send the errors caught so far"),
 ]
 
 

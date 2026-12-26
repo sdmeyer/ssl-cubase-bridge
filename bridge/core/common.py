@@ -3,6 +3,7 @@ Shared plumbing for the SSL controller bridge: USB device lifecycle with
 hot-plug / sleep-wake recovery, and the virtual MIDI port each surface uses.
 """
 
+from core.outqueue import OutQueue
 from ui import mirror
 import queue
 import sys
@@ -67,11 +68,12 @@ class UsbDevice:
     EP_IN = 0x81
     READ_SIZE = 64
     TICK = 0.005
+    MAX_WAITING = 6000               # a repaint is a few hundred; past this it won't catch up
 
     def __init__(self, trace=False):
         self.trace = trace
         self.dev = None
-        self.q = queue.Queue()
+        self.q = OutQueue(self.latest_key)
         self.urgent = queue.Queue()      # goes out before anything queued (a motor going limp)
         self.ready = threading.Event()
         self.stop = threading.Event()
@@ -120,8 +122,8 @@ class UsbDevice:
         self.lost.clear()
         self.ready.clear()
         self._errs = 0
-        while not self.q.empty():
-            self.q.get_nowait()
+        self.q.clear()
+        self.urgent = queue.Queue()
         try:
             serial = usb.util.get_string(dev, dev.iSerialNumber)
         except Exception:
@@ -169,6 +171,10 @@ class UsbDevice:
     def feed(self, data):
         pass
 
+    def latest_key(self, frame):
+        """which waiting frame a newer one replaces (core/outqueue.py); None: none"""
+        return None
+
     # ---------------------------------------------------------- io
 
     def write_now(self, frame, timeout=500, quiet=False):
@@ -211,6 +217,10 @@ class UsbDevice:
     def send(self, frame):
         if self.ready.is_set():
             self.q.put(frame)
+            if self.q.qsize() > self.MAX_WAITING and not self.lost.is_set():
+                log("%s: too far behind (%d messages waiting), reconnecting" % (self.NAME, self.q.qsize()))
+                self.lost.set()              # the supervisor reopens it and repaints from our own state
+                self.stop.set()
 
     def send_first(self, frame):
         """ahead of the queue: for frames a hand is waiting on (the motor letting go)"""

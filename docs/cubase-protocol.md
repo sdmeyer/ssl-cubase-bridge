@@ -54,6 +54,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `5B` | pm_list_begin |  | Cubase's plug-in list (its Plugin Manager collections) begins |
 | `5C` | pm_list_entry | `<uid TAB name TAB vendor TAB category TAB collection>` | a plug-in in Cubase's list |
 | `5D` | pm_list_end | `<count TAB note>` | Cubase's plug-in list ends |
+| `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
 
@@ -87,6 +88,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `41` | map | `cid surface control tag title` | a learned map entry |
 | `43` | maps_begin |  | learned maps follow |
 | `44` | maps_end |  | learned maps done |
+| `7D` | errors_please |  | diagnostics: send the errors caught so far |
 | `7F` | hello |  | the bridge is here: send everything again |
 
 ## UF1: Cubase script → bridge
@@ -116,6 +118,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `1B` | ch_soft | `<text>` | label of the SOFT key above the channel display |
 | `1C` | user_vpot_text | `slot <label> 09 <value>` | what USER V-Pot slot (set * 8 + n) is mapped to in Cubase; no label = nothing |
 | `1D` | user_vpot_bar | `slot pos empty` | a USER V-Pot slot's value |
+| `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
 
@@ -135,6 +138,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `43` | maps_begin |  | plug-in maps follow |
 | `44` | maps_end |  | learned maps done |
 | `44` | maps_end |  | plug-in maps done |
+| `7D` | errors_please |  | diagnostics: send the errors caught so far |
 | `7F` | hello |  | the bridge is here: send everything again |
 
 ## UC1: Cubase script → bridge
@@ -159,6 +163,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `32` | routing | `kind hi lo <text>` | ROUTING order |
 | `40` | map_learn | `cid name surface control tag title` | learned map: learn |
 | `46` | maps_please |  | send me the learned maps |
+| `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
 
@@ -181,4 +186,5 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `43` | maps_begin |  | learned maps follow |
 | `44` | maps_end |  | learned maps done |
 | `45` | learn_mode | `0|1` | learn mode on / off, relayed from the UF8 |
+| `7D` | errors_please |  | diagnostics: send the errors caught so far |
 | `7F` | hello |  | the bridge is here: send everything again |

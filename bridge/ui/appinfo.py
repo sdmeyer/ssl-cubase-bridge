@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from core import oops
 
 REPO = "sdmeyer/ssl-cubase-bridge"
 RELEASES = "https://github.com/%s/releases" % REPO
@@ -114,7 +115,7 @@ def start_update_thread(enabled_fn):
             try:
                 check_updates(enabled_fn())
             except Exception:
-                pass
+                oops.note()
             time.sleep(3600)                         # check_updates itself keeps it to once a day
     threading.Thread(target=loop, name="update-check", daemon=True).start()
 
@@ -219,6 +220,7 @@ SAFE_LINES = [re.compile(p + r"$") for p in (
     r"Mirror: http://127\.0\.0\.1:\d+ \(the SSL Bridge app shows it\)",
     _UNIT + r": not connected \(will keep looking\)",
     _UNIT + r": reconnecting",
+    _UNIT + r": too far behind \(\d+ messages waiting\), reconnecting",
     _UNIT + r": opened \(serial \u2026, firmware rev [0-9a-f]+\)",
     _UNIT + r": (?:lost|not responding|open failed|init failed|write error after retry)(?: \(|: )" + _ERR + r"\)?",
     _UNIT + r": present but busy \(" + _ERR + r"\)\. Is SSL 360\u00b0 or SSL360Core running\? Will retry\.",
@@ -275,6 +277,20 @@ def diagnostics(info):
     lines.append("Cubase scripts: " + (", ".join("%s %s" % (u, s) for u, s in sorted(scripts.items())) or "unknown"))
     lines.append("settings layout: %s" % info.get("settings_version"))
     lines.append("layers: %s" % ", ".join(info.get("layers") or []))
+    d = info.get("diag") or {}
+    for u, q in sorted((d.get("usb") or {}).items()):
+        lines.append("USB %s: %d waiting, %d at most, %d outdated ones skipped" % (
+            UNIT_NAMES.get(u, "?"), q.get("waiting", 0), q.get("deepest", 0), q.get("replaced", 0)))
+    lines.append("")
+    lines.append("Errors caught and carried on from (some are normal, e.g. an older Cubase without a feature):")
+    caught = [("bridge", d.get("errors") or {}), ("app", info.get("app_errors") or {})]
+    caught += [(u + " script", e) for u, e in sorted((d.get("scripts") or {}).items())]
+    n = len(lines)
+    for who, e in caught:
+        for k, times in sorted(e.items(), key=lambda x: -x[1])[:40]:
+            lines.append("  %s: %s x%d" % (who, k, times))
+    if len(lines) == n:
+        lines.append("  none")
     lines.append("")
     lines.append("Recent log (only lines with no names, serial numbers or paths):")
     lines.extend(info.get("log") or ["(no log)"])

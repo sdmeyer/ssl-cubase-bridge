@@ -25,6 +25,34 @@
 // Built from cubase/src/UF1/ by tools/build_scripts.py: edit the parts there, not this file.
 // Wire protocol: bridge/protocol/commands.py (SysEx), bridge/surfaces/uf1.py (plain MIDI)
 
+// ==== BEGIN oops (shared; edit cubase/shared/oops.js, then run tools/build_scripts.py)
+// Errors this script catches and carries on from (an older Cubase without a feature, an object
+// that just went away), counted by where they happened. The bridge asks for them (7D) when
+// someone copies diagnostics. Only the place and the error's type are kept, never its text.
+var oopsCounts = {}, oopsKinds = 0
+
+function oops(where, e) {
+    var type = 'Error'
+    try { if (e && e.name) type = String(e.name).replace(/[^A-Za-z]/g, '').substring(0, 20) || type } catch (x) { type = 'Error' }
+    var k = where + '~' + type
+    if (oopsCounts[k] === undefined) {
+        if (oopsKinds >= 100) return
+        oopsKinds++
+        oopsCounts[k] = 0
+    }
+    if (oopsCounts[k] < 999999) oopsCounts[k]++
+}
+
+// "where~type~times" for the most frequent, one message each
+function oopsRows() {
+    var ks = []
+    for (var k in oopsCounts) ks.push(k)
+    ks.sort(function (a, b) { return oopsCounts[b] - oopsCounts[a] })
+    var out = []
+    for (var i = 0; i < ks.length && i < 40; i++) out.push(ks[i] + '~' + oopsCounts[ks[i]])
+    return out
+}
+// ==== END oops
 // ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
 // Finds what each plug-in parameter means from its name, so any compressor, EQ,
 // channel strip, reverb or delay lands on the same knobs without setup.
@@ -32,6 +60,9 @@
 // SSL, Plugin Alliance, Pulsar, Valhalla, Relab, Soundtoys and others).
 
 var PluginRoles = (function () {
+
+    // a caught error, counted by the script around this (oops.js); the app's page has no counter
+    function quiet(where, e) { if (typeof oops === 'function') oops(where, e) }
 
     // UC1 knob ids. EQ/strip ("cs") and bus compressor ("bc") sections.
     // Each entry: [knob, patterns...]; a pattern is a RegExp tested on the
@@ -911,7 +942,7 @@ var PluginRoles = (function () {
             var slot = parseInt(da.getObjectTitle(am, slotObj), 10)
             if (!(slot > 0)) continue
             var type = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.inserts', e) }
             if (!type || type === 'No Effect') continue
             if (da.getNumberOfChildObjects(am, slotObj) < 1) continue
             var obj = da.getChildObjectID(am, slotObj, 0)
@@ -932,7 +963,7 @@ var PluginRoles = (function () {
             if (depth > 0 && CONTAINERS.test(title)) return
             if (depth > 0) {
                 var un = ''
-                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { }
+                try { un = String(da.getObjectUniqueName(am, id) || '') } catch (e) { quiet('plugin_roles.instrument', e) }
                 if (/^[0-9A-F]{32}-\d+$/i.test(un) && da.getNumberOfParameters(am, id) > 0) {
                     found = { obj: id, name: title, slotObj: -1, slot: 0, cid: un.replace(/-\d+$/, '') }
                     return
@@ -941,7 +972,7 @@ var PluginRoles = (function () {
             var n = da.getNumberOfChildObjects(am, id)
             for (var i = 0; i < n; i++) walk(da.getChildObjectID(am, id, i), depth + 1)
         }
-        try { walk(da.getBaseObjectID(am), 0) } catch (e) { }
+        try { walk(da.getBaseObjectID(am), 0) } catch (e) { quiet('plugin_roles.instrument.2', e) }
         return found
     }
 
@@ -957,7 +988,7 @@ var PluginRoles = (function () {
         for (var i = 0; i < CHANNEL_TYPES.length; i++) {
             if (!CHANNEL_TYPES[i][0].test(tn)) continue
             var t = CHANNEL_TYPES[i][1]
-            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { }
+            if (t === 'AUDIO' && obj === undefined) try { if (instrument(da, am)) t = 'INST' } catch (e) { quiet('plugin_roles.channelType', e) }
             return t
         }
         return tn.replace(/channel$/i, '').toUpperCase().slice(0, 7)
@@ -1034,14 +1065,14 @@ var PluginRoles = (function () {
     function nudgeParam(da, am, obj, param, step, search) {
         var v = nudge(da, am, obj, param.tag, step, search)
         if (param.gang) for (var i = 0; i < param.gang.length; i++)
-            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { }
+            try { nudge(da, am, obj, param.gang[i].tag, step, search) } catch (e) { quiet('plugin_roles.nudgeParam', e) }
         return v
     }
 
     function shown(da, am, obj, tag) {
         var v = '', u = ''
-        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { }
-        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { }
+        try { v = String(da.getParameterDisplayValue(am, obj, tag)) } catch (e) { quiet('plugin_roles.shown', e) }
+        try { u = String(da.getParameterDisplayUnits(am, obj, tag) || '') } catch (e) { quiet('plugin_roles.shown.2', e) }
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
@@ -1292,9 +1323,9 @@ var PluginRoles = (function () {
         var n = da.getNumberOfChildObjects(am, st)
         for (var i = 0; i < n; i++) {
             var slotObj = da.getChildObjectID(am, st, i), type = '', on = ''
-            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { }
+            try { type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE)) } catch (e) { quiet('plugin_roles.stripEq', e) }
             if (type !== 'EQ') continue
-            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { }
+            try { on = String(da.getParameterDisplayValue(am, slotObj, 4098)) } catch (e) { quiet('plugin_roles.stripEq.2', e) }
             if (/off/i.test(on) || da.getNumberOfChildObjects(am, slotObj) < 1) return null
             var obj = da.getChildObjectID(am, slotObj, 0)
             return { slot: 0, slotObj: slotObj, obj: obj, name: 'Channel EQ', cid: cid(da, am, obj) }
@@ -1389,6 +1420,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
             eqCls = {}
             if (gMapping) eqCheck(activeDevice)
         }
+    } else if (message.length >= 6 && message[3] === DEV && message[4] === 0x7D) {   // diagnostics
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, ascii(or[oi], 90)))
     } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x10) {
         synthTurn(activeDevice, message[5], message[6] - 64)     // V-Pot turned while a synth is on them
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x15) {
@@ -1432,7 +1465,7 @@ function makeButton(x, y, id, name) {
         remember('n' + id, [0x90 | CH_BUTTON, id, value > 0.5 ? 127 : 0])
         if (name === 'Shift') {
             shiftHeld = value > 0.5
-            try { (shiftHeld ? zoneShift : zonePlain).mAction.mActivate.trigger(gMapping) } catch (e) { }
+            try { (shiftHeld ? zoneShift : zonePlain).mAction.mActivate.trigger(gMapping) } catch (e) { oops('surface.b.mSurfaceValue.mOnProcessValueChange', e) }
         }
         if (value > 0.5 && onPress[name]) onPress[name](activeDevice)
     }
@@ -1534,7 +1567,7 @@ function bindUserKey(name, builtin, when, after) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
             vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + name)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onPress[name]
@@ -1561,7 +1594,7 @@ function bindUserBanks() {               // once the user keys and the page are 
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
                 vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
-                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { }
+                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { oops('user_keys.bindUserBanks', e) }
             }
             btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
                 if (value < 0.5) return
@@ -1646,7 +1679,7 @@ for (var fs = 0; fs <= 8; fs++) {
     flipSubs.push(fsub)
 }
 function stripSub() { return masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
-function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { } }
+function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { oops('mapping.showStrip', e) } }
 onPress['Master'] = function (activeDevice) { masterMode = !masterMode; showStrip() }
 
 // track navigation
@@ -1665,7 +1698,7 @@ page.makeValueBinding(keys['Cycle'].mSurfaceValue, tv.mCycleActive).setTypeToggl
 page.makeValueBinding(keys['Click'].mSurfaceValue, tv.mMetronomeActive).setTypeToggle()
 
 function command(sv, category, name) {
-    try { page.makeCommandBinding(sv, category, name) } catch (e) { }
+    try { page.makeCommandBinding(sv, category, name) } catch (e) { oops('mapping.command', e) }
 }
 function keyCommand(key, category, name) {             // yours (Keys page) in its place
     if (userKey(key)) bindUserKey(key)
@@ -1683,7 +1716,7 @@ var navMove = navArea.makeSubPage('Navigate')
 var navZoomMode = true
 function zcmd(name, category, command, sub) {
     if (userKey(name)) return                          // yours: bound below
-    try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { }
+    try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { oops('mapping.zcmd', e) }
 }
 zcmd('Nav Up', 'Zoom', 'Zoom In Vertically', navZoom)
 zcmd('Nav Down', 'Zoom', 'Zoom Out Vertically', navZoom)
@@ -1706,7 +1739,7 @@ var zoneArea = page.makeSubPageArea('Zone keys')
 var zonePlain = zoneArea.makeSubPage('Plain'), zoneShift = zoneArea.makeSubPage('Shift')
 function zoneCommand(key, name) {
     if (userKey(key)) return                           // yours: bound with the lamps (displays)
-    try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { }
+    try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { oops('mapping.zoneCommand', e) }
     page.makeValueBinding(keys[key].mSurfaceValue, page.mCustom.makeHostValueVariable('zoneShift' + key)).setSubPage(zoneShift)
 }
 zoneCommand('T 1', 'Show/Hide Channel Left Zone')
@@ -1730,7 +1763,7 @@ for (var jm = 0; jm < JOG.length; jm++) {
         try {
             page.makeCommandBinding(pulse[2].mSurfaceValue, JOG[jm][1], JOG[jm][2]).setSubPage(js)   // jog ccw
             page.makeCommandBinding(pulse[3].mSurfaceValue, JOG[jm][3], JOG[jm][4]).setSubPage(js)   // jog cw
-        } catch (e) { }
+        } catch (e) { oops('mapping.zoneCommand.2', e) }
     }
 }
 page.makeActionBinding(pulse[2].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack).setSubPage(jogSubs[4])
@@ -1802,8 +1835,8 @@ function eqParamsFor(p) {
 }
 function eqFind() {
     var list = [], i, ps, base = -1
-    try { list = PluginRoles.inserts(da, gMapping) } catch (e) { }
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { list = PluginRoles.inserts(da, gMapping) } catch (e) { oops('synth_eq.eqFind', e) }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('synth_eq.eqFind.2', e) }
     if (eqPick && eqPick.base !== base) eqPick = null
     if (base !== eqBase) {                     // a new track: slots 1-4, or 5-8 when only those hold EQs
         eqBase = base
@@ -1819,8 +1852,8 @@ function eqFind() {
     var first = null, picked = null
     for (i = 0; i < list.length; i++) {
         var p = list[i], byp = '', on = ''
-        try { byp = String(da.getParameterDisplayValue(gMapping, p.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { }
-        try { on = String(da.getParameterDisplayValue(gMapping, p.slotObj, 4098)) } catch (e) { }
+        try { byp = String(da.getParameterDisplayValue(gMapping, p.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { oops('synth_eq.eqFind.3', e) }
+        try { on = String(da.getParameterDisplayValue(gMapping, p.slotObj, 4098)) } catch (e) { oops('synth_eq.eqFind.4', e) }
         var active = !(/^on$/i.test(byp) || /^off$/i.test(on))          // not bypassed / deactivated
         ps = eqParamsFor(p)
         if (!ps && !PluginRoles.PROGRAM_EQ.test(p.name || '')) continue  // not an EQ
@@ -1833,13 +1866,13 @@ function eqFind() {
     }
     if (picked || first) return picked || first
     var st = null
-    try { st = PluginRoles.stripEq(da, gMapping) } catch (e) { }
+    try { st = PluginRoles.stripEq(da, gMapping) } catch (e) { oops('synth_eq.eqFind.5', e) }
     if (st && (ps = eqParamsFor(st))) return { obj: st.obj, name: st.name, cid: st.cid, params: ps, slotObj: st.slotObj, channel: true }
     return null
 }
 function eqSend(activeDevice) {
     var model = null
-    if (eqSrc) try { model = PluginRoles.eqModelFor(eqSrc.name, eqSrc.cid, eqSrc.params, eqText(eqSrc.obj)) } catch (e) { }
+    if (eqSrc) try { model = PluginRoles.eqModelFor(eqSrc.name, eqSrc.cid, eqSrc.params, eqText(eqSrc.obj)) } catch (e) { oops('synth_eq.eqSend', e) }
     if (model && eqSrc.off) model.on = false
     send(activeDevice, 'eq', sysex(0x11, PluginRoles.eqBytes(model)))
     paintSoftKeys(activeDevice)
@@ -1858,8 +1891,8 @@ var eqPick = null                    // { base, slotObj }: the EQ last pressed, 
 var editorOpen = false, instOpen = false
 var editorVar = surface.makeCustomValueVariable('selEditorOpen')
 var instOpenVar = surface.makeCustomValueVariable('selInstOpen')
-try { page.makeValueBinding(editorVar, sel.mValue.mEditorOpen) } catch (e) { }
-try { page.makeValueBinding(instOpenVar, sel.mValue.mInstrumentOpen) } catch (e) { }
+try { page.makeValueBinding(editorVar, sel.mValue.mEditorOpen) } catch (e) { oops('soft_keys_modes.load', e) }
+try { page.makeValueBinding(instOpenVar, sel.mValue.mInstrumentOpen) } catch (e) { oops('soft_keys_modes.load.2', e) }
 editorVar.mOnProcessValueChange = function (activeDevice, v) { editorOpen = v > 0.5; paintSoftKeys(activeDevice) }
 instOpenVar.mOnProcessValueChange = function (activeDevice, v) { instOpen = v > 0.5; paintSoftKeys(activeDevice) }
 // the EQ the graph, the UC1 and the windows are on: the one last pressed,
@@ -1873,7 +1906,7 @@ function eqKeysStale() {
         if (!k) continue
         var byp = '', on = ''
         try { byp = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { return true }
-        try { on = String(da.getParameterDisplayValue(gMapping, k.slotObj, 4098)) } catch (e) { }
+        try { on = String(da.getParameterDisplayValue(gMapping, k.slotObj, 4098)) } catch (e) { oops('soft_keys_modes.eqKeysStale', e) }
         if (!(/^on$/i.test(byp) || /^off$/i.test(on)) !== k.active) return true
     }
     return false
@@ -1906,15 +1939,15 @@ for (var sk = 0; sk < 4; sk++) (function (i) {
         var k = eqKeys[i]
         if (!k) return
         var base = -1
-        try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+        try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('soft_keys_modes.eqLabel', e) }
         eqPick = { base: base, slotObj: k.slotObj }
         midiOutput.sendMidi(activeDevice, sysex(0x16, [k.slot & 0x7F]))   // the UC1 follows this EQ too
         if (shiftHeld) {                           // SHIFT: active / bypassed
-            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS, k.active ? 1 : 0) } catch (e) { }
+            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS, k.active ? 1 : 0) } catch (e) { oops('soft_keys_modes.eqLabel.2', e) }
         } else {                                   // its window
             var open = ''
-            try { open = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT)) } catch (e) { }
-            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT, /^on$/i.test(open) ? 0 : 1) } catch (e) { }
+            try { open = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT)) } catch (e) { oops('soft_keys_modes.eqLabel.3', e) }
+            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT, /^on$/i.test(open) ? 0 : 1) } catch (e) { oops('soft_keys_modes.eqLabel.4', e) }
         }
         eqCheck(activeDevice)
     }
@@ -1953,13 +1986,13 @@ var synthCache = {}
 function synthCheck(activeDevice) {
     if (!ensureDirectAccess() || !gMapping) return
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('soft_keys_modes.synthCheck', e) }
     if (base === synthBase) { pendingSynth = true; return }     // Cubase hasn't switched yet
     pendingSynth = false
     synthBase = base
     eqCheck(activeDevice)
     var inst = null, four = null
-    try { inst = PluginRoles.instrument(da, gMapping) } catch (e) { }
+    try { inst = PluginRoles.instrument(da, gMapping) } catch (e) { oops('soft_keys_modes.synthCheck.2', e) }
     if (inst) {
         var key = inst.obj + ':' + inst.cid
         if (!synthCache[key]) {
@@ -1997,14 +2030,14 @@ function paintSynthPot(activeDevice, i) {
         return
     }
     var v = 0
-    try { v = da.getParameterProcessValue(gMapping, synthObj, p.param.tag) } catch (e) { }
+    try { v = da.getParameterProcessValue(gMapping, synthObj, p.param.tag) } catch (e) { oops('soft_keys_modes.paintSynthPot', e) }
     send(activeDevice, 'qcl' + i, sysex(0x09,
         [i].concat(ascii(p.label, 20), [9], ascii(PluginRoles.shown(da, gMapping, synthObj, p.param.tag), 10))))
     send(activeDevice, 'qcb' + i, sysex(0x0A, [i, Math.round(v * 127), 0, 0]))
 }
 function synthTurn(activeDevice, i, d) {
     if (!synthOn || i > 3 || !synthFour[i] || !gMapping) return
-    try { PluginRoles.nudgeParam(da, gMapping, synthObj, synthFour[i].param, 0.01 * d, true) } catch (e) { }
+    try { PluginRoles.nudgeParam(da, gMapping, synthObj, synthFour[i].param, 0.01 * d, true) } catch (e) { oops('soft_keys_modes.synthTurn', e) }
     paintSynthPot(activeDevice, i)
 }
 
@@ -2051,7 +2084,7 @@ var cda = null
 function customAccess() {
     if (cda === null) {
         try { cda = host.makeDirectAccess(custom) } catch (e) { cda = false }
-        try { if (cda && cda.activate && gMapping) cda.activate(gMapping) } catch (e) { }
+        try { if (cda && cda.activate && gMapping) cda.activate(gMapping) } catch (e) { oops('displays.customAccess', e) }
     }
     return cda || null
 }
@@ -2080,7 +2113,7 @@ function customSeek(activeDevice) {
     if (!t || !d || !am) return
     var here, at, want = t.index
     try { here = d.getBaseObjectID(am); at = d.getMixerChannelIndex(am, here) } catch (e) { return }
-    try { want = d.getMixerChannelIndex(am, t.obj) } catch (e) { }
+    try { want = d.getMixerChannelIndex(am, t.obj) } catch (e) { oops('displays.customSeek', e) }
     if (want < 0 || want === undefined) want = t.index
     var found = at === want && (here === t.obj || shown.custom.name === t.title)
     if (found !== t.here) {
@@ -2212,7 +2245,7 @@ function selPanCheck() {
             selCombined = /combined/i.test(String(da.getParameterDisplayValue(am, id, TAG_STEREO_MODE)))
             return
         }
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.selPanCheck', e) }
 }
 function widthRoute(activeDevice) {
     var on = widthActive() ? 1 : 0
@@ -2259,7 +2292,7 @@ function widthTurn(activeDevice, d) {
     try {
         da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_L, l)
         da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_R, r)
-    } catch (err) { }
+    } catch (err) { oops('combined_panner.widthTurn', err) }
     paintWidth(activeDevice)
 }
 onPress['Pot Push'] = function (activeDevice) {
@@ -2268,7 +2301,7 @@ onPress['Pot Push'] = function (activeDevice) {
         try {
             da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_L, 0)
             da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_R, 1)
-        } catch (e) { }
+        } catch (e) { oops('combined_panner.widthTurn.2', e) }
     } else {
         potWidth = !potWidth
         midiOutput.sendMidi(activeDevice, sysex(0x1A, [potWidth ? 1 : 0]))   // the UF8 strip follows
@@ -2314,7 +2347,7 @@ function trackNumber(activeDevice, am) {
     try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am))
         send(activeDevice, 'num', sysex(0x06, idx >= 1 ? ascii(String(idx), 3) : []))
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.trackNumber', e) }
 }
 
 // the clock (whatever format Cubase's primary time display is in)
@@ -2334,7 +2367,7 @@ page.mOnActivate = function (activeDevice, am) {
     // SOLO, CUT, fader and pan live in the "Selected track" sub-page; make sure
     // it is the active one (it wasn't always, and those keys went dead and dark)
     showStrip(am)
-    try { zonePlain.mAction.mActivate.trigger(am) } catch (e) { }
+    try { zonePlain.mAction.mActivate.trigger(am) } catch (e) { oops('combined_panner.page.mOnActivate', e) }
     ensureDirectAccess()
     for (var i = 0; i < LAMPS.length; i++) lamp(activeDevice, LAMPS[i], FOLLOW[LAMPS[i]] ? 3 : 1)
     paintZoneLamps(activeDevice)

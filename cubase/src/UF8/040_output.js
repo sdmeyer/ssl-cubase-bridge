@@ -60,6 +60,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         updateColours(activeDevice)
         if (fxView) paintFx(activeDevice)
         if (qcView) paintQcNames(activeDevice)
+    } else if (cmd === 0x7D) {                    // diagnostics: the errors caught so far
+        for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, 0, ascii(or[oi], 90)))
     } else if (cmd === 0x15 && message.length >= 8) {   // CHANNEL encoder, Track mode: step the strips
         if (encMode === 0) {
             var steps = message[6] - 64

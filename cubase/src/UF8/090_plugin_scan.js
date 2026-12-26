@@ -28,7 +28,7 @@ host.mTrackSelection.mMixerChannel.mOnTitleChange = function (activeDevice, am, 
     if (changed) followChanged(activeDevice)        // window follow: later, never in here
     if (changed && layer2) {
         var b = -1
-        try { b = da.getBaseObjectID(am) } catch (e) { }
+        try { b = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.host.mTrackSelection.mMixerChannel.mOnTitleChange', e) }
         if (b === synthBase) pendingSynth = true        // Cubase hasn't switched yet
         else synthRefresh(activeDevice)
     }
@@ -70,7 +70,7 @@ function scanWalk(activeDevice, dd, am, id, depth, path, count) {
     count.objects++
     var title = '', n = 0
     function opt(name, args) { try { return typeof dd[name] === 'function' ? dd[name].apply(dd, args) : undefined } catch (e) { return undefined } }
-    try { title = dd.getObjectTitle(am, id) } catch (e) { }
+    try { title = dd.getObjectTitle(am, id) } catch (e) { oops('plugin_scan.opt', e) }
     try { n = dd.getNumberOfParameters(am, id) } catch (e) { n = 0 }
     var extra = []
     var tn = opt('getObjectTypeName', [am, id]); if (tn !== undefined) extra.push('type=' + tn)
@@ -81,11 +81,11 @@ function scanWalk(activeDevice, dd, am, id, depth, path, count) {
         ' | ' + p + (extra.length ? ' | ' + extra.join(' ') : ''))
     for (var i = 0; i < n; i++) {
         var tag = -1, t = '', dv = '', u = '', pv = ''
-        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { }
-        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { }
-        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { }
-        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { }
-        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { }
+        try { tag = dd.getParameterTagByIndex(am, id, i) } catch (e) { oops('plugin_scan.opt.2', e) }
+        try { t = dd.getParameterTitle(am, id, tag, 128) } catch (e) { oops('plugin_scan.opt.3', e) }
+        try { dv = dd.getParameterDisplayValue(am, id, tag) } catch (e) { oops('plugin_scan.opt.4', e) }
+        try { u = dd.getParameterDisplayUnits(am, id, tag) } catch (e) { oops('plugin_scan.opt.5', e) }
+        try { pv = Number(dd.getParameterProcessValue(am, id, tag)).toFixed(4) } catch (e) { oops('plugin_scan.opt.6', e) }
         var steps = opt('getParameterStepCount', [am, id, tag])
         var flags = opt('getParameterFlags', [am, id, tag])
         scanLine(activeDevice, 0x21, '  P ' + i + ' | tag=' + tag + ' | ' + t + ' | ' + dv +
@@ -114,11 +114,11 @@ function scan(activeDevice) {
     var am = gMapping
     scanLine(activeDevice, 0x20, selName)
     var methods = []
-    try { for (var k in da) methods.push(k) } catch (e) { }
+    try { for (var k in da) methods.push(k) } catch (e) { oops('plugin_scan.scan', e) }
     scanLine(activeDevice, 0x21, 'API ' + methods.join(' '))
     var count = { objects: 0, params: 0 }
     var base = -1
-    try { base = da.getBaseObjectID(am) } catch (e) { }
+    try { base = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.scan.2', e) }
     if (base < 0) scanLine(activeDevice, 0x21, 'SCAN FAILED: no base object for the selected track')
     else scanWalk(activeDevice, da, am, base, 0, '', count)
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters')
@@ -144,6 +144,6 @@ page.mOnActivate = function (activeDevice, am) {
     uniformSent = -1
     updateColours(activeDevice)
     midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
-    try { encSubs[encMode].mAction.mActivate.trigger(am) } catch (e) { }   // Track mode really on
+    try { encSubs[encMode].mAction.mActivate.trigger(am) } catch (e) { oops('plugin_scan.page.mOnActivate', e) }   // Track mode really on
 }
 

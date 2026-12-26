@@ -125,7 +125,7 @@ function synthPagesFor(inst) {
     var key = inst.obj + ':' + inst.cid
     if (!synthCache[key]) {
         var r = { pages: [[], [], [], [], []] }
-        try { r = PluginRoles.synthPages(inst.name, inst.cid, PluginRoles.params(da, gMapping, inst.obj)) } catch (e) { }
+        try { r = PluginRoles.synthPages(inst.name, inst.cid, PluginRoles.params(da, gMapping, inst.obj)) } catch (e) { oops('vpot_modes_sel.synthPagesFor', e) }
         synthCache[key] = r
     }
     return synthCache[key]
@@ -215,7 +215,7 @@ function showSynthPage(activeDevice) {
 function synthRefresh(activeDevice) {
     if (!layer2 || !ensureDirectAccess() || !gMapping) return
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('vpot_modes_sel.synthRefresh', e) }
     pendingSynth = false
     var inst = PluginRoles.instrument(da, gMapping)
     synthBase = base

@@ -20,8 +20,8 @@ function eqParamsFor(p) {
 }
 function eqFind() {
     var list = [], i, ps, base = -1
-    try { list = PluginRoles.inserts(da, gMapping) } catch (e) { }
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { list = PluginRoles.inserts(da, gMapping) } catch (e) { oops('synth_eq.eqFind', e) }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('synth_eq.eqFind.2', e) }
     if (eqPick && eqPick.base !== base) eqPick = null
     if (base !== eqBase) {                     // a new track: slots 1-4, or 5-8 when only those hold EQs
         eqBase = base
@@ -37,8 +37,8 @@ function eqFind() {
     var first = null, picked = null
     for (i = 0; i < list.length; i++) {
         var p = list[i], byp = '', on = ''
-        try { byp = String(da.getParameterDisplayValue(gMapping, p.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { }
-        try { on = String(da.getParameterDisplayValue(gMapping, p.slotObj, 4098)) } catch (e) { }
+        try { byp = String(da.getParameterDisplayValue(gMapping, p.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { oops('synth_eq.eqFind.3', e) }
+        try { on = String(da.getParameterDisplayValue(gMapping, p.slotObj, 4098)) } catch (e) { oops('synth_eq.eqFind.4', e) }
         var active = !(/^on$/i.test(byp) || /^off$/i.test(on))          // not bypassed / deactivated
         ps = eqParamsFor(p)
         if (!ps && !PluginRoles.PROGRAM_EQ.test(p.name || '')) continue  // not an EQ
@@ -51,13 +51,13 @@ function eqFind() {
     }
     if (picked || first) return picked || first
     var st = null
-    try { st = PluginRoles.stripEq(da, gMapping) } catch (e) { }
+    try { st = PluginRoles.stripEq(da, gMapping) } catch (e) { oops('synth_eq.eqFind.5', e) }
     if (st && (ps = eqParamsFor(st))) return { obj: st.obj, name: st.name, cid: st.cid, params: ps, slotObj: st.slotObj, channel: true }
     return null
 }
 function eqSend(activeDevice) {
     var model = null
-    if (eqSrc) try { model = PluginRoles.eqModelFor(eqSrc.name, eqSrc.cid, eqSrc.params, eqText(eqSrc.obj)) } catch (e) { }
+    if (eqSrc) try { model = PluginRoles.eqModelFor(eqSrc.name, eqSrc.cid, eqSrc.params, eqText(eqSrc.obj)) } catch (e) { oops('synth_eq.eqSend', e) }
     if (model && eqSrc.off) model.on = false
     send(activeDevice, 'eq', sysex(0x11, PluginRoles.eqBytes(model)))
     paintSoftKeys(activeDevice)

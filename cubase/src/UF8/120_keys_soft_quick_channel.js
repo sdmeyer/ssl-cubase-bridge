@@ -36,12 +36,12 @@ function topSoftPress(activeDevice, i) {
 var TOKEN_PROJSEL_1 = SOFT_TOKEN, TOKEN_PROJSEL_2 = SOFT_TOKEN + 1, TOKEN_PROJSEL_3 = SOFT_TOKEN + 2
 var syncSelToggle = surface.makeCustomValueVariable('syncSelToggle')
 var syncSelBound = false
-try { page.makeCommandBinding(syncSelToggle, 'Preferences', 'Project & MixConsole - Sync Selection in Project Window and MixConsole'); syncSelBound = true } catch (e) { }
+try { page.makeCommandBinding(syncSelToggle, 'Preferences', 'Project & MixConsole - Sync Selection in Project Window and MixConsole'); syncSelBound = true } catch (e) { oops('keys_soft_quick_channel.topSoftPress', e) }
 var projSel = -1, projSelAt = 0
 function projSelBusy() { return projSel >= 0 && nowMs() - projSelAt < 2500 }
 // each step goes to the bridge's log (~/Library/Logs/SSL-Cubase-Bridge.log), to see where it stops
 function projLog(activeDevice, t) {
-    try { bridgeMsg(activeDevice, 0x1A, ascii('select in project: ' + t, 110)) } catch (e) { }
+    try { bridgeMsg(activeDevice, 0x1A, ascii('select in project: ' + t, 110)) } catch (e) { oops('keys_soft_quick_channel.projLog', e) }
 }
 // AUTO (under SELECTION MODE): select the selected mixer channel's track in the Project window.
 // The key lights while it runs.
@@ -97,8 +97,8 @@ for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
     var name = Q[0] === 0x44 ? 'Quick 2' : 'Quick 3'
     if (userKey(name)) { bindUserKey(name); return }      // yours (Keys page)
     var plain = surface.makeCustomValueVariable('quick' + Q[0]), shifted = surface.makeCustomValueVariable('quickShift' + Q[0])
-    try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { }
-    try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { }
+    try { page.makeCommandBinding(plain, Q[1], Q[2]) } catch (e) { oops('keys_soft_quick_channel.projSelCallback', e) }
+    try { page.makeCommandBinding(shifted, Q[3], Q[4]) } catch (e) { oops('keys_soft_quick_channel.projSelCallback.2', e) }
     onKey[Q[0]] = function (activeDevice) { pressCommand(activeDevice, shiftHeld ? shifted : plain) }
 })(quickCmds[qk])
 

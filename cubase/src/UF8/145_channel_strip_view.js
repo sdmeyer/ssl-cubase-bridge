@@ -92,7 +92,7 @@ function csPaintStrip(activeDevice, i) {
     var d = stripDa[i], am = gMapping, v = 0
     var val = String(PluginRoles.shown(d, am, x.e.obj, x.tag) || '').substring(0, 8)
     midiOutput.sendMidi(activeDevice, sysex(0x03, i, ascii(lineOf(KNOB_LABELS[csKnob()], val), 19)))
-    try { v = d.getParameterProcessValue(am, x.e.obj, x.tag) } catch (e) { }
+    try { v = d.getParameterProcessValue(am, x.e.obj, x.tag) } catch (e) { oops('channel_strip_view.csPaintStrip', e) }
     midiOutput.sendMidi(activeDevice, sysex(0x06, i, [Math.round((x.invert ? 1 - v : v) * 127)]))
 }
 function csPaint(activeDevice) {
@@ -105,7 +105,7 @@ function csTurn(activeDevice, i, d) {
     if (!x) return
     lastOwnWrite = new Date().getTime()
     if (x.invert) d = -d
-    try { PluginRoles.nudge(stripDa[i], gMapping, x.e.obj, x.tag, 0.01 * d, true) } catch (e) { }
+    try { PluginRoles.nudge(stripDa[i], gMapping, x.e.obj, x.tag, 0.01 * d, true) } catch (e) { oops('channel_strip_view.csTurn', e) }
     csPaintStrip(activeDevice, i)
 }
 // a key above the strips: the control; SHIFT: strip i's plug-in on / off
@@ -116,7 +116,7 @@ function csKeyPress(activeDevice, i) {
         try {
             var b = d.getParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS)
             d.setParameterProcessValue(gMapping, e.slotObj, PluginRoles.TAG_SLOT_BYPASS, b > 0.5 ? 0 : 1)
-        } catch (e2) { }
+        } catch (e2) { oops('channel_strip_view.csKeyPress', e2) }
         return
     }
     if (CS_PAGES[csPage].knobs[i] === undefined) return

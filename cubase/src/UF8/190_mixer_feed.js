@@ -55,7 +55,7 @@ function mixKind(i, d, am, ins, e) {
             }
             if (/verb|delay|echo/i.test(ins.name) || MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
         }
-    } catch (x) { }
+    } catch (x) { oops('mixer_feed.mixKind', x) }
     mixKinds[key] = { name: ins.name, kind: kind }
     return kind
 }
@@ -95,7 +95,7 @@ function mixStrip(activeDevice, i) {
     for (var n = 0; n < list.length; n++) {
         var ins = list[n], e = null, on = true
         try { e = csEntry(d, am, ins) } catch (x) { e = null }
-        try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
+        try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { oops('mixer_feed.mixStrip', x) }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
         rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
@@ -136,19 +136,19 @@ function mixControls(activeDevice, i) {
     if (x && x.e && d && am) {
         for (var k in x.e.knob) {
             var tag = x.e.knob[k], v = 0, t = '', title = ''
-            try { v = d.getParameterProcessValue(am, x.obj, tag) } catch (er) { }
+            try { v = d.getParameterProcessValue(am, x.obj, tag) } catch (er) { oops('mixer_feed.mixControls', er) }
             if (x.e.invert[k]) v = 1 - v
-            try { t = String(PluginRoles.shown(d, am, x.obj, tag)).substring(0, 10) } catch (er) { }
-            try { title = String(d.getParameterTitle(am, x.obj, tag, 16)) } catch (er) { }
+            try { t = String(PluginRoles.shown(d, am, x.obj, tag)).substring(0, 10) } catch (er) { oops('mixer_feed.mixControls.2', er) }
+            try { title = String(d.getParameterTitle(am, x.obj, tag, 16)) } catch (er) { oops('mixer_feed.mixControls.3', er) }
             items.push(k + '~' + Math.round(v * 1000) + '~' + mixClean(t) + '~' + mixClean(title))
         }
         if (x.keys === undefined) {
             x.keys = {}
-            try { var c = exactMap(x.name, PluginRoles.params(d, am, x.obj)); if (c) x.keys = c.key } catch (er) { }
+            try { var c = exactMap(x.name, PluginRoles.params(d, am, x.obj)); if (c) x.keys = c.key } catch (er) { oops('mixer_feed.mixControls.4', er) }
         }
         for (var b in x.keys) {
             var on = 0
-            try { on = d.getParameterProcessValue(am, x.obj, x.keys[b]) > 0.5 ? 1 : 0 } catch (er) { }
+            try { on = d.getParameterProcessValue(am, x.obj, x.keys[b]) > 0.5 ? 1 : 0 } catch (er) { oops('mixer_feed.mixControls.5', er) }
             items.push('b' + b + '~' + on)
         }
     }
@@ -195,11 +195,11 @@ function mixMessage(activeDevice, cmd, message) {
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
         else if (b === 1) {
             var d = stripAccess(i), list = []
-            try { list = PluginRoles.inserts(d, gMapping) } catch (x) { }
+            try { list = PluginRoles.inserts(d, gMapping) } catch (x) { oops('mixer_feed.mixMessage', x) }
             for (var n = 0; n < list.length; n++) if (list[n].slot === a) try {
                 var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
                 d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
-            } catch (x) { }
+            } catch (x) { oops('mixer_feed.mixMessage.2', x) }
         } else mixPick[i] = a
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
@@ -215,7 +215,7 @@ function mixMessage(activeDevice, cmd, message) {
                 var step = (b - 64) * 0.005
                 PluginRoles.nudge(dd, gMapping, x.obj, x.e.knob[a], x.e.invert[a] ? -step : step, true)
             }
-        } catch (er) { }
+        } catch (er) { oops('mixer_feed.mixMessage.3', er) }
         mixControls(activeDevice, i)
     } else if (cmd === 0x1F && message.length >= 10 && a < MIX_SWITCH + 3) {   // <field> <hi> <lo>
         mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)

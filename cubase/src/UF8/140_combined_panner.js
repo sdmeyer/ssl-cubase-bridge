@@ -12,8 +12,8 @@ function combinedHere(i) { return !!combined[i] && panActive() }
 function stripAccess(i) {
     if (stripDa[i] === undefined) {
         try { stripDa[i] = host.makeDirectAccess(strips[i].ch) } catch (e) { stripDa[i] = null }
-        try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { }
-        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { }   // the app's Mixer: values at once
+        try { if (stripDa[i] && stripDa[i].activate) stripDa[i].activate(gMapping) } catch (e) { oops('combined_panner.stripAccess', e) }
+        try { if (stripDa[i]) stripDa[i].mOnParameterChange = mixParamChanged } catch (e) { oops('combined_panner.stripAccess.2', e) }   // the app's Mixer: values at once
     }
     return stripDa[i]
 }
@@ -25,16 +25,16 @@ function findPanner(i) {
         for (var k = 0; k < n; k++) {
             var id = d.getChildObjectID(am, base, k)
             if (!/panner/i.test(String(d.getObjectTitle(am, id) || ''))) continue
-            try { d.getParameterProcessValue(am, id, TAG_PAN_R); return id } catch (e) { }
+            try { d.getParameterProcessValue(am, id, TAG_PAN_R); return id } catch (e) { oops('combined_panner.findPanner', e) }
         }
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.findPanner.2', e) }
     return -1
 }
 function checkPanner(i) {
     panStale[i] = false
     panObj[i] = chTitle[i] ? findPanner(i) : -1
     var was = combined[i], mode = ''
-    if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { }
+    if (panObj[i] >= 0) try { mode = String(stripDa[i].getParameterDisplayValue(gMapping, panObj[i], TAG_STEREO_MODE)) } catch (e) { oops('combined_panner.checkPanner', e) }
     combined[i] = panObj[i] >= 0 && /combined/i.test(mode)
     if (!combined[i]) widthMode[i] = false
     if (was && !combined[i]) panBack[i] = true          // e.g. now a balance panner: show Cubase's readout again
@@ -83,7 +83,7 @@ function panTurn(activeDevice, i, d) {
     try {
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, l)
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, r)
-    } catch (err) { }
+    } catch (err) { oops('combined_panner.panTurn', err) }
     paintPan(activeDevice, i)
 }
 // width mode of the selected track's strip is shared with the UF1's pot (they mirror)
@@ -96,7 +96,7 @@ function panReset(activeDevice, i) {
     try {
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_L, 0)
         stripDa[i].setParameterProcessValue(gMapping, panObj[i], TAG_PAN_R, 1)
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.panReset', e) }
 }
 // tell the bridge which strips' V-Pot turns come here (SysEx 3B <mask lo> <mask hi>)
 function panRoute(activeDevice, repaint) {
@@ -134,7 +134,7 @@ function stripNumbers(activeDevice) {
                 // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
                 var idx = d.getMixerChannelIndex(gMapping, obj)
                 if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
-            } catch (e) { }
+            } catch (e) { oops('combined_panner.stripNumbers', e) }
         }
         send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(n, 3)))
         send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(t, 7)))

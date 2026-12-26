@@ -5,13 +5,15 @@ Every test, no hardware or Cubase needed. Run before each release:
     python3 tests/run.py            all tests
     python3 tests/run.py fader      only tests whose name contains "fader"
     python3 tests/run.py --update   accept the current Cubase-script output as expected
+    python3 tests/run.py --ui       the app's pages in a browser too (tests/ui/pages.py)
 
-Two kinds:
+Three kinds:
   py/test_*.py      the bridge's surfaces with fake USB (harness.py): asserts.
   js/cases/*.js     the Cubase scripts on a mock of the MIDI Remote API (js/mock.js) and the
                     plug-in scans in fixtures/. Each case's output is compared with
                     js/expected/<case>.txt; a difference fails until it is checked and
                     accepted with --update.
+  ui/pages.py       the app's pages in Chrome, with Playwright, in a temporary copy of the project.
 """
 import difflib
 import glob
@@ -98,12 +100,37 @@ def run_js(match, update):
     return ok, fail
 
 
+def run_ui():
+    """in a copy, so your settings, maps and scans stay out of it"""
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="ssl-bridge-ui-")
+    try:
+        for d in ("bridge", "cubase", "library", "tests", "tools"):
+            shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns(
+                "__pycache__", "Live", "*.bak"))
+        r = subprocess.run([sys.executable, os.path.join(tmp, "tests", "ui", "pages.py")], capture_output=True,
+                           text=True, timeout=600)
+        lines = r.stdout.splitlines()
+        last = [l for l in lines if l.startswith("UI ")]
+        print("\n".join(l for l in lines if not l.startswith("UI ") and not l[:4].isdigit()))
+        if not last:
+            print("  FAIL  the app's pages: the run stopped\n" + r.stderr[-2000:])
+            return 0, 1
+        return tuple(int(x) for x in last[-1].split()[1:3])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     match = args[0] if args else ""
     update = "--update" in sys.argv
     print("Cubase scripts built:")
     e, f = check_built()
+    if "--ui" in sys.argv:           # before the bridge's tests: they hold the mirror's port from then on
+        print("The app's pages (browser):")
+        x, y = run_ui()
+        e, f = e + x, f + y
     print("Bridge (Python):")
     a, b = run_py(match)
     a, b = a + e, b + f

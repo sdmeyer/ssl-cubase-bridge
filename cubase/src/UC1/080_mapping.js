@@ -14,13 +14,13 @@ var lastTurn = { k: -1, t: 0 }
 // track-level keys, any mode
 page.makeValueBinding(buttons[BTN_SOLO].mSurfaceValue, sel.mValue.mSolo).setTypeToggle()
 page.makeValueBinding(buttons[BTN_CUT].mSurfaceValue, sel.mValue.mMute).setTypeToggle()
-try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { }
+try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { oops('mapping.load', e) }
 page.makeActionBinding(pulses[0].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack)
 page.makeActionBinding(pulses[1].mSurfaceValue, host.mTrackSelection.mAction.mNextTrack)
 page.makeValueBinding(pulses[4].mSurfaceValue, host.mTransport.mValue.mStart).setTypeToggle()
 page.makeValueBinding(pulses[5].mSurfaceValue, host.mTransport.mValue.mStop)
-try { page.makeCommandBinding(pulses[6].mSurfaceValue, 'Transport', 'Nudge Cursor Left') } catch (e) { }
-try { page.makeCommandBinding(pulses[7].mSurfaceValue, 'Transport', 'Nudge Cursor Right') } catch (e) { }
+try { page.makeCommandBinding(pulses[6].mSurfaceValue, 'Transport', 'Nudge Cursor Left') } catch (e) { oops('mapping.load.2', e) }
+try { page.makeCommandBinding(pulses[7].mSurfaceValue, 'Transport', 'Nudge Cursor Right') } catch (e) { oops('mapping.load.3', e) }
 if (sel.mValue.mVUMeter) page.makeValueBinding(meterVar, sel.mValue.mVUMeter)
 
 // Cubase-channel fallback

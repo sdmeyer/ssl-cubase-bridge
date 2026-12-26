@@ -255,7 +255,7 @@ treat it.
   cut or select the track) with the dB
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
-  beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it;
+  beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
   **Faders** in the top bar (key **F**) hides or shows the faders and pan on every strip.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter

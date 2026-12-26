@@ -16,7 +16,7 @@ function bindUserKey(name, builtin, when, after) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
             vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + name)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onPress[name]
@@ -43,7 +43,7 @@ function bindUserBanks() {               // once the user keys and the page are 
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
                 vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
-                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { }
+                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { oops('user_keys.bindUserBanks', e) }
             }
             btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
                 if (value < 0.5) return

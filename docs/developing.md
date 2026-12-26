@@ -73,6 +73,10 @@ sessions/                             your recorded sessions and their videos
   `tests/fixtures/`. Each case's output is compared with `tests/js/expected/`; after a
   deliberate change, check the difference and accept it with `--update`.
 
+`python3 tests/run.py --ui` also opens the app's pages in Chrome (`tests/ui/pages.py`; needs
+`pip install playwright`, and the bridge stopped). It runs in a temporary copy, so your settings
+and maps are safe.
+
 `python3 tests/run.py fader` runs only tests whose name contains "fader". The JavaScript
 tests need Node.js.
 
@@ -96,7 +100,8 @@ scripts or needs `./setup.sh`.
 
 1. Add the version's entry at the top of `CHANGELOG.md` and set `VERSION` in
    `bridge/ssl_bridge.py` (and the version in the README's Status line).
-2. `python3 tools/build_scripts.py` and `python3 tests/run.py`.
+2. `python3 tools/build_scripts.py`, `python3 tests/run.py --ui` and `python3 tools/check_release.py`
+   (the three versions agree).
 3. Commit, tag (`git tag v0.35.0`) and push with the tag (`git push origin main --tags`).
 4. `.github/workflows/release.yml` runs the tests again and publishes a GitHub Release with the
    changelog entry as its notes and a zip of the folder. The app's update check finds it within
@@ -104,6 +109,25 @@ scripts or needs `./setup.sh`.
 
 GitHub starts no workflow when more than three tags arrive in one push. Then open **Actions >
 Release > Run workflow** on GitHub and give it the newest tag.
+
+## Dependencies
+
+`requirements.txt` has the exact versions `./setup.sh` installs, `requirements-extra.txt` those for
+video exports and the browser tests. Change a version there, run the tests, and try the
+controllers before releasing it.
+
+## Caught errors
+
+Code that has to carry on after an error calls `oops.note()` in Python (`bridge/core/oops.py`) or
+`oops('part.function', e)` in the Cubase scripts (`cubase/shared/oops.js`), never an empty
+`except` or `catch`. Copy diagnostics lists the counts. The error's text is never kept: it could
+name a track.
+
+## What goes to the controllers
+
+`bridge/core/outqueue.py` holds what waits for USB. A frame that carries only a current value
+replaces the older one still waiting; each surface's `latest_key` says which frames those are.
+When in doubt, leave a frame out of it: it then goes out in order, as before.
 
 ## Settings layout
 

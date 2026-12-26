@@ -73,7 +73,7 @@ for (var fs = 0; fs <= 8; fs++) {
     flipSubs.push(fsub)
 }
 function stripSub() { return masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
-function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { } }
+function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { oops('mapping.showStrip', e) } }
 onPress['Master'] = function (activeDevice) { masterMode = !masterMode; showStrip() }
 
 // track navigation
@@ -92,7 +92,7 @@ page.makeValueBinding(keys['Cycle'].mSurfaceValue, tv.mCycleActive).setTypeToggl
 page.makeValueBinding(keys['Click'].mSurfaceValue, tv.mMetronomeActive).setTypeToggle()
 
 function command(sv, category, name) {
-    try { page.makeCommandBinding(sv, category, name) } catch (e) { }
+    try { page.makeCommandBinding(sv, category, name) } catch (e) { oops('mapping.command', e) }
 }
 function keyCommand(key, category, name) {             // yours (Keys page) in its place
     if (userKey(key)) bindUserKey(key)
@@ -110,7 +110,7 @@ var navMove = navArea.makeSubPage('Navigate')
 var navZoomMode = true
 function zcmd(name, category, command, sub) {
     if (userKey(name)) return                          // yours: bound below
-    try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { }
+    try { page.makeCommandBinding(keys[name].mSurfaceValue, category, command).setSubPage(sub) } catch (e) { oops('mapping.zcmd', e) }
 }
 zcmd('Nav Up', 'Zoom', 'Zoom In Vertically', navZoom)
 zcmd('Nav Down', 'Zoom', 'Zoom Out Vertically', navZoom)
@@ -133,7 +133,7 @@ var zoneArea = page.makeSubPageArea('Zone keys')
 var zonePlain = zoneArea.makeSubPage('Plain'), zoneShift = zoneArea.makeSubPage('Shift')
 function zoneCommand(key, name) {
     if (userKey(key)) return                           // yours: bound with the lamps (displays)
-    try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { }
+    try { page.makeCommandBinding(keys[key].mSurfaceValue, 'Window Zones', name).setSubPage(zonePlain) } catch (e) { oops('mapping.zoneCommand', e) }
     page.makeValueBinding(keys[key].mSurfaceValue, page.mCustom.makeHostValueVariable('zoneShift' + key)).setSubPage(zoneShift)
 }
 zoneCommand('T 1', 'Show/Hide Channel Left Zone')
@@ -157,7 +157,7 @@ for (var jm = 0; jm < JOG.length; jm++) {
         try {
             page.makeCommandBinding(pulse[2].mSurfaceValue, JOG[jm][1], JOG[jm][2]).setSubPage(js)   // jog ccw
             page.makeCommandBinding(pulse[3].mSurfaceValue, JOG[jm][3], JOG[jm][4]).setSubPage(js)   // jog cw
-        } catch (e) { }
+        } catch (e) { oops('mapping.zoneCommand.2', e) }
     }
 }
 page.makeActionBinding(pulse[2].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack).setSubPage(jogSubs[4])

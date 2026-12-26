@@ -41,7 +41,7 @@ var cda = null
 function customAccess() {
     if (cda === null) {
         try { cda = host.makeDirectAccess(custom) } catch (e) { cda = false }
-        try { if (cda && cda.activate && gMapping) cda.activate(gMapping) } catch (e) { }
+        try { if (cda && cda.activate && gMapping) cda.activate(gMapping) } catch (e) { oops('displays.customAccess', e) }
     }
     return cda || null
 }
@@ -70,7 +70,7 @@ function customSeek(activeDevice) {
     if (!t || !d || !am) return
     var here, at, want = t.index
     try { here = d.getBaseObjectID(am); at = d.getMixerChannelIndex(am, here) } catch (e) { return }
-    try { want = d.getMixerChannelIndex(am, t.obj) } catch (e) { }
+    try { want = d.getMixerChannelIndex(am, t.obj) } catch (e) { oops('displays.customSeek', e) }
     if (want < 0 || want === undefined) want = t.index
     var found = at === want && (here === t.obj || shown.custom.name === t.title)
     if (found !== t.here) {

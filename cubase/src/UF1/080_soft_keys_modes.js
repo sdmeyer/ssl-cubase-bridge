@@ -11,8 +11,8 @@ var eqPick = null                    // { base, slotObj }: the EQ last pressed, 
 var editorOpen = false, instOpen = false
 var editorVar = surface.makeCustomValueVariable('selEditorOpen')
 var instOpenVar = surface.makeCustomValueVariable('selInstOpen')
-try { page.makeValueBinding(editorVar, sel.mValue.mEditorOpen) } catch (e) { }
-try { page.makeValueBinding(instOpenVar, sel.mValue.mInstrumentOpen) } catch (e) { }
+try { page.makeValueBinding(editorVar, sel.mValue.mEditorOpen) } catch (e) { oops('soft_keys_modes.load', e) }
+try { page.makeValueBinding(instOpenVar, sel.mValue.mInstrumentOpen) } catch (e) { oops('soft_keys_modes.load.2', e) }
 editorVar.mOnProcessValueChange = function (activeDevice, v) { editorOpen = v > 0.5; paintSoftKeys(activeDevice) }
 instOpenVar.mOnProcessValueChange = function (activeDevice, v) { instOpen = v > 0.5; paintSoftKeys(activeDevice) }
 // the EQ the graph, the UC1 and the windows are on: the one last pressed,
@@ -26,7 +26,7 @@ function eqKeysStale() {
         if (!k) continue
         var byp = '', on = ''
         try { byp = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS)) } catch (e) { return true }
-        try { on = String(da.getParameterDisplayValue(gMapping, k.slotObj, 4098)) } catch (e) { }
+        try { on = String(da.getParameterDisplayValue(gMapping, k.slotObj, 4098)) } catch (e) { oops('soft_keys_modes.eqKeysStale', e) }
         if (!(/^on$/i.test(byp) || /^off$/i.test(on)) !== k.active) return true
     }
     return false
@@ -59,15 +59,15 @@ for (var sk = 0; sk < 4; sk++) (function (i) {
         var k = eqKeys[i]
         if (!k) return
         var base = -1
-        try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+        try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('soft_keys_modes.eqLabel', e) }
         eqPick = { base: base, slotObj: k.slotObj }
         midiOutput.sendMidi(activeDevice, sysex(0x16, [k.slot & 0x7F]))   // the UC1 follows this EQ too
         if (shiftHeld) {                           // SHIFT: active / bypassed
-            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS, k.active ? 1 : 0) } catch (e) { }
+            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_BYPASS, k.active ? 1 : 0) } catch (e) { oops('soft_keys_modes.eqLabel.2', e) }
         } else {                                   // its window
             var open = ''
-            try { open = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT)) } catch (e) { }
-            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT, /^on$/i.test(open) ? 0 : 1) } catch (e) { }
+            try { open = String(da.getParameterDisplayValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT)) } catch (e) { oops('soft_keys_modes.eqLabel.3', e) }
+            try { da.setParameterProcessValue(gMapping, k.slotObj, PluginRoles.TAG_SLOT_EDIT, /^on$/i.test(open) ? 0 : 1) } catch (e) { oops('soft_keys_modes.eqLabel.4', e) }
         }
         eqCheck(activeDevice)
     }
@@ -106,13 +106,13 @@ var synthCache = {}
 function synthCheck(activeDevice) {
     if (!ensureDirectAccess() || !gMapping) return
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('soft_keys_modes.synthCheck', e) }
     if (base === synthBase) { pendingSynth = true; return }     // Cubase hasn't switched yet
     pendingSynth = false
     synthBase = base
     eqCheck(activeDevice)
     var inst = null, four = null
-    try { inst = PluginRoles.instrument(da, gMapping) } catch (e) { }
+    try { inst = PluginRoles.instrument(da, gMapping) } catch (e) { oops('soft_keys_modes.synthCheck.2', e) }
     if (inst) {
         var key = inst.obj + ':' + inst.cid
         if (!synthCache[key]) {
@@ -150,14 +150,14 @@ function paintSynthPot(activeDevice, i) {
         return
     }
     var v = 0
-    try { v = da.getParameterProcessValue(gMapping, synthObj, p.param.tag) } catch (e) { }
+    try { v = da.getParameterProcessValue(gMapping, synthObj, p.param.tag) } catch (e) { oops('soft_keys_modes.paintSynthPot', e) }
     send(activeDevice, 'qcl' + i, sysex(0x09,
         [i].concat(ascii(p.label, 20), [9], ascii(PluginRoles.shown(da, gMapping, synthObj, p.param.tag), 10))))
     send(activeDevice, 'qcb' + i, sysex(0x0A, [i, Math.round(v * 127), 0, 0]))
 }
 function synthTurn(activeDevice, i, d) {
     if (!synthOn || i > 3 || !synthFour[i] || !gMapping) return
-    try { PluginRoles.nudgeParam(da, gMapping, synthObj, synthFour[i].param, 0.01 * d, true) } catch (e) { }
+    try { PluginRoles.nudgeParam(da, gMapping, synthObj, synthFour[i].param, 0.01 * d, true) } catch (e) { oops('soft_keys_modes.synthTurn', e) }
     paintSynthPot(activeDevice, i)
 }
 

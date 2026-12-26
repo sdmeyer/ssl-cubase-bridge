@@ -3,6 +3,16 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.35.0: Sturdier for 1.0. **A slow controller catches up**: when USB is held up, a newer fader
+  position, meter, name or readout takes the place of the older one still waiting, instead of
+  queueing behind it, and a controller that falls hopelessly behind is reconnected. **Nothing
+  fails silently**: errors the bridge and the three Cubase scripts catch and carry on from are
+  counted by where they happen, and Copy diagnostics lists them, with each USB queue (no names,
+  no error text). **Tests for the app's pages** in a real browser (`tests/run.py --ui`), and
+  GitHub now also tests on macOS with Apple's own Python 3.9 and runs `./setup.sh` on a clean
+  Mac. `setup.sh` installs the exact dependency versions tested (`requirements.txt`), and a
+  release stops when its tag, the app's version and this file don't agree. **Reload the scripts
+  in Cubase once after this update** (Studio > MIDI Remote Manager > Reload Scripts).
 - v0.34.1: Fixes. **Copy diagnostics** now copies only the kinds of log line known to hold no
   names; before, a scan's track name, an instrument's name or a soft-key bank's name could be in
   it. After a `git pull` with the bridge still running, the app no longer asks for a script

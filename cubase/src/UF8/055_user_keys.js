@@ -14,7 +14,7 @@ function bindUserKey(name, builtin, when, after) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
             vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + id)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { }
+            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onKey[id]
@@ -46,7 +46,7 @@ function bindBanks() {                  // once the page is made (060)
         for (var bst in USER_BANKS[bk]) {
             var bc = USER_BANKS[bk][bst]
             var bv = surface.makeCustomValueVariable('bank' + bk.replace('.', '_') + bst)
-            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { }
+            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
             bankVars[bk][bst] = bv
         }
     }

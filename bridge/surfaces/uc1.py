@@ -229,12 +229,19 @@ class UC1Surface:
                 on = (st & 0xF0) == 0x90 and msg[2] > 0
                 self.set_led(msg[1], 1 if on else 0)
 
+    def ask_errors(self):
+        """diagnostics: the script answers with the errors it caught (7D)"""
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x7D, 0xF7])
+
     def on_sysex(self, msg):
         if len(msg) < 6 or msg[1] != 0x7D or msg[2] != 0x55 or msg[3] != DEV_BYTE:
             return
         cmd, data = msg[4], list(msg[5:-1])
         dev = self.dev
         scriptcheck.heard("UC1")
+        if cmd == 0x7D:                      # an error the script caught (diagnostics)
+            scriptcheck.caught("UC1", "".join(chr(c) for c in data))
+            return
         if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
             scriptcheck.report("UC1", "".join(chr(c) for c in data))
             return

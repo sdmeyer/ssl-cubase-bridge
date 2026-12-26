@@ -12,6 +12,24 @@ class UF8Device(UsbDevice):
     NAME = "UF8"
     PID = 0x0021
 
+    # frames that carry only a current value: meters, V-Pot bars, names, readouts, value lines, faders
+    _TEXT = (0x0B, 0x0C, 0x0E)
+
+    def latest_key(self, f):
+        if f[1] == 0x66:
+            if f[2] == 0x21 and f[3] in (0x09, 0x0A):
+                return ("latest", "meters", f[3])
+            if f[3] == 0x0F:
+                return ("latest", "rings", 0)
+            if f[3] in self._TEXT:                       # (0x0E: the lower and the value line, by length)
+                return ("only", ("text", f[3], f[4]), f[2])
+            return ("barrier", "rings") if f[3] == 0x0D else None
+        if f[1] == 0x1E:
+            return ("latest", ("fader", f[3]), 0)
+        if f[1] == 0x1D:                                 # motor on / off: positions stay on their side of it
+            return ("barrier", ("fader", f[3]))
+        return None
+
     def __init__(self, on_frame, trace=False):
         super().__init__(trace)
         self.on_frame = on_frame

@@ -40,25 +40,25 @@ function pmSlot(d, am, n) {
             var s = d.getChildObjectID(am, ins, j)
             if (parseInt(d.getObjectTitle(am, s), 10) === n) return s
         }
-    } catch (e) { }
+    } catch (e) { oops('plugin_manager.pmSlot', e) }
     return -1
 }
 function pmSlotState(d, am, s) {
     var type = '', kids = 0, name = '', cid = ''
     try { type = String(d.getParameterDisplayValue(am, s, PluginRoles.TAG_SLOT_TYPE)) } catch (e) { type = '?' }
-    try { kids = d.getNumberOfChildObjects(am, s) } catch (e) { }
+    try { kids = d.getNumberOfChildObjects(am, s) } catch (e) { oops('plugin_manager.pmSlotState', e) }
     if (kids > 0) try {
         var o = d.getChildObjectID(am, s, 0)
         name = String(d.getObjectTitle(am, o) || '')
         cid = PluginRoles.cid(d, am, o)
-    } catch (e) { }
+    } catch (e) { oops('plugin_manager.pmSlotState.2', e) }
     return { type: type, kids: kids, name: name, cid: cid }
 }
 function pmField(o, re) {                        // the first text field whose name matches
-    try { for (var k in o) if (re.test(k) && typeof o[k] !== 'function' && typeof o[k] !== 'object') return String(o[k]) } catch (e) { }
+    try { for (var k in o) if (re.test(k) && typeof o[k] !== 'function' && typeof o[k] !== 'object') return String(o[k]) } catch (e) { oops('plugin_manager.pmField', e) }
     return ''
 }
-function pmUid(e) { var u = ''; try { u = e.mPluginUID } catch (x) { } return u === undefined || u === null ? pmField(e, /uid|id$/i) : String(u) }
+function pmUid(e) { var u = ''; try { u = e.mPluginUID } catch (x) { oops('plugin_manager.pmUid', x) } return u === undefined || u === null ? pmField(e, /uid|id$/i) : String(u) }
 
 // Cubase's collections for a slot: [{ name, entries: [...] }], or a reason it couldn't
 function pmCollections(d, am, s) {
@@ -116,9 +116,9 @@ function pmRemove(activeDevice, i, slot) {
     var d = stripAccess(i), am = gMapping, s = d && am ? pmSlot(d, am, slot) : -1, pm = pmManager(d), how = ''
     if (s < 0) how = 'slot ' + slot + ' not found'
     else {
-        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { }
+        if (pm && typeof pm.trySetSlotPlugin === 'function') try { pm.trySetSlotPlugin(am, s, '', true) } catch (e) { oops('plugin_manager.pmRemove', e) }
         if (pmSlotState(d, am, s).kids > 0) {
-            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { }
+            try { d.setParameterProcessValue(am, s, PluginRoles.TAG_SLOT_TYPE, 0) } catch (e) { oops('plugin_manager.pmRemove.2', e) }
             how = pmSlotState(d, am, s).kids > 0 ? 'still there' : 'removed (effect type)'
         } else how = 'removed'
     }
@@ -133,7 +133,7 @@ function pmScan(activeDevice, i, slot) {
     if (s < 0 || pmSlotState(d, am, s).kids < 1) return
     var track = chTitle[i] || ('Strip ' + (i + 1)), count = { objects: 0, params: 0 }
     scanLine(activeDevice, 0x20, track)
-    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { }
+    try { scanWalk(activeDevice, d, am, d.getChildObjectID(am, s, 0), 3, track + ' > Inserts > ' + slot, count) } catch (e) { oops('plugin_manager.pmScan', e) }
     scanLine(activeDevice, 0x22, count.objects + ' objects, ' + count.params + ' parameters (slot ' + slot + ', from the app\'s Mixer)')
 }
 

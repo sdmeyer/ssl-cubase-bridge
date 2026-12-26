@@ -3,6 +3,7 @@ DAW Control's soft-key banks on the UF8: SOFT 1-5 put a bank of commands on the 
 above the strips. Mixed into UF8Surface (surfaces/uf8.py).
 """
 
+from core import oops
 from protocol import uf8_protocol as P
 from core.common import log
 from protocol.uf8_global_leds import lamp_frames, top_soft_frames
@@ -33,7 +34,7 @@ class BanksMixin:
             from ui import mirror
             mirror.uf8_bank(n)
         except Exception:
-            pass
+            oops.note()
         log("UF8: soft-key bank %s" % (SC.banks()[n - 1]["name"] if n else "off (the tracks' own)"))
 
     def app_bank(self, n):

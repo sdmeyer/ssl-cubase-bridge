@@ -44,7 +44,7 @@ function slotKind(ins) {
             }
             if (MODULATION.test(ins.name) || (rate && depth)) kind = 'fx'
         }
-    } catch (e) { }
+    } catch (e) { oops('plugin_mode.slotKind', e) }
     slotKinds[ins.obj] = { name: ins.name, kind: kind }
     return kind
 }
@@ -55,8 +55,8 @@ function paintSlots(activeDevice) {
     for (var i = 0; i < list.length; i++) {
         if (list[i].slot > 8) continue
         var off = false
-        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { }
-        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { }   // deactivated
+        try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { oops('plugin_mode.paintSlots', e) }
+        try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { oops('plugin_mode.paintSlots.2', e) }   // deactivated
         state[list[i].slot - 1] = off ? 1 : 2
         colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
     }
@@ -86,7 +86,7 @@ function pluginOnUf8(activeDevice) {
         var pages = uc1Pages(list[i])
         if (!pages) continue
         var e = null
-        try { e = csEntry(da, gMapping, list[i]) } catch (x) { }
+        try { e = csEntry(da, gMapping, list[i]) } catch (x) { oops('plugin_mode.pluginOnUf8', x) }
         if (!best || (e && e.kind === 'cs' && best.kind !== 'cs')) best = { ins: list[i], pages: pages, kind: e ? e.kind : '' }
         if (best.kind === 'cs') break
     }
@@ -128,13 +128,13 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
     followSlot = ins.slot
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
-    try { followBase = da.getBaseObjectID(am) } catch (e) { }
+    try { followBase = da.getBaseObjectID(am) } catch (e) { oops('plugin_mode.focusInsert', e) }
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
     var r = { kind: null }, pages = null
-    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { }
+    try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
     if (layer2) {

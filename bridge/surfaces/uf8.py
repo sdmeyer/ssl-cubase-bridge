@@ -341,11 +341,18 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                     self.gleds[msg[1]] = 2 if on else 1
                     self.paint_gled(msg[1])
 
+    def ask_errors(self):
+        """diagnostics: the script answers with the errors it caught (7D)"""
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x7D, 0xF7])
+
     def on_sysex(self, msg):
         if len(msg) < 6 or msg[1] != 0x7D or msg[2] != 0x55 or msg[3] != DEV_BYTE:
             return
         cmd = msg[4]
         scriptcheck.heard("UF8")
+        if cmd == 0x7D:                      # an error the script caught (diagnostics)
+            scriptcheck.caught("UF8", "".join(chr(c) for c in msg[6:-1]))
+            return
         if cmd == 0x7E:                      # which build of the script Cubase runs (scriptcheck.py)
             scriptcheck.report("UF8", "".join(chr(c) for c in msg[6:-1]))
             return

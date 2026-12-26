@@ -20,7 +20,7 @@ onKey[KEY_CHANNEL] = function (activeDevice) {
 function followSelection(activeDevice) {
     if (!followSel || !followSlot || !ensureDirectAccess() || !gMapping) { pendingFollow = false; return }
     var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { }
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('windows_follow.followSelection', e) }
     if (base === followBase) { pendingFollow = true; return }   // Cubase hasn't switched yet
     pendingFollow = false
     var list = slotList(), ins = null
@@ -53,7 +53,7 @@ var editInstVar = surface.makeCustomValueVariable('editInstrument')
 var instVar = surface.makeCustomValueVariable('instOpenSel')        // read only: is it open?
 page.makeCommandBinding(closeAllVar, 'Windows', 'Close All Plug-in Windows')
 page.makeCommandBinding(editInstVar, 'Edit', 'Edit VST Instrument')
-try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { }
+try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { oops('windows_follow.followSelection.2', e) }
 var instToken = 0, followStep = 0, instFollowing = false, instIsOpen = false, instQuietUntil = 0
 function nowMs() { return new Date().getTime() }
 function instFollows() { return followSel && instFollowing }

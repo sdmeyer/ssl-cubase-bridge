@@ -20,7 +20,7 @@ function selPanCheck() {
             selCombined = /combined/i.test(String(da.getParameterDisplayValue(am, id, TAG_STEREO_MODE)))
             return
         }
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.selPanCheck', e) }
 }
 function widthRoute(activeDevice) {
     var on = widthActive() ? 1 : 0
@@ -67,7 +67,7 @@ function widthTurn(activeDevice, d) {
     try {
         da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_L, l)
         da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_R, r)
-    } catch (err) { }
+    } catch (err) { oops('combined_panner.widthTurn', err) }
     paintWidth(activeDevice)
 }
 onPress['Pot Push'] = function (activeDevice) {
@@ -76,7 +76,7 @@ onPress['Pot Push'] = function (activeDevice) {
         try {
             da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_L, 0)
             da.setParameterProcessValue(gMapping, selPanObj, TAG_PAN_R, 1)
-        } catch (e) { }
+        } catch (e) { oops('combined_panner.widthTurn.2', e) }
     } else {
         potWidth = !potWidth
         midiOutput.sendMidi(activeDevice, sysex(0x1A, [potWidth ? 1 : 0]))   // the UF8 strip follows
@@ -122,7 +122,7 @@ function trackNumber(activeDevice, am) {
     try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am))
         send(activeDevice, 'num', sysex(0x06, idx >= 1 ? ascii(String(idx), 3) : []))
-    } catch (e) { }
+    } catch (e) { oops('combined_panner.trackNumber', e) }
 }
 
 // the clock (whatever format Cubase's primary time display is in)
@@ -142,7 +142,7 @@ page.mOnActivate = function (activeDevice, am) {
     // SOLO, CUT, fader and pan live in the "Selected track" sub-page; make sure
     // it is the active one (it wasn't always, and those keys went dead and dark)
     showStrip(am)
-    try { zonePlain.mAction.mActivate.trigger(am) } catch (e) { }
+    try { zonePlain.mAction.mActivate.trigger(am) } catch (e) { oops('combined_panner.page.mOnActivate', e) }
     ensureDirectAccess()
     for (var i = 0; i < LAMPS.length; i++) lamp(activeDevice, LAMPS[i], FOLLOW[LAMPS[i]] ? 3 : 1)
     paintZoneLamps(activeDevice)

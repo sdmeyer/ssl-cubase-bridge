@@ -28,6 +28,7 @@ ROOT = os.path.dirname(HERE)
 UI_DIR = os.path.join(HERE, "ui", "web")
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+from core import oops
 from core import httpsec  # noqa: E402  (the Host / Origin checks for both servers)
 from core import paths as _paths  # noqa: E402
 
@@ -209,6 +210,16 @@ def mirror_state():
         return {}
 
 
+def bridge_diag():
+    """the running bridge's error counts and USB queues (its /diag), or {}"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8760/diag", timeout=3) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return {}
+
+
 def update_check_on():
     return load_prefs().get("update_check", True) is not False
 
@@ -248,7 +259,8 @@ def diagnostics_text():
     return A.diagnostics({"version": version(), "bridge_version": (st.get("bridge") or {}).get("version"),
                           "running": bool(st) or running(), "agent": agent_installed(), "ssl360": ssl360(),
                           "cubase": A.cubase_running(), "mirror": st, "settings_version": s.get("version", 0),
-                          "layers": ((s.get("layers") or {}).get("keys") or []), "log": A.log_tail(LOG)})
+                          "layers": ((s.get("layers") or {}).get("keys") or []), "log": A.log_tail(LOG),
+                          "diag": bridge_diag(), "app_errors": oops.counts()})
 
 
 def load_prefs():
@@ -746,7 +758,7 @@ class Handler(BaseHTTPRequestHandler):
                 p.update(json.loads(data or b"{}"))
                 save_prefs(p)
             except Exception:
-                pass
+                oops.note()
             self._json({"ok": True})
         else:
             self.send_error(404)

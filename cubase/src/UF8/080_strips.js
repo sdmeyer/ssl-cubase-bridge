@@ -61,8 +61,8 @@ function wireStrip(i) {
     // top soft key above the strip: that track's instrument or Channel Settings
     s.instWinVar = surface.makeCustomValueVariable('instWin' + i)
     s.editWinVar = surface.makeCustomValueVariable('editWin' + i)
-    try { page.makeValueBinding(s.instWinVar, ch.mValue.mInstrumentOpen) } catch (e) { }
-    try { page.makeValueBinding(s.editWinVar, ch.mValue.mEditorOpen) } catch (e) { }
+    try { page.makeValueBinding(s.instWinVar, ch.mValue.mInstrumentOpen) } catch (e) { oops('strips.s.vpotPush.mSurfaceValue.mOnProcessValueChange', e) }
+    try { page.makeValueBinding(s.editWinVar, ch.mValue.mEditorOpen) } catch (e) { oops('strips.s.vpotPush.mSurfaceValue.mOnProcessValueChange.2', e) }
     s.instWinVar.mOnProcessValueChange = function (activeDevice, v) { instWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
     s.editWinVar.mOnProcessValueChange = function (activeDevice, v) { editWin[i] = v > 0.5; paintTopSoft(activeDevice, i) }
     onKey[0x18 + i] = function (activeDevice) { topSoftPress(activeDevice, i) }

@@ -1,0 +1,3 @@
+asked twice: true | all 7D: true
+counted with place and type: true | TypeError seen: true
+no error text: true

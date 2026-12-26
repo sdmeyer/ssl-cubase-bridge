@@ -27,6 +27,7 @@ fader moved under it. Nothing the motors or the firmware send on their own.
 import threading
 import time
 
+from core import oops
 from core import settings
 from core.common import log
 
@@ -158,7 +159,7 @@ def tick(surfaces):
             from ui import mirror
             mirror.lights(_shown)
         except Exception:
-            pass
+            oops.note()
         apply(surfaces)
 
 

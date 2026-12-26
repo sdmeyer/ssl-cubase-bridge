@@ -21,6 +21,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from core import oops
 from core import httpsec
 
 PORT = int(os.environ.get("SSL_BRIDGE_MIRROR_PORT", "8760"))
@@ -101,7 +102,7 @@ def _uf8_cells():
         for bid in GLOBAL_LEDS:
             _UF8_CELL[bytes.fromhex(GLOBAL_LEDS[bid]["off"][0])[3]] = ("key", bid)
     except Exception:
-        pass
+        oops.note()
     for s in range(8):
         for cls in range(3):
             _UF8_CELL[(0x17 - 3 * s - cls) & 0xFF] = ("strip", s, cls)
@@ -209,7 +210,7 @@ def _uf1_segs():
             if v not in _SEG_CHAR or ch.isdigit():
                 _SEG_CHAR[v] = ch
     except Exception:
-        pass
+        oops.note()
     _SEG_CHAR[0] = " "
 
 
@@ -455,7 +456,7 @@ def out(dev_name, frame):
                     _uc1_derive(st)
                 _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def lights(state):
@@ -466,7 +467,7 @@ def lights(state):
             STATE["bridge"]["lights"] = state
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def online(dev_name, on):
@@ -481,7 +482,7 @@ def online(dev_name, on):
             STATE[key]["online"] = on
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def fader(dev_name, strip, norm, touched=None):
@@ -499,7 +500,7 @@ def fader(dev_name, strip, norm, touched=None):
                     STATE["uf1"]["touched"] = touched
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def touch(dev_name, strip, on):
@@ -513,7 +514,7 @@ def touch(dev_name, strip, on):
                 _hand("uf8" if dev_name == "UF8" else "uf1", "fader", strip)
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 _hand_seq = [0]
@@ -535,7 +536,7 @@ def uf1_mode(uset, page):
             STATE["uf1"]["usermode"] = None if uset is None else [uset, page]
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def press(dev_name, ident, pressed):
@@ -563,7 +564,7 @@ def press(dev_name, ident, pressed):
                 lst.remove(name)
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def turned(dev_name, ident):
@@ -584,7 +585,7 @@ def turned(dev_name, ident):
                 STATE["uf1"].setdefault("turned", {})[str(ident)] = time.time()
             _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def uf8_bank(n):
@@ -595,7 +596,7 @@ def uf8_bank(n):
                 STATE["uf8"]["bank"] = n
                 _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def uf1_user(names):
@@ -606,7 +607,7 @@ def uf1_user(names):
                 STATE["uf1"]["user"] = list(names)
                 _bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def cubase(scripts):
@@ -617,7 +618,19 @@ def cubase(scripts):
                 STATE["cubase"] = {"scripts": dict(scripts)}
                 _bump()
     except Exception:
-        pass
+        oops.note()
+
+
+DIAG = None                     # set by ssl_bridge.py: what Copy diagnostics asks the bridge for
+
+
+def diag():
+    """{"errors": {...}, "scripts": {unit: {...}}, "usb": {unit: {...}}}: counts only, no names"""
+    try:
+        return DIAG() if DIAG else {}
+    except Exception:
+        oops.note()
+        return {}
 
 
 def snapshot():
@@ -680,6 +693,8 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == "/state":
             self._send(200, "application/json", snapshot()[0].encode())
+        elif path == "/diag":                         # the app's Copy diagnostics
+            self._send(200, "application/json", json.dumps(diag()).encode())
         elif path == "/mixer/plugins":                # the Mixer's plug-in browser (services/mixer.py)
             try:
                 from services import mixer

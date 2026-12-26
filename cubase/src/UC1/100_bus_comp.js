@@ -19,7 +19,7 @@ function sameName(a, b) {
 function bcAccess(am) {
     if (bcda === null) {
         try { bcda = host.makeDirectAccess(bcCh) } catch (e) { bcda = false }
-        try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { }
+        try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { oops('bus_comp.bcAccess', e) }
         if (bcda) bcda.mOnParameterChange = function (activeDevice, am2, objID, tag) {
             var e = found.bc
             if (!bcLock || !e || e.da !== bcda || mode !== 'SSL') return
@@ -49,7 +49,7 @@ function bcSeek(activeDevice) {
     if (L.here) { L.here = false; refresh(activeDevice, am) }          // channels moved: look again
     if (++L.tries > 300) { bcLog('could not reach ' + L.name); bcLock = null; refresh(activeDevice, am); return }
     var idx = -1
-    try { idx = bcda.getMixerChannelIndex(am, bcda.getBaseObjectID(am)) } catch (e) { }
+    try { idx = bcda.getMixerChannelIndex(am, bcda.getBaseObjectID(am)) } catch (e) { oops('bus_comp.bcSeek', e) }
     if (L.hint >= 0 && L.tries <= 3 && idx >= 0 && idx !== L.hint) {   // jump near SSL's track index
         for (var n = Math.min(64, Math.abs(L.hint - idx)); n > 0; n--) pressVar(activeDevice, L.hint > idx ? bcRightVar : bcLeftVar)
         return
@@ -114,7 +114,7 @@ function refresh(activeDevice, am) {
     if (da) try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am)) + 1
         send(activeDevice, 'num', sysex(0x09, [(idx >> 7) & 0x7F, idx & 0x7F]))
-    } catch (e) { }
+    } catch (e) { oops('bus_comp.refresh', e) }
     if (found.cs || found.bc) {
         if (mode !== 'SSL') subSSL.mAction.mActivate.trigger(am)
         mode = 'SSL'
@@ -162,7 +162,7 @@ meterVar.mOnProcessValueChange = function (activeDevice, value) {
         meterLogMax = Math.max(meterLogMax, value)
         if (t - meterLogAt > 2000) {
             meterLogAt = t
-            try { console.log('UC1 meter: raw peak ' + meterLogMax.toFixed(4) + ' = ' + (meterLogMax > 0 ? (20 * Math.log(meterLogMax) / Math.LN10).toFixed(1) : '-inf') + ' dB if amplitude') } catch (e) { }
+            try { console.log('UC1 meter: raw peak ' + meterLogMax.toFixed(4) + ' = ' + (meterLogMax > 0 ? (20 * Math.log(meterLogMax) / Math.LN10).toFixed(1) : '-inf') + ' dB if amplitude') } catch (e) { oops('bus_comp.meterVar.mOnProcessValueChange', e) }
             meterLogMax = 0
         }
     }
@@ -177,7 +177,7 @@ function wireDirectAccess() {
         if (learnOn && now() - lastOwnWrite > 400) {         // learn: remember the control touched
             for (var li = 0; li < lastInserts.length; li++) if (lastInserts[li].obj === objID) {
                 var t = ''
-                try { t = String(da.getParameterTitle(am, objID, tag, 64)) } catch (e) { }
+                try { t = String(da.getParameterTitle(am, objID, tag, 64)) } catch (e) { oops('bus_comp.da.mOnParameterChange', e) }
                 pending = { ins: lastInserts[li], tag: tag, title: t, t: now() }
                 readout(activeDevice, 0x12, 'LEARN: turn a knob', t)
             }
@@ -217,7 +217,7 @@ function ensureDirectAccess(am) {
     if (da) return da
     try { da = host.makeDirectAccess(sel) } catch (e) { da = null; return null }
     wireDirectAccess()
-    try { if (da.activate) da.activate(am) } catch (e) { }
+    try { if (da.activate) da.activate(am) } catch (e) { oops('bus_comp.ensureDirectAccess', e) }
     return da
 }
 

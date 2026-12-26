@@ -38,6 +38,7 @@ import re
 import threading
 import time
 
+from core import oops
 from services import eq_curve, plugin_names
 from ui import mirror
 from core import paths as _paths
@@ -87,7 +88,7 @@ def _update(fn):
             fn(mirror.STATE["mixer"])
             mirror._bump()
     except Exception:
-        pass
+        oops.note()
 
 
 def _curve(data):
@@ -264,13 +265,13 @@ def catalogue():
             for cid, p in plugin_library.inserts().items():
                 add(cid, p["name"], p.get("vendor") or "", "", "library")
         except Exception:
-            pass
+            oops.note()
         try:
             for x in (vst3_inventory.load() or {}).get("plugins") or []:
                 if x.get("cid") and x.get("kind") != "instrument":
                     add(x["cid"], x.get("name") or "", x.get("vendor") or "", x.get("category") or "", "vst3")
         except Exception:
-            pass
+            oops.note()
     for e in out:                                        # fill in makers the library knows
         if not e["short"]:
             e["short"] = names.get(_hex(e["uid"])) or ""
@@ -313,7 +314,7 @@ def _send(cmd, s, *data):
         try:
             _uf8.midi([0xF0, 0x7D, 0x55, DEV, cmd, s & 0x7F] + [int(d) & 0x7F for d in data] + [0xF7])
         except Exception:
-            pass
+            oops.note()
 
 
 def handle(path, body):

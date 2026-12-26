@@ -1,0 +1,4 @@
+# Only for video exports (./setup.sh demo) and the browser tests (tests/run.py --ui)
+playwright==1.63.0; python_version >= "3.10"
+playwright==1.58.0; python_version < "3.10"
+imageio-ffmpeg==0.6.0

@@ -28,7 +28,7 @@ from core.common import log
 from services import lights
 from services import maps
 
-VERSION = "0.34.1"
+VERSION = "0.35.0"
 
 
 def build(names, trace):
@@ -48,6 +48,17 @@ def build(names, trace):
     for s in surfaces.values():          # surfaces pass a few messages to each other
         s.peers = surfaces
     return surfaces
+
+
+def diag(surfaces):
+    """for Copy diagnostics: errors caught here and in Cubase's scripts, and each USB queue"""
+    from core import oops
+    from services import scriptcheck
+    usb = {}
+    for name, s in surfaces.items():
+        q = s.dev.q
+        usb[name] = {"waiting": q.qsize(), "deepest": q.deepest, "replaced": q.replaced}
+    return {"scripts": scriptcheck.caught_errors(list(surfaces.values())), "errors": oops.counts(), "usb": usb}
 
 
 def supervise(surfaces, stop, demo=None):
@@ -347,6 +358,7 @@ def main():
     for s in surfaces.values():
         log('%s: virtual MIDI port "%s" is up' % (s.dev.NAME, s.port.name))
     from ui import mirror
+    mirror.DIAG = lambda: diag(surfaces)
     if mirror.start(VERSION):
         log("Mirror: http://127.0.0.1:%d (the SSL Bridge app shows it)" % mirror.PORT)
     stop = threading.Event()
