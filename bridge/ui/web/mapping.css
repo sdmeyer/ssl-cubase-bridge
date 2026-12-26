@@ -2,14 +2,15 @@
 @font-face { font-family: "DSEG14"; src: url("fonts/DSEG14Classic-BoldItalic.woff2") format("woff2"); font-display: block; }
 body.mapping { overflow: hidden; }
 .title { font-weight: 600; }
-#saveState { margin-left: auto; color: var(--muted); white-space: nowrap; }
+#saveState { color: var(--muted); white-space: nowrap; }
 #runPill #dot { width: 8px; height: 8px; }
 #saveState.err { color: #e06060; }
 
-/* list | the controller | the panel that edits it, from the left: the middle column is as wide as
-   the controller can be drawn in the window's height (UF8: 785 x 482), so the panel sits right
-   beside the controller rather than at the far edge of a wide screen */
-#app { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; display: grid;
+/* list | the controller | the panel that edits it. The panel is in the same place on every page:
+   the middle column is as wide as the UF8 (785 x 482) can be drawn in the window's height, so the
+   panel sits beside the controller, not at the far edge of a wide screen; pages with no list give
+   the list's 280 px to the middle column */
+#app { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); display: grid;
   --mainw: min(calc(100vw - 600px), calc((100vh - 250px) * 1.629 + 36px));
   grid-template-columns: 280px minmax(0, var(--mainw)) 320px minmax(0, 1fr); }
 #side, #picker { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
@@ -243,10 +244,10 @@ body.full #side, body.full #picker { display: none; }
 .ccedit .hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 6px 0 12px; }
 .ccedit .common { display: flex; flex-wrap: wrap; gap: 6px; }
 .ccedit .common button { font-size: 12.5px; padding: 3px 8px; }
-body.nolist #app { --mainw: min(calc(100vw - 320px), calc((100vh - 250px) * 1.629 + 36px));
-  grid-template-columns: minmax(0, var(--mainw)) 320px minmax(0, 1fr); }
-/* Key Mapping, UF1: the column as wide as the UF1 (587.5 x 757.5) */
-body.nolist.uf1face #app { --mainw: min(calc(100vw - 320px), max(460px, calc((100vh - 250px) * 0.776 + 36px))); }
+body.nolist #app { grid-template-columns: calc(280px + var(--mainw)) 320px minmax(0, 1fr); }
+/* Key Mapping, UF1: the jog wheel's modes beside it when there's room */
+.uf1row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; --ar: .776; }
+@container (min-width: 900px) { .uf1row { grid-template-columns: min(calc((100vh - 250px) * .776), 55%) minmax(320px, 1fr); } }
 body.nolist #side { display: none; }
 .ccbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; color: var(--muted); }
 .kindbar select { max-width: 320px; }

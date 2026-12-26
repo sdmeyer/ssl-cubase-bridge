@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.38.0: Pages that fit their window. **Nothing in the top bar is cut off** any more: what doesn't
+  fit moves into a **More** menu. **Start / Stop bridge** is on every page. The **Mixer's strips
+  widen** to fill the window, so names and units fit; on a wide window FAST, PEAK and S/C sit beside
+  their knobs and the EQ's band names beside their rows, so more shows without scrolling. The fader
+  area starts at about a third of the window (your own height is kept once you drag it; double-click
+  the grip to go back). The **editing panel** is in the same place on every mapping page, with the
+  UF1's jog wheel modes beside its drawing. **Notes** take a line along the bottom instead of
+  covering controls, and "Cubase isn't open" is in the status pill. Cubase Channel's BANDS ON
+  switches all show again (three were missing). The app's window starts larger, up to 1760 x 1040. The Cubase scripts are unchanged.
 - v0.37.0: One look on every page. A **UF8 key** now looks the same on Controllers, Key Mapping,
   Instruments and MIDI CC: lit as on the UF8, or its own colour dimmed while its lamp is off
   (PLUGIN green, CHANNEL purple, each LAYER key its own blue); SOLO, CUT and SEL match in the

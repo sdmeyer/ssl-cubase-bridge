@@ -73,7 +73,6 @@
     $('subnav').hidden = !daw;
     document.querySelectorAll('#subnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.sub === s); });
     document.body.classList.toggle('nolist', s === 'midicc' || s === 'keys' || s === 'softkeys');
-    if (s !== 'keys') document.body.classList.remove('uf1face');
     if (s !== sec) {
       sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The app shows most problems itself, in a note at the bottom right of every page. This page
+The app shows most problems itself, in a line along the bottom of every page. This page
 explains each of them, and the ones it can't see. When nothing here helps,
 [open an issue](https://github.com/sdmeyer/ssl-cubase-bridge/issues/new/choose) with
 **About > Copy diagnostics** pasted in.

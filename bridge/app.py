@@ -764,6 +764,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
+def _window_size(webview):
+    """the window to start with: 1760 x 1040, where the Mixer's strips show their controls side by
+    side, or what fits on this Mac's screen"""
+    try:
+        scr = webview.screens[0]
+        return max(900, min(1760, int(scr.width * 0.94))), max(480, min(1040, int(scr.height * 0.86)))
+    except Exception:                            # an older pywebview, or no screen to ask
+        return 1440, 820
+
+
 def main():
     print("SSL Bridge app: Python %s, folder %s" % (sys.version.split()[0], ROOT), flush=True)
     try:
@@ -791,7 +801,8 @@ def main():
         except KeyboardInterrupt:
             pass
     else:
-        webview.create_window("SSL Bridge", url, width=1600, height=640, min_size=(800, 320),
+        w, h = _window_size(webview)
+        webview.create_window("SSL Bridge", url, width=w, height=h, min_size=(900, 420),
                               background_color="#101113")
         webview.start(private_mode=False)            # keeps the page's settings between runs
     if _child and _child.poll() is None:             # a bridge this app started stops with it

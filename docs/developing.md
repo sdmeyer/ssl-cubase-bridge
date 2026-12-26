@@ -29,7 +29,8 @@ bridge/
                      session.py (recording sessions; exports)
                      and web/ (the mirror page; mapping.html: DAW Control (Key Mapping: keys.js
                      with softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js;
-                     mixer.html / mixer.js / mixer.css: the Mixer page; look.js: how a lamp,
+                     mixer.html / mixer.js / mixer.css: the Mixer page; bar.js: the top bar on every page (More, Start / Stop,
+                     room for the notes); look.js: how a lamp,
                      "on", "picked" and "yours" look on every page; icons.js: shared key
                      icons; src/mirror/ and src/mapping/: the parts mirror.js and mapping.js
                      are built from)

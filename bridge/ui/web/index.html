@@ -14,9 +14,9 @@
     <a class="on" aria-current="page" href="index.html">Controllers</a><a href="mixer.html">Mixer</a><a href="mapping.html#keys">DAW Control</a><a href="mapping.html#instruments">Instruments</a><a href="mapping.html#midicc">MIDI CC</a>
   </nav>
   <span class="sep"></span>
-  <span id="layers" hidden title="What the UF8's LAYER keys hold: each function on one key (choosing one swaps it with the key that had it)"></span>
+  <span id="layers" data-fold="40" hidden title="What the UF8's LAYER keys hold: each function on one key (choosing one swaps it with the key that had it)"></span>
   <span class="sep" id="layersSep" hidden></span>
-  <details id="viewMenu">
+  <details id="viewMenu" class="barmenu" data-fold="50">
     <summary title="How the controllers are laid out">View</summary>
     <div class="menu">
       <div class="mrow"><span id="orderLabel">Order</span><span id="order"></span></div>
@@ -24,7 +24,7 @@
       <label class="chk"><input type="checkbox" id="hideBar"> Hide this bar (H): it comes back when the pointer reaches the top</label>
     </div>
   </details>
-  <span id="version"></span>
+  <span id="version" data-fold="95"></span>
   <span id="appControls" hidden>
     <button id="startBtn" type="button">Start bridge</button>
     <button id="stopBtn" type="button">Stop bridge</button>
@@ -36,6 +36,7 @@
   <p id="offlineText">The bridge isn't running.</p>
 </div>
 <script src="look.js"></script>
+<script src="bar.js"></script>
 <script src="icons.js"></script>
 <script src="mirror.js"></script>
 <script src="autofill.js"></script>

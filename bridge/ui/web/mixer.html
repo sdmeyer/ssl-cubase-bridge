@@ -21,12 +21,12 @@
     <span class="tk sm" data-t="CYCLE" aria-label="Cycle"><svg viewBox="0 0 24 24"><path d="M17 3.5l3.5 3.5-3.5 3.5M20.5 7H8a4 4 0 0 0-4 4v1M7 20.5L3.5 17 7 13.5M3.5 17H16a4 4 0 0 0 4-4v-1"/></svg></span><span class="tk sm" data-t="CLICK" aria-label="Click"><svg viewBox="0 0 24 24"><path d="M8.5 3.5h7L19 20.5H5zM6.2 15h11.6M12 15L16.5 5.5"/></svg></span>
   </span>
   <span class="sep"></span>
-  <span id="foldBar" class="foldbar" aria-label="Mixer view">
+  <span id="foldBar" data-fold="40" class="foldbar" aria-label="Mixer view">
     <button type="button" data-foldall="ins" aria-pressed="false" title="The full insert list instead of the slot boxes">Insert list <kbd>I</kbd></button>
     <button type="button" data-foldall="dyn" aria-pressed="true">Dynamics <kbd>D</kbd></button>
     <button type="button" data-foldall="eq" aria-pressed="true">EQ <kbd>E</kbd></button>
     <button type="button" data-foldall="fader" aria-pressed="true" title="The faders and pan at the foot of every strip">Faders <kbd>F</kbd></button>
-    <details class="keymenu"><summary title="Change the shortcuts">Shortcuts</summary>
+    <details class="keymenu" data-fold="90"><summary title="Change the shortcuts">Shortcuts</summary>
       <div class="pop"><p>The shortcut keys for the insert list and for showing or hiding each section on every strip, the faders included.</p>
         <div><span>Insert list</span><button type="button" data-setkey="ins">Change key</button></div>
         <div><span>Dynamics</span><button type="button" data-setkey="dyn">Change key</button></div>
@@ -34,7 +34,7 @@
         <div><span>Faders</span><button type="button" data-setkey="fader">Change key</button></div>
         <p class="hint">Click Change key, then press a letter or key. Backspace clears it, Esc keeps it.</p></div></details>
   </span>
-  <span id="legend" aria-label="Plug-in kinds">
+  <span id="legend" data-fold="100" aria-label="Plug-in kinds">
     <span><i class="k-strip"></i>Channel strip</span><span><i class="k-eq"></i>EQ</span><span><i class="k-comp"></i>Compressor</span><span><i class="k-fx"></i>Effects</span><span><i class="k-other"></i>Other</span>
   </span>
   <span id="status" class="pill"><i id="dot"></i><b id="statusText">Connecting…</b></span>
@@ -53,6 +53,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="offline" hidden><p id="offlineText">The bridge isn't running. Start it on the Controllers page.</p></div>
 <script src="look.js"></script>
+<script src="bar.js"></script>
 <script src="autofill.js"></script>
 <script src="notices.js"></script>
 <script src="mixer.js"></script>

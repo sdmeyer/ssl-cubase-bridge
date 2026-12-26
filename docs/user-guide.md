@@ -93,7 +93,7 @@ app says the link is broken: run `./setup.sh` once to link them again.
 ![Controllers page](images/controllers.png)
 
 `./setup.sh` installs **SSL Bridge** in `~/Applications` (open it from Finder or
-Spotlight). Its window has **Start bridge** / **Stop bridge** and draws the UF8,
+Spotlight). Its window has **Start bridge** / **Stop bridge** (on every page) and draws the UF8,
 UF1 and UC1 side by side, mirroring them live: screens, key lamps, V-Pot and knob
 rings, meters, the bus-comp needle, and the faders (motor moves and your hand).
 A key you hold is outlined and a knob you turn flashes, so screen recordings show
@@ -106,11 +106,12 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   background agent if it's installed (`./agent.sh install`), otherwise as part of
   the app (it stops when you quit the app).
 - **Stop** stops the bridge, whichever way it was started.
-- **Notes** at the bottom right of every page say when something needs you: SSL 360° running,
+- **Notes** in a line along the bottom of every page say when something needs you: SSL 360° running,
   a controller unplugged, Cubase running older copies of the scripts (reload them), Cubase open
   without the scripts, a new version. × hides a note. [Troubleshooting](troubleshooting.md)
   explains each one.
-- **About** (top bar): the version, the once-a-day check for new versions (on by default; it
+- **More** (top bar) holds whatever doesn't fit a narrow window.
+- **About** (top bar, or More): the version, the once-a-day check for new versions (on by default; it
   asks GitHub and sends nothing about you), and **Copy diagnostics** for a bug report, which
   shows exactly what it copies.
 - **View > Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).

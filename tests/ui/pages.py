@@ -272,6 +272,68 @@ def test_help_text_is_readable():
     assert all(x[1] >= 4.5 for x in r), r
 
 
+CUT_OFF = """() => { const b = document.getElementById('bar');
+  return [...b.querySelectorAll('a, button, select, summary, .pill')].filter(e => { const r = e.getBoundingClientRect();
+    return r.width && !e.closest('.menu') && (r.right > innerWidth + 1 || r.left < 0); }).map(e => e.textContent.trim()); }"""
+
+
+def test_the_bar_never_cuts_anything_off():
+    for path in ("index.html", "mixer.html", "mapping.html#keys", "mapping.html#instruments"):
+        PAGE.set_viewport_size({"width": 1920, "height": 900})
+        go(path)
+        for w in (1920, 1600, 1280, 1000, 900):
+            PAGE.set_viewport_size({"width": w, "height": 900})
+            PAGE.wait_for_timeout(200)
+            assert not PAGE.evaluate(CUT_OFF), (path, w, PAGE.evaluate(CUT_OFF))
+        assert PAGE.locator("#aboutBtn").count() == 1
+        PAGE.locator("#moreMenu > summary").click()               # what moved still works from the menu
+        PAGE.locator("#aboutBtn").click()
+        wait("About", lambda: PAGE.locator("#about").count() == 1)
+        PAGE.keyboard.press("Escape")
+        PAGE.set_viewport_size({"width": 1920, "height": 900})
+        wait("back in the bar", lambda: PAGE.locator("#bar > #aboutBtn").count() == 1)
+
+
+def test_start_and_stop_are_on_every_page():
+    for path in ("index.html", "mixer.html", "mapping.html#keys"):
+        go(path)
+        wait("Start or Stop", lambda: any(b.is_visible() for b in PAGE.locator("#bar button").all() if b.inner_text() in ("Start bridge", "Stop bridge")))
+
+
+def test_strips_fill_the_window_and_values_never_touch():
+    go("mixer.html")
+    wait("values", lambda: PAGE.locator(".vw").count() > 0)
+    for w, h in ((2560, 1400), (1760, 1000), (1600, 900), (1300, 700)):
+        PAGE.set_viewport_size({"width": w, "height": h})
+        PAGE.wait_for_timeout(250)
+        right = PAGE.evaluate("() => document.querySelectorAll('.strip')[7].getBoundingClientRect().right")
+        assert w - right < 8, (w, right)
+        clash = PAGE.evaluate("""() => { const v = [...document.querySelectorAll('.vw')].map(e => { const c = [...e.children].map(x => x.getBoundingClientRect());
+          return [c[0].left, c[c.length - 1].right, c[0].top, e.textContent]; });
+          return v.filter((a, i) => v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] + .5)).map(a => a[3]); }""")
+        assert not clash, (w, clash)
+
+
+def test_the_editing_panel_stays_put():
+    at = set()
+    for path in ("keys", "keys/uf1", "plugins", "instruments", "midicc"):
+        PAGE.goto("about:blank")
+        go("mapping.html#" + path)
+        at.add(round(PAGE.evaluate("() => document.getElementById('picker').getBoundingClientRect().left")))
+    assert len(at) == 1, at
+
+
+def test_a_note_covers_nothing():
+    appinfo._write_state({"checked": time.time(), "tried": time.time(),
+                          "latest": {"tag": "v98.0.0", "url": "https://example.invalid/", "notes": ""}})
+    for path, what in (("mixer.html", "#mixer"), ("index.html", "#rig"), ("mapping.html#keys", "#app")):
+        go(path)
+        wait("the note", lambda: PAGE.locator(".notice").count() > 0)
+        PAGE.wait_for_timeout(200)
+        gap = PAGE.evaluate("w => document.getElementById('notices').getBoundingClientRect().top - document.querySelector(w).getBoundingClientRect().bottom", what)
+        assert gap >= -0.5, (path, gap)
+
+
 def test_about_and_diagnostics():
     go("index.html")
     PAGE.click("#aboutBtn")
@@ -346,7 +408,7 @@ def main():
         if br is None:
             return skip("no Chrome or Chromium found")
         for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
-            ctx = br.new_context(viewport={"width": 1600, "height": 950})
+            ctx = br.new_context(viewport={"width": 1920, "height": 1000})
             PAGE = ctx.new_page()
             errors.clear()
             PAGE.on("pageerror", lambda e: errors.append(str(e)))

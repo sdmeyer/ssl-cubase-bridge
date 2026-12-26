@@ -65,13 +65,13 @@ button:disabled { opacity: .4; cursor: default; }
 .chip.dragging { opacity: .4; }
 .chip.over { border-color: var(--cando); }
 .chk { color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; }
-#version { margin-left: auto; color: var(--muted); }
+#version { color: var(--muted); }
 #appControls { display: inline-flex; gap: 6px; }
-#rig { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; display: flex;
+#rig { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); display: flex;
   align-items: center; justify-content: center; gap: 0; }
 body.barHidden #rig { top: 0; }
 #rig svg { display: block; flex: none; }
-#offline { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; display: flex;
+#offline { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); display: flex;
   align-items: center; justify-content: center; pointer-events: none; }
 #offline p { background: rgba(20,21,24,.92); border: 1px solid var(--line-strong); padding: 14px 20px;
   border-radius: 10px; color: var(--muted); }
@@ -97,8 +97,8 @@ svg .lbl { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font
 .sessFoot { color: var(--muted); font-size: 13px; padding: 10px 6px 2px; border-top: 1px solid var(--line-soft); word-break: break-all; }
 
 /* session playback */
-body.playback #rig, body.playback #offline { bottom: 56px; }
-#transport { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+body.playback #rig, body.playback #offline { bottom: calc(56px + var(--noteh, 0px)); }
+#transport { position: fixed; left: 0; right: 0; bottom: var(--noteh, 0px); height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
   background: var(--panel); border-top: 1px solid #2a2c31; z-index: 6; }
 #transport button { padding: 6px 14px; border-radius: 8px; white-space: nowrap; }
 #tpPlay { min-width: 76px; background: var(--sel); border-color: var(--sel); color: #fff; font-weight: 600; }
@@ -141,36 +141,49 @@ label { color: var(--text); }
 #layers select { min-height: 32px; }
 
 #bar { gap: 8px; }
+#bar > * { flex: none; }                          /* nothing squeezed or cut off: bar.js moves what doesn't fit */
+#bar > .bargap { flex: 1 1 0; }
+#bar > #saveState { flex: 0 1 auto; }
+#bar .sep.away { display: none; }
+.pill .pnote { color: var(--muted); font-weight: 400; }
+body.mixer .pill.noted #statusText, .pill.noted #runText { display: none; }      /* the green light says the bridge runs */
+body.tight1 .brand, body.tight2 .pill > :not(#dot) { display: none; }
+body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13px; }
+body.tight3 #mixTransport .tk { display: none; }
+body:not(.mapping) #moreMenu { margin-left: 0; }
+#moreMenu .menu { left: auto; right: 0; align-items: flex-start; }
+#moreMenu .menu .barmenu, #moreMenu .menu .keymenu { width: 100%; }
+#moreMenu .menu .barmenu .menu, #moreMenu .menu .pop { position: static; margin-top: 8px; width: auto; box-shadow: none; }
+#moreMenu .menu #legend { margin: 0; flex-wrap: wrap; max-width: 300px; }
+#moreMenu .menu .foldbar { flex-wrap: wrap; }
 .sections a { padding: 8px 12px; }
 #bar .chk { white-space: nowrap; }
-@media (max-width: 1560px) { #version { display: none; } }
 
-/* View menu: the controllers' order, hiding the bar */
-#viewMenu { position: relative; }
-#viewMenu > summary { list-style: none; min-height: var(--ctlh); padding: 0 30px 0 14px; display: inline-flex; align-items: center;
+/* the bar's menus: View (the controllers' order, hiding the bar) and More (bar.js) */
+.barmenu { position: relative; }
+.barmenu > summary { list-style: none; min-height: var(--ctlh); padding: 0 30px 0 14px; display: inline-flex; align-items: center;
   border-radius: 7px; background: var(--ctl); border: 1px solid var(--line-strong); box-shadow: var(--sh1); cursor: pointer; white-space: nowrap;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c4c7ce' stroke-width='1.6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 11px center; }
-#viewMenu > summary::-webkit-details-marker { display: none; }
-#viewMenu[open] > summary { border-color: var(--sel); }
-#viewMenu .menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 300px; padding: 14px;
+.barmenu > summary::-webkit-details-marker { display: none; }
+.barmenu[open] > summary { border-color: var(--sel); }
+.barmenu .menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; min-width: 300px; padding: 14px;
   background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--sh2); display: flex; flex-direction: column; gap: 10px; }
-#viewMenu .mrow { display: flex; align-items: center; gap: 10px; }
-#viewMenu .mhint { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
-#viewMenu .chk { white-space: normal; line-height: 1.35; }
+.barmenu .mrow { display: flex; align-items: center; gap: 10px; }
+.barmenu .mhint { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+.barmenu .chk { white-space: normal; line-height: 1.35; }
 
-/* v0.34.0: notices (notices.js), bottom right on every page, and the About panel */
-#notices { position: fixed; right: 14px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; gap: 8px;
-  max-width: 460px; pointer-events: none; }
-.notice { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px;
-  border-radius: 10px; background: #26282c; border: 1px solid var(--line-strong); box-shadow: var(--sh2); font-size: 13px; line-height: 1.4; }
+/* notices (notices.js): lines along the bottom; the page ends above them (--noteh, bar.js) */
+#notices { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; flex-direction: column; }
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px 8px 14px;
+  background: #26282c; border-top: 1px solid var(--line-strong); font-size: 13px; line-height: 1.4; }
 .notice .nic { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #8f939a; }
 .notice.warn { border-color: #b8862e; } .notice.warn .nic { background: #f0a030; }
 .notice.update { border-color: var(--sel); } .notice.update .nic { background: #b08cff; }
-.notice .ntext { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.notice .ntext { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
 .notice .nhelp { color: var(--muted); font-size: 12px; }
 .notice .nlink, #about a { color: #c2a8ff; }
-.nx { flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.nx { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; box-shadow: none; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .nx:hover { color: var(--text); background: var(--hover); }
 .aboutbtn { height: var(--ctlh); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--ctl);
   color: var(--text); font: inherit; cursor: pointer; flex: none; }

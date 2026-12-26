@@ -1,5 +1,5 @@
 // Every page: the app's notices (SSL 360 running, a controller unplugged, Cubase scripts to
-// reload, a new version) in a stack at the bottom right, and the About panel (versions, the
+// reload, a new version) in lines along the bottom, and the About panel (versions, the
 // update check, Copy diagnostics). Both come from the app (app.py, ui/appinfo.py); a page
 // opened from the bridge's own port (8760) has no app behind it and shows neither.
 (function () {
@@ -23,8 +23,10 @@
   var lastList = [];
   function draw(list) {
     lastList = list;
-    if (!box) { box = el('div'); box.id = 'notices'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-    var shown = list.filter(function (n) { return !hidden[n.id + '|' + n.text] && !(n.dismissable && dismissed(n.id)); });
+    if (!box) { box = el('div'); box.id = 'notices'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); if (window.SSLBar) SSLBar.room(box); }
+    // Cubase closed isn't a problem to solve: it's said in the status pill (bar.js)
+    if (window.SSLBar) SSLBar.note(list.filter(function (n) { return n.id === 'nocubase'; })[0] || null);
+    var shown = list.filter(function (n) { return n.id !== 'nocubase' && !hidden[n.id + '|' + n.text] && !(n.dismissable && dismissed(n.id)); });
     var sig = JSON.stringify(shown);
     if (sig === last) return;
     last = sig;
@@ -107,10 +109,10 @@
   function addButton() {
     var bar = document.getElementById('bar');
     if (!bar || document.getElementById('aboutBtn')) return;
-    var b = el('button', 'aboutbtn', 'About'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
+    var b = el('button', 'aboutbtn', 'About'); b.id = 'aboutBtn'; b.dataset.fold = '80'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
     b.onclick = openAbout;
-    var pill = bar.querySelector('.pill');
-    if (pill) bar.insertBefore(b, pill); else bar.appendChild(b);
+    var at = document.getElementById('moreMenu') || bar.querySelector('.pill');
+    if (at) bar.insertBefore(b, at); else bar.appendChild(b);
   }
 
   function start() {

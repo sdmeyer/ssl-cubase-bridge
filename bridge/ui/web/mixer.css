@@ -17,16 +17,17 @@ body.mixer { overflow: hidden; }
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
   font-weight: 400; color: var(--on); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
-#legend { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
+#legend { display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
 .k-fx { background: #c89cff; } .k-other { background: #f2f2f2; } .k-cubase { background: #b8bcc4; }
-@media (max-width: 1500px) { #legend { display: none; } }
-@media (max-width: 1150px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } }
+@media (max-width: 1500px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } #mixTransport .tclock { margin: 0 2px; min-width: 130px; } }
+@media (max-width: 1800px) { #bar .foldbar > button kbd { display: none; } }   /* the key is in the button's tip */
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
-#mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: 0; overflow-x: auto; overflow-y: hidden; padding: 3px; }
-#strips { --footH: 400px; display: flex; gap: 3px; width: max-content; align-items: stretch; height: 100%; }
+#mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
+/* the eight strips share the window's width: 150 px each at least, 340 at most */
+#strips { --footH: 400px; display: flex; gap: 3px; min-width: 1221px; align-items: stretch; height: 100%; }
 .foldbar { display: inline-flex; align-items: center; gap: 6px; }
 .foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
@@ -41,7 +42,7 @@ body.mixer { overflow: hidden; }
 .keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .keymenu .pop button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 
-.strip { width: 150px; flex: none; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
+.strip { flex: 1 1 0; min-width: 150px; max-width: 340px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 /* the selected track and the shown insert: a lighter violet than --sel, with a soft glow, so they
  read at a glance on the dark strips */
@@ -118,7 +119,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .byp { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .byp.off { background: #5a1414; border-color: #d23b3b; color: #fff; }
-.scope { flex: none; width: 100%; height: auto; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
+.scope { flex: none; width: 100%; height: auto; max-height: 64px; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
 .scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
 .block.out .fold b { color: #a0a4ab; }
@@ -137,9 +138,11 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
 .rlab { display: flex; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
-.rlab i { width: 6px; height: 6px; border-radius: 50%; }
-.ritems { display: flex; align-items: center; gap: 2px; }
-.cell { width: 42px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.rlab i { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+/* three to a row; a row's switches come under its knobs, or beside them on a wide strip */
+.rgrp { display: flex; flex-direction: column; gap: 8px; }
+.ritems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .knob { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
 /* The knob, lit from above like the UC1 on a desk: a recessed well, a coloured cap with a soft
    top highlight, darker toward the bottom edge, a thin bevel and a shadow on the panel. The light
@@ -160,10 +163,10 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .knob:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 /* labels printed on the panel (a hair of shadow below, as if engraved); values in a small recessed readout */
 .cell .l { font-size: 10px; color: #c3c6cc; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65);
-  white-space: nowrap; max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cell .v, .pot .v { font-size: 11px; line-height: 14px; color: #eef0f2; font-variant-numeric: tabular-nums; letter-spacing: .01em;
   padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.30); box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05);
-  white-space: nowrap; max-width: 40px; overflow: hidden; }
+  white-space: nowrap; }
 .hole { width: 25px; height: 25px; margin: 4px 0 26px; border-radius: 50%; border: 1px dashed #4d5058; }
 /* a switch, a knob's width: dark while off, filled yellow while on, as DYN IN, EQ IN and CS */
 .sw { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -206,10 +209,10 @@ body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none
 .lamp:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 3px; }
 .lamp i { width: 22px; height: 22px; border-radius: 2px; border: 1px solid #4a4c51; background: #1c1d20; display: block; }
 .lamp span { font-size: 10px; color: #c8cacd; }
-.fz { flex: 1; display: flex; justify-content: flex-start; gap: 4px; padding: 0; min-height: 200px; }
+.fz { flex: 1; display: flex; justify-content: space-evenly; gap: 4px; padding: 0; min-height: 150px; }
 .track { position: relative; width: 52px; cursor: ns-resize; touch-action: none; }
 .track .slotline { position: absolute; left: 22px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #060607; border: 1px solid #45474c; }
-.track .tick { position: absolute; left: 34px; display: flex; align-items: center; gap: 3px; transform: translateY(-50%); font-size: 8.5px; color: #c8cacd; }
+.track .tick { position: absolute; left: 34px; display: flex; align-items: center; gap: 3px; transform: translateY(-50%); font-size: 9px; color: #c8cacd; }
 .track .tick i { width: 3px; height: 3px; border-radius: 50%; background: #c8cacd; }
 .track .fcap { position: absolute; left: 13px; width: 22px; height: 52px; transform: translateY(-50%); border-radius: 2px; background: #2b2c30;
   border: 1px solid #76787e; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 2px; box-shadow: 0 3px 6px rgba(0,0,0,.6); }
@@ -222,7 +225,7 @@ body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none
 .grm i { position: absolute; left: 1px; right: 1px; top: 1px; background: #f0a030; }
 .dbro { text-align: center; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; background: #0b0c0d;
   border: 1px solid #2e3034; border-radius: 3px; padding: 2px 0; white-space: nowrap; overflow: hidden; }
-.dbro small { font-size: 8px; font-weight: 500; color: #abafb7; }
+.dbro small { font-size: 9px; font-weight: 500; color: #abafb7; }
 
 /* empty slots: add a plug-in; replace on the shown row and list rows */
 button.box.empty { background: #1c1d20; border: 1px solid #45474c; cursor: pointer; }
@@ -306,17 +309,15 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .li.cube .n { font-weight: 700; }
 /* every label the same size; the unit sits small beside the value's readout (dB, Hz, ms) */
 .cell .l, .pot .l { line-height: 13px; }
-.cell { width: 44px; }
-.cell .l { max-width: 44px; }
-.vw { position: relative; display: flex; justify-content: center; height: 14px; }
-.vw .v { max-width: 38px; }
-.vw .u { position: absolute; left: 100%; bottom: 1px; margin-left: 1px; font-size: 7.5px; line-height: 1; color: #9a9da3; letter-spacing: 0; white-space: nowrap; }
+.vw { display: flex; justify-content: center; align-items: baseline; gap: 1px; height: 14px; }
+.vw .v { padding: 0 2px; letter-spacing: 0; }
+.vw .u { font-size: 9px; line-height: 1; color: #9a9da3; letter-spacing: 0; white-space: nowrap; }
 /* one vertical rhythm: 8 between rows and blocks, 3 inside a row, 2 inside a control */
 .izone { gap: 10px; }
 .block, .brows { gap: 8px; }
 .bhead { padding-bottom: 4px; }
 .row { gap: 3px; }
-.cell { gap: 2px; min-height: 65px; justify-content: flex-start; }
+.cell { gap: 2px; justify-content: flex-start; }
 .hole { margin: 4.5px 0 0; }
 /* the insert boxes with CS (Cubase's own channel) beside them, like DYN IN */
 .boxrow { display: flex; align-items: center; gap: 6px; }
@@ -328,3 +329,18 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .block.none .fold svg { opacity: .4; }
 /* a line above EQ as above DYNAMICS (the inserts' edge), between the two sections */
 .izone .block.eqb { border-top: 1px solid #62656c; margin: 0 -7px; padding: 8px 7px 0; }
+
+/* v0.38: a strip with room (a window about 1720 px or wider): switches beside their knobs, the EQ's
+   band names beside their rows, so more of the plug-in shows without scrolling */
+@container strip (min-width: 212px) {
+  .rgrp.side { flex-direction: row; gap: 6px; }
+  .rgrp.side > .ritems { flex: 1; min-width: 0; }
+  .rgrp.side > .sws { flex: none; width: 48px; grid-template-columns: 1fr; align-content: space-around; }
+  .sws .cell { flex-direction: row; gap: 4px; }
+  .sws .sw { width: 14px; height: 16px; }
+  .sws .sw i { width: 12px; height: 12px; border-radius: 2px; }
+  .row.inl { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 4px; }
+  .row.inl .rlab { height: 34px; white-space: normal; line-height: 1.2; letter-spacing: .04em; }
+}
+/* a low window: a shorter screen at the top of the strips */
+@media (max-height: 820px) { .lcdwrap { padding: 4px; } .lcd { height: 104px; } .lcd .mid { padding: 4px 6px 2px; } }

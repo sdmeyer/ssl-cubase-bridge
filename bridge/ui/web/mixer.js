@@ -133,6 +133,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
+      b.title = b.title.replace(/ \(key [^)]*\)$|$/, ' (key ' + keyName(keysFor[w]) + ')');
     });
   }
   var capturing = null;                           // which fold is waiting for a new key
@@ -199,21 +200,26 @@
            '" aria-label="' + esc(p[2]) + '"><i></i></button><div class="l">' + esc(p[2]) + '</div></div>';
   }
   function rowsHtml(rows, m, useTitle) {
-    var out = [], any = false;
+    var out = [];
     rows.forEach(function (r) {
-      var items = r[2], has = false, keys = false, html = '';
+      var items = r[2], has = false, keys = 0, knobs = 0, html = '';
       items.forEach(function (it) {
-        if (typeof it === 'string') { var kh = keyHtml(it, m.keys); if (kh) { html += kh; keys = true; } return; }
+        if (typeof it === 'string') { var kh = keyHtml(it, m.keys); if (kh) { html += kh; keys++; } return; }
         if (m.controls[it[0]]) has = true;
+        knobs++;
         html += knobHtml(m, it[0], it[1], m.controls[it[0]], r[1], useTitle);
       });
-      if (r[0] ? !has : !(has || keys)) return;     // a labelled row with no knob mapped; a follow-on row with nothing
-      any = true;
-      var meter = '';                               // gain reduction: the fader's meter and the LCD's dots
-      out.push('<div class="row">' + (r[0] ? '<div class="rlab"><i style="background:' + DOT[r[1]] + '"></i>' + esc(r[0]) + '</div>' : '') +
-               '<div class="ritems">' + html + meter + '</div></div>');
+      if (r[0] && knobs ? !has : !(has || keys)) return;     // a labelled row with no knob mapped; a row with nothing
+      var side = !r[0] && !knobs && out.length > 0 && out[out.length - 1].knobs;    // switches only, under knobs: beside them on a wide strip
+      html = '<div class="ritems' + (side ? ' sws' : '') + '">' + html + '</div>';
+      if (!r[0] && out.length) { out[out.length - 1].items += html; if (side) out[out.length - 1].side = true; }   // carries on the row above
+      else out.push({ label: r[0], colour: r[1], items: html, knobs: knobs });
     });
-    return any ? out.join('') : '';
+    return out.map(function (r) {
+      return '<div class="row' + (/^(comp|gate)$/.test(r.colour) || r.label === 'MORE' || r.side ? '' : ' inl') + '">' +
+        (r.label ? '<div class="rlab"><i style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + '</div>' : '') +
+        '<div class="rgrp' + (r.side ? ' side' : '') + '">' + r.items + '</div></div>';
+    }).join('');
   }
   function grOf(m, which) {
     if (!m.gr) return 0;
@@ -226,8 +232,8 @@
       var x = (i / (pts.length - 1) * 172).toFixed(1), y = (35 - db * 35 / 18).toFixed(1);
       d += (i ? ' L' : 'M') + x + ' ' + y; f += ' L' + x + ' ' + y;
     });
-    return '<svg class="scope" viewBox="0 0 172 70" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
-      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.ON + '" stroke-width="2"/></svg>';
+    return '<svg class="scope" viewBox="0 0 172 70" preserveAspectRatio="none" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
+      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.ON + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   }
   function vuSvg(live) {
     if (!live) {                                  // not available: the scale only, dimmed
@@ -571,16 +577,17 @@
 
   // ---------------------------------------------------------------- the fader area's height
   // one height for every strip, kept in this browser; the knobs above get what's left
-  var FOOT_DEFAULT = 400, FOOT_MIN = 280;
-  var footH = load('mixer.footH', FOOT_DEFAULT);
+  // (until you drag it: a third or so of the window, 400 px at most)
+  var FOOT_MIN = 230, footMine = load('mixer.footH', null), footH = 0;
+  function footWant() { return footMine || Math.min(400, stripsEl.clientHeight * 0.36); }
   function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300); }   // leave the screen, inserts and some knobs
   function setFoot(h, keep) {
     footH = Math.round(Math.max(FOOT_MIN, Math.min(footMax(), h)));
     stripsEl.style.setProperty('--footH', footH + 'px');
-    if (keep) save('mixer.footH', footH);
+    if (keep) { footMine = footH; save('mixer.footH', footH); }
   }
-  setFoot(footH);
-  window.addEventListener('resize', function () { setFoot(footH); });
+  setFoot(footWant());
+  window.addEventListener('resize', function () { setFoot(footWant()); });
   stripsEl.addEventListener('pointerdown', function (e) {
     var g = e.target.closest('.grip');
     if (!g) return;
@@ -595,7 +602,7 @@
     }
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   }, true);
-  stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) setFoot(FOOT_DEFAULT, true); });
+  stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) { footMine = null; save('mixer.footH', null); setFoot(footWant()); } });
   applyFoot();
   window.addEventListener('resize', function () { if (built.length) fitZones(); });
   stripsEl.addEventListener('keydown', function (e) {

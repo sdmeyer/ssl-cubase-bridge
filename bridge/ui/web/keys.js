@@ -187,7 +187,6 @@
   function draw() {
     var m = host;
     m.innerHTML = '';
-    document.body.classList.toggle('uf1face', surface === 'uf1');
     var head = el('div', 'head'), h = el('div');
     h.appendChild(el('h1', '', 'Key Mapping'));
     h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 V-Pots and keys') +
@@ -206,12 +205,17 @@
     if (F.followToggle) tr.appendChild(F.followToggle());
     h.insertBefore(tr, h.firstChild);
     m.appendChild(head);
-    var wrap = el('div', 'facewrap kwrap');
-    m.appendChild(wrap);
+    var wrap = el('div', 'facewrap kwrap'), left = m;
+    if (surface === 'uf1') {                      // the UF1 is tall: its jog wheel's modes go beside it
+      var row = el('div', 'uf1row');
+      left = el('div'); row.appendChild(left); row.appendChild(jogCard());
+      m.appendChild(row);
+    }
+    left.appendChild(wrap);
     (surface === 'uf8' ? drawUF8 : drawUF1)(wrap);
     var legend = el('div', 'klegend');
     legend.innerHTML = '<span class="cmd"></span> can fire a command &nbsp; <span class="custom"></span> yours';
-    m.appendChild(legend);
+    left.appendChild(legend);
     if (surface === 'uf8') {
       var foot = el('div', 'kfoot');
       foot.appendChild(el('span', 'cclbl', 'Footswitches'));
@@ -222,7 +226,6 @@
       });
       m.appendChild(foot);
     }
-    if (surface === 'uf1') m.appendChild(jogCard());
     drawPicker();
   }
 

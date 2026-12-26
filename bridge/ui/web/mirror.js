@@ -965,8 +965,8 @@
   // ---- Record and Sessions (live view): recording runs in the bridge, so the app can be closed
   function recorder() {
     var bar = document.getElementById('bar'), ver = document.getElementById('version');
-    var rec = document.createElement('button'); rec.type = 'button'; rec.id = 'recBtn'; rec.title = 'Record what the controllers show, to play back or export as video';
-    var list = document.createElement('button'); list.type = 'button'; list.id = 'sessBtn'; list.textContent = 'Sessions';
+    var rec = document.createElement('button'); rec.type = 'button'; rec.id = 'recBtn'; rec.dataset.fold = '59'; rec.title = 'Record what the controllers show, to play back or export as video';
+    var list = document.createElement('button'); list.type = 'button'; list.id = 'sessBtn'; list.dataset.fold = '60'; list.textContent = 'Sessions';
     var panel = document.createElement('div'); panel.id = 'sessPanel'; panel.hidden = true;
     bar.insertBefore(rec, ver); bar.insertBefore(list, ver); document.body.appendChild(panel);
     var on = false;
