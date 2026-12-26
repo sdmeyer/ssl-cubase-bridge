@@ -113,7 +113,7 @@
       return { key: { label: k.label, title: 'SOFT ' + (v.bank + 1) + ' ' + v.name + ', key ' + (i + 1) + (k.title ? ': ' + k.title : ''),
                       empty: !k.label && !k.press, sel: k.sel,
                       wire: function (node) {
-                        if ((k.label || k.press) && node.classList.contains('fkey')) node.style.background = hex(k.colour || [230, 230, 230]);
+                        if ((k.label || k.press) && node.classList.contains('fkey')) node.style.backgroundColor = hex(k.colour || [230, 230, 230]);
                         node.onclick = function () { selKey = null; SoftKeysPage.pickKey('uf8', 0, i); draw(); };
                       } },
                vpot: fixed, fader: fixed };

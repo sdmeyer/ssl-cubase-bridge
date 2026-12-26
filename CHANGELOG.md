@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.40.0: Controls with depth. **Knobs** have a body under a shaded cap and a wide pointer; **keys**
+  are raised, and glow softly in their colour while lit; **LEDs** are domed and glow. The same on
+  the Mixer, Controllers, Key Mapping, Instruments, MIDI CC and Plugins. In the Mixer, DYNAMICS has
+  the UC1's **gain-reduction LEDs** (3 to 20 dB: compressor left, gate right) beside its VU, live
+  for SSL's plug-ins as the VU is. The Cubase scripts are unchanged.
 - v0.39.0: The Mixer's strips are 150 px again, their screens square as on the UF8. **Wide** in the
   Mixer's bar (key **W**, changeable under Shortcuts) lets them widen to fill the window, as in
   v0.38.0; the app remembers it. The app opens with its **window maximized**. The Cubase scripts

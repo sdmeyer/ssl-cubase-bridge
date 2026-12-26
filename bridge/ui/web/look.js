@@ -5,6 +5,7 @@
 //   a key lamp       lit: its colour. At rest: its own colour dimmed (white: a mid grey)
 //   on               yellow (--on), the UF1's EQ graph: switches, knob rings, UC1 lamps
 //   picked           purple (--pick): the track, insert, key or list row you chose
+//   keys and knobs   raised, lit from above; a lit key or LED glows a little in its colour
 //   yours            orange (--mine): changed by you; nothing else is orange
 (function () {
   'use strict';
@@ -16,11 +17,90 @@
     if (!any(c)) return null;
     return c.map(function (x) { return Math.round(coloured(c) ? x * 0.32 + 28 * 0.68 : x * REST[0] / 255); });
   }
+  // ---- parts with depth, for the SVG drawings (the HTML ones: --k3d, .lit and .led in mirror.css)
+  var NS = 'http://www.w3.org/2000/svg', made = 0;
+  function el(tag, attrs, parent, before) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.insertBefore(e, before || null);
+    return e;
+  }
+  function gradient(defs, id, stops, across) {
+    var g = el('linearGradient', { id: id, x1: 0, y1: 0, x2: across ? 1 : 0, y2: across ? 0 : 1 }, defs);
+    stops.forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] === undefined ? 1 : s[2] }, g); });
+  }
+  function shades(svg) {                          // one set of gradients per drawing
+    if (svg.__shades) return svg.__shades;
+    var id = 'lk' + (made++) + '-', defs = el('defs', {}, svg, svg.firstChild);
+    gradient(defs, id + 'body', [[0, '#3b3d41'], [0.28, '#85888e'], [0.62, '#6a6d73'], [1, '#2c2d30']], true);
+    gradient(defs, id + 'face', [[0, '#fff', 0.34], [0.4, '#fff', 0.06], [0.6, '#000', 0.04], [1, '#000', 0.34]]);
+    gradient(defs, id + 'key', [[0, '#fff', 0.3], [0.14, '#fff', 0.12], [0.55, '#fff', 0], [0.84, '#000', 0.1], [0.86, '#000', 0.36], [1, '#000', 0.46]]);
+    var f = el('filter', { id: id + 'blur', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+    el('feGaussianBlur', { stdDeviation: 1 }, f);
+    return (svg.__shades = id);
+  }
+  function num(e, a) { return +e.getAttribute(a) || 0; }
+
+  // a knob: its shadow, the grey body showing below the cap, and the cap lit from above. Returns
+  // the cap; its pointer runs from the middle to the edge (Look.pointer)
+  function knob(svg, x, y, rad, colour) {
+    var id = shades(svg), drop = Math.min(rad * 0.16, 5);
+    el('circle', { cx: x, cy: y + drop * 1.7, r: rad * 0.97, fill: '#000', opacity: 0.28 }, svg);
+    el('circle', { cx: x, cy: y + drop, r: rad * 0.92, fill: 'url(#' + id + 'body)', stroke: '#0c0d0e', 'stroke-width': rad * 0.06 }, svg);
+    var cap = el('circle', { cx: x, cy: y, r: rad * 0.85, fill: colour || '#232427' }, svg);
+    el('circle', { cx: x, cy: y, r: rad * 0.83, fill: 'url(#' + id + 'face)', stroke: '#fff', 'stroke-opacity': 0.3, 'stroke-width': rad * 0.05, 'pointer-events': 'none' }, svg);
+    return cap;
+  }
+  // dark on a light cap, white on a dark or coloured one
+  function pointer(colour) { return colour && colour !== '#141414' && ink(unhex(colour)) === '#111' ? '#2b2c2f' : '#f2f2f2'; }
+  function unhex(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+
+  // a key cap out of its flat rect: a recess round it, bevels over it, and a glow while lit.
+  // Returns glow([r, g, b] or null)
+  function raise(rect) {
+    var svg = rect.parentNode, x = num(rect, 'x'), y = num(rect, 'y'), w = num(rect, 'width'), h = num(rect, 'height'), rx = num(rect, 'rx');
+    var u = Math.min(w, h), g = u * 0.1, id = shades(svg);
+    var halo = el('rect', { x: x - g, y: y - g, width: w + 2 * g, height: h + 2 * g, rx: rx + g, opacity: 0, 'pointer-events': 'none' }, svg, rect);
+    halo.style.filter = 'url(#' + id + 'blur)';
+    var blur = svg.querySelector('#' + id + 'blur feGaussianBlur');
+    if (!svg.__blur) { svg.__blur = u * 0.16; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
+    el('rect', { x: x - u * 0.05, y: y - u * 0.03, width: w + u * 0.1, height: h + u * 0.14, rx: rx * 1.2, fill: '#000', opacity: 0.55, 'pointer-events': 'none' }, svg, rect);
+    el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'key)', 'pointer-events': 'none' }, svg, rect.nextSibling);
+    return function (c) {
+      var on = lit(c);
+      if (on) halo.setAttribute('fill', rgb(c));
+      halo.setAttribute('opacity', on ? 0.75 : 0);
+    };
+  }
+  // a round LED out of its flat circle: domed, with a halo while lit. Returns set(colour or null, 0-1)
+  function led(dot, off) {
+    var svg = dot.parentNode, x = num(dot, 'cx'), y = num(dot, 'cy'), rad = num(dot, 'r');
+    var halo = [2.3, 1.6].map(function (g) { return el('circle', { cx: x, cy: y, r: rad * g, opacity: 0, 'pointer-events': 'none' }, svg, dot); });
+    var core = el('ellipse', { cx: x, cy: y - rad * 0.3, rx: rad * 0.5, ry: rad * 0.35, fill: '#fff', opacity: 0.22, 'pointer-events': 'none' }, svg, dot.nextSibling);
+    dot.setAttribute('stroke', '#0c0d0e'); dot.setAttribute('stroke-width', rad * 0.22); dot.setAttribute('fill', off);
+    return function (c, v) {
+      v = c ? v === undefined ? 1 : v : 0;
+      dot.setAttribute('fill', c || off);
+      halo.forEach(function (e, i) { if (c) e.setAttribute('fill', c); e.setAttribute('opacity', (v * [0.16, 0.3][i]).toFixed(2)); });
+      core.setAttribute('opacity', c ? 0.6 : 0.22);
+    };
+  }
+  function lit(c) { return !!c && Math.max(c[0], c[1], c[2]) >= 128; }      // lit, not at rest
+  function rgb(c) { return 'rgb(' + c[0] + ', ' + c[1] + ', ' + c[2] + ')'; }
+  function ink(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; }
+
   window.Look = {
+    knob: knob, pointer: pointer, raise: raise, led: led, lit: lit,
+    // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
+    paint: function (b, c) {
+      b.style.backgroundColor = c ? rgb(c) : '#1c1d20';
+      b.classList.toggle('lit', lit(c));
+      if (c) b.style.setProperty('--g', rgb(c));
+    },
     ON: '#c8f03c', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
-    rgb: function (c) { return 'rgb(' + c[0] + ', ' + c[1] + ', ' + c[2] + ')'; },
+    rgb: rgb,
     // the icon or number on a lit key
-    ink: function (c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; },
+    ink: ink,
     any: any, coloured: coloured, rest: rest,
     // what to draw for a key: the controller's lamp now, as the Controllers page has it; where the
     // lamp is off or plain dim white, the key's own colour at rest. null: a dark key.

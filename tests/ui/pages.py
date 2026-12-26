@@ -255,6 +255,37 @@ def test_on_is_one_yellow_and_picked_one_purple():
     assert PAGE.locator(".kkey.sel").evaluate(css, "outlineColor") == pick
 
 
+def test_lit_keys_glow_and_the_others_do_not():
+    go("mixer.html")
+    wait("switches", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".hk:not(.on) i").count() > 0)
+    shadow = "e => getComputedStyle(e).boxShadow.split('rgb').length"
+    assert PAGE.locator(".sw.on i").first.evaluate(shadow) > PAGE.locator(".hk:not(.on) i").first.evaluate(shadow)
+    u = build()["uf8"]
+    u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0, 127, 0, 0xF7])
+    for path in ("mapping.html#keys", "mapping.html#midicc"):
+        PAGE.goto("about:blank")
+        go(path)
+        glow = "() => { const k = document.querySelector('.face-uf8 [data-key=\"PLUG-IN\"]'); return k.tagName === 'rect' ? k.parentNode.querySelectorAll('[style*=blur]').length > 0 && [...k.parentNode.querySelectorAll('[style*=blur]')].some(h => +h.getAttribute('opacity') > 0 && h.getAttribute('fill') === 'rgb(0, 255, 0)') : k.classList.contains('lit'); }"
+        wait("PLUGIN's glow on " + path, lambda: PAGE.evaluate(glow))
+    u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
+
+
+def test_gain_reduction_leds_light_from_the_bottom():
+    go("mixer.html")
+    wait("the LEDs", lambda: PAGE.locator('[data-gr="comp"]').count() >= 5)
+    s = mirror.STATE["mixer"]["strips"][0]
+    was = s.get("gr")
+    try:
+        s["gr"] = {"comp": 10.0, "gate": 3.0}
+        mirror.touch("UF8", 0, True)                    # any change sends the state
+        lit = "w => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=' + w + ']')].map(e => +getComputedStyle(e).getPropertyValue('--b'))"
+        wait("10 dB", lambda: PAGE.evaluate(lit, "comp") == [0, 0, 1, 1, 1])
+        assert PAGE.evaluate(lit, "gate") == [0, 0, 0, 0, 1]
+    finally:
+        s["gr"] = was
+        mirror.touch("UF8", 0, False)
+
+
 def test_every_menu_has_its_arrow():
     for path in ("index.html", "mapping.html#keys", "mapping.html#instruments"):
         go(path)

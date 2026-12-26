@@ -247,7 +247,7 @@
         var a = (40 - db * 4) * Math.PI / 180;
         tk += '<line x1="' + (86 + 56 * Math.sin(a)).toFixed(1) + '" y1="' + (66 - 56 * Math.cos(a)).toFixed(1) + '" x2="' + (86 + 62 * Math.sin(a)).toFixed(1) + '" y2="' + (66 - 62 * Math.cos(a)).toFixed(1) + '" stroke="#6a6d73" stroke-width="1.1"/>';
       });
-      return '<svg class="scope vu off" viewBox="0 0 172 70" role="img" aria-label="Gain reduction: not available for this plug-in">' +
+      return '<svg class="scope vu off" viewBox="36 0 100 70" role="img" aria-label="Gain reduction: not available for this plug-in">' +
         '<path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#45474c" stroke-width="1"/>' + tk +
         '<line x1="86" y1="66" x2="' + (86 + 58 * Math.sin(40 * Math.PI / 180)).toFixed(1) + '" y2="' + (66 - 58 * Math.cos(40 * Math.PI / 180)).toFixed(1) + '" stroke="#45474c" stroke-width="1.4" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#2b2c30"/></svg>';
     }
@@ -257,12 +257,19 @@
     marks.forEach(function (db) {
       var a = (40 - db * 4) * Math.PI / 180, x1 = 86 + 56 * Math.sin(a), y1 = 66 - 56 * Math.cos(a), x2 = 86 + 62 * Math.sin(a), y2 = 66 - 62 * Math.cos(a);
       ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#c8cacd" stroke-width="1.1"/>' +
-               '<text x="' + (86 + 48 * Math.sin(a)).toFixed(1) + '" y="' + (69 - 48 * Math.cos(a)).toFixed(1) + '" font-size="7" text-anchor="middle" fill="#c8cacd">' + db + '</text>';
+               (db !== 0 && db !== 4 && db !== 10 && db !== 20 ? '' : '<text x="' + (86 + 48 * Math.sin(a)).toFixed(1) + '" y="' + (69 - 48 * Math.cos(a)).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#c8cacd">' + db + '</text>');
     });
-    return '<svg class="scope vu" viewBox="0 0 172 70" role="img" aria-label="Gain reduction">' +
+    return '<svg class="scope vu" viewBox="36 0 100 70" role="img" aria-label="Gain reduction">' +
       '<path d="M86 66V4" stroke="#26301a"/><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#6a6d73" stroke-width="1"/>' + ticks +
-      '<text x="86" y="46" font-size="6.5" letter-spacing=".6" text-anchor="middle" fill="#abafb7">GAIN REDUCTION</text>' +
+      '<text x="86" y="50" font-size="8" letter-spacing=".5" text-anchor="middle" fill="#abafb7">GR dB</text>' +
       '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="' + Look.ON + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
+  }
+  // the UC1's gain-reduction LEDs: 3 to 20 dB, compressor left, gate right (meters() lights them)
+  var GR_DB = [20, 14, 10, 6, 3];
+  function grLeds(gate) {
+    return '<div class="grled" role="img" aria-label="Gain reduction in dB: compressor' + (gate ? ', gate' : '') + '">' + GR_DB.map(function (db, i) {
+      return '<i class="led ' + (i < 2 ? 'r' : 'o') + '" data-gr="comp" data-db="' + i + '"></i><span>' + db + '</span>' + (gate ? '<i class="led g" data-gr="gate" data-db="' + i + '"></i>' : '<i></i>');
+    }).join('') + '</div>';
   }
   var potN = 0;
   function potHtml(field, label, v, text, side) {
@@ -271,12 +278,12 @@
     text = dec1(text);
     var bare = side === 'bare';
     return '<div class="pot' + (bare ? ' bare' : side ? ' side' : '') + '" title="' + esc(label + ': ' + text) + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
-      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4d53"/><stop offset=".55" stop-color="#1d1e21"/><stop offset="1" stop-color="#0c0d0e"/></linearGradient>' +
-      '<radialGradient id="' + gid + 'h" cx="50%" cy="18%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
-      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="22" r="13" fill="#000" opacity=".55"/>' +
-      '<circle cx="20" cy="20" r="12.5" fill="#0a0b0c"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + ')"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + 'h)"/>' +
-      '<circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".7" stroke-dasharray="17 52" transform="rotate(-150 20 20)"/>' +
-      '<line x1="20" y1="9.5" x2="20" y2="14.5" stroke="#f2f2f2" stroke-width="1.8" stroke-linecap="round" style="transform:rotate(' + r + 'deg)"/></svg>' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b3d41"/><stop offset=".28" stop-color="#8a8d93"/><stop offset=".62" stop-color="#6a6d73"/><stop offset="1" stop-color="#2c2d30"/></linearGradient>' +
+      '<linearGradient id="' + gid + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset=".6" stop-opacity=".04"/><stop offset="1" stop-opacity=".34"/></linearGradient></defs>' +
+      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="24" r="13" fill="#000" opacity=".4"/>' +
+      '<circle cx="20" cy="22" r="12.5" fill="url(#' + gid + ')" stroke="#0c0d0e" stroke-width=".7"/><circle cx="20" cy="20" r="11.3" fill="#232427"/>' +
+      '<circle cx="20" cy="20" r="11" fill="url(#' + gid + 'h)" stroke="#fff" stroke-opacity=".28" stroke-width=".7"/>' +
+      '<line x1="20" y1="9.2" x2="20" y2="19" stroke="#f2f2f2" stroke-width="2.2" style="transform:rotate(' + r + 'deg)"/></svg>' +
       (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 
@@ -298,7 +305,7 @@
     // a compressor or channel strip's dynamics get a gain-reduction VU: live where SSL's meters
     // give one, otherwise dimmed with no printing (Cubase gives scripts no gain reduction)
     var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
-    var vu = dyn && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? vuSvg(hasGr) : '';
+    var vu = dyn && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? '<div class="grrow">' + vuSvg(hasGr) + grLeds(!isBc) + '</div>' : '';
     var fd = isFolded(i, 'dyn', m), fe = isFolded(i, 'eq', m);
     // both headings always, out or empty, so DYNAMICS and EQ sit on the same lines on every strip
     out += dyn ? '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + vu + dyn + '</div></div>'
@@ -387,7 +394,7 @@
     var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242] };
     function lampOf(k) { return Look.any(u && u[k]) ? u[k] : m[k] ? ON[k] : Look.rest(k === 'sel' ? ON.sel : [255, 255, 255]); }
     var lamps = ['solo', 'cut', 'sel'].map(function (k) {
-      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i style="background:' + rgb(lampOf(k) || [28, 29, 32]) + '"></i><span>' + k.toUpperCase() + '</span></button>';
+      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(lampOf(k)) ? ' class="lit"' : '') + ' style="background-color:' + rgb(lampOf(k) || [28, 29, 32]) + ';--g:' + rgb(lampOf(k) || [0, 0, 0]) + '"></i><span>' + k.toUpperCase() + '</span></button>';
     }).join('');
     var db = plain(m.vol[1]) || '-\u221e';
     return '<div class="lcdwrap"><div class="lcd">' +
@@ -428,6 +435,12 @@
     });
     var g = el.querySelector('[data-grm]');
     if (g) g.style.height = (Math.max(0, Math.min(20, grOf(m, 'bus'))) / 20 * 98).toFixed(1) + '%';
+    el.querySelectorAll('[data-gr]').forEach(function (d) {      // each LED comes up over the step below it
+      var n = +d.getAttribute('data-db'), lo = GR_DB[n + 1] || 0;
+      var v = !m.gr ? 0 : d.getAttribute('data-gr') === 'gate' ? m.gr.gate || 0 : m.gr.comp != null ? m.gr.comp : m.gr.bus || 0;
+      var b = Math.max(0, Math.min(1, (v - lo) / (GR_DB[n] - lo))).toFixed(2);
+      if (d._b !== b || !d.style.length) { d._b = b; d.style.setProperty('--b', b); }
+    });
     var nd = el.querySelector('.needle');
     if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' 86 66)');
   }

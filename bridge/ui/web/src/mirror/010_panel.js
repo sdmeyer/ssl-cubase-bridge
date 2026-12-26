@@ -9,9 +9,6 @@
     var g = el('linearGradient', { id: 'face' + name, x1: 0, y1: 0, x2: 0.2, y2: 1 }, defs);
     el('stop', { offset: 0, 'stop-color': face || '#3a3c40' }, g);
     el('stop', { offset: 1, 'stop-color': '#232427' }, g);
-    var c = el('radialGradient', { id: 'cap' + name, cx: '38%', cy: '32%', r: '75%' }, defs);
-    el('stop', { offset: 0, 'stop-color': '#4a4c51' }, c);
-    el('stop', { offset: 1, 'stop-color': '#08090a' }, c);
     el('rect', { x: 2, y: 2, width: W - 4, height: H - 4, rx: 10, fill: 'url(#face' + name + ')',
                  stroke: '#55575c', 'stroke-width': 2 }, svg);
     var p = { svg: svg, w: W, name: name, ups: [], k: k,
@@ -58,6 +55,7 @@
     var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
       fill: o.light ? '#d9dadc' : Look.DARK, stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
     if (pressName) r.setAttribute('data-key', pressName);
+    var glow = Look.raise(r), was = '';
     var icon = null;
     if (ICON_PATHS[o.icon]) {                     // a drawn icon (cycle, metronome), stroked
       var sc = p.S(w * 0.72 / 24);
@@ -68,7 +66,10 @@
     if (o.label) p.label(x, p.below(y + h / 2), 0, o.label, { fill: '#c8cacd' });
     p.ups.push(function (st) {
       var c = lampOf ? lampOf(st) : null, on = Look.any(c);
-      if (!o.light) r.setAttribute('fill', on ? rgb(c) : Look.DARK);
+      if (!o.light) {
+        var now = String(c);
+        if (now !== was) { was = now; r.setAttribute('fill', on ? rgb(c) : Look.DARK); glow(c); }
+      }
       if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? Look.ink(c) : '#9a9da3');
       var held = st.pressed && pressName && st.pressed.indexOf(pressName) >= 0;
       r.setAttribute('stroke', held ? '#ffffff' : (o.light ? '#9a9ca0' : '#4a4c51'));
@@ -86,13 +87,11 @@
                       ' A' + rr + ' ' + rr + ' 0 1 1 ' + (cx + rr * Math.sin(2.36)) + ' ' + (cy - rr * Math.cos(2.36)),
                    fill: 'none', stroke: '#9a9da3', 'stroke-width': p.S(0.8) }, p.svg);
     }
-    p.circle(x, y + r * 0.08, r * 1.08, { fill: '#050506' });
-    var cap = p.circle(x, y, r, { fill: o.colour || 'url(#cap' + p.name + ')', stroke: '#6a6c72', 'stroke-width': 1 });
-    if (o.colour) p.circle(x - r * 0.25, y - r * 0.3, r * 0.45, { fill: '#ffffff', opacity: 0.18 });
+    var cap = Look.knob(p.svg, p.X(x), p.Y(y), p.S(r), o.colour);
     // the pointer shows the control's value (posOf 0..1, -135..+135 degrees); encoders with no
     // value (CHANNEL, jog, the UC1's scroll knobs) have none
     if (!o.noMark && o.posOf) {
-      var mark = p.line(x, y - r * 0.92, x, y - r * 0.5, { stroke: '#e8e8e8', 'stroke-width': p.S(Math.max(1, r * 0.12)), 'stroke-linecap': 'round' });
+      var mark = p.line(x, y - r * 0.83, x, y - r * 0.05, { stroke: Look.pointer(o.colour), 'stroke-width': p.S(Math.max(1, r * 0.17)) });
       p.ups.push(function (st) {
         var v = o.posOf(st);
         if (v === null || v === undefined || isNaN(v)) { mark.setAttribute('opacity', 0); return; }
@@ -102,8 +101,8 @@
     }
     if (o.turnedOf) p.ups.push(function (st) {
       var t = o.turnedOf(st), fresh = t && (nowSec() - t) < 0.35;
-      cap.setAttribute('stroke', fresh ? '#ffffff' : '#6a6c72');
-      cap.setAttribute('stroke-width', fresh ? 3 : 1);
+      cap.setAttribute('stroke', fresh ? '#ffffff' : 'none');
+      cap.setAttribute('stroke-width', 4);
     });
   }
 

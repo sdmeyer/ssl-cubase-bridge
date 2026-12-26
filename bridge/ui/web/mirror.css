@@ -22,6 +22,10 @@
   --on: #c8f03c;          /* on: the UF1's EQ graph yellow (look.js) */
   --pick: #b08cff;        /* picked: the track, insert, key or row you chose, lighter than --sel */
   --mine: #ff9f43;        /* yours: something you changed; nothing else is orange */
+  /* depth, as look.js draws it in the SVGs: a key cap's bevels, the recess it sits in, its glow
+     while lit (--g: its colour), and the glint on a round LED */
+  --k3d: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.12) 14%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 84%, rgba(0,0,0,.36) 86%, rgba(0,0,0,.46) 100%);
+  --k3dsh: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.55);
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
   --sel: #7340d8;        /* the page you're on, the item you picked */
   --selbg: #2a1d4a;

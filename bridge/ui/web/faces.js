@@ -37,9 +37,6 @@
     var g = svgEl('linearGradient', { id: 'ff' + name, x1: 0, y1: 0, x2: 0.2, y2: 1 }, defs);
     svgEl('stop', { offset: 0, 'stop-color': face || '#3a3c40' }, g);
     svgEl('stop', { offset: 1, 'stop-color': '#232427' }, g);
-    var c = svgEl('radialGradient', { id: 'fc' + name, cx: '38%', cy: '32%', r: '75%' }, defs);
-    svgEl('stop', { offset: 0, 'stop-color': '#4a4c51' }, c);
-    svgEl('stop', { offset: 1, 'stop-color': '#08090a' }, c);
     svgEl('rect', { x: x0 + 1, y: y0 + 1, width: w - 2, height: h - 2, rx: 6, fill: 'url(#ff' + name + ')', stroke: '#55575c', 'stroke-width': 1.2 }, svg);
     var p = { box: box, svg: svg, name: name, texts: [] };
     // as on the Controllers page: every printed label one size (8.5 of 720 units, the depth of
@@ -95,9 +92,10 @@
     o = o || {};
     var r = p.rect(x - ww / 2, y - hh / 2, ww, hh, { rx: 1.4, fill: Look.DARK, stroke: '#4a4c51', 'stroke-width': 0.6 });
     if (o.key) r.setAttribute('data-key', o.key);
+    var glow = Look.raise(r);
     var t = o.icon ? p.text(x, y + 2.2, 6, o.icon, { fill: o.iconFill || '#8a8d93' }) : null;
     if (label) p.label(x, p.below(y + hh / 2), label);
-    return { r: r, t: t };
+    return { r: r, t: t, glow: glow };
   }
 
   // ------------------------------------------------------------ live: the controllers' own colours
@@ -200,11 +198,11 @@
   function onPage(p) { return document.body.contains(p.box); }
   function paintDead(k, c) {                      // a deadKey's lamp: [r, g, b], or null for a dark key
     k.r.setAttribute('fill', c ? css(c) : Look.DARK);
+    k.glow(c);
     if (k.t) k.t.setAttribute('fill', c ? Look.ink(c) : '#8a8d93');
   }
   function deadKnob(p, x, y, r, colour) {
-    p.circle(x, y + r * 0.08, r * 1.08, { fill: '#050506' });
-    p.circle(x, y, r, { fill: colour || 'url(#fc' + p.name + ')', stroke: '#6a6c72', 'stroke-width': 0.6 });
+    Look.knob(p.svg, x, y, r, colour);
   }
   function classes(base, c) {
     return base + (c.empty ? ' none' : '') + (c.sel ? ' sel' : '') + (c.on ? ' on' : '') + (c.fixed ? ' fixed' : '') +
@@ -230,7 +228,7 @@
       p.line(cx, 306, cx, 322);
       var k = p.centre(classes('fk fkey', s.key), cx, 300.5, 22, 11);
       wire(k, s.key);
-      if (s.key.on) k.style.background = css(roleColour('uf8', 'Synth switch: on') || [255, 128, 0]);   // as its lamp
+      if (s.key.on) Look.paint(k, roleColour('uf8', 'Synth switch: on') || [255, 128, 0]);   // as its lamp
       // the strip LCD, as the UF8 lays it out (guide p174): top zone = the soft key's label;
       // number on the colour band; name = the fader's label, readout = its value; the bottom
       // line = the V-Pot's label and value, over its readout bar
@@ -383,7 +381,7 @@
   }
   // a key laid over the drawing as an HTML box: [r, g, b], or null for a dark key
   function paintKey(b, c) {
-    b.style.background = c ? css(c) : Look.DARK;
+    Look.paint(b, c);
     b.style.color = c ? Look.ink(c) : '#8a8d93';
   }
 
@@ -445,13 +443,13 @@
       p.circle(r[1], 940, 7.5, { fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
       p.label(r[1], p.below(947.5), r[0], { fill: '#e8e8e8' });
     });
-    p.rect(484.5, 683.5, 28, 28, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 }); p.label(498.5, p.below(711.5), 'IN', { fill: '#e8e8e8' });
+    Look.raise(p.rect(484.5, 683.5, 28, 28, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 })); p.label(498.5, p.below(711.5), 'IN', { fill: '#e8e8e8' });
     [['\u00d8', 862.5], ['SOLO CLEAR', 935]].forEach(function (k) {
-      p.rect(665, k[1] - 7.5, 15, 15, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
+      Look.raise(p.rect(665, k[1] - 7.5, 15, 15, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 }));
       p.label(683.5, k[1] + p.L * 0.35, k[0], { 'text-anchor': 'start', fill: '#f0f0f0' });
     });
     [[776.5, 894, 'IN'], [672.5, 970, 'SOLO'], [719.5, 970, 'CUT'], [776.5, 970, 'FINE']].forEach(function (k) {
-      p.rect(k[0] - 13.5, k[1] - 13.5, 27, 27, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
+      Look.raise(p.rect(k[0] - 13.5, k[1] - 13.5, 27, 27, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 }));
       p.label(k[0], p.below(k[1] + 13.5), k[2], { fill: '#f0f0f0' });
     });
     p.text(824, 1013, 11, 'UC1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
@@ -467,7 +465,6 @@
         p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2b3216' : Look.ON, opacity: c.empty ? 0.8 : 0.55 });
       }
       deadKnob(p, k[1], k[2], 13.5, k[3]);
-      p.circle(k[1] - 3.4, k[2] - 4, 6, { fill: '#fff', opacity: 0.18 });
       var hit = p.centre(classes('fk upot', c), k[1], k[2], 34, 34);
       wire(hit, c);
       p.label(k[1], k[2] + 22, k[4], { fill: '#e8e8e8' });
@@ -480,7 +477,7 @@
       var c = m.controls[k[0]] || { empty: true }, sz = k[3];
       var hit = p.centre(classes('fk ukey', c), k[1], k[2], sz, sz);
       wire(hit, c);
-      p.circle(k[1] + k[7], k[2], 2.7, { fill: c.empty ? '#2a2a2a' : Look.ON, stroke: '#111', 'stroke-width': 0.5 });
+      Look.led(p.circle(k[1] + k[7], k[2], 2.7), '#2a2a2a')(c.empty ? null : Look.ON);
       if (k[5]) p.label(k[1] + k[5] * (sz / 2 + 3), k[2] + p.L * 0.35, k[4],
                        { fill: '#f0f0f0', 'text-anchor': k[5] < 0 ? 'end' : 'start' });
       var t = p.centre(classes('umap key', c), k[1], k[2] + sz / 2 + 6, 62, 9);

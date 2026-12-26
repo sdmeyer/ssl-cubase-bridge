@@ -27,12 +27,10 @@
                          labelDx ? y + LABEL_FONT * 0.35 / p.k : p.below(y + size / 2), 0, label,
                          { fill: '#f0f0f0', 'text-anchor': labelDx ? (labelDx < 0 ? 'end' : 'start') : 'middle' });
       if (ledDx === null) return;
-      var glow = p.circle(x + ledDx, y, 5, { fill: ledColour, opacity: 0 });
-      var dot = p.circle(x + ledDx, y, 2.7, { fill: '#2a2a2a', stroke: '#111', 'stroke-width': 0.6 });
+      var set = Look.led(p.circle(x + ledDx, y, 2.7), '#2a2a2a');
       p.ups.push(function (st) {
         var v = C(st).keys[name] || 0;
-        dot.setAttribute('fill', v > 0.02 ? ledColour : '#2a2a2a');
-        glow.setAttribute('opacity', v > 0.02 ? (0.35 * v).toFixed(2) : 0);
+        set(v > 0.02 ? ledColour : null, v);
       });
     }
     var GREY = '#c9cacc', RED = '#c8282a', GREEN = '#2f7a3a', BLUE = '#4a86c0', BLACK = '#141414', DARK = '#26272a';
@@ -112,16 +110,16 @@
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
       var y = 573 + r * 10;
-      grComp.push(p.circle(768.5, y, 2.1, { fill: '#2a1a14' }));
+      grComp.push(Look.led(p.circle(768.5, y, 2.8), r < 2 ? '#3a1214' : '#3a2410'));
       p.label(779.5, y + 1.6, 4.4, l, { fill: '#f0f0f0' });
-      grGate.push(p.circle(790.5, y, 2.1, { fill: '#142a18' }));
+      grGate.push(Look.led(p.circle(790.5, y, 2.8), '#12301a'));
     });
     p.ups.push(function (st) {
       var c = C(st).grComp || [], g = C(st).grGate || [];
       for (var r = 0; r < 5; r++) {
         var i = 4 - r;                                     // index 0 = the 3 dB LED, at the bottom
-        grComp[r].setAttribute('fill', c[i] > 0.02 ? (r < 2 ? '#ff3a2a' : '#ffa21f') : '#2a1a14');
-        grGate[r].setAttribute('fill', g[i] > 0.02 ? '#3ce05a' : '#142a18');
+        grComp[r](c[i] > 0.02 ? (r < 2 ? '#ff3a4a' : '#ffa23a') : null, c[i]);
+        grGate[r](g[i] > 0.02 ? '#3cf05a' : null, g[i]);
       }
     });
     uknob('GateRange', 686, 647.5, DARK, 'RANGE'); uknob('GateThreshold', 753, 685, DARK, 'THRESHOLD');

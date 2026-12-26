@@ -233,7 +233,8 @@ treat it.
     **EQ curve** when the plug-in has an EQ, or a **gain-reduction VU** (the same size, on the
     same dark screen) for a bus compressor.
     Each section has its own screen: the EQ curve over the EQ, and over the dynamics of a
-    compressor or channel strip a gain-reduction VU, live for SSL's plug-ins and dimmed with no
+    compressor or channel strip a gain-reduction VU and the UC1's LEDs beside it (3 to 20 dB: the
+    compressor's left, the gate's right), live for SSL's plug-ins; otherwise the VU is dimmed with no
     printing for others (Cubase gives scripts no gain reduction). The gate's knobs are black,
     as on the UC1.
   - **PLUGIN off: the sends**, two to a row with where each goes, as many as the track with the
