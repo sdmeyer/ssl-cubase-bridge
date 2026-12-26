@@ -57,7 +57,9 @@ rm -f bridge/ui/web/instruments.html bridge/ui/web/instruments.css bridge/ui/web
 rm -f tools/synth_pages.js tools/plugin_defaults.js   # now tools/auto_defaults.js + run_engine.js (v0.17.1)
 
 BASE="$HOME/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community"
-./.venv/bin/python tools/install_scripts.py "$BASE"   # with your key commands (settings.json) written in
+# copies in Cubase's folder, each also named in cubase/Live/ here (a hard link: the same file), so
+# the SSL Bridge app can update them without writing in Documents, which macOS doesn't allow
+./.venv/bin/python tools/install_scripts.py --link "$BASE"   # with your key commands (settings.json) written in
 
 # the SSL Bridge app (Start / Stop + on-screen mirror of the controllers)
 case "$(pwd)/" in
@@ -70,7 +72,8 @@ case "$(pwd)/" in
     echo ;;
 esac
 APP="$HOME/Applications/SSL Bridge.app"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp assets/SSLBridge.icns "$APP/Contents/Resources/SSLBridge.icns" 2>/dev/null || true   # a UF8 screen (tools/make_icon.py)
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -80,6 +83,7 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleDisplayName</key><string>SSL Bridge</string>
   <key>CFBundleIdentifier</key><string>com.community.ssl-bridge-app</string>
   <key>CFBundleExecutable</key><string>SSL Bridge</string>
+  <key>CFBundleIconFile</key><string>SSLBridge</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleVersion</key><string>1</string>
@@ -124,6 +128,7 @@ SH
 sed -i '' "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge" 2>/dev/null || sed -i "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge"
 chmod +x "$APP/Contents/MacOS/SSL Bridge"
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+touch "$APP"                         # Finder and the Dock pick up a new icon
 echo "App installed: $APP (open it from Finder > Applications or Spotlight: SSL Bridge)"
 if ! ./.venv/bin/python -c "import webview" 2>/dev/null; then
   echo "Note: pywebview isn't importable, so the app will open its mirror in your browser."

@@ -3,6 +3,16 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.29.0: **The app updates the Cubase scripts without the macOS warning**: `./setup.sh` gives
+  each script a second name in `cubase/Live/` (a hard link: the same file, so Cubase still sees
+  an ordinary file), and the app rewrites them there, in place. Run `./setup.sh` once. **Mixer**:
+  Cmd-click (or Ctrl-click) a fader for unity (0.0 dB: the page reads back Cubase's dB and
+  closes in, whatever its fader curve), the pan knob to centre it. The knobs are lit from above
+  (recessed well, coloured cap with a soft highlight and a bevel; the light stays put while the
+  pointer turns), the V-Pots likewise, the switches have a bevel and press in; labels are
+  printed on the panel and values sit in small recessed readouts. The selected track and the
+  shown insert are outlined in a lighter violet with a soft glow. **App icon**: a UF8 screen
+  (`assets/SSLBridge.icns`, `tools/make_icon.py`).
 - v0.28.4: v0.28.3's links undone: Cubase didn't load its scripts through them. The scripts are
   copied into Cubase's folder again, and a link v0.28.3 left there becomes a real folder (run
   `./setup.sh` once). The `cubase/Live/` folder v0.28.3 made can be deleted.

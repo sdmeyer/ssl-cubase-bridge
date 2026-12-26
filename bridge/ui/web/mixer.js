@@ -151,12 +151,12 @@
   function knobHtml(s, k, label, c, colour, useTitle) {
     if (!c) return '<div class="cell"><div class="hole" aria-hidden="true"></div></div>';
     var v = Math.max(0, Math.min(1, c[0])), a = Math.round(v * 270), lab = useTitle && c[2] ? c[2] : label;
-    var cap = 'radial-gradient(circle at 36% 30%, rgba(255,255,255,.38), rgba(255,255,255,0) 46%), ' + CAP[colour];
     var ring = 'conic-gradient(from 225deg, #f0a030 0deg ' + a + 'deg, #3a2a18 ' + a + 'deg 270deg, transparent 270deg 360deg)';
-    var ptr = (colour === 'flt' || colour === 'comp') ? '#111214' : '#f4f4f4';
+    var light = colour === 'flt' || colour === 'comp';
+    // the cap's colour under fixed light from above (it stays put as the pointer turns): see .capk in mixer.css
     return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(dec2(c[1])) +
-      '" data-knob="' + k + '" style="background:' + ring + '"><div><div class="capk" style="background:' + cap + ';transform:rotate(' + (a - 135) +
-      'deg)"><i style="background:' + ptr + '"></i></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '" data-knob="' + k + '" style="background:' + ring + '"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
+      '"><b style="transform:rotate(' + (a - 135) + 'deg)"><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
       '</div><div class="v">' + esc(dec2(c[1])) + '</div></div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
@@ -227,9 +227,12 @@
     text = dec2(text);
     var bare = side === 'bare';
     return '<div class="pot' + (bare ? ' bare' : side ? ' side' : '') + '" title="' + esc(label + ': ' + text) + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
-      '<defs><radialGradient id="' + gid + '" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#4a4c51"/><stop offset="1" stop-color="#08090a"/></radialGradient></defs>' +
-      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="21" r="13" fill="#050506"/>' +
-      '<circle cx="20" cy="20" r="12" fill="url(#' + gid + ')" stroke="#6a6c72"/><line x1="20" y1="9" x2="20" y2="14" stroke="#e8e8e8" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4d53"/><stop offset=".55" stop-color="#1d1e21"/><stop offset="1" stop-color="#0c0d0e"/></linearGradient>' +
+      '<radialGradient id="' + gid + 'h" cx="50%" cy="18%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
+      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="22" r="13" fill="#000" opacity=".55"/>' +
+      '<circle cx="20" cy="20" r="12.5" fill="#0a0b0c"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + ')"/><circle cx="20" cy="20" r="11.5" fill="url(#' + gid + 'h)"/>' +
+      '<circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".7" stroke-dasharray="17 52" transform="rotate(-150 20 20)"/>' +
+      '<line x1="20" y1="9.5" x2="20" y2="14.5" stroke="#f2f2f2" stroke-width="1.8" stroke-linecap="round" transform="rotate(' + r + ' 20 20)"/></svg>' +
       (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 
@@ -518,6 +521,10 @@
       var k = e.target.closest('.knob'), p = e.target.closest('[data-field]'), f = e.target.closest('[data-fader]');
       if (!k && !p && !f) return;
       e.preventDefault();
+      if ((e.metaKey || e.ctrlKey) && f) { unity(i, f); return; }            // Cmd-click: the fader to 0 dB
+      if ((e.metaKey || e.ctrlKey) && p && p.getAttribute('data-field') === '1') {   // Cmd-click the pan: centre
+        post('set', { strip: i, field: 1, value: 0.5 }); return;
+      }
       var tgt = k || p || f, y0 = e.clientY, acc = 0, start = 0, rect = f ? f.getBoundingClientRect() : null;
       if (p) start = p.getAttribute('data-field') === '1' ? m().pan[0] : m().sends[+p.getAttribute('data-field') - 2][0];
       var top0 = 0;
@@ -697,6 +704,39 @@
     else if (l.ok) toast(waitLoad.name + ' is in slot ' + waitLoad.slot);
     else toast('Couldn\u2019t load ' + waitLoad.name + ': ' + (l.text || 'Cubase said no') + '.', true);
     waitLoad = null;
+  }
+
+  // ---------------------------------------------------------------- Cmd-click a fader: unity gain
+  // Cubase's volume curve isn't known here, so set a value, read the dB Cubase prints back and
+  // close in (secant steps): 0.00 dB within a few tries, whatever the curve.
+  var unityBusy = {};
+  function dbOf(t) { t = String(t || '').replace(/\s/g, ''); return /inf|\u221e|oo/i.test(t) ? -200 : parseFloat(t); }
+  function unity(i, f) {
+    if (unityBusy[i]) return;
+    unityBusy[i] = true;
+    var cap = f && f.querySelector('.fcap');
+    if (cap) cap.style.top = capTop([0, '0.0']).toFixed(1) + '%';
+    var cur = state.mixer.strips[i].vol, pts = [], tries = 0;
+    if (dbOf(cur[1]) > -100) pts.push([cur[0], dbOf(cur[1])]);
+    function next() {
+      var x;
+      if (pts.length >= 2) {
+        var a = pts[pts.length - 2], b = pts[pts.length - 1];
+        x = b[1] === a[1] ? b[0] + (b[1] > 0 ? -0.02 : 0.02) : b[0] - b[1] * (b[0] - a[0]) / (b[1] - a[1]);
+      } else x = pts.length ? pts[0][0] + (pts[0][1] > 0 ? -0.08 : 0.08) : 0.78;
+      x = Math.max(0, Math.min(1, x));
+      post('set', { strip: i, field: 0, value: x });
+      var was = state.mixer.strips[i].vol[1], t0 = Date.now();
+      (function wait() {
+        var v = state.mixer.strips[i].vol;
+        if ((v[1] === was && Date.now() - t0 < 600) || Math.abs(v[0] - x) > 0.002 && Date.now() - t0 < 600) return setTimeout(wait, 40);
+        var d = dbOf(v[1]);
+        pts.push([x, d]);
+        if (Math.abs(d) < 0.005 || ++tries >= 8 || isNaN(d)) { delete unityBusy[i]; sig[i] = null; render(); return; }
+        next();
+      })();
+    }
+    next();
   }
 
   // ---------------------------------------------------------------- transport (the UF1's clock and lamps)

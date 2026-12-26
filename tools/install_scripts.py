@@ -1,10 +1,24 @@
 #!/usr/bin/env python3
 """
-Install the three Cubase MIDI Remote scripts into Cubase's folder, with your key commands
-(settings.json "surfaces", the app's Keys page) written in. setup.sh and the SSL Bridge app's
-Start do this; run it yourself after editing the commands in settings.json by hand.
+Install the three Cubase MIDI Remote scripts, with your key commands (settings.json
+"surfaces", the app's Key Mapping page) written in.
 
-    python3 tools/install_scripts.py [<Cubase Community scripts folder>]
+Cubase reads them from ~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/,
+and macOS doesn't let an app opened from Finder (the SSL Bridge app) write in Documents. So
+setup.sh, run in Terminal, gives each script a second name in this folder: a hard link,
+
+    <this folder>/cubase/Live/UF8_Bridge/Community_UF8_Bridge.js   (and UF1, UC1)
+
+the same file as Cubase's copy (Cubase sees an ordinary file: it doesn't follow symbolic
+links). The app then rewrites the scripts through those names, in place, never touching
+Documents, and Cubase's copies change with them. If a link is broken (another installer
+replaced Cubase's copy), the app says so and ./setup.sh links them again.
+
+    python3 tools/install_scripts.py --link [<Community folder>]   copy into Cubase's folder and
+                                                                   link (setup.sh)
+    python3 tools/install_scripts.py                               install: through the links when
+                                                                   they hold, else into Cubase's folder
+    python3 tools/install_scripts.py <folder>                      plain copies into <folder>
 
 Prints the scripts that changed; Cubase needs them reloaded (Studio > MIDI Remote Manager >
 Reload Scripts, or a restart).
@@ -15,39 +29,123 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bridge"))
 DEFAULT = os.path.expanduser("~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community")
+LIVE = os.path.join(ROOT, "cubase", "Live")
+UNITS = ("UF8", "UC1", "UF1")
 
 
-def install(dest=DEFAULT):
-    """write each script where it differs; returns the units changed (UF8, UC1, UF1)"""
+class LinkBroken(Exception):
+    """a script's link to Cubase's copy no longer holds: ./setup.sh links them again"""
+
+
+def _name(unit):
+    d = "%s_Bridge" % unit
+    return d, "Community_%s.js" % d
+
+
+def _rendered(unit):
     from services import surface_config as SC
+    d, f = _name(unit)
+    src = os.path.join(ROOT, "cubase", "Community", d, f)
+    if not os.path.exists(src):
+        return None
+    with open(src) as fh:
+        return SC.render(unit.lower(), fh.read())
+
+
+def _live(unit):
+    d, f = _name(unit)
+    return os.path.join(LIVE, d, f)
+
+
+def _same(text, path):
+    try:
+        with open(path) as fh:
+            return fh.read() == text
+    except OSError:
+        return False
+
+
+def linked():
+    """every script in cubase/Live/ is a second name for a file elsewhere (setup.sh --link)"""
+    try:
+        return all(os.stat(_live(u)).st_nlink >= 2 for u in UNITS)
+    except OSError:
+        return False
+
+
+def _write_in_place(path, text):
+    """rewrite the file itself (same inode), so every name for it sees the new text"""
+    with open(path, "r+" if os.path.exists(path) else "w") as fh:
+        fh.seek(0)
+        fh.write(text)
+        fh.truncate()
+
+
+def install(dest=None):
+    """write each script where it differs; returns the units changed (UF8, UC1, UF1).
+    No dest: through the links when they hold (no Documents needed), else Cubase's folder."""
+    if dest is None and any(os.path.exists(_live(u)) for u in UNITS):
+        if not linked():
+            raise LinkBroken(LIVE)
+        changed = []
+        for unit in UNITS:
+            text, p = _rendered(unit), _live(unit)
+            if text is None or _same(text, p):
+                continue
+            if os.stat(p).st_nlink < 2:
+                raise LinkBroken(p)
+            _write_in_place(p, text)
+            changed.append(unit)
+        return changed
+    dest = dest or DEFAULT
     changed = []
-    for unit in ("UF8", "UC1", "UF1"):
-        d = "%s_Bridge" % unit
-        src = os.path.join(ROOT, "cubase", "Community", d, "Community_%s.js" % d)
-        if not os.path.exists(src):
+    for unit in UNITS:
+        text = _rendered(unit)
+        if text is None:
             continue
-        with open(src) as f:
-            text = SC.render(unit.lower(), f.read())
+        d, f = _name(unit)
         folder = os.path.join(dest, d)
-        if os.path.islink(folder):               # v0.28.3 linked these to cubase/Live/: Cubase can't
-            os.unlink(folder)                    # load scripts through links, so a real folder again
-        dst = os.path.join(folder, "Community_%s.js" % d)
-        try:
-            with open(dst) as f:
-                if f.read() == text:
-                    continue
-        except OSError:
-            pass
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        tmp = dst + ".tmp"
-        with open(tmp, "w") as f:
-            f.write(text)
-        os.replace(tmp, dst)
+        if os.path.islink(folder):               # v0.28.3 left a symbolic link here: Cubase can't
+            os.unlink(folder)                    # load scripts through one, so a real folder again
+        dst = os.path.join(folder, f)
+        if _same(text, dst):
+            continue
+        os.makedirs(folder, exist_ok=True)
+        _write_in_place(dst, text)               # in place: keeps a hard link to cubase/Live/
         changed.append(unit)
     return changed
 
 
+def link(cubase=DEFAULT):
+    """copy the scripts into Cubase's folder, then give each a second name in cubase/Live/
+    (run in Terminal: it writes in Documents). Returns the units linked now."""
+    install(cubase)
+    done = []
+    for unit in UNITS:
+        d, f = _name(unit)
+        theirs, mine = os.path.join(cubase, d, f), _live(unit)
+        if not os.path.exists(theirs):
+            continue
+        if os.path.exists(mine):
+            if os.path.samefile(theirs, mine):
+                continue
+            os.remove(mine)                      # an old copy (v0.28.3's cubase/Live/): replace it
+        os.makedirs(os.path.dirname(mine), exist_ok=True)
+        os.link(theirs, mine)
+        done.append(unit)
+    return done
+
+
 if __name__ == "__main__":
-    dest = sys.argv[1] if len(sys.argv) > 1 else DEFAULT
-    up = install(dest)
-    print("Cubase scripts installed to: %s%s" % (dest, (" (changed: %s)" % ", ".join(up)) if up else " (unchanged)"))
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--link" in sys.argv:
+        where = args[0] if args else DEFAULT
+        try:
+            new = link(where)
+            print("Cubase scripts: copies in %s, linked from %s%s" % (where, LIVE, (" (linked now: %s)" % ", ".join(new)) if new else ""))
+        except OSError as e:                     # another disk, a file system without hard links
+            print("Cubase scripts: copied into %s, but not linked (%s): the app will ask for ./setup.sh after updates" % (where, e))
+        up = []
+    else:
+        up = install(args[0] if args else None)
+    print("Cubase scripts installed%s" % ((" (changed: %s)" % ", ".join(up)) if up else " (up to date)"))

@@ -40,11 +40,14 @@ body.mixer { overflow: hidden; }
 
 .strip { width: 150px; flex: none; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
-.strip.sel { border-color: var(--sel); box-shadow: inset 0 0 0 1px var(--sel); }
+/* the selected track and the shown insert: a lighter violet than --sel, with a soft glow, so they
+   read at a glance on the dark strips */
+:root { --ring: #b08cff; --ringglow: rgba(168, 124, 255, .5); }
+.strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
 .strip.empty { opacity: .45; }
 .sec { border-bottom: 1px solid #4a4c51; }
-.cap { font-size: 10px; letter-spacing: .08em; color: #abafb7; padding: 0 2px 3px; }
+.cap { font-size: 10px; letter-spacing: .08em; color: #b9bcc2; padding: 0 2px 3px; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 
 /* the UF8 screen */
 .lcdwrap { flex: none; padding: 6px; background: #0b0c0d; border-bottom: 1px solid #45474c; }
@@ -82,9 +85,9 @@ body.mixer { overflow: hidden; }
 button.box { background: var(--k); border-color: transparent; cursor: pointer; }
 button.box:hover { filter: brightness(1.15); }
 button.box.off { opacity: .4; }
-button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
+button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: 0 0 7px 1px var(--ringglow); position: relative; z-index: 1; }
 .slot { flex: none; height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 3px 0 6px; border-radius: 6px; font-size: 11.5px;
-  background: var(--selbg); border: 1px solid var(--sel); color: #eceef1; min-width: 0; }
+  background: var(--selbg); border: 1px solid var(--ring); color: #eceef1; min-width: 0; box-shadow: 0 0 6px var(--ringglow), inset 0 1px 0 rgba(255,255,255,.06); }
 .slot .n { font-size: 9.5px; color: #abafb7; font-variant-numeric: tabular-nums; }
 .slot.off .nm { color: #8f939a; text-decoration: line-through; }
 .slot.none { background: transparent; border: 1px dashed #4d5058; color: #8f939a; }
@@ -92,7 +95,7 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .slot .byp { width: 20px; height: 20px; }
 .list { display: flex; flex-direction: column; gap: 3px; }
 .li { height: 24px; display: flex; align-items: center; gap: 3px; padding: 0 2px 0 0; border-radius: 5px; background: #3a3d43; border: 1px solid #4d5058; min-width: 0; }
-.li.on { background: var(--selbg); border-color: var(--sel); }
+.li.on { background: var(--selbg); border-color: var(--ring); box-shadow: 0 0 6px var(--ringglow); }
 .li.none { background: transparent; border-style: dashed; color: #8f939a; padding-left: 6px; font-size: 11px; gap: 5px; }
 .li .pick { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 5px; padding: 0 0 0 6px; background: none; border: 0; color: #eceef1; font-size: 11.5px; cursor: pointer; text-align: left; }
 .li .n { font-size: 9.5px; color: #abafb7; font-variant-numeric: tabular-nums; }
@@ -116,7 +119,7 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .block { display: flex; flex-direction: column; gap: 6px; }
 .block.out .fold b { color: #8f939a; }
 .bhead { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #3a3c41; padding-bottom: 3px; }
-.bhead b { font-size: 10px; letter-spacing: .1em; color: #c8cacd; }
+.bhead b { font-size: 10px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
 .fold svg { transition: transform .12s; }
 .folded .fold svg { transform: rotate(-90deg); }
@@ -129,22 +132,40 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .hk.on i { background: #f0a030; border-color: #f0a030; }
 .hk span { font-size: 9px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
-.rlab { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; }
+.rlab { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .rlab i { width: 6px; height: 6px; border-radius: 50%; }
 .ritems { display: flex; align-items: center; gap: 2px; }
 .cell { width: 42px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .knob { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
-.knob > div { width: 30px; height: 30px; border-radius: 50%; background: #26282c; display: flex; align-items: center; justify-content: center; }
-.knob .capk { width: 25px; height: 25px; border-radius: 50%; border: 1px solid #6a6c72; position: relative; box-shadow: 0 1px 0 #050506; }
-.knob .capk i { position: absolute; left: 10.5px; top: 1px; width: 2px; height: 8px; border-radius: 1px; }
+/* The knob, lit from above like the UC1 on a desk: a recessed well, a coloured cap with a soft
+   top highlight, darker toward the bottom edge, a thin bevel and a shadow on the panel. The light
+   stays put; only the pointer (b) turns. */
+.knob > div { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #1c1d20 55%, #2d2f33 100%);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.06); }
+.knob .capk { width: 25px; height: 25px; border-radius: 50%; position: relative;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 14%, rgba(255,255,255,.42), rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,.34) 100%),
+    var(--cap);
+  box-shadow: 0 2px 3px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 1px rgba(0,0,0,.35); }
+.knob .capk b { position: absolute; inset: 0; border-radius: 50%; }
+.knob .capk i { position: absolute; left: 11.5px; top: 1.5px; width: 2px; height: 8px; border-radius: 1px; background: #f6f6f6;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+.knob .capk.lt i { background: #121315; box-shadow: none; }
 .knob:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
-.cell .l { font-size: 9px; color: #abafb7; white-space: nowrap; max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
-.cell .v { font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 40px; overflow: hidden; }
+/* labels printed on the panel (a hair of shadow below, as if engraved); values in a small recessed readout */
+.cell .l { font-size: 9px; color: #c3c6cc; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65);
+  white-space: nowrap; max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
+.cell .v, .pot .v { font-size: 10px; line-height: 13px; color: #eef0f2; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+  padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.30); box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05);
+  white-space: nowrap; max-width: 40px; overflow: hidden; }
 .hole { width: 25px; height: 25px; margin: 4px 0 26px; border-radius: 50%; border: 1px dashed #4d5058; }
 /* a switch: the UC1's square key with its lamp, a knob's width */
 .sw { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; }
-.sw i { width: 22px; height: 22px; border-radius: 3px; border: 1px solid #9a9ca0; background: #d9dadc; display: block; position: relative;
-  box-shadow: 0 1px 0 #050506; }
+.sw i { width: 22px; height: 22px; border-radius: 3px; border: 1px solid #8f9196; display: block; position: relative;
+  background: linear-gradient(180deg, #eceded, #c9cbce); box-shadow: 0 2px 2px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.15); }
+.sw:active i { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5); }
 .sw i::after { content: ""; position: absolute; right: -8px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; border: 1px solid #111; }
 .sw.on i::after { background: #ffa21f; box-shadow: 0 0 4px #ffa21f; }
 .sw:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
@@ -159,8 +180,8 @@ button.box.on { outline: 2px solid var(--sel); outline-offset: 1px; }
 .pot .ph { width: 26px; height: 26px; margin: 7px 0; border-radius: 50%; border: 1px dashed #6a6d73; }
 .pot { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .pot svg { cursor: ns-resize; touch-action: none; }
-.pot .l { font-size: 9.5px; color: #c8cacd; white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
-.pot .v { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.pot .l { font-size: 9.5px; color: #c8cacd; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65); white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+.pot .v { max-width: 84px; }
 .pot.side { flex-direction: row; gap: 8px; }
 .pot.bare { width: 100%; }
 .pot.side .lv { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 40px; }
