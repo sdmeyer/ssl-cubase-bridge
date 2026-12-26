@@ -18,7 +18,7 @@ __pycache__/
 /scans/
 /probes/
 /cubase_plugins.json
-/cubase/Live/
+/cubase/Live/              # left by v0.28.3 (safe to delete)
 /sessions/
 
 # Raw plug-in scans: they list your project's tracks; share the rebuilt library instead

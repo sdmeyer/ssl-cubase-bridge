@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.28.4: v0.28.3's links undone: Cubase didn't load its scripts through them. The scripts are
+  copied into Cubase's folder again, and a link v0.28.3 left there becomes a real folder (run
+  `./setup.sh` once). The `cubase/Live/` folder v0.28.3 made can be deleted.
 - v0.28.3: **No more "macOS didn't let the app update the Cubase scripts".** The app wrote the
   scripts into Documents, which macOS doesn't let apps opened from Finder do, so every update
   warned. `./setup.sh` now links Cubase's three script folders to `cubase/Live/` in the bridge

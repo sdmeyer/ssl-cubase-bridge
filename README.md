@@ -25,7 +25,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   for instruments, plug-ins and MIDI CC, your own UF8 and UF1 key colours and commands, and
   session recording with playback and video export.
 
-Status: **experimental** (v0.28.3). It is developed and used on one setup: a UF8, UF1 and UC1
+Status: **experimental** (v0.28.4). It is developed and used on one setup: a UF8, UF1 and UC1
 with Cubase 16 Pro on an Apple silicon Mac. Expect rough edges on other setups, and please
 open an issue when something doesn't work.
 
@@ -71,8 +71,7 @@ explain each part.
    learned plug-in maps) are kept. Your `settings.json`, if you've edited
    it, is kept.
 3. Run `./setup.sh`. It reuses the Python environment and replaces all three
-   Cubase scripts. (From v0.28.3, once is enough: after that the SSL Bridge app updates the
-   scripts itself when you press Start, with no macOS warning. See below.)
+   Cubase scripts.
 4. Start the bridge again (`./agent.sh install`, or `./run.sh`), then open
    Cubase.
 
@@ -137,16 +136,6 @@ send everything again. If Cubase doesn't reconnect to the recreated ports, use
 
 Keep the bridge folder outside Downloads, Documents and Desktop (for example
 `~/ssl-cubase-bridge`): macOS doesn't let apps opened from Finder read those.
-
-**The Cubase scripts and macOS.** Cubase reads its scripts from
-`~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/`, inside Documents,
-where macOS doesn't let the app write. So `./setup.sh` (run in Terminal, which may write there)
-links Cubase's three script folders, `UF8_Bridge`, `UF1_Bridge` and `UC1_Bridge`, to
-`cubase/Live/` in the bridge folder, once. From then on the app writes the scripts there when
-you press **Start** or save a Cubase command, and Cubase reads them through the links: after
-an update, open the app, press Start and reload the scripts in Cubase. An older copy found in
-Cubase's folder is moved into `cubase/Live/.replaced/`. To go back to plain copies:
-`./.venv/bin/python tools/install_scripts.py --unlink`.
 `./setup.sh` installs **SSL Bridge** in `~/Applications` (open it from Finder or
 Spotlight). Its window has **Start bridge** / **Stop bridge** and draws the UF8,
 UF1 and UC1 side by side, mirroring them live: screens, key lamps, V-Pot and knob
@@ -979,9 +968,7 @@ cubase/src/UF8|UF1|UC1/   the three MIDI Remote scripts in parts (NNN_<part>.js,
                      order); edit these
 cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts include;
                      ssl_plugin_maps.js, SSL's plug-ins knob by knob (the UC1 and UF8 include it)
-cubase/Community/*/  the built scripts (tools/build_scripts.py; don't edit)
-cubase/Live/         the scripts as installed, with your commands; Cubase's script folders link
-                     here (tools/install_scripts.py --link, run by setup.sh). Not in git
+cubase/Community/*/  the built scripts Cubase loads (tools/build_scripts.py; don't edit)
 docs/                cubase-protocol.md, written from protocol/commands.py
 library/             plugins/ (each plug-in's controls, by class ID), instrument_defaults.json
                      (LAYER 2 starting maps), plugin_defaults.json (what the UC1 and the EQ
