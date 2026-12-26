@@ -85,16 +85,16 @@ def test_actions_to_script():
     assert [0x1F, 7, 1, 64, 0] in body
 
 
-def test_plugin_manager_list_load_and_test_log():
+def test_plugin_manager_list_and_load():
     """Cubase's plug-in list becomes the browser's; a load goes to the script and its answer to
-    the page; the test's log is saved with how Cubase's IDs compare with the library's"""
+    the page"""
     import os
     import tempfile
     S = build()
     u8 = S["uf8"]
     tmp = tempfile.mkdtemp()
-    was = (mixer.CUBASE_LIST, mixer.PROBES)
-    mixer.CUBASE_LIST, mixer.PROBES = os.path.join(tmp, "cubase_plugins.json"), os.path.join(tmp, "probes")
+    was = mixer.CUBASE_LIST
+    mixer.CUBASE_LIST = os.path.join(tmp, "cubase_plugins.json")
     sent, was_midi = [], u8.midi
     u8.midi = lambda m: sent.append(list(m))
     try:
@@ -115,22 +115,15 @@ def test_plugin_manager_list_load_and_test_log():
         u8.on_midi(sx(0x38, 0x5A, 2, 5, 1, *T("true")))
         ld = json.loads(mirror.snapshot()[0])["mixer"]["load"]
         assert (ld["strip"], ld["slot"], ld["ok"], ld["text"]) == (2, 5, True, "true")
-        mixer.handle("/mixer/probe", b'{"strip": 0, "slot": 4, "action": 0}')
-        assert sent[-1][4:8] == [0x24, 0, 4, 0]
-        u8.on_midi(sx(0x38, 0x56, 0, *T("strip 1 slot 4 action read")))
-        u8.on_midi(sx(0x38, 0x57, 0, *T("collections: 1")))
-        u8.on_midi(sx(0x38, 0x58, 0, *T(" (more)")))
-        u8.on_midi(sx(0x38, 0x5B, 0))
-        u8.on_midi(sx(0x38, 0x5C, 0, *T(cid + "\\u0009Some Strip\\u0009\\u0009\\u0009All")))
+        u8.on_midi(sx(0x38, 0x5B, 0))                          # a long entry goes on in 58
+        u8.on_midi(sx(0x38, 0x5C, 0, *T(cid + "\\u0009Some")))
+        u8.on_midi(sx(0x38, 0x58, 0, *T(" Strip\\u0009\\u0009\\u0009All")))
         u8.on_midi(sx(0x38, 0x5D, 0, *T("1\\u00091 collections")))
-        u8.on_midi(sx(0x38, 0x59, 0, *T("read: 1 collections")))
-        pr = json.loads(mirror.snapshot()[0])["mixer"]["probe"]
-        assert not pr["running"] and pr["file"] and pr["summary"] == "read: 1 collections"
-        log = open(pr["file"]).read()
-        assert "collections: 1 (more)" in log and "1 of them match the library's class IDs" in log
+        assert [p["name"] for p in mixer.catalogue()["plugins"]] == ["Some Strip"]
+        assert mixer.handle("/mixer/probe", b'{"strip": 0}')[0] == 404       # the loading test is gone
     finally:
         u8.midi = was_midi
-        mixer.CUBASE_LIST, mixer.PROBES = was
+        mixer.CUBASE_LIST = was
 
 
 def test_unknown_plugin_is_scanned_once_and_remove():

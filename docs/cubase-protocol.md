@@ -49,10 +49,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `53` | mixer_send_dest | `n <text>` | the app's Mixer: where send n goes |
 | `54` | mixer_eq | `<EQ bytes>` | the app's Mixer: the shown insert's EQ, as SysEx 11 to the UF1 |
 | `55` | mixer_mode | `plugin` | the app's Mixer: PLUGIN mode on (1, plug-in controls) or off (0, sends) |
-| `56` | pm_log_begin | `<title>` | the plug-in loading test: its log begins |
-| `57` | pm_log_line | `<text>` | the plug-in loading test: a line of its log |
-| `58` | pm_more | `<text>` | the last test-log or plug-in-list line goes on |
-| `59` | pm_log_end | `<summary>` | the plug-in loading test is done |
+| `58` | pm_more | `<text>` | the last plug-in-list line goes on |
 | `5A` | pm_loaded | `slot ok <text>` | a plug-in load into the strip's slot: done (1) or not (0), and what Cubase said |
 | `5B` | pm_list_begin |  | Cubase's plug-in list (its Plugin Manager collections) begins |
 | `5C` | pm_list_entry | `<uid TAB name TAB vendor TAB category TAB collection>` | a plug-in in Cubase's list |
@@ -75,7 +72,6 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0) or bypass it on / off (1) |
 | `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
 | `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan or a send (field 0-9) |
-| `24` | pm_test | `slot action [<uid>]` | the plug-in loading test on the strip's slot: 0 read, 1 load <uid>, 2 clear (empty ID), 3 clear (effect type) |
 | `25` | pm_load | `slot <uid>` | put that plug-in into the strip's insert slot (Cubase's Plugin Manager) |
 | `26` | pm_list |  | send Cubase's plug-in list, asked on the strip's first slot |
 | `27` | pm_remove | `slot` | take the plug-in out of the strip's insert slot (answer: 5A) |

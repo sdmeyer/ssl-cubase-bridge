@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.28.2: Mixer: **picking an insert on the UF8** (the slot keys, or opening its window in
+  Cubase) now shows it on its track's strip in the Mixer too. A **transport display** in the
+  bar after the page tabs: Cubase's time as the UF1 shows it, with rewind, forward, stop, play,
+  record, cycle and click lit as on the UF1. The "UF8 PLUGIN on / off" note is gone, and so is
+  the plug-in loading test (its button, its log files and the script's test, SysEx 24 and
+  56 / 57 / 59), now that loading and removing work.
 - v0.28.1: **Refactor, no change in behaviour.** `uf8.py` (1,141 lines) is split into
   `uf8.py` (state, input, Cubase's MIDI, the tick: about 600 lines), `uf8_paint.py`, `uf8_layer3.py`,
   `uf8_banks.py`, `uf8_device.py` and `uf8_common.py`; every method is unchanged. `mirror.js`

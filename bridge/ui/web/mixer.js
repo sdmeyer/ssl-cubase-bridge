@@ -14,7 +14,6 @@
   var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
   var stripsEl = document.getElementById('strips');
   var state = null, built = [], sig = [], busy = [];
-  var modeNote = document.getElementById('bankNote');
 
   // ---------------------------------------------------------------- layouts
   // rows of the channel strip's knobs: [label, colour key, [[knob, label] | 'key:N:LABEL'], (unused)]
@@ -394,7 +393,6 @@
       m.inserts.forEach(function (it) { if (it.slot > rows) rows = it.slot; });
       m.sends.forEach(function (sd, k) { if (sd[2] && k + 1 > nSends) nSends = k + 1; });
     });
-    if (modeNote) modeNote.textContent = plug ? 'UF8 PLUGIN on: plug-in controls' : 'UF8 PLUGIN off: sends';
     for (var i = 0; i < 8; i++) {
       var m = mx[i], u = uf8[i];
       if (!built[i]) {
@@ -665,7 +663,7 @@
         opts = o; lastFocus = document.activeElement;
         var m = state && state.mixer ? state.mixer.strips[o.strip] : null, cur = null;
         if (m) m.inserts.forEach(function (it) { if (it.slot === o.slot) cur = it; });
-        title.textContent = (o.test ? 'Test load: ' : '') + 'Strip ' + (o.strip + 1) + (m && m.name ? ' \u00b7 ' + m.name : '') + ' \u00b7 slot ' + o.slot +
+        title.textContent = 'Strip ' + (o.strip + 1) + (m && m.name ? ' \u00b7 ' + m.name : '') + ' \u00b7 slot ' + o.slot +
           (cur ? ' \u00b7 replaces ' + nameOf(cur) : '');
         q.value = ''; at = 0; box.hidden = false; q.focus();
         paintNote(); filter();
@@ -694,49 +692,30 @@
     if (!l.ok) { delete pend[waitLoad.strip]; sig[waitLoad.strip] = null; render(); }
     if (waitLoad.remove) {
       if (l.ok) toast('Slot ' + waitLoad.slot + ' is empty');
-      else toast('Couldn\u2019t remove it (' + (l.text || 'Cubase said no') + '). The plug-in loading test\u2019s Clear buttons show what this Cubase allows.', true);
+      else toast('Couldn\u2019t remove it (' + (l.text || 'Cubase said no') + ').', true);
     }
     else if (l.ok) toast(waitLoad.name + ' is in slot ' + waitLoad.slot);
-    else toast('Couldn\u2019t load ' + waitLoad.name + ': ' + (l.text || 'Cubase said no') + '. Try the plug-in loading test.', true);
+    else toast('Couldn\u2019t load ' + waitLoad.name + ': ' + (l.text || 'Cubase said no') + '.', true);
     waitLoad = null;
   }
 
-  // ---------------------------------------------------------------- the Plugin Manager test
-  var Test = (function () {
-    var box = document.getElementById('pt'), sSel = document.getElementById('ptStrip'), lSel = document.getElementById('ptSlot');
-    var logEl = document.getElementById('ptLog'), fileEl = document.getElementById('ptFile');
-    function fill() {
-      var mx = state && state.mixer ? state.mixer.strips : [], si = +sSel.value || 0, li = +lSel.value || 1;
-      sSel.innerHTML = mx.map(function (m, k) { return '<option value="' + k + '">' + (k + 1) + (m.name ? ' \u00b7 ' + esc(m.name) : '') + '</option>'; }).join('');
-      sSel.value = String(si);
-      var m = mx[si] || { inserts: [] }, by = {};
-      m.inserts.forEach(function (it) { by[it.slot] = it; });
-      var o = '';
-      for (var n = 1; n <= 8; n++) o += '<option value="' + n + '">' + n + ' \u00b7 ' + (by[n] ? esc(nameOf(by[n])) : 'empty') + '</option>';
-      lSel.innerHTML = o; lSel.value = String(li);
-    }
-    function run(action, uid) { post('probe', { strip: +sSel.value, slot: +lSel.value, action: action, uid: uid || '' }); logEl.textContent = 'Running\u2026'; }
-    function paintLog() {
-      var p = state && state.mixer && state.mixer.probe;
-      if (!p) return;
-      logEl.textContent = [p.title].concat(p.tail || []).concat(p.running ? ['\u2026'] : []).join('\n');
-      logEl.scrollTop = logEl.scrollHeight;
-      fileEl.textContent = p.file ? 'Saved: ' + p.file : '';
-    }
-    box.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-run]');
-      if (b) {
-        var a = +b.getAttribute('data-run');
-        if (a === 1) Browser.open({ strip: +sSel.value, slot: +lSel.value, test: true, onPick: function (p) { run(1, p.uid); } });
-        else run(a);
-      }
-      if (e.target === box || e.target.closest('#ptClose')) box.hidden = true;
+  // ---------------------------------------------------------------- transport (the UF1's clock and lamps)
+  var tEl = document.getElementById('mixTransport'), tClock = document.getElementById('tClock'), tSig = '';
+  function paintTransport() {
+    var u = state && state.uf1;
+    if (!u || !u.online) { tEl.classList.add('none'); tClock.textContent = 'No UF1'; tSig = ''; return; }
+    tEl.classList.remove('none');
+    var lit = {}, sig = u.clock || '';
+    ['REW', 'FWD', 'STOP', 'PLAY', 'REC', 'CYCLE', 'CLICK'].forEach(function (k) {
+      var c = u.keys && u.keys[k];
+      lit[k] = !!(c && Math.max(c[0], c[1], c[2]) >= 200);       // lit, not the dim resting lamp
+      sig += lit[k] ? '1' : '0';
     });
-    sSel.addEventListener('change', fill);
-    document.getElementById('ptOpen').addEventListener('click', function () { box.hidden = false; fill(); paintLog(); sSel.focus(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden && document.getElementById('pp').hidden) box.hidden = true; });
-    return { update: function () { if (!box.hidden) paintLog(); } };
-  })();
+    if (sig === tSig) return;
+    tSig = sig;
+    tClock.textContent = (u.clock || '').trim() || '--:--:--';
+    Array.prototype.forEach.call(tEl.querySelectorAll('[data-t]'), function (n) { n.classList.toggle('on', lit[n.getAttribute('data-t')]); });
+  }
 
   // ---------------------------------------------------------------- connection
   var dot = document.getElementById('dot'), stText = document.getElementById('statusText'), off = document.getElementById('offline');
@@ -752,8 +731,8 @@
       try { state = JSON.parse(ev.data); } catch (e) { return; }
       online(true);
       render();
+      paintTransport();
       watchLoad();
-      Test.update();
     };
     es.onerror = function () { online(false); };
   }

@@ -1,6 +1,6 @@
 // Plug-ins into insert slots from the app (195_plugin_manager.js): without a Plugin Manager the
 // load says so; with one, Cubase's list comes over, a load calls trySetSlotPlugin with the slot
-// object and the ID, and the test logs what it found and what the slot holds afterwards.
+// object and the ID, and a remove empties the slot.
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
   H(/states arriving at start-up/)[0](M.ad,M.am);
@@ -25,17 +25,8 @@ module.exports=function(M){
   console.log('Cubase\'s list ->\n    '+sx(/^sx 5[bcd] /));
   raw(0x25,[0,3].concat(T('56535448636C636861727269736F6E20')));
   console.log('load into slot 3 ->', calls.slice(-1)[0], '|', sx(/^sx 5a /));
-  raw(0x24,[0,1,0]);
-  console.log('test, read slot 1 ->\n    '+sx(/^sx 5[679] /));
   raw(0x24,[0,4,1].concat(T('ABCDEF0123456789ABCDEF0123456789')));
-  console.log('test, load into slot 4 ->', calls.slice(-1)[0], '\n    '+sx(/^sx 5[679] /));
-  for(let k=0;k<3;k++) raw(0x14,[0,0]);
-  console.log('three polls ->\n    '+sx(/^sx 5[79] /));
-  raw(0x24,[0,4,2]);
-  console.log('test, clear (empty ID) ->', calls.slice(-1)[0]);
-  for(let k=0;k<3;k++) raw(0x14,[0,0]);
-  raw(0x24,[0,4,3]);
-  console.log('test, clear (effect type) ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  console.log('the old loading test (24) does nothing ->', calls.slice(-1)[0] === 'trySetSlotPlugin slot 3 "56535448636C636861727269736F6E20" true', sx(/./));
   raw(0x27,[0,1]);
   console.log('remove slot 1 ->', calls.slice(-1)[0], '|', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 5a /));
   raw(0x2E,[0,2]);

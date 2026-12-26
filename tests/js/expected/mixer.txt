@@ -29,6 +29,7 @@ mixer on ->
 strip 1 shows slot 2 ->
     sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t i o | 1 5 ~ 0 ~ 0 . 0 ~ S i d e c h a i n   H P F | 1 6 ~ 6 6 7 ~ 6 6 . 7 ~ A t t a c k | 1 7 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ R e l e a s e | 1 8 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ T h r e s h o l d | 1 9 ~ 2 5 0 ~ 2 5 . 0 ~ M a k e u p   G a i n | 2 0 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ D r y / W e t   M i x
     sx 54 0 0
+UF8 opens slot 2 -> strip 1 shows sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t 
 turn Thresh +4 -> SSL Native Bus Compressor 2 Threshold 1 | -
 bypass slot 2 -> 2 Bypass 1
 feed told again, nothing changed -> sx 51 0 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2

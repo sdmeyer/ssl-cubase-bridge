@@ -127,6 +127,7 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
     var am = gMapping, prev = openSlot
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
     followSlot = ins.slot
+    mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
     try { followBase = da.getBaseObjectID(am) } catch (e) { }
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)

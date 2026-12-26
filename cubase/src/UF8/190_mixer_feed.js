@@ -57,6 +57,29 @@ function mixKind(i, d, am, ins, e) {
     return kind
 }
 
+// an insert picked on the UF8 (slot keys, its window opened in Cubase): the Mixer page shows
+// that one on the track's strip, as if picked there
+function mixFollow(activeDevice, ins) {
+    var am = gMapping, byName = -1
+    for (var i = 0; i < 8; i++) {
+        if (byName < 0 && selName && chTitle[i] === selName) byName = i
+        var d = chTitle[i] ? stripAccess(i) : null, list = []
+        if (!d || !am) continue
+        try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
+        for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) {
+            if (mixPick[i] !== ins.slot) {
+                mixPick[i] = ins.slot
+                if (mixOn) mixStrip(activeDevice, i)
+            }
+            return
+        }
+    }
+    if (byName >= 0 && mixPick[byName] !== ins.slot) {   // not found by object: the selected track's strip
+        mixPick[byName] = ins.slot
+        if (mixOn) mixStrip(activeDevice, byName)
+    }
+}
+
 function mixStrip(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
