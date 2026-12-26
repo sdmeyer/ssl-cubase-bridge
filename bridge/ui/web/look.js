@@ -3,7 +3,7 @@
 // themselves are in mirror.css: --on, --pick, --mine). tests/ui/pages.py compares the pages.
 //
 //   a key lamp       lit: its colour. At rest: its own colour dimmed (white: a mid grey)
-//   a button on      coral (--on); power and IN peach (--power); a knob's level light grey (--level)
+//   on               peach (--on): lit buttons, power keys, a knob's level, the UC1's LEDs
 //   screens          yellow (--graph): the EQ graph, the time and the UF1's lettering only
 //   picked           purple (--pick): the track, insert, key or list row you chose
 //   keys and knobs   raised, lit from above; a lit key or LED glows a little in its colour
@@ -44,13 +44,23 @@
 
   // a knob: its shadow, the grey body showing below the cap, and the cap lit from above. Returns
   // the cap; its pointer runs from the middle to the edge (Look.pointer)
+  // (centred as a whole on x, y: the cap sits lift() above it, since the body shows below)
+  function drop(rad) { return Math.min(rad * 0.16, 5); }
+  function lift(rad) { return (drop(rad) + rad * 0.07) / 2; }
   function knob(svg, x, y, rad, colour) {
-    var id = shades(svg), drop = Math.min(rad * 0.16, 5);
-    el('circle', { cx: x, cy: y + drop * 1.7, r: rad * 0.97, fill: '#000', opacity: 0.28 }, svg);
-    el('circle', { cx: x, cy: y + drop, r: rad * 0.92, fill: 'url(#' + id + 'body)', stroke: '#0c0d0e', 'stroke-width': rad * 0.06 }, svg);
-    var cap = el('circle', { cx: x, cy: y, r: rad * 0.85, fill: colour || '#232427' }, svg);
-    el('circle', { cx: x, cy: y, r: rad * 0.83, fill: 'url(#' + id + 'face)', stroke: '#fff', 'stroke-opacity': 0.3, 'stroke-width': rad * 0.05, 'pointer-events': 'none' }, svg);
+    var id = shades(svg), d = drop(rad), cy = y - lift(rad);
+    el('circle', { cx: x, cy: cy + d * 1.7, r: rad * 0.97, fill: '#000', opacity: 0.28 }, svg);
+    el('circle', { cx: x, cy: cy + d, r: rad * 0.92, fill: 'url(#' + id + 'body)', stroke: '#0c0d0e', 'stroke-width': rad * 0.06, 'data-knob': 'body' }, svg);
+    var cap = el('circle', { cx: x, cy: cy, r: rad * 0.85, fill: colour || '#232427', 'data-knob': 'cap' }, svg);
+    el('circle', { cx: x, cy: cy, r: rad * 0.83, fill: 'url(#' + id + 'face)', stroke: '#fff', 'stroke-opacity': 0.3, 'stroke-width': rad * 0.05, 'pointer-events': 'none' }, svg);
     return cap;
+  }
+  // the open line round an encoder (-135 to +135 degrees), the same gap from every knob.
+  // unit: how many of the 720 a controller is deep make one unit of this drawing
+  function arc(svg, x, y, rad, unit) {
+    var rr = rad * 0.94 + 8 / unit, dx = rr * Math.sin(2.36), dy = -rr * Math.cos(2.36);
+    el('path', { d: 'M' + (x - dx) + ' ' + (y + dy) + ' A' + rr + ' ' + rr + ' 0 1 1 ' + (x + dx) + ' ' + (y + dy),
+                 fill: 'none', stroke: '#9a9da3', 'stroke-width': 1.2 / unit, 'data-arc': rr.toFixed(2), 'data-at': x + ',' + y }, svg);
   }
   // dark on a light cap, white on a dark or coloured one
   function pointer(colour) { return colour && colour !== '#141414' && ink(unhex(colour)) === '#111' ? '#2b2c2f' : '#f2f2f2'; }
@@ -60,11 +70,11 @@
   // Returns glow([r, g, b] or null)
   function raise(rect) {
     var svg = rect.parentNode, x = num(rect, 'x'), y = num(rect, 'y'), w = num(rect, 'width'), h = num(rect, 'height'), rx = num(rect, 'rx');
-    var u = Math.min(w, h), g = u * 0.1, id = shades(svg);
+    var u = Math.min(w, h), g = u * 0.06, id = shades(svg);
     var halo = el('rect', { x: x - g, y: y - g, width: w + 2 * g, height: h + 2 * g, rx: rx + g, opacity: 0, 'pointer-events': 'none' }, svg, rect);
     halo.style.filter = 'url(#' + id + 'blur)';
     var blur = svg.querySelector('#' + id + 'blur feGaussianBlur');
-    if (!svg.__blur) { svg.__blur = u * 0.16; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
+    if (!svg.__blur) { svg.__blur = u * 0.11; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
     el('rect', { x: x - u * 0.05, y: y - u * 0.03, width: w + u * 0.1, height: h + u * 0.14, rx: rx * 1.2, fill: '#000', opacity: 0.55, 'pointer-events': 'none' }, svg, rect);
     el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'key)', 'pointer-events': 'none' }, svg, rect.nextSibling);
     return function (c) {
@@ -76,7 +86,7 @@
   // a round LED out of its flat circle: domed, with a halo while lit. Returns set(colour or null, 0-1)
   function led(dot, off) {
     var svg = dot.parentNode, x = num(dot, 'cx'), y = num(dot, 'cy'), rad = num(dot, 'r');
-    var halo = [2.3, 1.6].map(function (g) { return el('circle', { cx: x, cy: y, r: rad * g, opacity: 0, 'pointer-events': 'none' }, svg, dot); });
+    var halo = [1.9, 1.4].map(function (g) { return el('circle', { cx: x, cy: y, r: rad * g, opacity: 0, 'pointer-events': 'none' }, svg, dot); });
     var core = el('ellipse', { cx: x, cy: y - rad * 0.3, rx: rad * 0.5, ry: rad * 0.35, fill: '#fff', opacity: 0.22, 'pointer-events': 'none' }, svg, dot.nextSibling);
     dot.setAttribute('stroke', '#0c0d0e'); dot.setAttribute('stroke-width', rad * 0.22); dot.setAttribute('fill', off);
     return function (c, v) {
@@ -91,14 +101,14 @@
   function ink(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; }
 
   window.Look = {
-    knob: knob, pointer: pointer, raise: raise, led: led, lit: lit,
+    knob: knob, lift: lift, arc: arc, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
     paint: function (b, c) {
       b.style.backgroundColor = c ? rgb(c) : '#1c1d20';
       b.classList.toggle('lit', lit(c));
       if (c) b.style.setProperty('--g', rgb(c));
     },
-    GRAPH: '#c8f03c', ON: '#fa6666', POWER: '#f3bb80', LEVEL: '#d5d8dc', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
+    GRAPH: '#c8f03c', ON: '#f3bb80', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
     rgb: rgb,
     // the icon or number on a lit key
     ink: ink,

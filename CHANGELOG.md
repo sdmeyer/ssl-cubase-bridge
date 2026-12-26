@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.42.0: Every lit button in the Mixer (FAST, S/C, PEAK, EXP, BELL, E, CS) has the **power keys'
+  peach**, and so do the knobs' level rings. **Wide** strips stop at 240 px (340 before). On the
+  drawings of the UF8, UF1 and UC1, on every page: encoders sit in the middle of the line round
+  them, the same distance from it everywhere; the jog wheel's dark ring is gone; the UC1's knob
+  labels have more room under the rings. The glow round lit keys and LEDs is tighter. The Cubase scripts are unchanged.
 - v0.41.0: The app **starts the bridge when it opens**, if it isn't running already (About turns that
   off). Fixed: the Mixer's knobs couldn't be scrolled to the end of the EQ while a strip with little
   on it, such as a compressor with no EQ, was on the UF8. Pages find the bridge again by

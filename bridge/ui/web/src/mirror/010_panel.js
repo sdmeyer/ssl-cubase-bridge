@@ -78,25 +78,21 @@
     return r;
   }
 
-  // a knob cap; o: { r, colour (cap colour), arc (an outer ring line), turnedOf }
+  // a knob; o: { r, colour (cap colour), arc (true: the open line round an encoder), turnedOf }
   function knob(p, x, y, o) {
     var r = o.r || 12;
-    if (o.arc) {
-      var rr = p.S(o.arc), cx = p.X(x), cy = p.Y(y);
-      el('path', { d: 'M' + (cx + rr * Math.sin(-2.36)) + ' ' + (cy - rr * Math.cos(-2.36)) +
-                      ' A' + rr + ' ' + rr + ' 0 1 1 ' + (cx + rr * Math.sin(2.36)) + ' ' + (cy - rr * Math.cos(2.36)),
-                   fill: 'none', stroke: '#9a9da3', 'stroke-width': p.S(0.8) }, p.svg);
-    }
+    if (o.arc) Look.arc(p.svg, p.X(x), p.Y(y), p.S(r), 1);
     var cap = Look.knob(p.svg, p.X(x), p.Y(y), p.S(r), o.colour);
     // the pointer shows the control's value (posOf 0..1, -135..+135 degrees); encoders with no
     // value (CHANNEL, jog, the UC1's scroll knobs) have none
     if (!o.noMark && o.posOf) {
-      var mark = p.line(x, y - r * 0.83, x, y - r * 0.05, { stroke: Look.pointer(o.colour), 'stroke-width': p.S(Math.max(1, r * 0.17)) });
+      var cy = y - Look.lift(p.S(r)) / p.S(1);     // the cap's middle
+      var mark = p.line(x, cy - r * 0.83, x, cy - r * 0.05, { stroke: Look.pointer(o.colour), 'stroke-width': p.S(Math.max(1, r * 0.17)) });
       p.ups.push(function (st) {
         var v = o.posOf(st);
         if (v === null || v === undefined || isNaN(v)) { mark.setAttribute('opacity', 0); return; }
         mark.setAttribute('opacity', 1);
-        mark.setAttribute('transform', 'rotate(' + (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(1) + ' ' + p.X(x) + ' ' + p.Y(y) + ')');
+        mark.setAttribute('transform', 'rotate(' + (-135 + 270 * Math.max(0, Math.min(1, v))).toFixed(1) + ' ' + p.X(x) + ' ' + p.Y(cy) + ')');
       });
     }
     if (o.turnedOf) p.ups.push(function (st) {

@@ -141,20 +141,12 @@
     });
   }
 
-  // the open ring round a pot (-135 .. +135 degrees), as on the Controllers page
-  function arc(p, x, y, r) {
-    var len = 2 * Math.PI * r;
-    p.circle(x, y, r, { fill: 'none', stroke: '#9a9da3', 'stroke-width': 0.8,
-                        'stroke-dasharray': (len * 0.75).toFixed(1) + ' ' + (len * 0.25).toFixed(1), transform: 'rotate(135 ' + x + ' ' + y + ')' });
-  }
-
   function drawUF1(box) {
     var p = F.Panel(box, 'UF1', 155, 325, 587.5, 757.5);
     p.rect(209, 334, 133, 696, { rx: 2, fill: '#17181a', stroke: '#6a6d73' });
     p.rect(233.5, 410, 84, 106, { fill: '#0b0c0d', stroke: '#45474c' });
     p.line(275, 372.5, 275, 410, { stroke: '#6a6d73' }); p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
-    arc(p, 275, 572.5, 24);
-    F.deadKnob(p, 275, 572.5, 15);
+    F.deadKnob(p, 275, 572.5, 15, null, true);
     // the fader as on the Controllers page: end marks, scale, slot, cap at the bottom
     p.circle(284, 638, 4, { fill: 'none', stroke: '#8a8d93' }); p.circle(284, 979, 4, { fill: 'none', stroke: '#8a8d93' });
     [['12', 670], ['6', 698.5], ['0', 726], ['5', 755], ['10', 783.5], ['20', 823.5], ['30', 854.5], ['40', 886], ['60', 914.5], ['\u221e', 937.5]]
@@ -168,13 +160,11 @@
     p.rect(391, 403.5, 279, 160, { fill: '#000', stroke: '#45474c' });
     uf1Screen(p);
     [410.5, 490.5, 570, 650.5].forEach(function (x) { F.deadKnob(p, x, 605, 16); });   // the four V-Pots under the screen
-    arc(p, 431.5, 699, 47.5);
-    F.deadKnob(p, 431.5, 699, 31); p.label(431.5, 744, 'CHANNEL');
+    F.deadKnob(p, 431.5, 699, 31, null, true); p.label(431.5, 744, 'CHANNEL');
     p.line(518, 689, 678, 689, { stroke: '#8a8d93' });
     p.circle(431.5, 840.5, 42, { fill: 'none', stroke: '#6a6d73', 'stroke-dasharray': '48 18', 'stroke-dashoffset': '9' });
-    p.circle(614, 840.5, 78, { fill: '#08090a' });
     F.deadKnob(p, 614, 840.5, 76);
-    p.circle(644, 807.5, 15, { fill: '#121315', stroke: '#45474c' });   // the jog wheel's finger dimple
+    p.circle(644, 802.5, 15, { fill: '#121315', stroke: '#45474c' });   // the jog wheel's finger dimple
     p.label(549, p.below(724.5), 'BANK');
     S().keys.forEach(function (k) {
       var q = UF1_POS[k.name];

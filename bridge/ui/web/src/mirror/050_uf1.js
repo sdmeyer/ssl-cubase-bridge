@@ -23,7 +23,7 @@
                barPos: sty === 8 ? (v + 100) / 2 : v, barMode: sty === 8 ? 9 : sty === 3 ? 3 : 1 };
     });
     p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
-    knob(p, 275, 572.5, { r: 15, arc: 24, turnedOf: function (st) { return (U(st).turned || {})['0']; },
+    knob(p, 275, 572.5, { r: 15, arc: true, turnedOf: function (st) { return (U(st).turned || {})['0']; },
                           posOf: function (st) { return barNorm(U(st).bar, U(st).barStyle); } });
     k('SOLO', 236.5, 651, 'SOLO', { w: 25 }); k('CUT', 236.5, 698.5, 'CUT', { w: 25 }); k('SEL', 236.5, 744.5, 'SEL', { w: 25 });
     k('FLIP', 236.5, 901.5, 'FLIP', { w: 25 }); k('MASTER', 236.5, 949, 'MASTER', { w: 25 });
@@ -102,7 +102,7 @@
     });
 
     // navigation
-    knob(p, 431.5, 699, { r: 31, arc: 47.5, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['5']; } });
+    knob(p, 431.5, 699, { r: 31, arc: true, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['5']; } });
     p.label(431.5, 744, 5.4, 'CHANNEL');
     k('MODE', 525.5, 665.5, '', { icon: 'MODE', iconSize: 5 }); k('5-8', 572.5, 665.5, '', { icon: '5-8', iconSize: 6 });
     k('<', 620, 665.5, '', { icon: '\u25c0' }); k('>', 667, 665.5, '', { icon: '\u25b6' });
@@ -114,9 +114,8 @@
     k('NAV UP', 431.5, 798.5, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840.5, '', { icon: '\u25c0' });
     k('NAV', 431.5, 840.5, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840.5, '', { icon: '\u25b6' });
     k('NAV DOWN', 431.5, 881, '', { icon: '\u25bc' });
-    p.circle(614, 840.5, 78, { fill: '#08090a' });
     knob(p, 614, 840.5, { r: 76, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['6']; } });
-    p.circle(644, 807.5, 15, { fill: '#121315', stroke: '#45474c' });
+    p.circle(644, 802.5, 15, { fill: '#121315', stroke: '#45474c' });
     [['T <', '\u25c0', 'OFF'], ['T >', '\u25b6', 'READ'], ['CYCLE', 'cycle', 'WRT'], ['CLICK', 'click', 'TRIM'],
      ['1', '1', 'LTCH'], ['2', '2', 'TCH'], ['SHIFT', '\u21e7', '']].forEach(function (b, j) {
       k(b[0], 384.5 + j * 47, 948.5, b[2], { icon: b[1] });

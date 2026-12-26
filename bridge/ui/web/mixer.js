@@ -183,7 +183,7 @@
   function nameOf(it) { return it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
-    return '<button type="button" class="hk' + (/^(10|22)$/.test(id) ? ' pw' : '') + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] + '"><i></i><span>' + esc(label) + '</span></button>';
+    return '<button type="button" class="hk' + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] + '"><i></i><span>' + esc(label) + '</span></button>';
   }
 
   // ---------------------------------------------------------------- pieces
@@ -262,7 +262,7 @@
     return '<svg class="scope vu" viewBox="36 0 100 70" role="img" aria-label="Gain reduction">' +
       '<path d="M86 66V4" stroke="#26301a"/><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#6a6d73" stroke-width="1"/>' + ticks +
       '<text x="86" y="50" font-size="8" letter-spacing=".5" text-anchor="middle" fill="#abafb7">GR dB</text>' +
-      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="' + Look.LEVEL + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
+      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="#e8e8e8" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
   }
   // the UC1's gain-reduction LEDs: 3 to 20 dB, compressor left, gate right (meters() lights them)
   var GR_DB = [20, 14, 10, 6, 3];
@@ -280,10 +280,10 @@
     return '<div class="pot' + (bare ? ' bare' : side ? ' side' : '') + '" title="' + esc(label + ': ' + text) + '"><svg width="40" height="40" viewBox="0 0 40 40" data-field="' + field + '" tabindex="0" role="slider" aria-label="' + esc(label) + '" aria-valuetext="' + esc(text) + '">' +
       '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b3d41"/><stop offset=".28" stop-color="#8a8d93"/><stop offset=".62" stop-color="#6a6d73"/><stop offset="1" stop-color="#2c2d30"/></linearGradient>' +
       '<linearGradient id="' + gid + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset=".6" stop-opacity=".04"/><stop offset="1" stop-opacity=".34"/></linearGradient></defs>' +
-      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><circle cx="20" cy="24" r="13" fill="#000" opacity=".4"/>' +
+      '<path d="M8.7 31.3A16 16 0 1 1 31.3 31.3" fill="none" stroke="#9a9da3" stroke-width="0.9"/><g transform="translate(0 -1.6)"><circle cx="20" cy="24" r="13" fill="#000" opacity=".4"/>' +
       '<circle cx="20" cy="22" r="12.5" fill="url(#' + gid + ')" stroke="#0c0d0e" stroke-width=".7"/><circle cx="20" cy="20" r="11.3" fill="#232427"/>' +
       '<circle cx="20" cy="20" r="11" fill="url(#' + gid + 'h)" stroke="#fff" stroke-opacity=".28" stroke-width=".7"/>' +
-      '<line x1="20" y1="9.2" x2="20" y2="19" stroke="#f2f2f2" stroke-width="2.2" style="transform:rotate(' + r + 'deg)"/></svg>' +
+      '<line x1="20" y1="9.2" x2="20" y2="19" stroke="#f2f2f2" stroke-width="2.2" style="transform:rotate(' + r + 'deg)"/></g></svg>' +
       (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 

@@ -240,14 +240,14 @@ def test_strip_keys_match_in_the_mixer():
 
 
 def test_one_colour_for_on_power_and_picked():
-    on, power, graph, pick = "rgb(250, 102, 102)", "rgb(243, 187, 128)", "rgb(200, 240, 60)", "rgb(176, 140, 255)"
+    on, graph, pick = "rgb(243, 187, 128)", "rgb(200, 240, 60)", "rgb(176, 140, 255)"
     css = "(e, p) => getComputedStyle(e)[p]"
     build()["uf8"].on_midi(sx(0x38, 0x52, 0, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|b20~1|b22~1")))
     go("mixer.html")
-    wait("switches on", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".hk.pw.on i").count() > 0)
+    wait("switches on", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".hk.on i").count() > 0)
     assert PAGE.locator(".sw.on i").first.evaluate(css, "backgroundColor") == on
-    assert PAGE.locator(".hk.pw.on i").first.evaluate(css, "backgroundColor") == power
-    assert PAGE.locator(".byp:not(.off)").first.evaluate(css, "backgroundColor") == power
+    assert PAGE.locator(".hk.on i").first.evaluate(css, "backgroundColor") == on
+    assert PAGE.locator(".byp:not(.off)").first.evaluate(css, "backgroundColor") == on
     assert PAGE.locator("#tClock").evaluate(css, "color") in (graph, "rgb(188, 192, 200)")        # grey until there's a time
     yellow = PAGE.evaluate("""y => [...document.querySelectorAll('#strips *')].filter(e => !e.closest('svg') &&
       ['color', 'backgroundColor', 'backgroundImage', 'borderTopColor'].some(p => getComputedStyle(e)[p].includes(y))).map(e => e.className)""", "200, 240, 60")
@@ -315,6 +315,21 @@ def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
         world()
 
 
+def test_encoder_lines_are_centred_and_as_far_from_every_knob():
+    """the open line round each encoder: the knob in its middle, the same gap on every drawing"""
+    js = """() => [...document.querySelectorAll('[data-arc]')].map(a => { const [x, y] = a.dataset.at.split(',').map(Number), s = a.ownerSVGElement;
+      const at = n => [...s.querySelectorAll('[data-knob=' + n + ']')].map(c => ({ x: +c.getAttribute('cx'), y: +c.getAttribute('cy'), r: +c.getAttribute('r') }))
+        .filter(c => Math.abs(c.x - x) < 0.01).sort((p, q) => Math.abs(p.y - y) - Math.abs(q.y - y))[0];
+      const cap = at('cap'), body = at('body'), k = s.viewBox.baseVal.height / 720;
+      return [(cap.y - cap.r - (y - a.dataset.arc)) / k, (+a.dataset.arc + y - (body.y + body.r)) / k]; })"""
+    for path, n in (("index.html", 13), ("mapping.html#midicc", 9), ("mapping.html#plugins", 2), ("mapping.html#keys/uf1", 2)):
+        PAGE.goto("about:blank")
+        go(path)
+        wait("the lines", lambda: PAGE.locator("[data-arc]").count() >= n)
+        for above, below in PAGE.evaluate(js):
+            assert abs(above - below) < 0.3 and 6 < above < 9, (path, above, below)
+
+
 def test_every_menu_has_its_arrow():
     for path in ("index.html", "mapping.html#keys", "mapping.html#instruments"):
         go(path)
@@ -377,7 +392,7 @@ def test_strips_are_square_until_wide_and_values_never_touch():
     PAGE.locator('#bar [data-foldall="wide"]').click()
     go("mixer.html")                                # remembered
     wait("values", lambda: PAGE.locator(".wide .vw").count() > 0)
-    for w, h in ((2560, 1400), (1760, 1000), (1600, 900), (1300, 700)):
+    for w, h in ((1920, 1080), (1760, 1000), (1600, 900), (1300, 700)):
         PAGE.set_viewport_size({"width": w, "height": h})
         PAGE.wait_for_timeout(250)
         right = PAGE.evaluate("() => document.querySelectorAll('.strip')[7].getBoundingClientRect().right")

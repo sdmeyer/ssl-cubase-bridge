@@ -201,7 +201,8 @@
     k.glow(c);
     if (k.t) k.t.setAttribute('fill', c ? Look.ink(c) : '#8a8d93');
   }
-  function deadKnob(p, x, y, r, colour) {
+  function deadKnob(p, x, y, r, colour, arc) {      // arc: with the open line round an encoder
+    if (arc) Look.arc(p.svg, x, y, r, p.k);
     Look.knob(p.svg, x, y, r, colour);
   }
   function classes(base, c) {
@@ -253,8 +254,7 @@
       var bar = div('bar', null, low); div('f', null, bar).style.width = Math.round((s.vpot.pos === undefined ? 0 : s.vpot.pos) * 100) + '%';
       // V-Pot
       p.line(cx, 401, cx, 418);
-      deadKnob(p, cx, 434, 12);
-      p.circle(cx, 434, 16, { fill: 'none', stroke: '#8a8d93', 'stroke-width': 0.5, 'stroke-dasharray': '75 26', transform: 'rotate(135 ' + cx + ' 434)' });
+      deadKnob(p, cx, 434, 12, null, true);
       var pot = p.centre(classes('fk fpot', s.vpot), cx, 434, 26, 26);
       wire(pot, s.vpot);
       p.label(cx, 456, String(i + 1), { fill: '#c8cacd' });
@@ -331,7 +331,7 @@
     p.line(786, 410, 786, 445);
     p.label(786, 469, 'SELECTION MODE');
     p.line(752, 520, 830, 520);
-    deadKnob(p, 786, 551.5, 20);
+    deadKnob(p, 786, 551.5, 20, null, true);
     p.label(786, 583, 'CHANNEL');
     p.label(786, p.below(638.5), 'BANK');
     p.line(752, 661.5, 830, 661.5);
@@ -437,8 +437,8 @@
     p.rect(302.5, 851.5, 55, 21, { fill: '#120404' });
     p.rect(378.5, 834, 84, 68.5, { fill: '#000' });
     p.rect(381.5, 835, 78, 8, { fill: '#f4f4f4' });
-    deadKnob(p, 328, 925, 19); p.label(328, 965, 'CHANNEL', { fill: '#e8e8e8' });
-    deadKnob(p, 517.5, 857.5, 15); p.label(517.5, 926, 'BUS', { fill: '#e8e8e8' }); p.label(517.5, 926 + 9.5 / p.k, 'COMP', { fill: '#e8e8e8' });
+    deadKnob(p, 328, 925, 19, null, true); p.label(328, 965, 'CHANNEL', { fill: '#e8e8e8' });
+    deadKnob(p, 517.5, 857.5, 15, null, true); p.label(517.5, 926, 'BUS', { fill: '#e8e8e8' }); p.label(517.5, 926 + 9.5 / p.k, 'COMP', { fill: '#e8e8e8' });
     [['\u2190', 396.5], ['CONFIRM', 445], ['ROUTING', 493.5], ['PRESETS', 542]].forEach(function (r) {
       p.circle(r[1], 940, 7.5, { fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
       p.label(r[1], p.below(947.5), r[0], { fill: '#e8e8e8' });
@@ -462,13 +462,13 @@
       var c = m.controls[k[0]] || { empty: true };
       for (var i = 0; i < 11; i++) {
         var a = (-135 + 27 * i) * Math.PI / 180;
-        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2e3033' : Look.LEVEL, opacity: c.empty ? 0.8 : 0.55 });
+        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2e3033' : Look.ON, opacity: c.empty ? 0.8 : 0.55 });
       }
       deadKnob(p, k[1], k[2], 13.5, k[3]);
       var hit = p.centre(classes('fk upot', c), k[1], k[2], 34, 34);
       wire(hit, c);
-      p.label(k[1], k[2] + 22, k[4], { fill: '#e8e8e8' });
-      var t = p.centre(classes('umap', c), k[1], k[2] + 33, 70, 11);
+      p.label(k[1], k[2] + 26, k[4], { fill: '#e8e8e8' });
+      var t = p.centre(classes('umap', c), k[1], k[2] + 35, 70, 11);
       p.fs(t, 6.6, 10);
       t.textContent = c.empty ? '\u2014' : c.label;
       wire(t, c);
@@ -477,7 +477,7 @@
       var c = m.controls[k[0]] || { empty: true }, sz = k[3];
       var hit = p.centre(classes('fk ukey', c), k[1], k[2], sz, sz);
       wire(hit, c);
-      Look.led(p.circle(k[1] + k[7], k[2], 2.7), '#2a2a2a')(c.empty ? null : /^b(10|22)$/.test(k[0]) ? Look.POWER : Look.ON);
+      Look.led(p.circle(k[1] + k[7], k[2], 2.7), '#2a2a2a')(c.empty ? null : Look.ON);
       if (k[5]) p.label(k[1] + k[5] * (sz / 2 + 3), k[2] + p.L * 0.35, k[4],
                        { fill: '#f0f0f0', 'text-anchor': k[5] < 0 ? 'end' : 'start' });
       var t = p.centre(classes('umap key', c), k[1], k[2] + sz / 2 + 6, 62, 9);

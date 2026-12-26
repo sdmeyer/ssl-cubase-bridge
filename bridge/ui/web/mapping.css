@@ -179,7 +179,7 @@ body.full #side, body.full #picker { display: none; }
 
 /* key caps with depth, and a glow while lit (Look.paint) */
 .face .fkey:not(.none), .face .fsoft, .face .kkey, .face .ukey { border: 0; background-image: var(--k3d); box-shadow: var(--k3dsh); }
-.face .lit { box-shadow: var(--k3dsh), 0 0 5px var(--g), 0 0 11px var(--g); }
+.face .lit { box-shadow: var(--k3dsh), 0 0 3px var(--g), 0 0 7px var(--g); }
 
 /* UC1 */
 .face .upot { border-radius: 50%; }

@@ -27,7 +27,7 @@
       });
       // V-Pot: no LEDs on the UF8 (its readout bar is on the LCD)
       p.line(cx, 401, cx, 418, { stroke: '#6a6d73' });
-      knob(p, cx, 434, { r: 12, arc: 16, turnedOf: function (st) { return sx(st).pot; },
+      knob(p, cx, 434, { r: 12, arc: true, turnedOf: function (st) { return sx(st).pot; },
                          posOf: function (st) { var s = sx(st); return s.ringMode === 3 || s.ring > 100 ? null : s.ring / 100; } });
       p.label(cx, 456, 4.6, String(i + 1), { fill: '#c8cacd' });
       key(p, 178 + dx, 485, { label: 'SOLO' }, function (st) { return sx(st).solo; }, 'SOLO ' + (i + 1));
@@ -70,7 +70,7 @@
     p.label(786, 469, 5, 'SELECTION MODE');
     k('NORM', 759.5, 481.5); k('REC', 785.5, 481.5); k('AUTO', 811.5, 481.5);
     p.line(752, 520, 830, 520);
-    knob(p, 786, 551.5, { r: 20, arc: 25, noMark: true });
+    knob(p, 786, 551.5, { r: 20, arc: true, noMark: true });
     p.label(786, 583, 4.6, 'CHANNEL');
     k('NAV', 759.5, 600); k('NUDGE', 785.5, 600); k('FOCUS', 811.5, 600);
     k('BANK <', 773, 631, '', { icon: '\u25c0' }); k('BANK >', 799, 631, '', { icon: '\u25b6' });
