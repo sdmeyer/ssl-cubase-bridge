@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.45.0: The Mixer's Shortcuts menu is now **Options**: segmented or **plasma meters**, in green or
+  amber; each track's **colour and name** below the fader, above it or off; and the shortcut keys,
+  each shown on its button. Folded, DYNAMICS and EQ sit bar on bar; open, there is less room between
+  the last dynamics controls and EQ. A strip with no dynamics shows the VU and its LEDs in the same
+  outline as its knobs. Fixed: the shortcut keys couldn't be changed while the menu was folded into
+  More. The Cubase scripts are unchanged.
 - v0.44.0: The Mixer's sections stand apart: **INSERTS, DYNAMICS and EQ each start with a raised light
   bar**, with the same room above and below the name. Every knob's value is in a **box of one width
   with its unit inside**, and kilohertz reads 5.5 kHz (it was 5.5k Hz); values from 100 up have no

@@ -455,6 +455,73 @@ def test_values_show_their_unit_in_the_box():
         world()
 
 
+def test_mixer_options():
+    """Options: the meters' type and colour, the name plate and the keys, all remembered"""
+    def state():
+        return PAGE.evaluate("""() => { const s = document.querySelector('.strip'), c = document.getElementById('strips').classList, t = s.querySelector('.tname'), z = s.querySelector('.track').getBoundingClientRect();
+          return { plasma: c.contains('plasma'), amber: c.contains('amber'), bars: s.querySelectorAll('.mtr .col > i').length, gas: s.querySelectorAll('.mtr .col > b').length,
+                   name: t.getBoundingClientRect().height > 0 ? t.textContent : null, fader: Math.round(z.height), below: t.getBoundingClientRect().top - z.bottom }; }""")
+    def pick(o, v):
+        PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
+    PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    go("mixer.html")
+    wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+    a = state()
+    assert not a["plasma"] and not a["amber"] and a["bars"] == 48 and a["name"] == PAGE.inner_text(".strip .lcd .name") and a["below"] > 0, a
+    PAGE.click("#mixOptions > summary")
+    pick("meter", "plasma"); pick("meterCol", "amber"); pick("names", "off")
+    PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("g")
+    assert PAGE.inner_text('[data-setkey="wide"]') == "G"
+    PAGE.keyboard.press("Escape")
+    assert not PAGE.evaluate("() => document.getElementById('mixOptions').open")
+    go("mixer.html")
+    wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+    b = state()
+    assert b["plasma"] and b["amber"] and b["gas"] == 2 and b["bars"] == 0 and b["name"] is None and b["fader"] == a["fader"], (a, b)
+    PAGE.keyboard.press("g")
+    assert PAGE.locator("#strips.wide").count() == 1
+    PAGE.keyboard.press("g")
+    PAGE.click("#mixOptions > summary")
+    pick("meter", "seg"); pick("meterCol", "green"); pick("names", "above")
+    up = state()
+    assert up["below"] < 0 and up["name"] and up["fader"] == a["fader"], up
+    pick("names", "below")
+    PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("w")
+    PAGE.mouse.click(2200, 600)
+    assert not PAGE.evaluate("() => document.getElementById('mixOptions').open") and state() == a
+    PAGE.set_viewport_size({"width": 1500, "height": 900})       # folded into More, it still works
+    wait("in More", lambda: PAGE.locator("#moreMenu #mixOptions").count() == 1)
+    PAGE.click("#moreMenu > summary"); PAGE.click("#mixOptions > summary")
+    pick("meter", "plasma")
+    assert state()["plasma"] and PAGE.locator('#mixOptions [data-val="plasma"].on').count() == 1
+    PAGE.click('[data-setkey="eq"]'); PAGE.keyboard.press("q")
+    assert PAGE.inner_text('[data-setkey="eq"]') == "Q"
+    PAGE.click('[data-setkey="eq"]'); PAGE.keyboard.press("e")
+    pick("meter", "seg")
+
+
+def test_section_bars_sit_close():
+    """DYNAMICS and EQ folded: bar on bar, on every strip; open: little room after the last controls"""
+    js = """() => [...document.querySelectorAll('.strip')].filter(s => s.querySelector('.eqb')).map(s => { const r = q => s.querySelector(q).getBoundingClientRect();
+      return [r('.eqb .bhead').top - r('.dynb .bhead').bottom, r('.eqb .bhead').top - Math.max(...[...s.querySelectorAll('.dynb .row:last-child .cell > *')].map(e => e.getBoundingClientRect().bottom))]; })"""
+    full = "|".join("%d~400~1.0~K%d" % (k, k) for k in list(range(13)) + [22, 23, 25, 26, 27, 28, 29]) + "|b23~1|b24~1|b22~1"     # no Hold
+    u = build()["uf8"]
+    u.on_midi(sx(0x38, 0x52, 0, 1, *T(full)))
+    u.on_midi(sx(0x38, 0x52, 1, 1, *T("12~500~0.0 dB~In|22~500~0.0 dB~Out")))
+    try:
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").nth(0).locator(".knob").count() > 5)
+        assert PAGE.evaluate(js)[0][1] <= 12, PAGE.evaluate(js)
+        assert PAGE.locator(".strip").nth(1).locator(".grrow.blank .led").count() == 10
+        PAGE.keyboard.press("d")
+        PAGE.wait_for_timeout(300)
+        r = PAGE.evaluate(js)
+        PAGE.keyboard.press("d")
+        assert len(r) >= 2 and all(0 <= x[0] <= 1.5 for x in r), r
+    finally:
+        world()
+
+
 def test_strips_are_square_until_wide_and_values_never_touch():
     go("mixer.html")
     wait("values", lambda: PAGE.locator(".vw").count() > 0)

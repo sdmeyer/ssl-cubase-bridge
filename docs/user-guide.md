@@ -244,7 +244,7 @@ treat it.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. **Dynamics** and **EQ** in the top bar (or a click on a section's
     heading) show or hide that section on every strip; keys **D** and **E** do the same, and
-    **Shortcuts** in the bar sets other keys. The app remembers both. A section the plug-in has
+    **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
     click its heading to open it anyway. The DYNAMICS and EQ headings are always there, and every DYNAMICS section is as tall as the tallest, so the EQ headings
     share a line across the strips. The knob areas scroll together: the wheel over any strip moves
@@ -263,6 +263,9 @@ treat it.
   **Faders** in the top bar (key **F**) hides or shows the faders and pan on every strip.
   **Wide** (key **W**) lets the strips widen to fill the window; off, they are 150 px with square
   screens, as on the UF8. The app remembers it.
+  **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
+  (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
+  knob) or nowhere. The app remembers these too.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

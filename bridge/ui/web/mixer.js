@@ -101,7 +101,16 @@
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   if (keysFor.wide === undefined) keysFor.wide = 'w';
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
-  // F (Shortcuts): the pan and fader area at the foot of every strip hidden or shown; no heading for it
+  // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader
+  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : view.names || 'below'; }
+  function setOption(o, v) { view[o] = v; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
+  function applyOptions() {
+    stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
+    stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
+    stripsEl.classList.toggle('named', option('names') !== 'off');
+    stripsEl.classList.toggle('nameup', option('names') === 'above');
+  }
+  // F: the pan and fader area at the foot of every strip hidden or shown; no heading for it
   function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
   // W (Wide): the strips widen to fill the window; off (to start with), 150 px and square screens as on the UF8
   function setWide(on) { view.wide = on; save('mixer.view', view); applyWide(); paintFoldBar(); }
@@ -125,7 +134,7 @@
     paintFoldBar(); redraw();
   }
   function setList(on) { view.list = on; save('mixer.view', view); paintFoldBar(); redraw(); }
-  var foldBar = document.getElementById('foldBar');
+  var foldBar = document.getElementById('bar');     // the whole bar: Options moves into its More menu in a narrow window
   function paintFoldBar() {
     if (!foldBar) return;
     foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
@@ -135,20 +144,33 @@
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
       b.title = b.title.replace(/ \(key [^)]*\)$|$/, ' (key ' + keyName(keysFor[w]) + ')');
     });
+    foldBar.querySelectorAll('[data-setkey]').forEach(function (b) {
+      var w = b.getAttribute('data-setkey');
+      b.textContent = capturing === w ? 'press a key\u2026' : keyName(keysFor[w]);
+      b.setAttribute('aria-label', b.parentNode.firstElementChild.textContent + ': ' + keyName(keysFor[w]) + '. Change key');
+    });
+    foldBar.querySelectorAll('[data-opt]').forEach(function (b) {
+      var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
   }
   var capturing = null;                           // which fold is waiting for a new key
   if (foldBar) {
     foldBar.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]');
+      var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]');
+      if (o) { setOption(o.getAttribute('data-opt'), o.getAttribute('data-val')); return; }
       if (k) {
         e.stopPropagation();
         capturing = k.getAttribute('data-setkey');
-        k.textContent = 'press a key\u2026';
+        paintFoldBar();
         return;
       }
       if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide); else setFold(w, !fold[w]); }
     });
     paintFoldBar();
+    // a click anywhere else, or Esc, closes Options (inside the More menu it stays part of it)
+    var optMenu = document.getElementById('mixOptions');
+    document.addEventListener('click', function (e) { if (optMenu.open && !optMenu.contains(e.target)) { optMenu.open = false; capturing = null; paintFoldBar(); } });
   }
   document.addEventListener('keydown', function (e) {
     if (capturing) {
@@ -158,11 +180,10 @@
         ['dyn', 'eq', 'ins', 'fader', 'wide'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
         keysFor[capturing] = k; save('mixer.foldKeys', keysFor);
       }
-      var el = foldBar.querySelector('[data-setkey="' + capturing + '"]');
-      if (el) el.textContent = 'Change key';
       capturing = null; paintFoldBar();
       return;
     }
+    if (e.key === 'Escape' && document.getElementById('mixOptions').open) { document.getElementById('mixOptions').open = false; return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('.modal:not([hidden])')) return;
     var t = e.target;
@@ -226,6 +247,13 @@
     return rows.some(function (r) { return r[2].some(function (it) { return typeof it === 'string' ? m.keys[it.split(':')[1]] !== undefined : !!m.controls[it[0]]; }); });
   }
   var BLANK = '<div class="scope blank" aria-hidden="true"></div>';      // where a meter or graph would be
+  // the VU and its LEDs on a strip with no dynamics: their outlines only, as an unmapped knob's
+  function blankDyn() {
+    return '<div class="grrow blank" aria-hidden="true"><svg class="scope blank" viewBox="36 0 100 70"><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4' + [0, 2, 4, 6, 10, 14, 20].map(function (db) {
+      var a = (40 - db * 4) * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+      return 'M' + (86 + 56 * s).toFixed(1) + ' ' + (66 - 56 * c).toFixed(1) + 'L' + (86 + 62 * s).toFixed(1) + ' ' + (66 - 62 * c).toFixed(1);
+    }).join('') + '"/><circle cx="86" cy="66" r="3.5"/></svg><div class="grled">' + GR_DB.map(function (db) { return '<i class="led"></i><span>' + db + '</span><i class="led"></i>'; }).join('') + '</div></div>';
+  }
   function grOf(m, which) {
     if (!m.gr) return 0;
     if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
@@ -316,7 +344,7 @@
   function dynBlock(m, i, rows, vu, named) {
     var fd = isFolded(i, 'dyn', m), has = anyMapped(rows, m);
     return '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead('dyn', 'DYNAMICS', has ? headKey('22', 'IN', m.keys) : '', fd) +
-           '<div class="brows">' + (vu || '<div class="grrow">' + BLANK + '</div>') + rowsHtml(rows, m, named) + '</div></div>';
+           '<div class="brows">' + (vu || blankDyn()) + rowsHtml(rows, m, named) + '</div></div>';
   }
   // PLUGIN off on the UF8: the sends instead of the plug-in's controls, two to a row, as many as
   // the strip with the most sends uses
@@ -410,12 +438,18 @@
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
-      '<div class="mtr"><div class="col" data-lv="0">' + new Array(25).join('<i></i>') + '</div><div class="col" data-lv="1">' + new Array(25).join('<i></i>') + '</div></div>' +
-      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div></div>';
+      '<div class="mtr"><div class="col" data-lv="0">' + lvBars() + '</div><div class="col" data-lv="1">' + lvBars() + '</div></div>' +
+      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
+      '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div></div>';
   }
 
   // ---------------------------------------------------------------- meters, every update
-  function lvColour(i, n) { return i > n * 0.86 ? '#e0524f' : i > n * 0.68 ? '#e0b030' : '#3fbf5f'; }
+  // segmented: 24 blocks, warmer towards the top; plasma: one glowing bar, a single colour (mixer.css)
+  function lvBars() { return option('meter') === 'plasma' ? '<b></b>' : new Array(25).join('<i></i>'); }
+  function lvColour(i, n) {
+    var amber = view.meterCol === 'amber';
+    return i > n * 0.86 ? '#e0524f' : i > n * 0.68 ? (amber ? '#f2702c' : '#e0b030') : amber ? '#f09a34' : '#3fbf5f';
+  }
   function meters(el, m) {
     var lv = Math.max(0, Math.min(1, (m.level + 60) / 60));
     el.querySelectorAll('.seg').forEach(function (s) {
@@ -424,6 +458,7 @@
     });
     el.querySelectorAll('.mtr .col').forEach(function (s, j) {
       var n = Math.round(lv * 24) - j, c = s.children;
+      if (c[0].nodeName === 'B') { c[0].style.transform = 'scaleY(' + lv.toFixed(3) + ')'; return; }
       for (var k = 0; k < c.length; k++) c[k].style.background = k < n ? lvColour(k, 24) : '#161718';
     });
     ['comp', 'gate'].forEach(function (w) {
@@ -604,10 +639,11 @@
   // (until you drag it: a third or so of the window, 400 px at most)
   var FOOT_MIN = 230, footMine = load('mixer.footH', null), footH = 0;
   function footWant() { return footMine || Math.min(400, stripsEl.clientHeight * 0.36); }
-  function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300); }   // leave the screen, inserts and some knobs
+  function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300 - (option('names') !== 'off' ? 24 : 0)); }   // leave the screen, inserts and some knobs
   function setFoot(h, keep) {
     footH = Math.round(Math.max(FOOT_MIN, Math.min(footMax(), h)));
     stripsEl.style.setProperty('--footH', footH + 'px');
+    if (built.length) { fitZones(); moreHints(); }
     if (keep) { footMine = footH; save('mixer.footH', footH); }
   }
   setFoot(footWant());
@@ -627,6 +663,7 @@
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   }, true);
   stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) { footMine = null; save('mixer.footH', null); setFoot(footWant()); } });
+  applyOptions();
   applyFoot();
   applyWide();
   window.addEventListener('resize', function () { if (built.length) fitZones(); });

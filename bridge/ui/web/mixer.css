@@ -33,14 +33,25 @@ body.mixer { overflow: hidden; }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .foldbar kbd { font: 600 10px/1 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
 .keymenu { position: relative; }
-.keymenu summary { list-style: none; cursor: pointer; color: var(--muted); padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.keymenu summary { list-style: none; cursor: pointer; box-sizing: border-box; min-height: 30px; width: max-content; padding: 0 10px; display: flex; align-items: center; gap: 7px;
+  color: var(--text); font-size: 13px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--ctl); }
+.keymenu summary::after { content: ""; width: 5px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.keymenu[open] summary { border-color: var(--sel); }
 .keymenu summary::-webkit-details-marker { display: none; }
 .keymenu summary:hover { color: var(--text); background: var(--hover); }
-.keymenu .pop { position: absolute; top: 36px; left: 0; z-index: 20; width: 260px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--sh2); }
+.keymenu .pop { position: absolute; top: 36px; left: 0; z-index: 20; width: 290px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--sh2); }
 .keymenu .pop p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .keymenu .pop p.hint { margin: 8px 0 0; }
 .keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.keymenu .pop button { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.keymenu .pop button { min-height: 28px; min-width: 34px; padding: 0 10px; font-size: 12px; }
+.keymenu .pop b { display: block; font-size: 12px; margin-top: 14px; }
+.keymenu .pop b:first-child { margin-top: 0; }
+.keymenu .pop div > span:first-child { font-size: 13px; }
+.pick2 { display: inline-flex; }
+.keymenu .pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
+.keymenu .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.keymenu .pick2 button:last-child { border-radius: 0 6px 6px 0; }
+.keymenu .pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
 
 .strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
@@ -365,6 +376,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* v0.43: every knob's place on every strip; a dashed outline where nothing is mapped (a square one
    for a switch), as tall as a knob with its label and value so the rows keep their lines */
 .cell.no { min-height: 67px; }
+.dynb .row:last-child .ritems:last-child .cell.no { min-height: 49px; }      /* nothing below it to line up with */
 .cell.no.sq { min-height: 49px; }
 .cell.no.sq .hole { width: 20px; height: 20px; margin: 7px 0 0; border-radius: 3px; }
 .scope.blank { background: none; border: 1px dashed #43464c; aspect-ratio: 172 / 70; }
@@ -382,6 +394,31 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 0 #17181a, 0 -1px 0 #17181a; }
 .bhead b { color: #f2f3f5; }
 .sec.ins { padding: 0 7px 9px; gap: 8px; }
-.izone { padding-top: 0; gap: 9px; }
+.izone { padding-top: 0; gap: 0; }
+/* folded, DYNAMICS' bar sits on EQ's; open, a little room after its last controls */
+.dynb { box-sizing: border-box; padding-bottom: 5px; }
+.dynb.folded { padding-bottom: 0; }
 /* a black knob's dot (GATE / EXP, LF): black with a light rim */
 .rlab i.dk { width: 7px; height: 7px; box-shadow: inset 0 0 0 1px #9a9da3; }
+
+/* v0.45: no dynamics on a strip: the VU and its LEDs in the outline of an unmapped knob */
+svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stroke-width: 1; }
+.grrow.blank .led { box-sizing: border-box; background: none; border: 1px solid #43464c; box-shadow: none; }
+.grrow.blank .led::after { display: none; }
+.grrow.blank span { color: #565a61; }
+/* plasma meters: a bar of glowing gas behind dark glass, brightest along its middle, one colour */
+#strips { --gas: #35d768; --gas2: #b9ffcb; --gas0: #0c1a10; }
+#strips.amber { --gas: #ff7d1c; --gas2: #ffd09a; --gas0: #1e1209; }
+.plasma .mtr { gap: 3px; padding: 1px 2px; background: #060607; }
+.plasma .mtr .col { display: block; position: relative; background: linear-gradient(90deg, #060607, var(--gas0) 50%, #060607); }
+.plasma .mtr .col b { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%; transition: transform 70ms linear;
+  background: linear-gradient(90deg, var(--gas), var(--gas2) 50%, var(--gas)); box-shadow: 0 0 4px var(--gas); }
+@media (prefers-reduced-motion: reduce) { .plasma .mtr .col b { transition: none; } }
+/* the track's colour and name along the foot of the strip, or the top of the fader area; the fader
+   keeps its length */
+.tname { display: none; }
+.named .tname { display: block; flex: none; box-sizing: border-box; height: 24px; margin: 2px -6px -8px; padding: 0 6px; line-height: 23px; border-top: 1px solid #0c0d0e;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; }
+.nameup .tname { order: -1; margin: -9px -6px 3px; border-top: 0; border-bottom: 1px solid #0c0d0e; }
+.nameup .grip::before { background: rgba(0,0,0,.55); }
+.named .foot { height: calc(var(--footH) + 24px); }
