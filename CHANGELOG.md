@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.5: Controllers page: the UF8's key lamps are drawn in the colours the DAW Control page
+  shows. A key the scripts light dim but in its colour (PLUGIN and CHANNEL on, the chosen
+  NAV / NUDGE / FOCUS, TRIM, TOUCH, LATCH) was drawn from the LED's lowest step, nearly black;
+  now it's its full colour. Lit keys use their exact colour; a dim LAYER key, a bypassed slot
+  and READ / WRITE waiting are dimmed as DAW Control dims them; dim white is unchanged.
 - v0.33.4: README: the videos link goes to the SSL Bridge playlist on YouTube.
 - v0.33.3: Documentation: screenshots of every page (`docs/images/`) in the README, with a
   Screens gallery at the top; the README's summary mentions the Mixer; updating is now a

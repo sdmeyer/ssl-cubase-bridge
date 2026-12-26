@@ -87,7 +87,13 @@ class PaintMixin:
         st = self.gleds[bid] if (self.host or bid not in LAYER_KEYS) else 0
         if bid == FLIP_KEY and self.orch:
             st = 0                               # no FLIP on LAYER 3
-        for fr in lamp_frames(bid, st, self.gcolour.get(bid, (127, 127, 127))):
+        rgb = self.gcolour.get(bid, (127, 127, 127))
+        try:
+            from ui import mirror
+            mirror.uf8_lamp(bid, rgb)            # the Controllers page draws it in this colour
+        except Exception:
+            pass
+        for fr in lamp_frames(bid, st, rgb):
             self.dev.send(fr)
 
     def paint_ring(self):

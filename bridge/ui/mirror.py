@@ -38,6 +38,42 @@ def _led_rgb(a, b):
     return [c(a), c(a >> 4), c(b)]
 
 
+# The colour each UF8 key lamp is meant to show (the colour the DAW Control page draws it in),
+# from the bridge as it paints the lamp: the LED's 4-bit levels alone come out too dark on screen.
+_UF8_INTENT = {}
+# keys whose dim lamp still means "shown in its colour" (PLUGIN and CHANNEL on, the chosen
+# encoder mode, TRIM / TOUCH / LATCH): full colour, as DAW Control draws them; any other dim
+# colour (a LAYER key not in use, a bypassed slot, READ / WRITE waiting) is drawn dim
+_DIM_SHOWN = {"PLUG-IN", "CHANNEL", "NAV", "NUDGE", "FOCUS", "TRIM", "TOUCH", "LATCH"}
+
+
+def _to255(c):
+    return [min(255, x * 2 + (x >> 6)) for x in c]
+
+
+def _lamp_shown(name, a, b, decoded):
+    """the colour to draw a UF8 key lamp: its own colour (as DAW Control shows it) when lit, or
+    when dim but coloured on a key that shows its colour dim; else dimmed as DAW Control does"""
+    want = _UF8_INTENT.get(name)
+    nib = (a & 0x0F, a >> 4 & 0x0F, b & 0x0F)
+    if not want or not any(nib):
+        return decoded
+    if max(nib) > 1:                                     # lit
+        return list(want)
+    if want[0] == want[1] == want[2]:                    # dim white: as the LED shows it
+        return decoded
+    if name in _DIM_SHOWN:
+        return list(want)
+    return [round(x * 0.32 + 28 * 0.68) for x in want]   # dim, as DAW Control draws a dim LAYER key
+
+
+def uf8_lamp(bid, rgb127):
+    """the bridge is about to paint UF8 key `bid` in rgb127 (0-127): the colour it is meant to show"""
+    name = UF8_KEYS.get(bid)
+    if name:
+        _UF8_INTENT[name] = _to255(rgb127)
+
+
 def _text(bs):
     return "".join(chr(x) if 32 <= x < 127 else ("" if x == 0 else " ") for x in bs).rstrip()
 
@@ -143,7 +179,7 @@ def _uf8_out(st, f):
         if where[0] == "key":
             name = UF8_KEYS.get(where[1])
             if name:
-                st["keys"][name] = rgb
+                st["keys"][name] = _lamp_shown(name, f[5], f[6], rgb)
         elif where[0] == "strip":
             st["strips"][where[1]][("solo", "cut", "sel")[where[2]]] = rgb
         else:

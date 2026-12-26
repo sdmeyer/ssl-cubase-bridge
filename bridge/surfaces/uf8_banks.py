@@ -54,7 +54,9 @@ class BanksMixin:
             return
         on = SC.own_colour("uf8", "Soft-key bank: chosen", (127, 90, 0))
         off = SC.own_colour("uf8", "Soft-key bank: others", WHITE_127)
+        from ui import mirror
         for n, bid in enumerate(BANK_KEYS, 1):
+            mirror.uf8_lamp(bid, on if n == self.bank else off)
             for fr in lamp_frames(bid, 2 if n == self.bank else 1, on if n == self.bank else off):
                 self.dev.send(fr)
 
