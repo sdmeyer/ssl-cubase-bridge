@@ -46,7 +46,7 @@ library/             plugins/ (each plug-in's controls, by class ID), instrument
                      graph do by themselves), cc_presets.json (MIDI CC profiles), baseline/
                      (default plug-in names, kinds and links), scans/ (scans to add: see its README)
 tests/               run.py runs everything (see Tests)
-assets/              SSLBridge.icns, the app's icon (a UF8 screen: tools/make_icon.py)
+assets/              SSLBridge.icns, the app's icon (four strips: tools/make_icon.py)
 tools/               build_scripts.py (joins the script and page parts), gen_protocol_doc.py, make_icon.py,
                      build_library.py + auto_defaults.js + run_engine.js (the library),
                      import_installed.py (another copy's scans and settings into the library),

@@ -76,7 +76,7 @@ esac
 APP="$HOME/Applications/SSL Bridge.app"
 VER=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' bridge/ssl_bridge.py)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp assets/SSLBridge.icns "$APP/Contents/Resources/SSLBridge.icns" 2>/dev/null || true   # a UF8 screen (tools/make_icon.py)
+cp assets/SSLBridge.icns "$APP/Contents/Resources/SSLBridge.icns" 2>/dev/null || true   # tools/make_icon.py
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

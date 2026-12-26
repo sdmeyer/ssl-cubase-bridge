@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.43.1: A new **app icon**: four strips with their coloured screens and faders. The Dock shows it
+  while the app runs; run `./setup.sh` once for Finder and Spotlight. The Cubase scripts are
+  unchanged.
 - v0.43.0: The drawings, closer to the hardware. The **UC1** has the lines between its sections (HF /
   HMF, EQ with its E and IN keys, LMF / LF, the dynamics IN key to its meter), on Controllers and
   Plugins, in the same grey as the UF8's. The circle through the UF1's **NAV** keys and the UF8's

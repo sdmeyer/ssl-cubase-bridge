@@ -810,6 +810,21 @@ def _maximize(win):
         print("couldn't maximize the window: %s" % e, flush=True)
 
 
+def _dock_icon():
+    """the app's own icon in the Dock while it runs, whichever Python opened the window"""
+    try:
+        from AppKit import NSApplication, NSImage
+        from PyObjCTools import AppHelper
+
+        def show():
+            im = NSImage.alloc().initWithContentsOfFile_(os.path.join(ROOT, "assets", "SSLBridge.icns"))
+            if im is not None:
+                NSApplication.sharedApplication().setApplicationIconImage_(im)
+        AppHelper.callAfter(show)
+    except Exception as e:                       # the default icon then
+        print("couldn't set the Dock icon: %s" % e, flush=True)
+
+
 def main():
     print("SSL Bridge app: Python %s, folder %s" % (sys.version.split()[0], ROOT), flush=True)
     try:
@@ -841,6 +856,7 @@ def main():
         win = webview.create_window("SSL Bridge", url, width=w, height=h, min_size=(900, 420),
                                     background_color="#101113")
         win.events.shown += lambda: _maximize(win)
+        win.events.shown += _dock_icon
         webview.start(private_mode=False)            # keeps the page's settings between runs
     if _child and _child.poll() is None:             # a bridge this app started stops with it
         stop()
