@@ -31,8 +31,6 @@
     m.innerHTML = '';
     var head = el('div', 'head'), h = el('div');
     h.appendChild(el('h1', '', 'MIDI CC layer'));
-    h.appendChild(el('div', 'meta', 'UF8 LAYER 3: the faders, V-Pots and soft keys send MIDI CCs on the \u201c' + d.port +
-      '\u201d port, channel ' + d.channel + '. Record-enable the instrument track in Cubase.'));
     if (window.Faces && Faces.followToggle) { var fr = el('div', 'titlerow'); fr.appendChild(h.firstChild); fr.appendChild(Faces.followToggle()); h.insertBefore(fr, h.firstChild); }
     head.appendChild(h); m.appendChild(head);
     // every profile on a button: yours and the suggested ones (library/cc_presets.json)

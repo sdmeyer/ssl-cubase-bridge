@@ -15,9 +15,9 @@
       sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();
       $('crumb').textContent = {
-        instruments: 'UF8 LAYER 2: five pages (SOFT 1\u20135), each with 8 faders, 8 V-Pots and the 8 soft keys above the screens',
+        instruments: '',
         plugins: 'What each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ',
-        midicc: 'UF8 LAYER 3: the faders, V-Pots and soft keys as MIDI CC controllers',
+        midicc: '',
         keys: 'The UF8\u2019s and UF1\u2019s keys: colours, commands, the UF8\u2019s soft-key banks and the UF1\u2019s USER 1\u20133 modes (V-Pots and keys)',
         softkeys: 'The UF8\u2019s top soft keys in five banks (SOFT 1\u20135), and the UF1\u2019s USER keys' }[s];
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
@@ -310,7 +310,7 @@
     h.appendChild(nb);
     var meta = [cur.friendly ? cur.name : '', cur.vendor, cur.params.length + ' controls', 'scanned ' + (cur.taken || '?'), cur.cid]
       .filter(Boolean).join(' \u00b7 ');
-    h.appendChild(el('div', 'meta', meta + (extraMeta || '')));
+    if (sec !== 'instruments') h.appendChild(el('div', 'meta', meta + (extraMeta || '')));   // Instruments: the name alone (v0.33.9)
     head.appendChild(h);
     var acts = el('div', 'actions');
     (actions || []).forEach(function (b) { acts.appendChild(b); });
