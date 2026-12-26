@@ -248,9 +248,9 @@ treat it.
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
     click its heading to open it anyway. The DYNAMICS and EQ headings are always there, and every DYNAMICS section is as tall as the tallest, so the EQ headings
     share a line across the strips. The knob areas scroll together: the wheel over any strip moves
-    them all. Values show one decimal at most (kilohertz as 5.4k), with the unit small beside the
-    readout (a word such as OUT shows alone); the labels are all one size. A line above EQ
-    separates it from DYNAMICS, as the line above DYNAMICS does from the inserts. The value of the
+    them all. Values show one decimal at most and none from 100 up, with the unit beside the
+    number in the same box (5.5 kHz; a word such as OUT
+    shows alone). A raised light bar heads each of INSERTS, DYNAMICS and EQ. The value of the
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8

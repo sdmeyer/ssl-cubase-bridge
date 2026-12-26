@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.44.0: The Mixer's sections stand apart: **INSERTS, DYNAMICS and EQ each start with a raised light
+  bar**, with the same room above and below the name. Every knob's value is in a **box of one width
+  with its unit inside**, and kilohertz reads 5.5 kHz (it was 5.5k Hz); values from 100 up have no
+  decimal. The GATE / EXP and LF dots are black, as their knobs. The Cubase scripts are unchanged.
 - v0.43.1: A new **app icon**: four strips with their coloured screens and faders. The Dock shows it
   while the app runs; run `./setup.sh` once for Finder and Spotlight. The Cubase scripts are
   unchanged.

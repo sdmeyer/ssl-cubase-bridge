@@ -50,7 +50,6 @@ body.mixer { overflow: hidden; }
 .strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
 .strip.empty { opacity: .45; }
-.sec { border-bottom: 1px solid #62656c; }
 .cap { font-size: 11px; letter-spacing: .08em; color: #b9bcc2; padding: 0 2px 3px; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 
 /* the UF8 screen */
@@ -122,7 +121,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
 .block.out .fold b { color: #a0a4ab; }
-.bhead { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #55585f; padding-bottom: 3px; }
+.bhead { display: flex; align-items: center; gap: 6px; }
 .bhead b { font-size: 11px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
 .fold svg { transition: transform .12s; }
@@ -297,7 +296,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* the parameter last turned: its value in peach */
 .cell .v.hot { color: var(--on); }
 /* INSERTS heads its section like DYNAMICS and EQ; the chevron points down while the full list shows */
-.sec.ins .bhead { margin-bottom: 4px; }
 .sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
 .sec.ins .fold[aria-expanded="true"] svg { transform: none; }
 /* the shown insert: power and name; replace and remove on hover or keyboard focus */
@@ -306,15 +304,16 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.31: Cubase's own channel */
 .li.cube .n { font-weight: 700; }
-/* every label the same size; the unit sits small beside the value's readout (dB, Hz, ms) */
+/* every label the same size; the value and its unit in one box, every box the same width, with room
+   for -12.0 dB or 15.5 kHz */
 .cell .l, .pot .l { line-height: 13px; }
-.vw { display: flex; justify-content: center; align-items: baseline; gap: 1px; height: 14px; }
-.vw .v { padding: 0 2px; letter-spacing: 0; }
-.vw .u { font-size: 9px; line-height: 1; color: #9a9da3; letter-spacing: 0; white-space: nowrap; }
+.vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; margin-top: 1px; display: flex; justify-content: center; align-items: baseline; gap: 1px;
+  overflow: hidden; background: rgba(0,0,0,.34); border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.06); }
+.vw .v { padding: 0; font-size: 10px; letter-spacing: -.25px; background: none; box-shadow: none; }
+.vw .u { font-size: 7.5px; line-height: 1; color: #a4a8b0; letter-spacing: -.1px; white-space: nowrap; }
 /* one vertical rhythm: 8 between rows and blocks, 3 inside a row, 2 inside a control */
 .izone { gap: 10px; }
 .block, .brows { gap: 8px; }
-.bhead { padding-bottom: 4px; }
 .row { gap: 3px; }
 .cell { gap: 2px; justify-content: flex-start; }
 .hole { margin: 4.5px 0 0; }
@@ -326,8 +325,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* a section heading with nothing under it (no dynamics to give, no EQ): kept so the lines match */
 .block.none .bhead b { color: #a0a4ab; }
 .block.none .fold svg { opacity: .4; }
-/* a line above EQ as above DYNAMICS (the inserts' edge), between the two sections */
-.izone .block.eqb { border-top: 1px solid #62656c; margin: 0 -7px; padding: 8px 7px 0; }
 
 /* v0.38: a strip with room (a window about 1720 px or wider): switches beside their knobs, the EQ's
    band names beside their rows, so more of the plug-in shows without scrolling */
@@ -344,11 +341,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* Wide, in a low window: a shorter screen at the top of the strips */
 .wide .strip { flex: 1 1 0; min-width: 150px; max-width: 240px; }
 @media (max-height: 820px) { .wide .lcdwrap { padding: 4px; } .wide .lcd { height: 104px; } .wide .lcd .mid { padding: 4px 6px 2px; } }
-/* 150 px strips: a dB value under each of three knobs, none touching the next */
-#strips:not(.wide) .vw .v { font-size: 10.5px; padding: 0 1.5px; }
-#strips:not(.wide) .vw .u { font-size: 8px; }
-#strips:not(.wide) .vw { gap: 0; }
-
 /* v0.40: the dynamics LEDs beside the VU, as on the UC1: gain reduction in dB, the compressor's on
    the left (red from 14), the gate's on the right. Domed, with a glow in their colour while lit */
 .grrow { display: flex; gap: 6px; align-items: stretch; height: 62px; }
@@ -372,7 +364,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.43: every knob's place on every strip; a dashed outline where nothing is mapped (a square one
    for a switch), as tall as a knob with its label and value so the rows keep their lines */
-.cell.no { min-height: 65px; }
+.cell.no { min-height: 67px; }
 .cell.no.sq { min-height: 49px; }
 .cell.no.sq .hole { width: 20px; height: 20px; margin: 7px 0 0; border-radius: 3px; }
 .scope.blank { background: none; border: 1px dashed #43464c; aspect-ratio: 172 / 70; }
@@ -383,3 +375,13 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
   .sws .cell.no.sq { min-height: 16px; }
   .sws .cell.no.sq .hole { width: 12px; height: 12px; margin: 2px 1px; border-radius: 2px; }
 }
+
+/* v0.44: INSERTS, DYNAMICS and EQ each start with a raised light bar, edge to edge, its text in the
+   middle; the same room under each */
+.bhead { box-sizing: border-box; flex: none; height: 28px; margin: 0 -7px; padding: 0 7px; background: linear-gradient(180deg, #5b5e66, #4a4d54);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 0 #17181a, 0 -1px 0 #17181a; }
+.bhead b { color: #f2f3f5; }
+.sec.ins { padding: 0 7px 9px; gap: 8px; }
+.izone { padding-top: 0; gap: 9px; }
+/* a black knob's dot (GATE / EXP, LF): black with a light rim */
+.rlab i.dk { width: 7px; height: 7px; box-shadow: inset 0 0 0 1px #9a9da3; }

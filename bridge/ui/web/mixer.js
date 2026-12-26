@@ -42,7 +42,7 @@
               ['BANDS ON', 'add', ['key:44:HF', 'key:43:HMF', 'key:42:LMF'], null],
               ['', 'add', ['key:41:LF'], null]];
   var CAP = { flt: '#c9cbd0', comp: '#9da0a6', gate: '#26272a', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#2b2c30', add: '#6b6e75' };
-  var DOT = { flt: '#c9cbd0', comp: '#d6d8dc', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#8a8d93', add: '#8a8d93' };
+  var DOT = { flt: '#c9cbd0', comp: '#d6d8dc', gate: '#17181a', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#17181a', add: '#8a8d93' };
   var TYP = { cubase: 'CH', strip: 'CS', eq: 'EQ', comp: 'DYN', fx: 'FX', other: '' };
   var MARKS = [['12', 0], ['6', 10.8], ['0', 21.1], ['5', 31.9], ['10', 42.1], ['20', 57.3], ['30', 69.3], ['40', 80.7], ['60', 91.5], ['\u221e', 100]];
 
@@ -76,22 +76,18 @@
     return null;
   }
   function plain(t) { return dec2(String(t || '').replace(/\s*dB\s*$/i, '')); }
-  // a knob's or send's value: one decimal at most, its unit moved to the label (Gain dB, Freq Hz);
-  // kilohertz shows as 5.4k under a "Hz" label. A value with no unit (Off) keeps the last unit seen
-  var unitSeen = {};
   function dec1(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{2,})/g, function (a) { return (+a).toFixed(1); }); }
+  // a knob's value as [number, unit], both in its box: at most one decimal, none from 100 up. 1000 Hz
+  // and more reads in kHz (5.5, kHz). A number that comes without a unit has the one last seen for that knob
+  var unitSeen = {};
   function valUnit(t, key) {
-    var s = String(t == null ? '' : t).trim(), mm = /^([-+]?\d+(?:\.\d+)?)\s*([a-zA-Z\u00b5%]+)$/.exec(s), u = '', v = s;
-    if (mm) {
-      var n = +mm[1], dec = mm[1].indexOf('.') >= 0;
-      u = mm[2];
-      if (/^khz$/i.test(u)) { u = 'Hz'; v = n.toFixed(dec ? 1 : 0) + 'k'; }
-      else if (/^hz$/i.test(u) && Math.abs(n) >= 1000) v = (n / 1000).toFixed(1) + 'k';
-      else v = dec ? n.toFixed(1) : mm[1];
-      if (key) unitSeen[key] = u;
-    } else if (/\d/.test(s)) { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
-    else v = s.replace(/\s*k?hz$|\s+k$/i, '');       // Out, Off: the word alone, no unit (and no stray k)
-    return [v, u];
+    var s = String(t == null ? '' : t).trim(), mm = /^([-+]?\d+(?:\.\d+)?)\s*([a-zA-Z\u00b5%]*)$/.exec(s);
+    if (!mm) return [/\d/.test(s) ? dec1(s) : s.replace(/\s*k?hz$|\s+k$/i, ''), ''];      // Out, Off: the word alone
+    var n = +mm[1], u = mm[2] || (key && unitSeen[key]) || '', dec = mm[1].indexOf('.') >= 0;
+    if (key && mm[2]) unitSeen[key] = u;
+    if (/^k(hz)?$/i.test(u)) u = 'kHz';
+    else if (/^hz$/i.test(u)) { u = 'Hz'; if (Math.abs(n) >= 1000) { n /= 1000; u = 'kHz'; dec = true; } }
+    return [dec ? n.toFixed(Math.abs(n) >= 99.95 ? 0 : 1) : mm[1], u];
   }
   // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
   function dec2(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{3,})/g, function (a) { return (+a).toFixed(2); }); }
@@ -222,7 +218,7 @@
     });
     return out.map(function (r) {
       return '<div class="row' + (/^(comp|gate)$/.test(r.colour) || r.label === 'MORE' || r.side ? '' : ' inl') + '">' +
-        (r.label ? '<div class="rlab"><i style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + '</div>' : '') +
+        (r.label ? '<div class="rlab"><i' + (DOT[r.colour] === '#17181a' ? ' class="dk"' : '') + ' style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + '</div>' : '') +
         '<div class="rgrp' + (r.side ? ' side' : '') + '">' + r.items + '</div></div>';
     }).join('');
   }

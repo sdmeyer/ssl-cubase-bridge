@@ -418,9 +418,41 @@ def test_start_and_stop_are_on_every_page():
         wait("Start or Stop", lambda: any(b.is_visible() for b in PAGE.locator("#bar button").all() if b.inner_text() in ("Start bridge", "Stop bridge")))
 
 
-CLASH = """() => { const v = [...document.querySelectorAll('.vw')].map(e => { const c = [...e.children].map(x => x.getBoundingClientRect());
-          return [c[0].left, c[c.length - 1].right, c[0].top, e.textContent]; });
-          return v.filter((a, i) => v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] + .5)).map(a => a[3]); }"""
+# values whose box meets the next one, or whose number and unit don't fit in their box
+CLASH = """() => { const v = [...document.querySelectorAll('.vw')].map(e => { const b = e.getBoundingClientRect(), c = [...e.children].map(x => x.getBoundingClientRect());
+          return [b.left, b.right, b.top, e.textContent, c[0].left < b.left + 1 || c[c.length - 1].right > b.right - 1]; });
+          return v.filter((a, i) => a[4] || v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] - 1)).map(a => a[3]); }"""
+
+
+def test_values_show_their_unit_in_the_box():
+    """kHz is one unit, not a k on the number; long values fit; the section bars and dots match"""
+    u = build()["uf8"]
+    shown = {3: ("5.52 kHz", "5.5|kHz"), 5: ("15500 Hz", "15.5|kHz"), 8: ("350 Hz", "350|Hz"), 10: ("47 Hz", "47|Hz"), 1: ("OUT", "OUT"),
+             2: ("-12.04 dB", "-12.0|dB"), 27: ("1200 ms", "1200|ms"), 28: ("-100.0 dB", "-100|dB"), 26: ("-40.0 dB", "-40.0|dB")}
+    rest = [k for k in list(range(13)) + [22, 23, 24, 25, 29] if k not in shown]
+    u.on_midi(sx(0x38, 0x52, 0, 1, *T("|".join(["%d~400~%s~K%d" % (k, v[0], k) for k, v in shown.items()] + ["%d~400~1.0~K%d" % (k, k) for k in rest]))))
+    try:
+        PAGE.set_viewport_size({"width": 1900, "height": 1500})
+        for wide in (False, True):
+            go("mixer.html")
+            wait("values", lambda: PAGE.locator(".strip").first.locator('[data-knob="3"]').count() == 1)
+            if wide:
+                PAGE.keyboard.press("w")
+                PAGE.wait_for_timeout(300)
+            for k, (_, want) in shown.items():
+                got = PAGE.evaluate("k => [...document.querySelector('.strip [data-knob=\"' + k + '\"]').closest('.cell').querySelector('.vw').children].map(e => e.textContent).join('|')", k)
+                assert got == want, (k, got, want)
+            assert not PAGE.evaluate(CLASH), (wide, PAGE.evaluate(CLASH))
+            bars = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.bhead')].map(h => { const r = h.getBoundingClientRect(), b = h.querySelector('b').getBoundingClientRect();
+              return [b.top - r.top, r.bottom - b.bottom, h.nextElementSibling.getBoundingClientRect().top - r.bottom, r.width]; })""")
+            assert len(bars) == 3, bars
+            for top, under, gap, w in bars:
+                assert abs(top - under) <= 1 and abs(gap - bars[0][2]) <= 1 and w == bars[0][3], bars
+        dots = PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.rlab')].filter(e => /GATE|^LF/.test(e.textContent)).map(e => getComputedStyle(e.querySelector('i')).backgroundColor)")
+        assert dots == ["rgb(23, 24, 26)"] * 2, dots
+        PAGE.keyboard.press("w")
+    finally:
+        world()
 
 
 def test_strips_are_square_until_wide_and_values_never_touch():
