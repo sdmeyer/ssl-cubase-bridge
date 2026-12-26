@@ -227,6 +227,17 @@ SETTINGS = load()
 _mtime = [os.path.getmtime(PATH) if os.path.exists(PATH) else 0.0]
 
 
+GEN = [0]                       # goes up with every change read in
+
+
+def changed_since(seen):
+    """for a controller that keeps `seen` = the GEN it last showed: (True, new GEN) when settings
+    changed since. Each keeps its own, so a save reaches all of them (one shared "did it change?"
+    told only whoever asked first, v0.36.0)."""
+    reload_if_changed()
+    return GEN[0] != seen, GEN[0]
+
+
 def reload_if_changed():
     """re-read settings.json if it was saved since; True when it was"""
     global SETTINGS
@@ -242,6 +253,7 @@ def reload_if_changed():
         log("settings: keeping the ones in use. %s" % bad)
         return False
     SETTINGS = load()
+    GEN[0] += 1
     log("settings: re-read %s" % PATH)
     return True
 

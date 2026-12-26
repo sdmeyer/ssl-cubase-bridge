@@ -50,7 +50,7 @@ MIDI protocol with Community_UC1_Bridge.js (channels 1-based):
   Note <id> ch 2 (vel)      key LED on/off for keys bound to Cubase values
 """
 
-from services import scriptcheck
+from services import scriptcheck, shift
 from ui import mirror
 import threading
 
@@ -172,6 +172,7 @@ class UC1Surface:
     # ---------------------------------------------------------- UC1 -> Cubase
 
     def on_event(self, kind, ident, value):
+        shift.use()
         # only a hand keeps the surfaces lit; a press or turn that wakes them from sleep
         # does nothing else (lights.py)
         if lights.hand("uc1", ident if kind == "b" else None, arrives=bool(value) if kind == "b" else True):
@@ -228,6 +229,10 @@ class UC1Surface:
             elif (st & 0xF0) in (0x90, 0x80) and (st & 0x0F) == CH_BUTTON and len(msg) >= 3:
                 on = (st & 0xF0) == 0x90 and msg[2] > 0
                 self.set_led(msg[1], 1 if on else 0)
+
+    def shift_held(self, on):
+        """SHIFT pressed or let go (services/shift.py): the script goes by it"""
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x13, 1 if on else 0, 0xF7])
 
     def ask_errors(self):
         """diagnostics: the script answers with the errors it caught (7D)"""

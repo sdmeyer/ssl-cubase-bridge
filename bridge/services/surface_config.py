@@ -189,7 +189,7 @@ COMMON = [
     ("Tool", "Split Tool"), ("MIDI", "Quantize"), ("Automation", "Show Used Automation (Selected Tracks)"),
 ]
 
-SHIFT = [False]                  # the UF1's SHIFT, held (it shifts the UF8's keys too)
+SHIFT = [False]                  # SHIFT, held (services/shift.py: the UF1's, or the UF8's FINE without one)
 
 # ------------------------------------------------------- the UF8's top soft-key banks
 # On the DAW Control layer, SOFT 1-5 pick one of five banks for the eight keys above the

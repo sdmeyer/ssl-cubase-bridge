@@ -274,10 +274,9 @@ has no scan of is scanned when it shows up in a slot (saved in `scans/`, as the 
 scans), and gets its starting map within seconds while the app is open. **No UC1 map** on a
 strip links to the Plugins page with that plug-in picked.
 
-**Transport** in the bar, after the page tabs: Cubase's time as the UF1 shows it (bars and
-beats or timecode, whichever Cubase sends), with rewind, forward, stop, play and record lit as
-the UF1's transport keys are, and cycle and click. It needs the UF1 connected ("No UF1"
-otherwise).
+**Transport** in the bar, after the page tabs: Cubase's time (bars and beats or timecode,
+whichever Cubase sends), with rewind, forward, stop, play, record, cycle and click lit as Cubase
+has them. It comes from Cubase's UF1 script, so it works without a UF1 too.
 
 When you pick an insert on the UF8 (the SEND / PLUGIN slot keys, or by opening its window in
 Cubase), its track's strip on the Mixer page shows that insert too.
@@ -476,7 +475,7 @@ shows. Click a key:
   the two ◀ ▶ pairs, keys 1 and 2, the NAV cross), choose **As built**, **A Cubase
   command** (its category and name as in Cubase's Key Commands; the list offers common
   ones, or type any) or **A keyboard shortcut** (sent by the bridge to the app in front;
-  same syntax as the USER keys). SHIFT is the UF1's SHIFT key. On a key with no SHIFT job
+  same syntax as the USER keys). SHIFT is the UF1's SHIFT key, or FINE held on a UF8 without a UF1. On a key with no SHIFT job
   of its own, SHIFT left alone does what the press does. The zoom pad and NAV cross keys
   change only while their centre key is lit (zoom); unlit they still select tracks and
   scroll. An orange dot marks a key you changed; **Back to as built** undoes it.
@@ -490,6 +489,29 @@ reloaded: **Studio > MIDI Remote Manager > Reload Scripts** (or restart Cubase).
 (or press Start in the app) to put your commands into the scripts. Other keys keep their
 own jobs (layers, modes, selection); any key can still be given a command in Cubase's
 MIDI Remote Mapping Assistant.
+
+## Which controllers do what
+
+Any one of the three works on its own, and so does any pair. The bridge doesn't mind what isn't
+plugged in, and the app doesn't remind you of it. The app's pages work with any of them. One
+limit: the Mixer page shows the eight tracks the UF8 is on, and only the UF8's BANK and PAGE keys
+move it, so without a UF8 it stays on the first eight.
+
+| You have | You get | What needs another controller |
+|---|---|---|
+| **UF8, UF1 and UC1** | Everything in this guide | |
+| **UF8 and UF1** | The mixer, plug-ins on the V-Pots, instruments, MIDI CC, the transport, the EQ graph | Plug-in controls on knobs of their own (UC1) |
+| **UF8 and UC1** | The mixer, plug-ins on the V-Pots and the UC1, instruments, MIDI CC. **Hold FINE for SHIFT** | Transport keys, jog wheel, USER keys and the EQ graph (UF1) |
+| **UF1 and UC1** | The selected track, transport and plug-ins on the UC1 | Eight faders, LAYERs 2 and 3, and learning a plug-in's map on the controllers (UF8): map it in the app instead |
+| **UF8 only** | The mixer, plug-ins on the V-Pots, instruments, MIDI CC. **Hold FINE for SHIFT** | Transport keys, jog wheel, USER keys and the EQ graph (UF1); plug-in controls on knobs of their own (UC1) |
+| **UF1 only** | The selected track, transport, USER keys, the EQ graph | Eight faders and LAYERs 2 and 3 (UF8); plug-in controls on knobs of their own (UC1) |
+| **UC1 only** | The selected track's channel strip, EQ, compressor and bus compressor | Faders and transport (UF8, UF1); learning a plug-in's map on the controllers (UF8): map it in the app instead |
+
+**SHIFT.** With a UF1 it's the UF1's **SHIFT** key, and it shifts the UF8's and UC1's keys too.
+**Without a UF1, hold FINE on the UF8**: everywhere this guide says SHIFT for a UF8 or UC1
+control, FINE does it. FINE is dim while it can do that and lit while you hold it. The bridge gives
+FINE no job of its own, so if you mapped it in Cubase's Mapping Assistant, a short tap still
+does that. Plug a UF1 in and FINE is an ordinary key again.
 
 ## What each controller does
 

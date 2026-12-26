@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.36.0: Every combination of controllers. **SHIFT without a UF1**: hold **FINE** on the UF8 (lit
+  while held) for everything SHIFT does on the UF8 and UC1: bypassing an insert, Redo, Save New
+  Version, Channel Settings, pre / post on sends, forgetting a learned control. A short tap is
+  still FINE, for what you mapped to it; with a UF1 connected nothing changes. The **Mixer page's
+  transport** shows Cubase's time without a UF1. Fixed: a saved colour or key change reached only
+  one of the UF8 and UF1, whichever looked first; now all of them, and lights settings with a UC1
+  alone too. SHIFT no longer stays on when its controller is unplugged while it's held. All seven
+  combinations are tested on every change, and the user guide has a table of what works with
+  which. The Cubase scripts are unchanged: no reload needed.
 - v0.35.0: Sturdier for 1.0. **A slow controller catches up**: when USB is held up, a newer fader
   position, meter, name or readout takes the place of the older one still waiting, instead of
   queueing behind it, and a controller that falls hopelessly behind is reconnected. **Nothing

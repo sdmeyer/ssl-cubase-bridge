@@ -46,6 +46,8 @@ Tick what works; note what doesn't, with the steps that make it happen.
 - [ ] PLUG-IN: the SEND keys show the selected track's inserts; a press opens the plug-in
 - [ ] LAYER 2 with an instrument track selected: SOFT 1–5 pages drive the instrument
 - [ ] LAYER 3: the faders send MIDI CC to a record-enabled instrument track
+- [ ] No UF1? Hold FINE (it lights) and press a SEND key in PLUG-IN mode: the insert is bypassed;
+  FINE + QUICK 2 redoes; the Mixer page shows Cubase's time
 
 **UF1 (if you have one)**
 - [ ] The selected track's fader, pan, SOLO and CUT

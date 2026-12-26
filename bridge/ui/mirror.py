@@ -430,7 +430,7 @@ def _uc1_out(st, f):
 
 # ------------------------------------------------------------------ state
 
-STATE = {"uf8": _uf8_new(), "uf1": _uf1_new(), "uc1": _uc1_new(), "bridge": {"version": "", "started": 0}}
+STATE = {"transport": {"clock": "", "lit": []}, "uf8": _uf8_new(), "uf1": _uf1_new(), "uc1": _uc1_new(), "bridge": {"version": "", "started": 0}}
 _DECODE = {"UF8": ("uf8", _uf8_out), "UF1": ("uf1", _uf1_out), "UC1": ("uc1", _uc1_out)}
 _press_until = {}
 
@@ -606,6 +606,21 @@ def uf1_user(names):
             if STATE["uf1"].get("user") != names:
                 STATE["uf1"]["user"] = list(names)
                 _bump()
+    except Exception:
+        oops.note()
+
+
+def transport(clock=None, lit=None):
+    """Cubase's time (the UF1's display bytes) and the transport keys it lights, from the UF1's
+    script: it runs in Cubase whether or not a UF1 is connected"""
+    try:
+        with _lock:
+            t = STATE["transport"]
+            if clock is not None:
+                t["clock"] = _seg_text(clock)
+            if lit is not None:
+                t["lit"] = list(lit)
+            _bump()
     except Exception:
         oops.note()
 

@@ -24,11 +24,13 @@ import sys
 import threading
 import time
 
+from core import settings
 from core.common import log
 from services import lights
 from services import maps
+from services import shift
 
-VERSION = "0.35.0"
+VERSION = "0.36.0"
 
 
 def build(names, trace):
@@ -96,8 +98,10 @@ def supervise(surfaces, stop, demo=None):
                 lights.apply(surfaces, name)
             s._lit = ready
         lights.tick(surfaces)
+        shift.check(surfaces)                  # its controller unplugged while held: let go
         if now - last_maps >= 1.0:            # the app saved plug-in maps: pass them on
             last_maps = now
+            settings.reload_if_changed()       # whichever controllers are connected
             try:
                 from services import scriptcheck
                 from ui import mirror

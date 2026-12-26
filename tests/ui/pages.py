@@ -139,6 +139,24 @@ def test_transport_is_as_tall_as_the_tabs():
     assert abs(h[0] - h[1]) < 1, h
 
 
+def test_transport_shows_cubase_time_without_a_uf1():
+    go("mixer.html")
+    wait("nothing yet", lambda: PAGE.inner_text("#tClock").strip() == "--:--:--")
+    u1 = build()["uf1"]
+    u1.dev.ready.clear()
+    mirror.online("UF1", False)
+    try:
+        u1.on_midi(sx(0x46, 0x08, *T(" 17. 3. 2. 45")))
+        u1.lamps[0x3D] = 2
+        wait("the time", lambda: PAGE.inner_text("#tClock").strip() == "17.3.2.045")
+        wait("PLAY lit", lambda: "on" in (PAGE.locator('#mixTransport [data-t="PLAY"]').get_attribute("class") or "").split())
+        assert "No UF1" not in PAGE.inner_text("body")
+    finally:
+        u1.lamps[0x3D] = 1
+        u1.dev.ready.set()
+        mirror.online("UF1", True)
+
+
 def test_soft_key_bank_goes_to_the_uf8():
     go("mapping.html#keys")
     PAGE.get_by_text("SOFT 2", exact=True).first.click()

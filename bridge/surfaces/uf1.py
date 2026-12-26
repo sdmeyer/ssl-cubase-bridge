@@ -50,7 +50,7 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
 """
 
 from core import oops
-from services import scriptcheck
+from services import scriptcheck, shift
 from ui import mirror
 import re
 import threading
@@ -69,6 +69,8 @@ from protocol.init_data_uc1_uf1 import UF1_INIT
 PORT_NAME = "UF1 Bridge"
 DEV_BYTE = 0x46
 SHIFT_KEY = 0x36
+# the keys the app's transport shows, as Cubase lights them
+TRANSPORT = {0x3A: "REW", 0x3B: "FWD", 0x3C: "STOP", 0x3D: "PLAY", 0x3E: "REC", 0x32: "CYCLE", 0x33: "CLICK"}
 CH_STRIP, CH_BUTTON, CH_PULSE = 0, 1, 2
 FLIP_KEY, UF8_FLIP = 0x38, 0x54      # UF1 FLIP drives the UF8's FLIP
 MODE_KEY = 0x20
@@ -249,6 +251,9 @@ class UF1Surface:
         self.uheld = set()                   # user keys held down
         self.bank_flash = 0.0                # until when the labels say "V-POTS 5-8"
         self.shift = False
+        self.lit_told = None
+        self.settings_seen = settings.GEN[0]
+        self.clock_told, self.clock_told_at, self.app_clock = None, 0.0, F.ClockLayout()
         self.settings_check = 0.0
         self.port = MidiPort(PORT_NAME, self.on_midi)
 
@@ -342,17 +347,13 @@ class UF1Surface:
         elif op == 0x22 and len(p) >= 3:
             if p[0] == SHIFT_KEY:
                 self.shift = bool(p[2])
-                SC.SHIFT[0] = self.shift
             uf8 = self.peers.get("uf8")
             if p[0] == FLIP_KEY and uf8:           # FLIP is the UF8's FLIP (its lamp follows it)
                 uf8.midi([0x90 | CH_BUTTON, UF8_FLIP, 127 if p[2] else 0])
                 return
             self.midi([0x90 | CH_BUTTON, p[0] & 0x7F, 127 if p[2] else 0])
-            if p[0] == SHIFT_KEY and uf8:          # SHIFT also modifies the UF8's keys
-                uf8.midi([0xF0, 0x7D, 0x55, 0x38, 0x13, 0, 1 if p[2] else 0, 0xF7])
-            uc1 = self.peers.get("uc1")
-            if p[0] == SHIFT_KEY and uc1:          # ... and the UC1's (learn: Shift + turn = forget)
-                uc1.midi([0xF0, 0x7D, 0x55, 0x43, 0x13, 1 if p[2] else 0, 0xF7])
+            if p[0] == SHIFT_KEY:                  # SHIFT also modifies the UF8's keys and the
+                shift.hold(self.shift, "uf1", self.peers)   # UC1's (learn: Shift + turn = forget)
             if p[0] == SHIFT_KEY and self.lamps.get(SHIFT_KEY):
                 with self.lock:                    # lit while held
                     self.lamps[SHIFT_KEY] = 2 if p[2] else 1
@@ -792,9 +793,10 @@ class UF1Surface:
 
     def tick(self):
         """Called by the supervisor at ~30 Hz."""
+        now_p = time.monotonic()
+        self.tell_transport(now_p)                   # the app shows it with or without a UF1
         if not self.dev.ready.is_set():
             return
-        now_p = time.monotonic()
         if self.release_at and now_p >= self.release_at:
             with self.lock:                        # the touch ended: the motor takes the fader back
                 self.release_at = 0.0
@@ -813,7 +815,8 @@ class UF1Surface:
                     self.paint_user()
         if now_p - self.settings_check >= 2.0:       # settings.json saved: new user keys
             self.settings_check = now_p
-            if settings.reload_if_changed():
+            changed, self.settings_seen = settings.changed_since(self.settings_seen)
+            if changed:
                 with self.lock:
                     self.ukeys = [settings.user_keys(u)[0] for u in range(3)]
                     self.uvpots = [settings.user_vpots(u) for u in range(3)]
@@ -883,6 +886,29 @@ class UF1Surface:
         self.dev.send(F.screen(0x0016, bytes([gate])))
         self.commit()
 
+    def clock_text(self, running):
+        """the time to show; while it runs, a last field of 3+ digits is zeros"""
+        text = self.timecode
+        if running:
+            m = re.search(r"(\d{3,})(\D*)$", text)
+            if m:
+                text = text[:m.start(1)] + "0" * len(m.group(1)) + m.group(2)
+        return text
+
+    def tell_transport(self, now):
+        """the Mixer page's transport: Cubase's time and the transport keys it lights. They come
+        from the UF1's script, which runs in Cubase whether or not a UF1 is connected."""
+        lit = [TRANSPORT[b] for b in TRANSPORT if self.lamps.get(b) == 2]
+        if lit != self.lit_told:
+            self.lit_told = lit
+            mirror.transport(lit=lit)
+        running = now - self.clock_last < CLOCK_RUN_GAP and self.clock_gap < CLOCK_RUN_GAP
+        told = (self.timecode, running)
+        if not self.timecode or told == self.clock_told or (running and now - self.clock_told_at < CLOCK_RUN_INTERVAL):
+            return
+        self.clock_told, self.clock_told_at = told, now
+        mirror.transport(clock=self.app_clock.payload(self.clock_text(running)))
+
     def paint_clock(self, now):
         """The time display. While the transport runs Cubase sends the time ~30 times a
         second and the fine digits (ticks, milliseconds) can't be read anyway, so they
@@ -894,13 +920,8 @@ class UF1Surface:
         if not (self.clock_dirty or (self.clock_coarse and not running)):
             return
         self.clock_dirty = False
-        text = self.timecode
         self.clock_coarse = bool(running)
-        if running:                                  # the last field, if it is 3+ digits: zeros
-            m = re.search(r"(\d{3,})(\D*)$", text)
-            if m:
-                text = text[:m.start(1)] + "0" * len(m.group(1)) + m.group(2)
-        payload = self.clock_layout.payload(text)
+        payload = self.clock_layout.payload(self.clock_text(running))
         if payload != self.clock_shown:              # only when the digits change
             self.clock_shown = payload
             self.clock_drawn = now

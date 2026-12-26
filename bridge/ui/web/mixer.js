@@ -893,7 +893,7 @@
     next();
   }
 
-  // ---------------------------------------------------------------- transport (the UF1's clock and lamps)
+  // ---------------------------------------------------------------- transport (Cubase's time and lit keys)
   var tEl = document.getElementById('mixTransport'), tClock = document.getElementById('tClock'), tSig = '';
   function fitTransport() {                       // as tall as the section tabs beside it
     var nav = document.getElementById('sections'), h = nav && nav.getBoundingClientRect().height;
@@ -903,18 +903,16 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTransport);
   window.addEventListener('resize', fitTransport);
   function paintTransport() {
-    var u = state && state.uf1;
-    if (!u || !u.online) { tEl.classList.add('none'); tClock.textContent = 'No UF1'; tSig = ''; return; }
-    tEl.classList.remove('none');
-    var lit = {}, sig = u.clock || '';
+    var t = (state && state.transport) || {}, on = t.lit || [], clock = (t.clock || '').trim();
+    tEl.classList.toggle('none', !clock);          // Cubase hasn't sent its time yet
+    var lit = {}, sig = clock + '|';
     ['REW', 'FWD', 'STOP', 'PLAY', 'REC', 'CYCLE', 'CLICK'].forEach(function (k) {
-      var c = u.keys && u.keys[k];
-      lit[k] = !!(c && Math.max(c[0], c[1], c[2]) >= 200);       // lit, not the dim resting lamp
+      lit[k] = on.indexOf(k) >= 0;
       sig += lit[k] ? '1' : '0';
     });
     if (sig === tSig) return;
     tSig = sig;
-    tClock.textContent = (u.clock || '').trim() || '--:--:--';
+    tClock.textContent = clock || '--:--:--';
     Array.prototype.forEach.call(tEl.querySelectorAll('[data-t]'), function (n) { n.classList.toggle('on', lit[n.getAttribute('data-t')]); });
   }
 

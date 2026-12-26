@@ -423,7 +423,8 @@
       plain.onclick = function () { k.command.mine = {}; save(); draw(); };
       c.appendChild(plain);
     } else {
-      c.appendChild(el('div', 'khint', 'This key has a job of its own in the bridge (layers, modes, selection\u2026), so only its colours change here. Any key can also be given a command in Cubase\u2019s MIDI Remote Mapping Assistant.'));
+      if (k.name === 'Fine') c.appendChild(el('div', 'khint', 'Without a UF1 connected, hold FINE for SHIFT. With one, or on a short tap, it does what you gave it in Cubase\u2019s MIDI Remote Mapping Assistant.'));
+      else c.appendChild(el('div', 'khint', 'This key has a job of its own in the bridge (layers, modes, selection\u2026), so only its colours change here. Any key can also be given a command in Cubase\u2019s MIDI Remote Mapping Assistant.'));
     }
     box.appendChild(c);
   }

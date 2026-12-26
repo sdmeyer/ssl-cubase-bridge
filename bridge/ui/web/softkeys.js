@@ -214,7 +214,7 @@
     c.appendChild(commandEditor(k, 'press', where));
     c.appendChild(el('h4', '', 'SHIFT + press'));
     c.appendChild(commandEditor(k, 'shift', where));
-    c.appendChild(el('div', 'khint', 'SHIFT is the UF1\u2019s SHIFT key.'));
+    c.appendChild(el('div', 'khint', 'SHIFT is the UF1\u2019s SHIFT key; without a UF1, hold FINE on the UF8.'));
     var clear = el('button', '', 'Clear this key');
     clear.onclick = function () { k.label = ''; k.colour = null; k.press = null; k.shift = null; save(where); };
     c.appendChild(clear);

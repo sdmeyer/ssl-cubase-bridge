@@ -26,6 +26,8 @@ things that should work but don't.
 
 ## The app
 
+- Without a UF8 the Mixer page stays on the first eight tracks: the UF8's BANK and PAGE keys are
+  what moves it.
 - The app tells when Cubase is open, but the bridge can't tell when Cubase stops talking to it
   (a script disabled in the MIDI Remote Manager while Cubase stays open): the controllers just
   stop updating. Reload Scripts brings them back.
@@ -36,6 +38,6 @@ things that should work but don't.
 ## Testing so far
 
 - Developed and used on one setup: a UF8, UF1 and UC1 with Cubase 16 Pro on an Apple silicon
-  Mac, SSL 360° 2.x firmware. Other combinations are expected to work (each controller is
-  optional) but haven't been tried by many people yet: [Beta testing](beta-testing.md) lists
+  Mac, SSL 360° 2.x firmware. Every combination of the three is tested
+  with simulated controllers on each change, but few have been tried on real ones yet: [Beta testing](beta-testing.md) lists
   what to check.

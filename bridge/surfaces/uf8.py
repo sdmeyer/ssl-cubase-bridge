@@ -48,7 +48,7 @@ the tick), uf8_paint.py (everything drawn on the UF8), uf8_layer3.py (LAYER 3, M
 uf8_banks.py (DAW Control's soft-key banks), uf8_device.py (USB) and uf8_common.py (constants).
 """
 
-from services import scriptcheck
+from services import scriptcheck, shift
 from ui import mirror
 import threading
 import time
@@ -63,7 +63,7 @@ from services import instrument_maps
 from services import mixer
 from core import settings
 from services import surface_config as SC
-from surfaces.uf8_common import (PORT_NAME, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
+from surfaces.uf8_common import (PORT_NAME, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FINE_KEY, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
 from surfaces.uf8_device import UF8Device
 from surfaces.uf8_layer3 import Layer3Mixin
 from surfaces.uf8_banks import BanksMixin
@@ -123,6 +123,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.layer = 1
         self.orch = False
         self.cc_auto = False                 # on LAYER 3 because the instrument is played by CC only
+        self.settings_seen = settings.GEN[0]
         self.gsrc = {}                       # key id -> the colour the script asked for (before yours)
         self.topsoft_src = [None] * 8
         self.held_shortcut = set()           # keys whose press fired your shortcut (release too)
@@ -162,6 +163,8 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
 
     def on_uf8_frame(self, f):
         cmd = f[1]
+        if cmd in (0x23, 0x24):                     # a V-Pot pushed or turned: FINE held now is SHIFT
+            shift.use()
         if cmd == 0x22 and f[2] == 0x03:            # only a hand keeps the surfaces lit (lights.py)
             if lights.hand("uf8", f[3], arrives=f[5] == 1):
                 return                               # it woke them from sleep: nothing else
@@ -263,6 +266,11 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         elif cmd == 0x22 and f[2] == 0x03:
             bid, pressed = f[3], f[5] == 1
             mirror.press("UF8", bid, pressed)
+            if bid == FINE_KEY:
+                if self.fine_key(pressed):
+                    return
+            elif pressed:
+                shift.use()
             if bid in (0x40, 0x41, 0x42):         # a LAYER key: the function it holds; the script
                 f = settings.layers()[bid - 0x40]   # sees that function's key (1 DAW, 2 instr., 3 CC)
                 if pressed:
@@ -306,6 +314,34 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             if bid < 128:
                 self.midi([0x90 | CH_BUTTON, bid, 127 if pressed else 0])
 
+    def fine_key(self, pressed):
+        """FINE is SHIFT while held when no UF1 is connected; True: dealt with here. A tap of it
+        alone still reaches Cubase (the script has no job for it: it's yours to map)."""
+        if pressed:
+            if shift.connected(self.peers, "uf1"):
+                return False
+            shift.hold(True, "uf8", self.peers)
+        else:
+            if shift.holder() != "uf8":
+                return False
+            tap = shift.was_tap()
+            shift.hold(False, "uf8", self.peers)
+            if tap:
+                self.midi([0x90 | CH_BUTTON, FINE_KEY, 127])
+                self.midi([0x90 | CH_BUTTON, FINE_KEY, 0])
+        self.fine_lamp()
+        return True
+
+    def fine_lamp(self):
+        """FINE's lamp: dim while it can be SHIFT, lit while held, dark with a UF1 connected"""
+        st = 2 if shift.holder() == "uf8" else 0 if not self.host or shift.connected(self.peers, "uf1") else 1
+        if st != self.gleds[FINE_KEY]:
+            with self.lock:
+                self.gleds[FINE_KEY] = st
+                self.gsrc[FINE_KEY] = (127, 127, 127)
+                self.gcolour[FINE_KEY] = SC.lamp_colour("uf8", FINE_KEY, self.gsrc[FINE_KEY])
+                self.paint_gled(FINE_KEY)
+
     # ---------------------------------------------------------- Cubase -> UF8
 
     def on_midi(self, msg):
@@ -340,6 +376,10 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 elif msg[1] in self.gfollow:        # only keys bound to an on/off in Cubase
                     self.gleds[msg[1]] = 2 if on else 1
                     self.paint_gled(msg[1])
+
+    def shift_held(self, on):
+        """SHIFT pressed or let go (services/shift.py): the script goes by it"""
+        self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x13, 0, 1 if on else 0, 0xF7])
 
     def ask_errors(self):
         """diagnostics: the script answers with the errors it caught (7D)"""
@@ -577,6 +617,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
     def tick(self):
         """Called by the supervisor at ~30 Hz."""
         mixer.tick()
+        self.fine_lamp()
         self.commit_releases(time.monotonic())
         if self.callbacks:
             now = time.monotonic()
@@ -590,7 +631,8 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             self.imap_check = now_p
             for cid in self.imap_watch.changed():
                 self.midi(instrument_maps.changed_message(cid))
-            if settings.reload_if_changed():
+            changed, self.settings_seen = settings.changed_since(self.settings_seen)
+            if changed:
                 with self.lock:                  # your colours, saved in the app: on the keys now
                     self.recolour()
             if self.orch and settings.orchestral_controls() != (self.cc_vdef, self.cc_kdef) or \

@@ -19,6 +19,7 @@ DEV_BYTE = 0x38
 MIDI_PB_MAX = 16383
 TOUCH_NOTE0 = 104
 TOUCH_RELEASE_QUIET = 0.15
+FINE_KEY = 0x6F                      # SHIFT while held, without a UF1 (services/shift.py)
 FLIP_KEY = 0x54                            # FLIP: off on LAYER 2 and 3
 
 

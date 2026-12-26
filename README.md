@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.35.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.36.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -53,7 +53,8 @@ Click a picture for full size. Each page is described in the
 
 - macOS, with Python 3.9 or later (`/usr/bin/python3` is fine) and, for the tests, Node.js.
 - Cubase 12 or later (MIDI Remote); developed on Cubase 16 Pro.
-- An SSL UF8, and optionally a UF1 and a UC1.
+- An SSL UF8, UF1 or UC1: any one of them, or any combination
+  ([what works with which](docs/user-guide.md#which-controllers-do-what)).
 - SSL 360° quit while the bridge runs (see below).
 
 ## Quick start
