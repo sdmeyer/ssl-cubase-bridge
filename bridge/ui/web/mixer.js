@@ -895,6 +895,13 @@
 
   // ---------------------------------------------------------------- transport (the UF1's clock and lamps)
   var tEl = document.getElementById('mixTransport'), tClock = document.getElementById('tClock'), tSig = '';
+  function fitTransport() {                       // as tall as the section tabs beside it
+    var nav = document.getElementById('sections'), h = nav && nav.getBoundingClientRect().height;
+    if (h) tEl.style.height = h + 'px';
+  }
+  fitTransport();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTransport);
+  window.addEventListener('resize', fitTransport);
   function paintTransport() {
     var u = state && state.uf1;
     if (!u || !u.online) { tEl.classList.add('none'); tClock.textContent = 'No UF1'; tSig = ''; return; }

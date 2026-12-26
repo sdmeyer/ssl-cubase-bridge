@@ -36,6 +36,7 @@ USB capture; no SSL code or firmware is included or decompiled.
 
 ------------------------------------------------------------------------------
 bridge/ui/web/fonts/DSEG14Classic-BoldItalic.woff2 (the segment lettering of the plug-in's
-name on the UF1 screen, Plugins page) is DSEG by keshikan (https://www.keshikan.net/fonts-e.html),
+name on the UF1 screen, Plugins page) and bridge/ui/web/fonts/DSEG7Classic-Bold.woff2 (the
+Mixer's transport clock) are DSEG by keshikan (https://www.keshikan.net/fonts-e.html),
 Copyright (c) 2017 keshikan, with Reserved Font Name "DSEG", used unmodified under the SIL
 Open Font License 1.1 (the full licence is in bridge/ui/web/fonts/DSEG-LICENSE.txt).

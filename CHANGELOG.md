@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.6: Mixer: the knobs' level rings, the IN / CS switches and the lamps beside FAST, PEAK
+  and the other buttons are now the EQ curve's yellow (as the UF1's timecode), not amber. The
+  transport clock is in that yellow, in seven-segment digits (DSEG7, OFL), and the transport's
+  dark panel is as tall as the section tabs beside it.
 - v0.33.5: Controllers page: the UF8's key lamps are drawn in the colours the DAW Control page
   shows. A key the scripts light dim but in its colour (PLUGIN and CHANNEL on, the chosen
   NAV / NUDGE / FOCUS, TRIM, TOUCH, LATCH) was drawn from the LED's lowest step, nearly black;

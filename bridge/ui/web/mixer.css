@@ -3,17 +3,20 @@
    Controllers page draws the hardware: the panel's grey gradient above, its dark strip panel
    (#17181a) under pan, the keys and the fader */
 body.mixer { overflow: hidden; }
-#mixTransport { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 8px; background: #121315;
-  border: 1px solid var(--line); white-space: nowrap; }
+@font-face { font-family: "DSEG7"; src: url("fonts/DSEG7Classic-Bold.woff2") format("woff2"); font-display: block; }
+/* the transport: as tall as the section tabs beside it (mixer.js sets the height from the tabs) */
+#mixTransport { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border-radius: 10px; background: #121315;
+  border: 1px solid var(--line); white-space: nowrap; height: 43px; box-sizing: border-box; }
 #mixTransport .tk { display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 11px; color: #5b5e64; letter-spacing: -2px; }
 #mixTransport .tk.sm svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #mixTransport .tk.on { color: #e9eaec; }
 #mixTransport .tk[data-t="PLAY"].on { color: #46d36a; }
 #mixTransport .tk.rec.on { color: #ff4a3d; }
 #mixTransport .tk[data-t="CYCLE"].on { color: #f0a030; }
-#mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "SF Mono", Menlo, monospace; font-size: 16px;
-  font-weight: 600; color: #e9eaec; letter-spacing: .04em; }
-#mixTransport.none .tclock { color: var(--muted); font-size: 13px; }
+/* the clock in the UF1's segment digits and its timecode yellow (the EQ curve's) */
+#mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
+  font-weight: 400; color: #c8f03c; letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
+#mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
 #legend { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
@@ -130,7 +133,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .bhead .keys { margin-left: auto; display: flex; gap: 8px; }
 .hk { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #c8cacd; font: inherit; }
 .hk i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #45474c; background: #1c1d20; display: block; box-sizing: border-box; }
-.hk.on i { background: #f0a030; border-color: #f0a030; }
+.hk.on i { background: #c8f03c; border-color: #c8f03c; }
 .hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
 .rlab { display: flex; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
@@ -168,7 +171,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
   background: linear-gradient(180deg, #eceded, #c9cbce); box-shadow: 0 2px 2px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.15); }
 .sw:active i { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5); }
 .sw i::after { content: ""; position: absolute; right: -8px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; border: 1px solid #111; }
-.sw.on i::after { background: #ffa21f; box-shadow: 0 0 4px #ffa21f; }
+.sw.on i::after { background: #c8f03c; box-shadow: 0 0 4px #c8f03c; }
 .sw:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 .nomap { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 6px; }
 .nomap b { font-size: 12px; }
@@ -287,7 +290,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.30: knobs follow their value smoothly (the ring's angle is a registered property, so it eases too) */
 @property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.knob { background: conic-gradient(from 225deg, #f0a030 0deg var(--a), #3a2a18 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
+.knob { background: conic-gradient(from 225deg, #c8f03c 0deg var(--a), #2b3216 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
 .knob .capk b { transform: rotate(calc(var(--a) - 135deg)); }
 .pot svg line { transform-origin: 20px 20px; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .knob, .pot svg line { transition: none; } }
