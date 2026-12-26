@@ -89,7 +89,8 @@
       else if (/^hz$/i.test(u) && Math.abs(n) >= 1000) v = (n / 1000).toFixed(1) + 'k';
       else v = dec ? n.toFixed(1) : mm[1];
       if (key) unitSeen[key] = u;
-    } else { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
+    } else if (/\d/.test(s)) { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
+    else v = s.replace(/\s*k?hz$|\s+k$/i, '');       // Out, Off: the word alone, no unit (and no stray k)
     return [v, u];
   }
   // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
@@ -104,7 +105,7 @@
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden
   // F (Shortcuts): the pan and fader area at the foot of every strip hidden or shown; no heading for it
-  function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); }
+  function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
   function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', !!view.noFoot); if (built.length) { fitZones(); moreHints(); } }
   // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
   // when it's switched on; clicking its heading opens it anyway until its switch changes
@@ -128,12 +129,11 @@
   function paintFoldBar() {
     if (!foldBar) return;
     foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : !fold[w];
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : w === 'fader' ? !view.noFoot : !fold[w];
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
     });
-    foldBar.querySelectorAll('[data-keyname]').forEach(function (k) { k.textContent = keyName(keysFor[k.getAttribute('data-keyname')]); });
   }
   var capturing = null;                           // which fold is waiting for a new key
   if (foldBar) {
@@ -145,7 +145,7 @@
         k.textContent = 'press a key\u2026';
         return;
       }
-      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else setFold(w, !fold[w]); }
+      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else if (w === 'fader') setFootHidden(!view.noFoot); else setFold(w, !fold[w]); }
     });
     paintFoldBar();
   }
@@ -317,7 +317,6 @@
   function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last
     var by = {}, out = '<div class="list">';
     m.inserts.forEach(function (it) { by[it.slot] = it; });
-    if (by[0]) out += cubeRow(m, by[0], 'li');
     for (var n = 1; n <= rows; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="li none" data-add="' + n + '" title="Add a plug-in to slot ' + n + '"><span class="n">' + n + '</span><span class="nm">Empty</span><span class="plus" aria-hidden="true">+</span></button>'; continue; }
@@ -325,6 +324,13 @@
         '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
     }
     return out + '</div>';
+  }
+  // CS on the INSERTS heading line: Cubase's own channel (pre-filter and EQ), a switch like DYN
+  // IN; lit while it's shown
+  function csKey(m) {
+    var has = m.inserts.some(function (x) { return x.slot === 0; });
+    return has ? '<button type="button" class="hk cs' + (m.shown === 0 ? ' on' : '') + '" data-slot="0" aria-pressed="' + (m.shown === 0) +
+      '" title="Cubase\u2019s own channel strip: its pre-filter and EQ"><i></i><span>CS</span></button>' : '';
   }
   function cubeRow(m, it, cls) {                  // Cubase Channel: no replace or remove; power = EQ in, if Cubase offers it
     var byp = m.keys && m.keys['10'] !== undefined && it.slot === m.shown ? bypassBtn(it) : '';
@@ -348,17 +354,13 @@
     if (view.list) return listHtml(m, rows);
     var by = {}, ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
-    var out = '<div class="boxrow"><div class="boxes">';
+    var out = '<div class="boxes">';
     for (var n = 1; n <= 8; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="box empty" data-add="' + n + '" title="' + n + ': empty \u2013 click to add a plug-in" aria-label="Slot ' + n + ': empty, add a plug-in"></button>'; continue; }
       out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
-    out += '</div>';
-    // CS: Cubase's own channel (pre-filter and EQ), a switch like DYN IN; lit while it's shown
-    if (by[0]) out += '<button type="button" class="hk cs' + (m.shown === 0 ? ' on' : '') + '" data-slot="0" aria-pressed="' + (m.shown === 0) +
-      '" title="Cubase\u2019s own channel strip: its pre-filter and EQ"><i></i><span>CS</span></button>';
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
     if (ins.slot === 0) return out + cubeRow(m, ins, 'slot');
@@ -383,7 +385,7 @@
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
       '<div class="sec ins"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + !!view.list + '" title="' + (view.list ? 'Slot boxes' : 'The full insert list') +
-      ' (' + keyName(keysFor.ins) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>INSERTS</b></button></div>' + slotsHtml(m, rows) + '</div>' +
+      ' (' + keyName(keysFor.ins) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>INSERTS</b></button><span class="keys">' + csKey(m) + '</span></div>' + slotsHtml(m, rows) + '</div>' +
       '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
       '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +

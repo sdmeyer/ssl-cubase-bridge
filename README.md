@@ -259,7 +259,7 @@ treat it.
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
   × twice).
-- **CS** (a switch like DYN IN, beside the slot boxes) shows the track's own Cubase channel:
+- **CS** (a switch on the INSERTS heading line, as IN is on DYNAMICS) shows the track's own Cubase channel:
   its pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its
   four-band EQ (gain, frequency and Q, each band with its on switch), with the EQ curve. It shows
   by itself on a track with no plug-ins; CS again goes back to the plug-in. (Cubase gives scripts its channel EQ and pre-filter, not the channel strip's gate, compressor
@@ -292,7 +292,8 @@ treat it.
     nothing under them, and every DYNAMICS section is as tall as the tallest, so the EQ headings
     share a line across the strips. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most (kilohertz as 5.4k), with the unit small beside the
-    readout; the labels are all one size. The value of the
+    readout (a word such as OUT shows alone); the labels are all one size. A line above EQ
+    separates it from DYNAMICS, as the line above DYNAMICS does from the inserts. The value of the
     parameter last turned, on the hardware or here, is in the EQ curve's yellow. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
@@ -302,7 +303,7 @@ treat it.
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
-  Key **F** (Shortcuts) hides or shows the pan and fader area on every strip.
+  **Faders** in the top bar (key **F**) hides or shows the faders and pan on every strip.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.1: Mixer: **CS** moves to the INSERTS heading line (as IN on DYNAMICS), leaving the
+  row to the eight slot boxes (the insert list no longer has a Cubase Channel row either).
+  **Faders** in the top bar after EQ (key F); the Shortcuts menu calls it Faders. A filter that's
+  out shows OUT with no unit. A line above EQ, as above DYNAMICS; the dividers are lighter.
 - v0.33.0: Mixer: the plug-in window button (v0.31) is gone. **CS**, a switch beside the slot
   boxes like DYN IN, shows the Cubase channel instead of a ninth box; CS again goes back to the
   plug-in. The DYNAMICS and EQ headings are always shown (even empty or out) and line up across
