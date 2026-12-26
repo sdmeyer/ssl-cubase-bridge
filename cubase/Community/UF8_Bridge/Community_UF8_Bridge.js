@@ -3725,6 +3725,118 @@ function updateColours(activeDevice) {
 host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
     send(activeDevice, 'selcol', sysex(0x36, 0, [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]))
 }
+// ------------------------------------------------------------ Cubase's own channel strip, for the Mixer page
+// The pre-filter (gain, polarity, low and high cut) and the four-band channel EQ of each strip's
+// track, shown in the app's Mixer as slot 0, "Cubase Channel", ahead of the inserts. Its knobs use
+// the page's numbers (as the UC1's Cubase-channel mode does): 12 gain, 1 low cut, 0 high cut,
+// HF = band 4 (2 gain, 3 freq, 32 Q), HMF = band 3 (4, 5, 6), LMF = band 2 (7, 8, 9),
+// LF = band 1 (11 gain, 10 freq, 33 Q). Switches: 40 polarity, 41-44 bands 1-4 on, 45 low cut on,
+// 46 high cut on, 10 EQ in (when Cubase offers an EQ bypass).
+var CUBE_KNOBS = [[12, 'pf', 'mGain'], [1, 'pf', 'mLowCutFreq'], [0, 'pf', 'mHighCutFreq'],
+                  [2, 4, 'mGain'], [3, 4, 'mFreq'], [32, 4, 'mQ'],
+                  [4, 3, 'mGain'], [5, 3, 'mFreq'], [6, 3, 'mQ'],
+                  [7, 2, 'mGain'], [8, 2, 'mFreq'], [9, 2, 'mQ'],
+                  [11, 1, 'mGain'], [10, 1, 'mFreq'], [33, 1, 'mQ']]
+var CUBE_KEYS = [[40, 'pf', 'mPhaseSwitch'], [41, 1, 'mOn'], [42, 2, 'mOn'], [43, 3, 'mOn'], [44, 4, 'mOn'],
+                 [45, 'pf', 'mLowCutOn'], [46, 'pf', 'mHighCutOn'], [10, 'eq', 'mBypass']]
+var CUBE_TYPES = [[1, 'mFilterType'], [4, 'mFilterType']]        // band 1 / 4: cut, shelf or bell
+var cube = []                                    // strip -> { knob: {id: {v, t, var}}, key: {...}, type: {...}, any }
+
+function cubeHost(ch, where, field) {
+    try {
+        var o = where === 'pf' ? ch.mPreFilter : where === 'eq' ? ch.mChannelEQ : ch.mChannelEQ['mBand' + where]
+        return o ? o[field] : null
+    } catch (e) { return null }
+}
+function cubeWire(i) {
+    var ch = strips[i].ch, c = { knob: {}, key: {}, type: {}, any: false }
+    function wire(list, into, name) {
+        for (var n = 0; n < list.length; n++) (function (spec) {
+            var hv = cubeHost(ch, spec[1], spec[2])
+            if (!hv) return
+            var v = surface.makeCustomValueVariable('cube' + name + spec[0] + '_' + i), st = { v: 0, t: '', u: '', variable: v }
+            try { page.makeValueBinding(v, hv) } catch (e) { return }
+            v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; cubeChanged(activeDevice, i) }
+            v.mOnDisplayValueChange = function (activeDevice, x, units) { st.t = String(x); st.u = units ? String(units) : ''; cubeChanged(activeDevice, i) }
+            into[spec[0]] = st
+            c.any = true
+        })(list[n])
+    }
+    wire(CUBE_KNOBS, c.knob, 'k')
+    wire(CUBE_KEYS, c.key, 'b')
+    wire(CUBE_TYPES, c.type, 't')
+    cube[i] = c
+}
+for (var cj = 0; cj < 8; cj++) cubeWire(cj)
+
+function cubeShown(i) { var x = mixShown[i]; return !!(x && x.cubase) }
+function cubeChanged(activeDevice, i) {
+    if (!mixOn || !cubeShown(i)) return
+    var now = new Date().getTime()
+    if (now - (mixLastCtl[i] || 0) < 33) return
+    mixLastCtl[i] = now
+    mixControls(activeDevice, i)
+}
+function cubeHas(i) { return !!(cube[i] && cube[i].any && chTitle[i]) }
+function cubeOn(i) { var b = cube[i] && cube[i].key[10]; return !(b && b.v > 0.5) }
+function cubeText(st) { return st.t + (st.u && st.t.indexOf(st.u) < 0 ? ' ' + st.u : '') }
+
+// the controls message's items and the EQ curve, as mixControls sends for a plug-in
+function cubeItems(i) {
+    var c = cube[i], items = [], names = { 12: 'Pre Gain', 1: 'Low Cut', 0: 'High Cut' }
+    for (var k in c.knob) {
+        var st = c.knob[k], title = names[k] || ''
+        items.push(k + '~' + Math.round(st.v * 1000) + '~' + mixClean(cubeText(st)).substring(0, 10) + '~' + title)
+    }
+    for (var b in c.key) {
+        var on = c.key[b].v > 0.5
+        items.push('b' + b + '~' + ((+b === 10 ? !on : on) ? 1 : 0))   // EQ in = not bypassed
+    }
+    return items
+}
+function cubeModel(i) {
+    var c = cube[i], B = PluginRoles, out = { on: cubeOn(i), bands: [] }
+    function num(st) {
+        if (!st) return NaN
+        var m = /([-+]?\d*\.?\d+)\s*(k)?/i.exec(cubeText(st).replace(',', '.'))
+        return m ? parseFloat(m[1]) * (m[2] || /khz/i.test(st.u) ? 1000 : 1) : NaN
+    }
+    function on(id) { var s = c.key[id]; return !s || s.v > 0.5 }
+    function add(kind, f, g, q) {
+        if (!(f > 0)) return
+        if (kind < 3 && !(Math.abs(g) > 0.01)) return
+        out.bands.push({ kind: kind, freq: f, gain: g || 0, q: q > 0 ? q : 1, order: 2 })
+    }
+    if (on(45) && c.key[45]) add(3, num(c.knob[1]), 0, 0.7)            // low cut
+    if (on(46) && c.key[46]) add(4, num(c.knob[0]), 0, 0.7)            // high cut
+    var bands = [[1, 11, 10, 33], [2, 7, 8, 9], [3, 4, 5, 6], [4, 2, 3, 32]]
+    for (var n = 0; n < bands.length; n++) {
+        var bn = bands[n][0]
+        if (!on(40 + bn)) continue
+        var kind = 0, t = c.type[bn] ? String(c.type[bn].t).toLowerCase() : ''
+        if (/shelf/.test(t)) kind = bn === 1 ? 1 : 2
+        else if (/cut/.test(t)) kind = bn === 1 ? 3 : 4
+        add(kind, num(c.knob[bands[n][2]]), num(c.knob[bands[n][1]]), num(c.knob[bands[n][3]]))
+    }
+    return out
+}
+
+// the page turned a knob (steps) or clicked a switch
+function cubeTurn(activeDevice, i, a, b) {
+    var c = cube[i]
+    if (!c) return
+    if (a >= 64) {
+        var s = c.key[a - 64]
+        if (s) s.variable.setProcessValue(activeDevice, s.v > 0.5 ? 0 : 1)
+    } else if (c.knob[a]) {
+        var st = c.knob[a]
+        st.variable.setProcessValue(activeDevice, Math.max(0, Math.min(1, st.v + (b - 64) * 0.005)))
+    }
+}
+function cubeBypass(activeDevice, i) {
+    var s = cube[i] && cube[i].key[10]
+    if (s) s.variable.setProcessValue(activeDevice, s.v > 0.5 ? 0 : 1)
+}
 // ---- the app's Mixer view (bridge services/mixer.py)
 // Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
@@ -3736,7 +3848,7 @@ host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, 
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
 var mixOn = false
-var mixPick = [0, 0, 0, 0, 0, 0, 0, 0]          // slot number the app shows per strip; 0: the first mapped
+var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1: the first mapped; 0: Cubase Channel
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
 var mixVars = []                                 // strip -> [volume, pan, sends 1-8] variables
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
@@ -3813,22 +3925,62 @@ function mixFollow(activeDevice, ins) {
 function mixStrip(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
-    var shown = null, first = null
+    var shown = null, first = null, cubeIt = null
+    if (cubeHas(i)) {                                     // slot 0: Cubase's own pre-filter and EQ
+        cubeIt = { slot: 0, name: 'Cubase Channel', cubase: true, kind: 'cubase' }
+        rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~1~Cubase Channel~~' + (editWin[i] ? 1 : 0))
+        if (mixPick[i] === 0) shown = cubeIt
+    }
     for (var n = 0; n < list.length; n++) {
         var ins = list[n], e = null, on = true
         try { e = csEntry(d, am, ins) } catch (x) { e = null }
         try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
-        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
-        var it = { slot: ins.slot, name: ins.name, obj: ins.obj, e: e, kind: kind }
+        var win = false
+        try { win = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5 } catch (x) { }
+        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || '') + '~' + (win ? 1 : 0))
+        var it = { slot: ins.slot, name: ins.name, obj: ins.obj, slotObj: ins.slotObj, e: e, kind: kind }
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it
     }
-    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : null)
+    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : cubeIt)
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
+}
+
+// the page's window button / double-click: that insert's plug-in window (slot 0: the track's
+// Channel Settings), opened or closed as its "e" in Cubase would; opening one closes the one this
+// page opened before, so windows don't pile up
+var mixWin = null
+function mixWindow(activeDevice, i, slot) {
+    var am = gMapping
+    if (slot === 0) {
+        var open = !!editWin[i]
+        if (!open) mixWinClose(activeDevice)
+        try { strips[i].editWinVar.setProcessValue(activeDevice, open ? 0 : 1) } catch (x) { }
+        mixWin = open ? null : { i: i, slot: 0 }
+        return
+    }
+    var d = stripAccess(i), list = []
+    if (!d || !am) return
+    try { list = PluginRoles.inserts(d, am) } catch (x) { return }
+    for (var n = 0; n < list.length; n++) if (list[n].slot === slot) try {
+        var on = d.getParameterProcessValue(am, list[n].slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
+        if (!on) mixWinClose(activeDevice)
+        d.setParameterProcessValue(am, list[n].slotObj, PluginRoles.TAG_SLOT_EDIT, on ? 0 : 1)
+        mixWin = on ? null : { i: i, slot: slot, d: d, obj: list[n].slotObj }
+    } catch (x) { }
+}
+function mixWinClose(activeDevice) {
+    var w = mixWin
+    mixWin = null
+    if (!w) return
+    try {
+        if (w.slot === 0) { if (editWin[w.i]) strips[w.i].editWinVar.setProcessValue(activeDevice, 0) }
+        else w.d.setParameterProcessValue(gMapping, w.obj, PluginRoles.TAG_SLOT_EDIT, 0)
+    } catch (x) { }
 }
 
 // a plug-in parameter changed (any strip's direct access): its strip's controls at once, not at
@@ -3848,6 +4000,13 @@ function mixParamChanged(activeDevice, activeMapping, objectID) {
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
 function mixControls(activeDevice, i) {
     var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
+    if (x && x.cubase) {
+        send(activeDevice, 'mc' + i, sysex(0x52, i, [0].concat(ascii(cubeItems(i).join('|'), 600))))
+        send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(cubeModel(i))))
+        for (var cs = 0; cs < MIX_SENDS; cs++)
+            send(activeDevice, 'md' + cs + '_' + i, sysex(0x53, i, [cs].concat(ascii((sendDest[cs] || [])[i] || '', 24))))
+        return
+    }
     if (x && x.e && d && am) {
         for (var k in x.e.knob) {
             var tag = x.e.knob[k], v = 0, t = '', title = ''
@@ -3906,8 +4065,10 @@ function mixMessage(activeDevice, cmd, message) {
         return
     }
     if (!(i < 8)) return
-    if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
-        if (b === 1) {
+    if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off, 2 window open / close>
+        if (b === 2) { mixWindow(activeDevice, i, a); mixStrip(activeDevice, i); return }
+        if (b === 1 && a === 0) cubeBypass(activeDevice, i)
+        else if (b === 1) {
             var d = stripAccess(i), list = []
             try { list = PluginRoles.inserts(d, gMapping) } catch (x) { }
             for (var n = 0; n < list.length; n++) if (list[n].slot === a) try {
@@ -3918,6 +4079,7 @@ function mixMessage(activeDevice, cmd, message) {
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
         var x = mixShown[i], dd = stripDa[i]
+        if (x && x.cubase) { cubeTurn(activeDevice, i, a, b); return }
         if (!x || !x.e || !dd) return
         lastOwnWrite = new Date().getTime()
         try {
@@ -4060,7 +4222,7 @@ function pmRemove(activeDevice, i, slot) {
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
     forget('pml' + i)
-    if (mixPick[i] === slot) mixPick[i] = 0
+    if (mixPick[i] === slot) mixPick[i] = -1
     mixStrip(activeDevice, i)
 }
 // scan one slot's plug-in, for a plug-in the library has no scan of

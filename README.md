@@ -257,8 +257,16 @@ treat it.
   when bypassed); the one shown in the strip has a purple outline. Click a box to show that
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
-  Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
-  × twice). Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading
+  Point at the row for ⇄, which replaces the plug-in, × to take it out of the slot (click × twice)
+  and the window button, which opens or closes the plug-in's window in Cubase (as its "e" does;
+  double-click a box does the same). Opening one closes the one opened before; a box whose window
+  is open has a small white mark.
+- **Cubase Channel**: the striped box before the slot boxes is the track's own Cubase channel:
+  its pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its
+  four-band EQ (gain, frequency and Q, each band with its on switch), with the EQ curve. It shows
+  by itself on a track with no plug-ins. Its window button opens the track's Channel Settings.
+  (Cubase gives scripts its channel EQ and pre-filter, not the channel strip's gate, compressor
+  or other modules.) Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading
   (like DYNAMICS and EQ, with a chevron), **Insert list** in the bar or key **I** shows the full
   list instead: every slot up to the fullest track's last, each with its power button.
 - Then, as the UF8's **PLUGIN** key says:
@@ -284,7 +292,8 @@ treat it.
     **Shortcuts** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
     click its heading to open it anyway. Values show one decimal at most, with the unit on the
-    knob's label instead (**Gain dB**, **Freq Hz**; kilohertz shows as 5.4k). The value of the
+    knob's label instead (**Gain dB**, **Freq Hz**; kilohertz shows as 5.4k); a label too long for
+    its knob is set smaller rather than cut off. The value of the
     parameter last turned, on the hardware or here, is in the EQ curve's yellow. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8

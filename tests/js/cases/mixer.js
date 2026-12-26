@@ -21,6 +21,12 @@ module.exports=function(M){
     send2(M.ad,1); send2(M.ad,0); msg(0x1D,0,2,0); sx(/./); }
   msg(0x1E,0,18,64+4); console.log('turn Thresh +4 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 52 0 /).slice(0,80));
   msg(0x1D,0,2,1); console.log('bypass slot 2 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  msg(0x1D,0,2,2); console.log('window, slot 2 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
+  msg(0x1D,0,1,2); console.log('window, slot 1 (closes slot 2 first) ->', M.log.slice(-2).map(x=>x.join(' ')).join(' / '));
+  msg(0x1D,0,0,0); console.log('strip 1 shows Cubase Channel ->', sx(/^sx 52 0 /).slice(0,60));
+  { const n=M.spv.length; msg(0x1E,0,12,64+4); msg(0x1E,0,64+40,64); msg(0x1D,0,0,2);
+    console.log('Cubase Channel: Pre Gain +4, polarity, Channel Settings ->', M.spv.slice(n).map(x=>+x[1].toFixed(3)).join(' ')); }
+  msg(0x1D,0,2,0); sx(/./);
   { const n=M.spv.length; msg(0x1F,0,11,127,127); msg(0x1F,0,10,0,0); msg(0x1F,0,13,127,127);
     console.log('solo on, cut off, field 13 ignored ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' ')); }
   msg(0x1C,0,1,0); console.log('feed told again, nothing changed ->', sx(/^sx 5[0-4] /));

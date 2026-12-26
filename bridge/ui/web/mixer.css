@@ -18,7 +18,7 @@ body.mixer { overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
-.k-fx { background: #c89cff; } .k-other { background: #f2f2f2; }
+.k-fx { background: #c89cff; } .k-other { background: #f2f2f2; } .k-cubase { background: #b8bcc4; }
 @media (max-width: 1500px) { #legend { display: none; } }
 @media (max-width: 1150px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } }
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
@@ -158,7 +158,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 /* labels printed on the panel (a hair of shadow below, as if engraved); values in a small recessed readout */
 .cell .l { font-size: 10px; color: #c3c6cc; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65);
   white-space: nowrap; max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
-.cell .v, .pot .v { font-size: 10px; line-height: 13px; color: #eef0f2; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+.cell .v, .pot .v { font-size: 11px; line-height: 14px; color: #eef0f2; font-variant-numeric: tabular-nums; letter-spacing: .01em;
   padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.30); box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05);
   white-space: nowrap; max-width: 40px; overflow: hidden; }
 .hole { width: 25px; height: 25px; margin: 4px 0 26px; border-radius: 50%; border: 1px dashed #4d5058; }
@@ -298,5 +298,31 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
 .sec.ins .fold[aria-expanded="true"] svg { transform: none; }
 /* the shown insert: power and name; replace and remove on hover or keyboard focus */
-.slot.on .rep, .slot.on .rem { display: none; }
-.slot.on:hover .rep, .slot.on:hover .rem, .slot.on:focus-within .rep, .slot.on:focus-within .rem { display: inline-flex; }
+.slot.on .rep, .slot.on .rem, .slot.on .win:not(.open) { display: none; }
+.slot.on:hover .rep, .slot.on:hover .rem, .slot.on:hover .win, .slot.on:focus-within .rep, .slot.on:focus-within .rem, .slot.on:focus-within .win { display: inline-flex; }
+
+/* v0.31: plug-in windows, Cubase's own channel */
+.win { width: 20px; height: 20px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.win:hover { color: #fff; border-color: #8a8d93; }
+.win.open { color: #111; background: #d8dadf; border-color: #d8dadf; }
+.li .win { width: 18px; height: 18px; }
+.slot .win { width: 17px; height: 17px; border-radius: 3px; }
+.slot .win svg { width: 10px; height: 10px; }
+.boxes.withcube { grid-template-columns: repeat(9, 1fr); }
+button.box.cube { margin-right: 3px; background: repeating-linear-gradient(135deg, var(--k) 0 2px, #6a6d73 2px 4px); }
+button.box.win::after { content: ""; position: absolute; right: 1px; top: 1px; width: 4px; height: 4px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+button.box { position: relative; }
+.li.cube .n { font-weight: 700; }
+/* labels that don't fit shrink rather than cut off (set by fitLabels) */
+.cell .l, .pot .l { line-height: 13px; }
+.cell .l { max-width: 42px; text-overflow: clip; }
+.cell .l.sm { font-size: 9px; letter-spacing: 0; }
+.cell .l.xs { font-size: 8px; letter-spacing: -.01em; }
+/* one vertical rhythm: 8 between rows and blocks, 3 inside a row, 2 inside a control */
+.izone { gap: 10px; }
+.block, .brows { gap: 8px; }
+.bhead { padding-bottom: 4px; }
+.row { gap: 3px; }
+.cell { gap: 2px; min-height: 65px; justify-content: flex-start; }
+.hole { margin: 4.5px 0 0; }

@@ -19,11 +19,11 @@
   // rows of the channel strip's knobs: [label, colour key, [[knob, label] | 'key:N:LABEL'], (unused)]
   // at most three knobs or switches a row, plus the row's gain-reduction meter; a row without a
   // label carries on the one above it (DYN IN and EQ IN sit in their section's heading)
-  var CS_DYN = [['COMPRESSOR', 'comp', [[29, 'Ratio'], [28, 'Thresh'], [27, 'Release']], 'comp'],
+  var CS_DYN = [['COMPRESSOR', 'comp', [[29, 'Ratio'], [28, 'Thresh'], [27, 'Rel']], 'comp'],
                 ['', 'comp', ['key:20:FAST', 'key:21:PEAK', 'key:26:S/C'], null],
-                ['GATE / EXP', 'gate', [[26, 'Range'], [25, 'Thresh'], [23, 'Release']], 'gate'],
+                ['GATE / EXP', 'gate', [[26, 'Range'], [25, 'Thresh'], [23, 'Rel']], 'gate'],
                 ['', 'gate', [[24, 'Hold'], 'key:23:EXP', 'key:24:FAST'], null]];
-  var BC_DYN = [['COMPRESSOR', 'comp', [[14, 'Ratio'], [18, 'Thresh'], [17, 'Release']], 'bus'],
+  var BC_DYN = [['COMPRESSOR', 'comp', [[14, 'Ratio'], [18, 'Thresh'], [17, 'Rel']], 'bus'],
                 ['MORE', 'add', [[16, 'Attack'], [19, 'Makeup'], [20, 'Mix']], null],
                 ['', 'add', [[15, 'SC HPF']], null]];
   var EQ = [['FILTERS', 'flt', [[1, 'HPF'], [0, 'LPF']], null],
@@ -32,9 +32,18 @@
             ['LMF', 'lmf', [[7, 'Gain'], [8, 'Freq'], [9, 'Q']], null],
             ['LF', 'lf', [[11, 'Gain'], [10, 'Freq'], 'key:11:BELL'], null],
             ['IN / OUT', 'add', [[12, 'In'], [22, 'Out']], null]];
+  // Cubase's own channel (slot 0): its pre-filter and four-band EQ, laid out like the EQ above
+  var CUBE = [['PRE', 'flt', [[12, 'Gain'], [1, 'Lo Cut'], [0, 'Hi Cut']], null],
+              ['', 'flt', ['key:40:\u00d8', 'key:45:LO', 'key:46:HI'], null],
+              ['HF', 'hf', [[2, 'Gain'], [3, 'Freq'], [32, 'Q']], null],
+              ['HMF', 'hmf', [[4, 'Gain'], [5, 'Freq'], [6, 'Q']], null],
+              ['LMF', 'lmf', [[7, 'Gain'], [8, 'Freq'], [9, 'Q']], null],
+              ['LF', 'lf', [[11, 'Gain'], [10, 'Freq'], [33, 'Q']], null],
+              ['BANDS ON', 'add', ['key:44:HF', 'key:43:HMF', 'key:42:LMF'], null],
+              ['', 'add', ['key:41:LF'], null]];
   var CAP = { flt: '#c9cbd0', comp: '#9da0a6', gate: '#26272a', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#2b2c30', add: '#6b6e75' };
   var DOT = { flt: '#c9cbd0', comp: '#d6d8dc', gate: '#2f9e72', hf: '#cf4844', hmf: '#3b9a57', lmf: '#3a6fc4', lf: '#8a8d93', add: '#8a8d93' };
-  var TYP = { strip: 'CS', eq: 'EQ', comp: 'DYN', fx: 'FX', other: '' };
+  var TYP = { cubase: 'CH', strip: 'CS', eq: 'EQ', comp: 'DYN', fx: 'FX', other: '' };
   var MARKS = [['12', 0], ['6', 10.8], ['0', 21.1], ['5', 31.9], ['10', 42.1], ['20', 57.3], ['30', 69.3], ['40', 80.7], ['60', 91.5], ['\u221e', 100]];
 
   // where the fader cap sits: from the dB Cubase prints, on the UF8's printed scale, so it
@@ -82,6 +91,17 @@
       if (key) unitSeen[key] = u;
     } else { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
     return [v, u];
+  }
+  // a label too wide for its knob gets a smaller size instead of being cut off (measured once per text)
+  var fitCache = {}, fitCtx = null;
+  function fitClass(t) {
+    if (fitCache[t] !== undefined) return fitCache[t];
+    try {
+      if (!fitCtx) fitCtx = document.createElement('canvas').getContext('2d');
+      var fam = getComputedStyle(document.body).fontFamily, w = function (px, ls) { fitCtx.font = px + 'px ' + fam; return fitCtx.measureText(t).width + t.length * ls; };
+      fitCache[t] = w(10, 0.2) <= 41 ? '' : w(9, 0) <= 41 ? ' sm' : ' xs';
+    } catch (x) { fitCache[t] = ''; }
+    return fitCache[t];
   }
   function withUnit(label, u) { return u && label.slice(-u.length - 1) !== ' ' + u ? label + ' ' + u : label; }
   // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
@@ -176,7 +196,7 @@
     // the cap's colour under fixed light from above (it stays put as the pointer turns): see .capk in mixer.css
     return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
       '" data-knob="' + k + '" style="--a:' + a + 'deg"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
-      '"><b><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '"><b><i></i></b></div></div></div><div class="l' + fitClass(lab) + '" title="' + esc(c[2] || lab) + '">' + esc(lab) +
       '</div><div class="v' + (hot ? ' hot' : '') + '">' + esc(vu[0]) + '</div></div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
@@ -259,6 +279,11 @@
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
+    if (ins && ins.kind === 'cubase') {
+      var fc = isFolded(i, 'eq', m), ce = rowsHtml(CUBE, m, false);
+      return '<div class="block' + (fc ? ' folded' : '') + '">' + foldHead('eq', 'CUBASE EQ', headKey('10', 'IN', m.keys), fc) +
+             '<div class="brows">' + (m.eq ? curveSvg(m.eq) : '') + ce + '</div></div>';
+    }
     if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
@@ -291,17 +316,31 @@
     }
     return out + '</div></div>';
   }
-  var KIND_COL = { strip: '#4fd1da', eq: '#7db3ff', comp: '#6fdc82', fx: '#c89cff', other: '#f2f2f2' };
+  var KIND_COL = { cubase: '#b8bcc4', strip: '#4fd1da', eq: '#7db3ff', comp: '#6fdc82', fx: '#c89cff', other: '#f2f2f2' };
   function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last
     var by = {}, out = '<div class="list">';
     m.inserts.forEach(function (it) { by[it.slot] = it; });
+    if (by[0]) out += cubeRow(m, by[0], 'li');
     for (var n = 1; n <= rows; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="li none" data-add="' + n + '" title="Add a plug-in to slot ' + n + '"><span class="n">' + n + '</span><span class="nm">Empty</span><span class="plus" aria-hidden="true">+</span></button>'; continue; }
       out += '<div class="li' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '"><button type="button" class="pick" data-slot="' + it.slot + '" title="' + esc(it.name) + '">' +
-        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
+        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + windowBtn(it) + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
     }
     return out + '</div>';
+  }
+  // the plug-in's window in Cubase (slot 0: the track's Channel Settings), lit while it's open
+  function windowBtn(it) {
+    var what = it.slot === 0 ? 'Channel Settings' : 'plug-in window';
+    return '<button type="button" class="win' + (it.win ? ' open' : '') + '" data-window="' + it.slot + '" aria-pressed="' + !!it.win + '" aria-label="' + (it.win ? 'Close' : 'Open') + ' the ' + what +
+      '" title="' + (it.win ? 'Close' : 'Open') + ' the ' + what + ' in Cubase (or double-click the box)">' +
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/></svg></button>';
+  }
+  function cubeRow(m, it, cls) {                  // Cubase Channel: no replace or remove; power = EQ in, if Cubase offers it
+    var byp = m.keys && m.keys['10'] !== undefined && it.slot === m.shown ? bypassBtn(it) : '';
+    if (cls === 'li') return '<div class="li cube' + (it.slot === m.shown ? ' on' : '') + '"><button type="button" class="pick" data-slot="0" title="Cubase\u2019s own pre-filter and EQ">' +
+      '<span class="n">C</span><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span></button>' + windowBtn(it) + byp + '</div>';
+    return '<div class="slot on cube' + (it.on ? '' : ' off') + '" title="Cubase\u2019s own pre-filter and EQ"><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span>' + windowBtn(it) + byp + '</div>';
   }
   function replaceBtn(it) {
     return '<button type="button" class="rep" data-replace="' + it.slot + '" aria-label="Replace ' + esc(nameOf(it)) + '" title="Replace with another plug-in">' +
@@ -317,18 +356,22 @@
   }
   function slotsHtml(m, rows) {
     if (view.list) return listHtml(m, rows);
-    var by = {}, out = '<div class="boxes">', ins = shownInsert(m);
+    var by = {}, ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
+    var out = '<div class="boxes' + (by[0] ? ' withcube' : '') + '">';
+    if (by[0]) out += '<button type="button" class="box cube' + (m.shown === 0 ? ' on' : '') + (by[0].win ? ' win' : '') + '" data-slot="0" style="--k:' + KIND_COL.cubase +
+      '" title="Cubase Channel: its pre-filter and EQ (double-click: Channel Settings)" aria-label="Cubase Channel" aria-pressed="' + (m.shown === 0) + '"></button>';
     for (var n = 1; n <= 8; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="box empty" data-add="' + n + '" title="' + n + ': empty \u2013 click to add a plug-in" aria-label="Slot ' + n + ': empty, add a plug-in"></button>'; continue; }
-      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
+      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + (it.win ? ' win' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
-    return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
-      replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
+    if (ins.slot === 0) return out + cubeRow(m, ins, 'slot');
+    return out + '<div class="slot on' + (ins.win ? ' haswin' : '') + '' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
+      windowBtn(ins) + replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
     potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
@@ -523,7 +566,11 @@
     }
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   }, true);
-  stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) setFoot(FOOT_DEFAULT, true); });
+  stripsEl.addEventListener('dblclick', function (e) {
+    if (e.target.closest('.grip')) { setFoot(FOOT_DEFAULT, true); return; }
+    var bx = e.target.closest('.box[data-slot]'), st = e.target.closest('.strip');
+    if (bx && st) post('window', { strip: built.indexOf(st), slot: +bx.getAttribute('data-slot') });   // its window in Cubase
+  });
   stripsEl.addEventListener('keydown', function (e) {
     if (!e.target.closest || !e.target.closest('.grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
     e.preventDefault(); e.stopPropagation();
@@ -553,6 +600,8 @@
         post('set', { strip: i, field: SW_FIELD[k], value: k === 'sel' ? 1 : on ? 0 : 1 });
         return;
       }
+      var wb = e.target.closest('[data-window]');
+      if (wb) { post('window', { strip: i, slot: +wb.getAttribute('data-window') }); return; }
       var ia = e.target.closest('[data-foldall="ins"]');
       if (ia) { setList(!view.list); return; }
       var fb = e.target.closest('[data-fold]');

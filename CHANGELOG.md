@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.31.0: Mixer: **Cubase's own channel** on every strip: the striped box before the slot
+  boxes shows the track's pre-filter (gain, polarity, low and high cut) and four-band channel EQ,
+  with the EQ curve, and it's what a track with no plug-ins shows. **Plug-in windows**: a window
+  button on the insert row (and double-clicking a box) opens or closes that plug-in's window in
+  Cubase; for the Cubase channel, its Channel Settings. Opening one closes the last one opened;
+  an open window marks its box. Labels too long for their knob are set smaller instead of cut off
+  (and Release is now Rel); values a size larger; even spacing between rows, sections and the
+  parts of a control. Reload the UF8 script in Cubase (the app updates it).
 - v0.30.0: Mixer: **SOLO, CUT and SEL** under each strip are clickable. Values show one decimal
   at most and their units move to the knob labels (Gain dB, Freq Hz; 5.4k for kilohertz). The
   parameter last turned shows its value in the EQ curve's yellow. **Smoother knobs** under a

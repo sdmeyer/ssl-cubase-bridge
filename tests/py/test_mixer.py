@@ -27,7 +27,7 @@ def test_feed_into_state():
     assert m["vol"][1] == "-6.0" and abs(m["vol"][0] - 0.75) < 0.01
     assert m["sends"][0] == [m["sends"][0][0], "-12.0", "FX Verb"]
     assert [i["slot"] for i in m["inserts"]] == [1, 3]
-    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": ""}
+    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": "", "win": False}
     assert m["shown"] == 1 and m["controls"]["28"] == [0.38, "-21", "Comp Threshold"]
     assert m["keys"] == {"20": True}
 

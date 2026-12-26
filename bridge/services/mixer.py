@@ -18,11 +18,12 @@ All of it goes into the mirror's state as STATE["mixer"], which the page reads f
 http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<action> (JSON):
   open                  the page is showing (sent every 2 s; the feed stops 6 s after the last)
   pick    strip slot    show that insert on the strip
-  bypass  strip slot    insert on / off
+  bypass  strip slot    insert on / off (slot 0: Cubase's channel EQ)
+  window  strip slot    the insert's plug-in window open / close (slot 0: Channel Settings)
   turn    strip knob steps   a control of the shown insert (steps +-1 = 0.5 %, the script
                         steps on until the plug-in's value text changes)
   key     strip key     a switch of the shown insert (SSL's maps)
-  set     strip field value  0 volume, 1 pan, 2-9 sends 1-8 (value 0..1)
+  set     strip field value  0 volume, 1 pan, 2-9 sends 1-8, 10 mute, 11 solo, 12 select (0..1)
   load    strip slot uid    put that plug-in into the slot (Cubase 15.0.20+: its Plugin Manager);
                         the result comes back as STATE["mixer"]["load"]
   remove  strip slot   take the plug-in out of the slot (answer as for load)
@@ -117,13 +118,14 @@ def on_script(cmd, s, data):
         for row in _text(data).split("|"):
             f = row.split("~", 4)
             if len(f) == 5 and f[0].isdigit():
-                name, _, cid = f[4].partition("~")       # the class ID after the name (since v0.26)
+                name, _, rest = f[4].partition("~")      # the class ID after the name (since v0.26)
+                cid, _, win = rest.partition("~")         # its plug-in window open (since v0.31)
                 try:
                     short = plugin_names.short_for(name)
                 except Exception:
                     short = None
                 ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1",
-                            "name": name, "short": short or name, "cid": cid.upper()})
+                            "name": name, "short": short or name, "cid": cid.upper(), "win": win == "1"})
         _scan_unknown(s, ins)
 
     def apply(st):
@@ -347,6 +349,8 @@ def _act(act, a):
         _send(0x1D, s, _b(a.get("slot", 0)), 0)
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
+    elif act == "window":
+        _send(0x1D, s, _b(a.get("slot", 0)), 2)
     elif act == "turn":
         _send(0x1E, s, _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
     elif act == "key":
