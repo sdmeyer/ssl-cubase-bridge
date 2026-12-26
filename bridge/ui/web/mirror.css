@@ -15,11 +15,14 @@
   --line: #4d5058;
   --line-strong: #60646d;
   --text: #eceef1;
-  --muted: #abafb7;
+  --muted: #bcc0c8;
   --sh1: 0 1px 2px rgba(0, 0, 0, .32), 0 1px 1px rgba(0, 0, 0, .16);
   --sh2: 0 6px 18px rgba(0, 0, 0, .30), 0 2px 4px rgba(0, 0, 0, .22);
   --ctlh: 34px;           /* the height of buttons, text boxes and menus */
-  --accent: #e0a030;
+  --on: #c8f03c;          /* on: the UF1's EQ graph yellow (look.js) */
+  --pick: #b08cff;        /* picked: the track, insert, key or row you chose, lighter than --sel */
+  --mine: #ff9f43;        /* yours: something you changed; nothing else is orange */
+  --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
   --sel: #7340d8;        /* the page you're on, the item you picked */
   --selbg: #2a1d4a;
   --barh: 58px;
@@ -60,7 +63,7 @@ button:disabled { opacity: .4; cursor: default; }
 .chip { padding: 4px 10px; border-radius: 6px; background: var(--ctl); border: 1px solid var(--line-strong);
   cursor: grab; font-weight: 600; letter-spacing: .03em; }
 .chip.dragging { opacity: .4; }
-.chip.over { border-color: var(--accent); }
+.chip.over { border-color: var(--cando); }
 .chk { color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; }
 #version { margin-left: auto; color: var(--muted); }
 #appControls { display: inline-flex; gap: 6px; }

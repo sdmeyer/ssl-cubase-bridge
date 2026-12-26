@@ -93,38 +93,73 @@
   // a key centred on (x, y), drawn (not a control)
   function deadKey(p, x, y, ww, hh, label, o) {
     o = o || {};
-    var r = p.rect(x - ww / 2, y - hh / 2, ww, hh, { rx: 1.4, fill: o.fill || '#1c1d20', stroke: '#4a4c51', 'stroke-width': 0.6 });
+    var r = p.rect(x - ww / 2, y - hh / 2, ww, hh, { rx: 1.4, fill: Look.DARK, stroke: '#4a4c51', 'stroke-width': 0.6 });
+    if (o.key) r.setAttribute('data-key', o.key);
     var t = o.icon ? p.text(x, y + 2.2, 6, o.icon, { fill: o.iconFill || '#8a8d93' }) : null;
     if (label) p.label(x, p.below(y + hh / 2), label);
     return { r: r, t: t };
   }
 
   // ------------------------------------------------------------ live: the controllers' own colours
-  // The UF8's track colours (the bridge's mirror, /state) and which LAYER key holds each layer
-  // (/api/layers), every few seconds; the drawings repaint themselves (painters drop out once
-  // their drawing has left the page).
+  // What the controllers show now (the bridge's mirror, /events), which LAYER key holds each layer
+  // (/api/layers) and your key colours (/api/keys); the drawings repaint themselves when one of
+  // them changes (painters drop out once their drawing has left the page).
   var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760';
   var PALETTE = { 1: [184, 188, 255], 2: [255, 32, 32], 3: [32, 224, 64], 4: [32, 64, 255], 5: [16, 224, 240], 6: [192, 32, 255],
                   7: [255, 224, 0], 8: [255, 138, 0], 9: [80, 32, 255], 10: [160, 255, 160], 11: [192, 128, 255], 12: [156, 158, 255] };
-  var live = { layers: null, layerRgb: null, colours: null }, painters = [];
+  var live = { layers: null, layerRgb: null, colours: null, st: null, sig: '', keys: null }, painters = [];
   function livePaint() { painters = painters.filter(function (f) { try { return f() !== false; } catch (e) { return false; } }); }
+  function onLive(fn) { painters.push(fn); fn(); }          // fn(): paint now and on every change; false when gone
   function liveLoad() {
-    if (!painters.length && live.layers && live.colours) return;
     fetch('/api/layers', { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.keys && (String(d.keys) !== String(live.layers) || String(d.colours) !== String(live.layerRgb))) {
           live.layers = d.keys; live.layerRgb = d.colours || null; livePaint();
         }
       }).catch(function () { });
-    fetch(BRIDGE + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (st) {
-      var ss = st && st.uf8 && st.uf8.strips;
-      if (!ss) return;
-      var c = ss.map(function (x) { return x.name || x.colour ? x.colour || 0 : 0; });
-      if (String(c) !== String(live.colours)) { live.colours = c; livePaint(); }
-    }).catch(function () { });
   }
+  function keysData(d) { if (d && d.surfaces) { live.keys = d; livePaint(); } }
   liveLoad();
   setInterval(liveLoad, 3000);
+  fetch('/api/keys', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { if (!live.keys) keysData(d); }).catch(function () { });
+  // the lamps and track colours out of one state, painted only when one of them changed
+  function liveState(st) {
+    var u8 = st && st.uf8 && st.uf8.online ? st.uf8 : null, u1 = st && st.uf1 && st.uf1.online ? st.uf1 : null;
+    var ss = (u8 && u8.strips) || [];
+    var sig = JSON.stringify([u8 && u8.keys, u1 && u1.keys, ss.map(function (x) { return [x.name ? 1 : 0, x.colour, x.solo, x.cut, x.sel]; })]);
+    if (sig === live.sig) return;
+    live.sig = sig; live.st = { uf8: u8, uf1: u1 };
+    live.colours = ss.length ? ss.map(function (x) { return x.name || x.colour ? x.colour || 0 : 0; }) : null;
+    livePaint();
+  }
+  // a role's colour (services/surface_config.py), yours if you set one
+  function roleColour(surface, id) {
+    var s = live.keys && live.keys.surfaces[surface], r = s && s.roles.filter(function (x) { return x.id === id; })[0];
+    return r ? r.mine || r.default : null;
+  }
+  // a key's own colour: the one only it has (PLUGIN green), else white, else its first; null: none.
+  // A colour it only flashes for a moment ("brief": QUICK 1 learning) isn't its own.
+  function ownColour(surface, name) {
+    var s = live.keys && live.keys.surfaces[surface], k = s && s.keys.filter(function (x) { return x.name === name; })[0];
+    if (!s) return [255, 255, 255];
+    if (!k || !k.roles.length) return null;
+    var layer = /^Layer ([1-3])$/.exec(name);
+    if (surface === 'uf8' && layer && live.layerRgb) return live.layerRgb[layer[1] - 1];
+    var roles = k.roles.map(function (id) { return s.roles.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
+    var own = roles.filter(function (r) { return r.keys.length === 1 && !r.brief; })[0];
+    if (!own || /^USER bank/.test(own.id)) own = roles.filter(function (r) { return r.id === 'White'; })[0] || own || roles[0];
+    return own.mine || own.default;
+  }
+  // the lamp of a key as every page draws it (look.js); lampName: its name in the mirror's state
+  function keyLamp(surface, name, lampName) {
+    var u = live.st && live.st[surface];
+    if (!u || !u.keys) return Look.lamp(null, ownColour(surface, name));
+    // with Cubase's lamps in, a dark key is one with nothing to do now: dark here too (the LAYER,
+    // SOFT and strip keys are lit without Cubase, so they don't count)
+    var awake = Object.keys(u.keys).some(function (n) { return !/^(LAYER|SOFT|SOLO|CUT|SEL)/.test(n) && Look.any(u.keys[n]); });
+    return Look.lamp(u.keys[lampName], ownColour(surface, name), awake);
+  }
+
   // ------------------------------------------------------------ touch to select
   // The bridge's mirror reports the last control a hand used (state.bridge.hand: dev uf8 / uf1 /
   // uc1, kind key / pot / fader, id); the mapping pages select it. Follow is on unless turned off
@@ -134,8 +169,10 @@
   function handStart() {
     if (handES || !window.EventSource) return;
     try { handES = new EventSource(BRIDGE + '/events'); } catch (e) { return; }
+    handES.onerror = function () { liveState(null); };       // the bridge stopped: every key at rest
     handES.onmessage = function (e) {
       var st; try { st = JSON.parse(e.data); } catch (x) { return; }
+      liveState(st);
       var h = st && st.bridge && st.bridge.hand;
       if (!h) { if (handSeq === null) handSeq = 0; return; }
       if (handSeq === null || h.seq < handSeq) { handSeq = h.seq; return; }   // what was there before we came
@@ -145,8 +182,9 @@
       hands = hands.filter(function (f) { try { return f(h, st) !== false; } catch (x) { return true; } });
     };
   }
+  handStart();
   // fn(hand, state): return false to stop listening
-  function onHand(fn) { hands.push(fn); handStart(); }
+  function onHand(fn) { hands.push(fn); }
   function followToggle() {                     // "Follow the controller" for a page's head
     var l = document.createElement('label'); l.className = 'follow';
     l.title = 'Touch a fader, turn a V-Pot or press a key on the controller to pick it here';
@@ -158,9 +196,12 @@
   function setFollow(on) { try { localStorage.setItem('mapping.follow', on ? '1' : '0'); } catch (e) { } }
 
   function rgbOf(i) { var c = live.colours && PALETTE[live.colours[i]]; return c || null; }
-  function css(c, a) { return a === undefined ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',' + a + ')'; }
-  function bright(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 150; }
+  function css(c) { return Look.rgb(c); }
   function onPage(p) { return document.body.contains(p.box); }
+  function paintDead(k, c) {                      // a deadKey's lamp: [r, g, b], or null for a dark key
+    k.r.setAttribute('fill', c ? css(c) : Look.DARK);
+    if (k.t) k.t.setAttribute('fill', c ? Look.ink(c) : '#8a8d93');
+  }
   function deadKnob(p, x, y, r, colour) {
     p.circle(x, y + r * 0.08, r * 1.08, { fill: '#050506' });
     p.circle(x, y, r, { fill: colour || 'url(#fc' + p.name + ')', stroke: '#6a6c72', 'stroke-width': 0.6 });
@@ -189,6 +230,7 @@
       p.line(cx, 306, cx, 322);
       var k = p.centre(classes('fk fkey', s.key), cx, 300.5, 22, 11);
       wire(k, s.key);
+      if (s.key.on) k.style.background = css(roleColour('uf8', 'Synth switch: on') || [255, 128, 0]);   // as its lamp
       // the strip LCD, as the UF8 lays it out (guide p174): top zone = the soft key's label;
       // number on the colour band; name = the fader's label, readout = its value; the bottom
       // line = the V-Pot's label and value, over its readout bar
@@ -219,8 +261,9 @@
       wire(pot, s.vpot);
       p.label(cx, 456, String(i + 1), { fill: '#c8cacd' });
       // SOLO / CUT / SEL (not mapped)
-      deadKey(p, 178 + dx, 485, 15, 15, 'SOLO'); deadKey(p, 178 + dx, 515.5, 15, 15, 'CUT');
-      sels.push(deadKey(p, 178 + dx, 544.5, 15, 15, 'SEL').r);
+      sels.push([['solo', 485], ['cut', 515.5], ['sel', 544.5]].map(function (q) {
+        return deadKey(p, 178 + dx, q[1], 15, 15, q[0].toUpperCase(), { key: q[0].toUpperCase() + ' ' + (i + 1) });
+      }));
       // fader: slot, scale, cap
       MARKS.forEach(function (mk) {
         p.circle(222.5 + dx, mk[1], 0.6, { fill: '#c8cacd' });
@@ -236,91 +279,112 @@
       wire(fz, s.fader);
       if (i < 7) p.line(236.5 + dx, 425, 236.5 + dx, 682, { stroke: '#5a5c61' });
     })(i);
-    // the track colours: the colour band and the SEL key (dim), as the Controllers page shows them
-    painters.push(function () {
-      if (!onPage(p)) return false;
+    // the track colours on the bands, and SOLO / CUT / SEL as the Controllers page has them
+    onLive(function () {
+      if (!onPage(p) && p.painted) return false;
+      p.painted = true;
+      var ss = live.st && live.st.uf8 ? live.st.uf8.strips : [];
       for (var k = 0; k < 8; k++) {
-        var c = rgbOf(k), b = bands[k];
+        var c = rgbOf(k), b = bands[k], ink = c ? Look.ink(c) : '', u = ss[k] || {};
         b.style.background = c ? css(c) : '';
-        b.style.color = c ? (bright(c) ? '#111' : '#f4f4f4') : '';
-        var t = b.querySelector('.t'); if (t) t.style.color = c ? (bright(c) ? '#222' : '#fff') : '';
-        sels[k].setAttribute('fill', c ? css(c.map(function (x) { return Math.round(x * 0.45); })) : '#1c1d20');
+        b.style.color = ink;
+        var t = b.querySelector('.t'); if (t) t.style.color = ink;
+        paintDead(sels[k][0], Look.lamp(u.solo, [255, 255, 255]));
+        paintDead(sels[k][1], Look.lamp(u.cut, [255, 255, 255]));
+        paintDead(sels[k][2], Look.lamp(u.sel, c || [255, 255, 255]));
       }
     });
-    livePaint();
     return bands;
   }
 
   // ------------------------------------------------------------ UF8
-  // m: { layer: 2 | 3, page: 0..4 | null, pageNames: [...], onPage(i),
-  //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
-  function uf8(host, m) {
-    var p = Panel(host, 'UF8', 52, 275, 785, 482);
-    uf8Strips(p, m.strips);
+  // every key left and right of the strips, once for all three pages:
+  // [name in settings and on Key Mapping, name in the mirror's state, x, y, on the key, under it]
+  var UF8_KEYS = [
+    ['Layer 1', 'LAYER 1', 90.5, 315.5, '1'], ['Layer 2', 'LAYER 2', 90.5, 340, '2'], ['Layer 3', 'LAYER 3', 90.5, 364.5, '3'],
+    ['Quick 1', 'QUICK 1', 123, 315.5, '1'], ['Quick 2', 'QUICK 2', 123, 340, '2'], ['Quick 3', 'QUICK 3', 123, 364.5, '3'],
+    ['360', '360', 106.5, 391, '', '360\u00b0'],
+    ['Plugin', 'PLUG-IN', 90.5, 559, '', 'PLUGIN'], ['Channel', 'CHANNEL', 123, 559, '', 'CHANNEL'],
+    ['Page Left', 'PAGE <', 90.5, 592.5, '\u25c0'], ['Page Right', 'PAGE >', 123, 592.5, '\u25b6'], ['Flip', 'FLIP', 106.5, 625, '', 'FLIP'],
+    ['Auto Off', 'OFF', 80.5, 691.5, '', 'OFF'], ['Read', 'READ', 106.7, 691.5, '', 'READ'], ['Write', 'WRITE', 132.9, 691.5, '', 'WRITE'],
+    ['Trim', 'TRIM', 80.5, 723.5, '', 'TRIM'], ['Latch', 'LATCH', 106.7, 723.5, '', 'LATCH'], ['Touch', 'TOUCH', 132.9, 723.5, '', 'TOUCH'],
+    ['', 'V-POT', 759.5, 321.5, '', 'V-POT'], ['Soft 1', 'SOFT 1', 785.5, 321.5, '1'], ['Soft 2', 'SOFT 2', 811.5, 321.5, '2'],
+    ['Soft 3', 'SOFT 3', 759.5, 360, '3'], ['Soft 4', 'SOFT 4', 785.5, 360, '4'], ['Soft 5', 'SOFT 5', 811.5, 360, '5'],
+    ['Pan', 'PAN', 766.5, 426, '', 'PAN'], ['Fine', 'FINE', 804, 426, '', 'FINE / \u21e7'],
+    ['Norm', 'NORM', 759.5, 481.5, '', 'NORM'], ['Rec', 'REC', 785.5, 481.5, '', 'REC'], ['Auto', 'AUTO', 811.5, 481.5, '', 'AUTO'],
+    ['Nav', 'NAV', 759.5, 600, '', 'NAV'], ['Nudge', 'NUDGE', 785.5, 600, '', 'NUDGE'], ['Focus', 'FOCUS', 811.5, 600, '', 'FOCUS'],
+    ['Bank Left', 'BANK <', 773, 631, '\u25c0'], ['Bank Right', 'BANK >', 799, 631, '\u25b6'],
+    ['Zoom Up', 'ZOOM UP', 785.5, 679, '\u25b2'], ['Zoom Left', 'ZOOM LEFT', 759.5, 706, '\u25c0'], ['Zoom Center', 'ZOOM', 785.5, 706, '\u25cf'],
+    ['Zoom Right', 'ZOOM RIGHT', 811.5, 706, '\u25b6'], ['Zoom Down', 'ZOOM DOWN', 785.5, 732, '\u25bc']];
+  for (var sk = 0; sk < 8; sk++) UF8_KEYS.push(['Send ' + (sk + 1), 'SEND ' + (sk + 1), sk % 2 ? 123 : 90.5, 460 + Math.floor(sk / 2) * 24.5, String(sk + 1)]);
 
-    // left section: LAYER lit for the layer this page maps; the rest drawn only
+  // the panel round the strips: printing, lines, CHANNEL encoder, zoom ring; then each key by
+  // draw(p, key), or drawn only
+  function uf8Panel(host, strips, draw) {
+    var p = Panel(host, 'UF8', 52, 275, 785, 482);
+    uf8Strips(p, strips);
     p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
-    var lkeys = [];
-    for (var j = 0; j < 3; j++) {
-      lkeys.push(deadKey(p, 90.5, 315.5 + j * 24.5, 15, 15, '', { icon: String(j + 1) }));
-      deadKey(p, 123, 315.5 + j * 24.5, 15, 15, '', { icon: String(j + 1) });
-    }
-    // lit: the LAYER key you gave this page's layer (Controllers bar, Layers), else m.layer
-    painters.push(function () {
-      if (!onPage(p)) return false;
-      var on = m.layerFunc && live.layers ? live.layers.indexOf(m.layerFunc) + 1 : m.layer;
-      // each LAYER key in the colour you gave its layer (Key Mapping), as the UF8 lights it:
-      // bright for this page's layer, dim for the others
-      lkeys.forEach(function (k, n) {
-        var c = live.layerRgb && live.layerRgb[n], lit = on === n + 1;
-        if (!c) { k.r.setAttribute('fill', lit ? '#b8bcc4' : '#1c1d20'); if (k.t) k.t.setAttribute('fill', lit ? '#111' : '#8a8d93'); return; }
-        var f = lit ? 1 : 0.32, rgb = c.map(function (x) { return Math.round(x * f + 28 * (1 - f)); });
-        k.r.setAttribute('fill', 'rgb(' + rgb.join(',') + ')');
-        if (k.t) k.t.setAttribute('fill', lit && (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) > 150 ? '#111' : '#f2f2f2');
-      });
-    });
-    livePaint();
-    deadKey(p, 106.5, 391, 15, 15, '360\u00b0');
     p.line(62, 428.5, 150, 428.5);
     p.label(106.5, 441, 'SEND / PLUGIN');
-    for (var s2 = 0; s2 < 8; s2++) deadKey(p, s2 % 2 ? 123 : 90.5, 460 + Math.floor(s2 / 2) * 24.5, 15, 15, '', { icon: String(s2 + 1) });
-    deadKey(p, 90.5, 559, 15, 15, 'PLUGIN'); deadKey(p, 123, 559, 15, 15, 'CHANNEL');
-    deadKey(p, 90.5, 592.5, 15, 15, '', { icon: '\u25c0' }); deadKey(p, 123, 592.5, 15, 15, '', { icon: '\u25b6' });
     p.label(106.5, p.below(600), 'PAGE');
-    deadKey(p, 106.5, 625, 15, 15, 'FLIP', { fill: '#141416' });
     p.line(62, 654, 150, 654);
     p.label(106.5, 670, 'AUTOMATION');
-    ['OFF', 'READ', 'WRITE'].forEach(function (n, j) { deadKey(p, 80.5 + j * 26.2, 691.5, 15, 15, n); });
-    ['TRIM', 'LATCH', 'TOUCH'].forEach(function (n, j) { deadKey(p, 80.5 + j * 26.2, 723.5, 15, 15, n); });
-
-    // right section: SOFT KEYS 1-5 pick the page (LAYER 2)
     p.label(786, 299, 'SOFT KEYS');
-    deadKey(p, 759.5, 321.5, 15, 15, 'V-POT');
-    [[785.5, 321.5], [811.5, 321.5], [759.5, 360], [785.5, 360], [811.5, 360]].forEach(function (xy, n) {
-      if (m.page === null || m.page === undefined) { deadKey(p, xy[0], xy[1], 15, 15, String(n + 1)); return; }
-      var b = p.centre('fk fsoft' + (m.page === n ? ' on' : ''), xy[0], xy[1], 15, 15);
-      p.fs(b, 6.5, 8);
-      b.textContent = String(n + 1);
-      b.title = 'SOFT ' + (n + 1) + ': ' + ((m.pageNames || [])[n] || '');
-      b.onclick = function () { m.onPage(n); };
-      p.label(xy[0], p.below(xy[1] + 7.5), ((m.pageNames || [])[n] || '').slice(0, 7), { fill: m.page === n ? '#e8a0e8' : '#8a8d93' });
-    });
-    deadKey(p, 766.5, 426, 15, 15, 'PAN'); deadKey(p, 804, 426, 15, 15, 'FINE');
+    p.line(786, 410, 786, 445);
     p.label(786, 469, 'SELECTION MODE');
-    deadKey(p, 759.5, 481.5, 15, 15, 'NORM'); deadKey(p, 785.5, 481.5, 15, 15, 'REC'); deadKey(p, 811.5, 481.5, 15, 15, 'AUTO');
     p.line(752, 520, 830, 520);
     deadKnob(p, 786, 551.5, 20);
     p.label(786, 583, 'CHANNEL');
-    deadKey(p, 759.5, 600, 15, 15, 'NAV'); deadKey(p, 785.5, 600, 15, 15, 'NUDGE'); deadKey(p, 811.5, 600, 15, 15, 'FOCUS');
-    deadKey(p, 773, 631, 15, 15, '', { icon: '\u25c0' }); deadKey(p, 799, 631, 15, 15, '', { icon: '\u25b6' });
     p.label(786, p.below(638.5), 'BANK');
     p.line(752, 661.5, 830, 661.5);
-    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-width': 0.7 });
-    deadKey(p, 785.5, 679, 15, 15, '', { icon: '\u25b2' }); deadKey(p, 759.5, 706, 15, 15, '', { icon: '\u25c0' });
-    deadKey(p, 785.5, 706, 15, 15, '', { icon: '\u25cf' }); deadKey(p, 811.5, 706, 15, 15, '', { icon: '\u25b6' });
-    deadKey(p, 785.5, 732, 15, 15, '', { icon: '\u25bc' });
+    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-width': 0.7, 'stroke-dasharray': '30 7.7', 'stroke-dashoffset': 3.9 });
+    UF8_KEYS.forEach(function (k) {
+      var key = { name: k[0], lamp: k[1], x: k[2], y: k[3], w: 15, h: 15, icon: k[4], label: k[5] || '' };
+      if (draw && draw(p, key)) return;
+      var d = deadKey(p, key.x, key.y, 15, 15, key.label, { icon: key.icon, key: key.lamp });
+      onLive(function () { if (d.done && !onPage(p)) return false; d.done = true; paintDead(d, keyLamp('uf8', key.name, key.lamp)); });
+    });
     p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
+  }
+
+  // m: { layer: 2 | 3, layerFunc: 'instruments' | 'midicc', page: 0..4 | null, pageNames: [...], onPage(i),
+  //      strips: [{ key: C, vpot: C, fader: C, band: 'text on the colour band' } x 8] }
+  function uf8(host, m) {
+    return uf8Panel(host, m.strips, function (p, key) {
+      var layer = /^Layer ([1-3])$/.exec(key.name), soft = /^Soft ([1-5])$/.exec(key.name);
+      if (layer) {                                // the LAYER key you gave this page's layer lit, the others at rest
+        var d = deadKey(p, key.x, key.y, 15, 15, '', { icon: key.icon, key: key.lamp }), n = +layer[1];
+        onLive(function () {
+          if (d.done && !onPage(p)) return false;
+          d.done = true;
+          var on = m.layerFunc && live.layers ? live.layers.indexOf(m.layerFunc) + 1 : m.layer, c = ownColour('uf8', key.name);
+          paintDead(d, on === n ? c : Look.rest(c));
+        });
+        return true;
+      }
+      if (soft && m.page !== null && m.page !== undefined) {       // SOFT 1-5 pick the page
+        var i = +soft[1] - 1, name = (m.pageNames || [])[i] || '', on = m.page === i;
+        var b = p.centre('fk fsoft', key.x, key.y, 15, 15);
+        p.fs(b, 6.5, 8);
+        b.textContent = key.icon; b.dataset.key = key.lamp;
+        b.title = key.lamp + ': ' + name;
+        b.onclick = function () { m.onPage(i); };
+        onLive(function () {
+          if (b.done && !onPage(p)) return false;
+          b.done = true;
+          paintKey(b, on ? roleColour('uf8', 'Synth page') || [255, 0, 255] : Look.rest([255, 255, 255]));
+        });
+        p.label(key.x, p.below(key.y + 7.5), name.slice(0, 7), { fill: on ? '#ffffff' : '#c8cacd' });
+        return true;
+      }
+      return false;
+    });
+  }
+  // a key laid over the drawing as an HTML box: [r, g, b], or null for a dark key
+  function paintKey(b, c) {
+    b.style.background = c ? css(c) : Look.DARK;
+    b.style.color = c ? Look.ink(c) : '#8a8d93';
   }
 
   // ------------------------------------------------------------ UC1
@@ -381,7 +445,7 @@
       p.circle(r[1], 940, 7.5, { fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
       p.label(r[1], p.below(947.5), r[0], { fill: '#e8e8e8' });
     });
-    deadKey(p, 498.5, 697.5, 28, 28, '', { fill: '#d9dadc' }); p.label(498.5, p.below(711.5), 'IN', { fill: '#e8e8e8' });
+    p.rect(484.5, 683.5, 28, 28, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 }); p.label(498.5, p.below(711.5), 'IN', { fill: '#e8e8e8' });
     [['\u00d8', 862.5], ['SOLO CLEAR', 935]].forEach(function (k) {
       p.rect(665, k[1] - 7.5, 15, 15, { rx: 1.4, fill: '#d9dadc', stroke: '#9a9ca0', 'stroke-width': 0.6 });
       p.label(683.5, k[1] + p.L * 0.35, k[0], { 'text-anchor': 'start', fill: '#f0f0f0' });
@@ -400,7 +464,7 @@
       var c = m.controls[k[0]] || { empty: true };
       for (var i = 0; i < 11; i++) {
         var a = (-135 + 27 * i) * Math.PI / 180;
-        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#3a2a18' : '#ffa21f', opacity: c.empty ? 0.8 : 0.55 });
+        p.circle(k[1] + 21 * Math.sin(a), k[2] - 21 * Math.cos(a), 1.35, { fill: c.empty ? '#2b3216' : Look.ON, opacity: c.empty ? 0.8 : 0.55 });
       }
       deadKnob(p, k[1], k[2], 13.5, k[3]);
       p.circle(k[1] - 3.4, k[2] - 4, 6, { fill: '#fff', opacity: 0.18 });
@@ -416,7 +480,7 @@
       var c = m.controls[k[0]] || { empty: true }, sz = k[3];
       var hit = p.centre(classes('fk ukey', c), k[1], k[2], sz, sz);
       wire(hit, c);
-      p.circle(k[1] + k[7], k[2], 2.7, { fill: c.empty ? '#2a2a2a' : '#ffa21f', stroke: '#111', 'stroke-width': 0.5 });
+      p.circle(k[1] + k[7], k[2], 2.7, { fill: c.empty ? '#2a2a2a' : Look.ON, stroke: '#111', 'stroke-width': 0.5 });
       if (k[5]) p.label(k[1] + k[5] * (sz / 2 + 3), k[2] + p.L * 0.35, k[4],
                        { fill: '#f0f0f0', 'text-anchor': k[5] < 0 ? 'end' : 'start' });
       var t = p.centre(classes('umap key', c), k[1], k[2] + sz / 2 + 6, 62, 9);
@@ -443,7 +507,7 @@
     // (DSEG14: 0.816 em a character, 0.2 em a space); long names get smaller to fit the screen
     var tt = (m.title || '').toUpperCase(), em = 0;
     for (var ci = 0; ci < tt.length; ci++) em += tt[ci] === ' ' ? 0.2 : 0.816;
-    var ttl = p.text(bx(0.5), by(0.3) + 1, Math.min(12, em ? BW * 0.9 / em : 12), tt, { fill: '#c8f03c' });
+    var ttl = p.text(bx(0.5), by(0.3) + 1, Math.min(12, em ? BW * 0.9 / em : 12), tt, { fill: Look.ON });
     ttl.setAttribute('class', 'seg');
     p.text(bx(0.135), by(0.5), 6, 'CHANNEL', { fill: '#9a9da3' });
     p.text(bx(0.865), by(0.5), 6, 'SOFT KEYS', { fill: '#9a9da3' });
@@ -460,6 +524,7 @@
   }
 
   var ICONS = window.SSLIcons ? SSLIcons.HTML : {}, ICON_PATHS = window.SSLIcons ? SSLIcons.PATHS : {};   // icons.js
-  window.Faces = { ICONS: ICONS, ICON_PATHS: ICON_PATHS, uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Strips: uf8Strips,
+  window.Faces = { ICONS: ICONS, ICON_PATHS: ICON_PATHS, uf8: uf8, uc1: uc1, uf1Screen: uf1Screen, Panel: Panel, deadKey: deadKey, deadKnob: deadKnob, uf8Panel: uf8Panel,
+                   onLive: onLive, keysData: keysData, keyLamp: keyLamp, roleColour: roleColour, paintKey: paintKey, onPage: onPage,
                    onHand: onHand, follow: follow, setFollow: setFollow, followToggle: followToggle };
 })();

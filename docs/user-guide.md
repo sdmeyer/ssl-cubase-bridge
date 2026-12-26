@@ -320,7 +320,7 @@ page by page (see Plug-in mode); click one to change what it works, as on the UC
 
 - **UC1:** drawn as the UC1, to scale; the section the plug-in isn't on is
   dimmed. Under each knob and key: what it controls, worked out by the UC1
-  (white) or set by you (orange). Click one, then a
+  (yellow) or set by you (orange). Click one, then a
   parameter (or drag one onto it); **Back to automatic** undoes it. **Section**
   says where the plug-in goes: automatic, the channel-strip section, the bus
   compressor section, or not on the UC1 at all.
@@ -478,7 +478,8 @@ shows. Click a key:
   same syntax as the USER keys). SHIFT is the UF1's SHIFT key, or FINE held on a UF8 without a UF1. On a key with no SHIFT job
   of its own, SHIFT left alone does what the press does. The zoom pad and NAV cross keys
   change only while their centre key is lit (zoom); unlit they still select tracks and
-  scroll. An orange dot marks a key you changed; **Back to as built** undoes it.
+  scroll. The drawing shows each key as the controller has it now; a key whose lamp is off
+  shows its own colour, dimmed. An orange dot marks a key you changed; **Back to as built** undoes it.
 - **Jog wheel modes** (UF1): the commands for turning left and right in each mode SCRUB
   steps through.
 

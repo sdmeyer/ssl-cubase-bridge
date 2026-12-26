@@ -97,7 +97,7 @@
         if (!confirm('Back to automatic for ' + (cur.friendly || cur.name) + '? Your UC1 and EQ settings for it are lost.')) return;
         cur.user = { uc1: {}, eq: {} }; plug.sel = null; plug.save(); plug.draw(); plug.picker();
       };
-      headBlock(m, '', [moveBtn('instrument'), reset]);
+      headBlock(m, [moveBtn('instrument'), reset]);
       var pg = el('div', 'plugrid');
       pg.appendChild(plug.uc1Card());
       pg.appendChild(plug.eqCard());
@@ -146,7 +146,7 @@
       card.appendChild(el('h3', '', 'UC1'));
       var names = { cs: 'Channel strip section', bc: 'Bus compressor section', none: 'Not on the UC1', other: 'Not on the UC1' };
       card.appendChild(el('div', 'sub', 'Automatically: ' + (names[ak] || ak) + ((cur.auto || {}).uc1 && cur.auto.uc1.exact ? ' (exact SSL map)' : '') +
-        '. Under each knob and key: what it controls (orange = yours, green = what the UC1 works out itself). Click one, then a parameter on the right, or drag a parameter onto it.'));
+        '. Under each knob and key: what it controls (orange = yours, yellow = worked out by the UC1). Click one, then a parameter on the right, or drag a parameter onto it.'));
       var opts = el('div', 'opts'), seg = el('span', 'seg');
       opts.appendChild(el('span', '', 'Section'));
       [['', 'Automatic'], ['cs', 'Channel strip'], ['bc', 'Bus compressor'], ['none', 'Not on the UC1']].forEach(function (o) {
@@ -257,11 +257,11 @@
         if (on) {
           var area = document.createElementNS(NS, 'polygon');
           area.setAttribute('points', x + ',' + (y + h / 2) + ' ' + pts.join(' ') + ' ' + (x + w) + ',' + (y + h / 2));
-          area.setAttribute('fill', '#c8f03c'); area.setAttribute('opacity', '0.35');
+          area.setAttribute('fill', Look.ON); area.setAttribute('opacity', '0.35');
           g.appendChild(area);
           var pl = document.createElementNS(NS, 'polyline');
           pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none');
-          pl.setAttribute('stroke', '#c8f03c'); pl.setAttribute('stroke-width', '1');
+          pl.setAttribute('stroke', Look.ON); pl.setAttribute('stroke-width', '1');
           g.appendChild(pl);
         } else {
           var t = document.createElementNS(NS, 'text');

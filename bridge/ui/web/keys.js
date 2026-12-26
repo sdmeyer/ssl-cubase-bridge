@@ -39,7 +39,7 @@
       var body = { surface: surface, colours: mineColours(), keys: mineKeys() };
       if (surface === 'uf1') body.jog = mineJog();
       opts.api('/api/keys', body).then(function (d) {
-        data = d;
+        data = d; F.keysData(d);
         if (d.message) opts.state(d.message);
         else opts.state('Saved \u00b7 the controllers show it within a couple of seconds');
         draw();
@@ -48,28 +48,7 @@
   }
 
   // ---------------------------------------------------------------- the panels
-  // name -> [x, y, w, h, icon] in the panel drawings (faces.js / mirror.js coordinates)
-  var UF8_POS = {
-    'Layer 1': [90.5, 315.5, 15, 15, '1'], 'Layer 2': [90.5, 340, 15, 15, '2'], 'Layer 3': [90.5, 364.5, 15, 15, '3'],
-    'Quick 1': [123, 315.5, 15, 15, '1'], 'Quick 2': [123, 340, 15, 15, '2'], 'Quick 3': [123, 364.5, 15, 15, '3'],
-    '360': [106.5, 391, 15, 15, '360\u00b0'],
-    'Plugin': [90.5, 559, 15, 15], 'Channel': [123, 559, 15, 15],
-    'Page Left': [90.5, 592.5, 15, 15, '\u25c0'], 'Page Right': [123, 592.5, 15, 15, '\u25b6'], 'Flip': [106.5, 625, 15, 15],
-    'Auto Off': [80.5, 691.5, 15, 15], 'Read': [106.7, 691.5, 15, 15], 'Write': [132.9, 691.5, 15, 15],
-    'Trim': [80.5, 723.5, 15, 15], 'Latch': [106.7, 723.5, 15, 15], 'Touch': [132.9, 723.5, 15, 15],
-    'Soft 1': [785.5, 321.5, 15, 15, '1'], 'Soft 2': [811.5, 321.5, 15, 15, '2'], 'Soft 3': [759.5, 360, 15, 15, '3'],
-    'Soft 4': [785.5, 360, 15, 15, '4'], 'Soft 5': [811.5, 360, 15, 15, '5'],
-    'Pan': [766.5, 426, 15, 15], 'Fine': [804, 426, 15, 15],
-    'Norm': [759.5, 481.5, 15, 15], 'Rec': [785.5, 481.5, 15, 15], 'Auto': [811.5, 481.5, 15, 15],
-    'Nav': [759.5, 600, 15, 15], 'Nudge': [785.5, 600, 15, 15], 'Focus': [811.5, 600, 15, 15],
-    'Bank Left': [773, 631, 15, 15, '\u25c0'], 'Bank Right': [799, 631, 15, 15, '\u25b6'],
-    'Zoom Up': [785.5, 679, 15, 15, '\u25b2'], 'Zoom Left': [759.5, 706, 15, 15, '\u25c0'], 'Zoom Center': [785.5, 706, 15, 15, '\u25cf'],
-    'Zoom Right': [811.5, 706, 15, 15, '\u25b6'], 'Zoom Down': [785.5, 732, 15, 15, '\u25bc']
-  };
-  for (var s2 = 0; s2 < 8; s2++) UF8_POS['Send ' + (s2 + 1)] = [s2 % 2 ? 123 : 90.5, 460 + Math.floor(s2 / 2) * 24.5, 15, 15, String(s2 + 1)];
-  var UF8_LABEL = { 'Plugin': 'PLUGIN', 'Channel': 'CHANNEL', 'Flip': 'FLIP', 'Auto Off': 'OFF', 'Read': 'READ', 'Write': 'WRITE',
-                    'Trim': 'TRIM', 'Latch': 'LATCH', 'Touch': 'TOUCH', 'Pan': 'PAN', 'Fine': 'FINE', 'Norm': 'NORM', 'Rec': 'REC',
-                    'Auto': 'AUTO', 'Nav': 'NAV', 'Nudge': 'NUDGE', 'Focus': 'FOCUS' };
+  // the UF8's keys are placed by faces.js (UF8_KEYS), for all the pages; the UF1's here:
   // [x, y, w, h, icon, icon size]: as the Controllers page draws the UF1 (mirror.js buildUF1): square keys
   var UF1_POS = {
     'Channel Soft': [275, 364, 32, 17], 'Solo': [236.5, 651, 25, 25], 'Cut': [236.5, 698.5, 25, 25], 'Sel': [236.5, 744.5, 25, 25],
@@ -88,46 +67,39 @@
   var UF1_LABEL = { 'Solo': 'SOLO', 'Cut': 'CUT', 'Sel': 'SEL', 'Flip': 'FLIP', 'Master': 'MASTER', 'Scrub': 'SCRUB', '360': 'LAYER',
                    'T Left': 'OFF', 'T Right': 'READ', 'Cycle': 'WRT', 'Click': 'TRIM', 'T 1': 'LTCH', 'T 2': 'TCH' };
 
-  // the colour a key's lamp shows most of the time: its own colour, else white
-  function keyColour(k) {
-    var own = k.roles.filter(function (id) { var r = role(id); return r && r.keys.length === 1 && r.keys[0] === k.name; });
-    var id = k.roles.indexOf('White') >= 0 ? 'White' : (own[0] || k.roles[0]);
-    if (own.length && k.roles.indexOf('White') < 0) id = own[0];
-    var r = role(id);
-    return r ? shown(r) : [200, 200, 200];
-  }
+  // the UF1's lamps by the names the mirror gives them
+  var UF1_LAMP = { 'Channel Soft': 'CH SOFT', 'Left': '<', 'Right': '>', 'Bank Left': 'BANK <', 'Bank Right': 'BANK >', 'Nav Centre': 'NAV',
+                   'T Left': 'T <', 'T Right': 'T >', 'T 1': '1', 'T 2': '2', 'Rewind': 'REW', 'Forward': 'FWD', 'Record': 'REC' };
   function changed(k) {
     var c = k.roles.some(function (id) { var r = role(id); return r && r.mine && r.keys.length <= 1; });
     return c || (k.command && Object.keys(k.command.mine).length > 0);
   }
-  function keyNode(p, k, pos, label) {
-    var c = keyColour(k), lit = k.roles.length > 0;
-    var bankN = surface === 'uf8' && /^Soft [1-5]$/.test(k.name) ? +k.name.slice(5) : 0;
-    if (bankN) {                                  // SOFT 1-5: the bank shown lit as the UF8 lights it, the others dim
-      var bv = window.SoftKeysPage && SoftKeysPage.bankView && SoftKeysPage.bankView(), ub = SoftKeysPage.uf8Bank ? SoftKeysPage.uf8Bank() : null,
-          chosen = ub === null || ub === undefined ? bv && bv.bank === bankN - 1 : ub === bankN;
-      var rr = role(chosen ? 'Soft-key bank: chosen' : 'Soft-key bank: others');
-      if (rr) c = chosen ? shown(rr) : shown(rr).map(function (x) { return Math.round(x * 0.45); });
-    }
-    var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : '') + (lit ? '' : ' dark'),
-                     pos[0], pos[1], pos[2], pos[3]);
-    var icon = pos[4] || '';
-    if (surface === 'uf1') {                      // dark keys as on the Controllers page; the lamp colour on the icon
-      b.classList.add('flat');
-      b.style.color = lit ? hex(c) : '#6a6d73';
-      if (lit && !icon) { var bar = el('span', 'kbar'); bar.style.background = hex(c); b.appendChild(bar); }
-    } else if (lit) {                             // the UF8: a lit key in its colour
-      b.style.background = hex(c);
-      b.style.color = (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) > 150 ? '#111' : '#f2f2f2';
-    }
+  // one key: its lamp as the Controllers page has it, its own colour dimmed while the lamp is off
+  // key: { lamp, x, y, w, h, icon, size, label }
+  function keyNode(p, k, key) {
+    var bankN = surface === 'uf8' && /^Soft [1-5]$/.test(k.name) ? +k.name.slice(5) : 0, surf = surface;
+    var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : ''), key.x, key.y, key.w, key.h);
+    b.dataset.key = key.lamp;
+    F.onLive(function () {
+      if (b.done && !F.onPage(p)) return false;
+      b.done = true;
+      var c = null;
+      if (bankN) {                                // SOFT 1-5: the bank shown lit, the others at rest
+        var bv = window.SoftKeysPage && SoftKeysPage.bankView && SoftKeysPage.bankView(), ub = SoftKeysPage.uf8Bank ? SoftKeysPage.uf8Bank() : null;
+        var chosen = ub === null || ub === undefined ? bv && bv.bank === bankN - 1 : ub === bankN;
+        c = F.roleColour('uf8', chosen ? 'Soft-key bank: chosen' : 'Soft-key bank: others');
+        if (!chosen) c = Look.rest(c);
+      } else c = F.keyLamp(surf, k.name, key.lamp);
+      F.paintKey(b, c);
+    });
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
-    if (F.ICONS && F.ICONS[icon]) b.insertAdjacentHTML('beforeend', F.ICONS[icon]);   // drawn: cycle, metronome
-    else if (icon) { p.fs(b, pos[5] || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(icon)); }
+    if (F.ICONS && F.ICONS[key.icon]) b.insertAdjacentHTML('beforeend', F.ICONS[key.icon]);   // drawn: cycle, metronome
+    else if (key.icon) { p.fs(b, key.size || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(key.icon)); }
     b.onclick = bankN && window.SoftKeysPage
       ? function () { selKey = null; SoftKeysPage.pickBank(bankN - 1, true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
       : function () { selKey = k.name; scrollToEd = true; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
     if (bankN) b.title = 'SOFT ' + bankN + ': show this bank (and put it on the UF8)';
-    if (label) p.label(pos[0], p.below(pos[1] + pos[3] / 2), label);
+    if (key.label) p.label(key.x, p.below(key.y + key.h / 2), key.label);
     return b;
   }
 
@@ -147,20 +119,12 @@
                vpot: fixed, fader: fixed };
     });
   }
-  function drawUF8(box) {
-    var p = F.Panel(box, 'UF8', 52, 275, 785, 482);
-    F.uf8Strips(p, bankStrips());                     // the strips as on the Instruments page, the soft-key bank on top
-    p.label(90.5, 301, 'LAYER'); p.label(123, 301, 'QUICK');
-    p.label(106.5, 441, 'SEND / PLUGIN'); p.label(106.5, p.below(600), 'PAGE'); p.label(106.5, 670, 'AUTOMATION');
-    p.label(786, 299, 'SOFT KEYS'); p.label(786, 469, 'SELECTION MODE'); p.label(786, 583, 'CHANNEL'); p.label(786, p.below(638.5), 'BANK');
-    F.deadKey(p, 759.5, 321.5, 15, 15, 'V-POT');
-    F.deadKnob(p, 786, 551.5, 20);
-    p.circle(785.5, 706, 24, { fill: 'none', stroke: '#6a6d73', 'stroke-width': 0.7 });
-    S().keys.forEach(function (k) {
-      var pos = UF8_POS[k.name];
-      if (pos) keyNode(p, k, pos, UF8_LABEL[k.name]);
+  function drawUF8(box) {                         // the same drawing as Instruments and MIDI CC, its keys to click
+    F.uf8Panel(box, bankStrips(), function (p, key) {
+      var k = key.name && keyOf(key.name);
+      if (k) keyNode(p, k, key);
+      return !!k;
     });
-    p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }
 
   // the big screen: in a USER mode (the panel's USER 1-3), its key labels and V-Pot names
@@ -213,8 +177,8 @@
     p.circle(644, 807.5, 15, { fill: '#121315', stroke: '#45474c' });   // the jog wheel's finger dimple
     p.label(549, p.below(724.5), 'BANK');
     S().keys.forEach(function (k) {
-      var pos = UF1_POS[k.name];
-      if (pos) keyNode(p, k, pos, UF1_LABEL[k.name]);
+      var q = UF1_POS[k.name];
+      if (q) keyNode(p, k, { lamp: UF1_LAMP[k.name] || k.name.toUpperCase(), x: q[0], y: q[1], w: q[2], h: q[3], icon: q[4] || '', size: q[5], label: UF1_LABEL[k.name] });
     });
     p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }
@@ -462,7 +426,7 @@
       F = window.Faces; host = main; opts = o;
       if (!listening && F.onHand) { listening = true; F.onHand(onHand); }
       if (o.surface) surface = o.surface;
-      o.api('/api/keys').then(function (d) { data = d; draw(); syncBank(); })
+      o.api('/api/keys').then(function (d) { data = d; F.keysData(d); draw(); syncBank(); })
         .catch(function () { main.innerHTML = '<div class="empty">Open this page from the SSL Bridge app.</div>'; });
     }
   };

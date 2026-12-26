@@ -196,7 +196,7 @@
     var p = spec.split(':'), id = p[1];
     if (keys[id] === undefined) return '';
     return '<div class="cell"><button type="button" class="sw' + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] +
-           '" aria-label="' + esc(p[2]) + '"><i></i></button><div class="l">' + esc(p[2]) + '</div><div class="v">' + (keys[id] ? 'On' : 'Off') + '</div></div>';
+           '" aria-label="' + esc(p[2]) + '"><i></i></button><div class="l">' + esc(p[2]) + '</div></div>';
   }
   function rowsHtml(rows, m, useTitle) {
     var out = [], any = false;
@@ -227,7 +227,7 @@
       d += (i ? ' L' : 'M') + x + ' ' + y; f += ' L' + x + ' ' + y;
     });
     return '<svg class="scope" viewBox="0 0 172 70" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
-      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="#c8f03c" stroke-width="2"/></svg>';
+      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.ON + '" stroke-width="2"/></svg>';
   }
   function vuSvg(live) {
     if (!live) {                                  // not available: the scale only, dimmed
@@ -251,7 +251,7 @@
     return '<svg class="scope vu" viewBox="0 0 172 70" role="img" aria-label="Gain reduction">' +
       '<path d="M86 66V4" stroke="#26301a"/><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4" fill="none" stroke="#6a6d73" stroke-width="1"/>' + ticks +
       '<text x="86" y="46" font-size="6.5" letter-spacing=".6" text-anchor="middle" fill="#abafb7">GAIN REDUCTION</text>' +
-      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="#c8f03c" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
+      '<line class="needle" x1="86" y1="66" x2="86" y2="8" stroke="' + Look.ON + '" stroke-width="1.6" stroke-linecap="round"/><circle cx="86" cy="66" r="3.5" fill="#45474c"/></svg>';
   }
   var potN = 0;
   function potHtml(field, label, v, text, side) {
@@ -372,9 +372,11 @@
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
     var sel = m.sel, pan = m.pan[1] || 'C';
     var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
-    var LAMP = { solo: '#ffe000', cut: '#ff2020', sel: m.name ? rgb(col) : '#f2f2f2' };
+    // SOLO / CUT / SEL as the UF8's own lamps (as the Controllers page draws them); without a UF8, the same colours
+    var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242] };
+    function lampOf(k) { return Look.any(u && u[k]) ? u[k] : m[k] ? ON[k] : Look.rest(k === 'sel' ? ON.sel : [255, 255, 255]); }
     var lamps = ['solo', 'cut', 'sel'].map(function (k) {
-      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i style="background:' + (m[k] ? LAMP[k] : '#1c1d20') + '"></i><span>' + k.toUpperCase() + '</span></button>';
+      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i style="background:' + rgb(lampOf(k) || [28, 29, 32]) + '"></i><span>' + k.toUpperCase() + '</span></button>';
     }).join('');
     var db = plain(m.vol[1]) || '-\u221e';
     return '<div class="lcdwrap"><div class="lcd">' +
@@ -449,7 +451,7 @@
   // ---------------------------------------------------------------- render
   function render() {
     if (!state || !state.mixer) return;
-    var mx = state.mixer.strips, uf8 = state.uf8 ? state.uf8.strips : [];
+    var mx = state.mixer.strips, uf8 = state.uf8 && state.uf8.online ? state.uf8.strips : [];
     var rows = 1, changed = false, plug = state.mixer.plugin_mode !== false, nSends = 0;
     mx.forEach(function (m) {
       m.inserts.forEach(function (it) { if (it.slot > rows) rows = it.slot; });
@@ -474,7 +476,7 @@
       if (m.shown > 0) lastPlug[i] = m.shown;
       var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
+                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         // update the strip in place: only what changed (a value, a lamp, a name), never emptied and

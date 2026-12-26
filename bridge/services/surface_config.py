@@ -127,6 +127,7 @@ def _roles_uf1():
     return R
 
 
+BRIEF = {"Quick 1: learning"}      # only for a moment: not the key's own colour on the drawings
 ROLES = {"uf8": _roles_uf8(), "uf1": _roles_uf1()}
 
 # ---------------------------------------------------------------------- the key commands
@@ -493,6 +494,7 @@ def catalogue():
                       "command": _cmd_info(surface, n, mine.get(n))} for n, i, l, g in keys],
             "roles": [{"id": r["id"], "desc": r["desc"], "keys": r["keys"],
                        "default": [min(255, x * 2 + (x >> 6)) for x in r["rgb"]],
+                       "brief": r["id"] in BRIEF,
                        "mine": list(settings.colour(cols[r["id"]], (255, 255, 255))) if cols.get(r["id"]) not in (None, "") else None}
                       for r in ROLES[surface]],
         }

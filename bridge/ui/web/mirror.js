@@ -20,7 +20,7 @@
   var H = 720;                                   // every panel is drawn 720 units tall (266 mm)
   var MIN_FONT = 6;                              // no text smaller than this (panel units)
   var LABEL_FONT = 8.5;                          // every printed panel label (UF8's 7.5 + 1)
-  var LCD_GREEN = '#c8f03c';                     // the UF1's timecode and EQ graph colour
+  var LCD_GREEN = Look.ON;                       // the UF1's timecode and EQ graph colour (look.js)
 
   // UF8 / UF1 colour-bar palette (index -> colour as the panel shows it)
   var PALETTE = { 1: '#b8bcff', 2: '#ff2020', 3: '#20e040', 4: '#2040ff', 5: '#10e0f0', 6: '#c020ff',
@@ -34,8 +34,6 @@
   }
   function setText(node, s) { if (node.textContent !== s) node.textContent = s; }
   function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
-  function lit(c) { return c && (c[0] + c[1] + c[2]) > 24; }
-  function bright(c) { return c && (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) > 140; }
   function darkBar(hex) {
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     return 0.3 * r + 0.59 * g + 0.11 * b < 110;
@@ -99,7 +97,8 @@
   function key(p, x, y, o, lampOf, pressName) {
     var w = o.w || 15, h = o.h || w;
     var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
-      fill: o.light ? '#d9dadc' : '#1c1d20', stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
+      fill: o.light ? '#d9dadc' : Look.DARK, stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
+    if (pressName) r.setAttribute('data-key', pressName);
     var icon = null;
     if (ICON_PATHS[o.icon]) {                     // a drawn icon (cycle, metronome), stroked
       var sc = p.S(w * 0.72 / 24);
@@ -109,9 +108,9 @@
     } else if (o.icon) icon = p.text(x, y + (o.iconSize || 7) * 0.36, o.iconSize || 7, o.icon, { fill: o.light ? '#222' : '#9a9da3' });
     if (o.label) p.label(x, p.below(y + h / 2), 0, o.label, { fill: '#c8cacd' });
     p.ups.push(function (st) {
-      var c = lampOf ? lampOf(st) : null, on = lit(c);
-      if (!o.light) r.setAttribute('fill', on ? rgb(c) : '#1c1d20');
-      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? (bright(c) ? '#111' : '#f2f2f2') : '#9a9da3');
+      var c = lampOf ? lampOf(st) : null, on = Look.any(c);
+      if (!o.light) r.setAttribute('fill', on ? rgb(c) : Look.DARK);
+      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? Look.ink(c) : '#9a9da3');
       var held = st.pressed && pressName && st.pressed.indexOf(pressName) >= 0;
       r.setAttribute('stroke', held ? '#ffffff' : (o.light ? '#9a9ca0' : '#4a4c51'));
       r.setAttribute('stroke-width', held ? 3 : 1);
@@ -154,13 +153,13 @@
     var dots = [];
     for (var i = 0; i < n; i++) {
       var a = (-135 + 270 * i / (n - 1)) * Math.PI / 180;
-      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#3a2a18' }));
+      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#2b3216' }));
     }
     p.ups.push(function (st) {
       var lv = levelsOf(st) || [];
       for (var i = 0; i < n; i++) {
         var v = lv[i] || 0;
-        dots[i].setAttribute('fill', v > 0.02 ? colour : '#3a2a18');
+        dots[i].setAttribute('fill', v > 0.02 ? colour : '#2b3216');
         dots[i].setAttribute('opacity', v > 0.02 ? (0.35 + 0.65 * v).toFixed(2) : 0.8);
       }
     });
@@ -558,8 +557,9 @@
     p.rect(378.5, 365, 164, 451, { fill: '#626469' });
     p.rect(545, 365, 92.5, 451, { fill: '#17181a' });
     p.rect(282.5, 816, 355, 165, { fill: '#17181a' });           // CHANNEL knob and screen: as dark as the meters
+    // rings and lamps in the app's "on" yellow (look.js); SOLO, CUT and the meters keep their own
     function uknob(name, x, y, colour, label, n) {
-      ring(p, x, y, 21, n || 11, function (st) { return C(st).rings[name]; }, '#ffa21f');
+      ring(p, x, y, 21, n || 11, function (st) { return C(st).rings[name]; }, Look.ON);
       knob(p, x, y, { r: 13.5, colour: colour, turnedOf: function (st) { return C(st).turned[name]; },
                       posOf: function (st) {                     // where the ring's light is
                         var lv = C(st).rings[name] || [], sum = 0, w = 0;
@@ -591,16 +591,16 @@
     p.label(118, 489, 5.6, 'FILTERS', { 'text-anchor': 'start', 'font-weight': 700 });
     p.line(110, 504, 266, 504, { stroke: '#cfcfcf' });
     p.label(132, 521, 5.4, 'HF');
-    ukey('HfBell', 247, 519.5, 15, 'BELL', 14, '#ffa21f', -1);
+    ukey('HfBell', 247, 519.5, 15, 'BELL', 14, Look.ON, -1);
     uknob('HfGain', 166, 541.5, RED, 'GAIN'); uknob('HfFreq', 232.5, 580, RED, 'FREQ');
     p.label(136, 680, 5.4, 'HMF');
     uknob('HmfGain', 166, 635, GREEN, 'GAIN'); uknob('HmfFreq', 232.5, 673.5, GREEN, 'FREQ'); uknob('HmfQ', 166, 712.5, GREEN, 'Q');
     p.label(128, 769, 5.6, 'EQ', { 'font-weight': 700 });
-    ukey('EqType', 247, 743.5, 15, 'E', 14, '#ffa21f', -1); ukey('EqIn', 247, 774.5, 15, 'IN', 14, '#46e05a', -1);
+    ukey('EqType', 247, 743.5, 15, 'E', 14, Look.ON, -1); ukey('EqIn', 247, 774.5, 15, 'IN', 14, Look.ON, -1);
     uknob('LmfGain', 166, 806.5, BLUE, 'GAIN'); uknob('LmfFreq', 232.5, 845, BLUE, 'FREQ'); uknob('LmfQ', 166, 883.5, BLUE, 'Q');
     p.label(136, 850, 5.4, 'LMF'); p.label(132, 950, 5.4, 'LF');
     uknob('LfFreq', 232.5, 937.5, BLACK, 'FREQ'); uknob('LfGain', 166, 976.5, BLACK, 'GAIN');
-    ukey('LfBell', 247, 989, 15, 'BELL', 14, '#ffa21f', -1);
+    ukey('LfBell', 247, 989, 15, 'BELL', 14, Look.ON, -1);
 
     // input / output meters: 16 rows, two columns, -60 at the bottom
     var ROWS = [408, 429, 450, 471, 492, 513, 534, 555, 575.5, 596.5, 617.5, 638.5, 659.5, 680.5, 701.5, 722.5];
@@ -648,15 +648,15 @@
     uknob('BcThreshold', 420.5, 542.5, BLUE, 'THRESHOLD'); uknob('BcMakeup', 498.5, 542.5, BLUE, 'MAKE UP');
     uknob('BcAttack', 420.5, 620.5, BLUE, 'ATTACK', 7); uknob('BcRelease', 498.5, 620.5, BLUE, 'RELEASE', 7);
     uknob('BcRatio', 420.5, 698.5, BLUE, 'RATIO', 7);
-    ukey('BusCompIn', 498.5, 697.5, 28, 'IN', 20, '#46e05a');
+    ukey('BusCompIn', 498.5, 697.5, 28, 'IN', 20, Look.ON);
     uknob('BcScHpf', 420.5, 776.5, BLUE, 'S/C HPF'); uknob('BcMix', 498.5, 776.5, BLUE, 'MIX');
 
     // dynamics + channel
     p.label(773, 395, 5.8, 'COMPRESSOR', { 'font-weight': 700 });
-    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 15, '#ffa21f', -1); ukey('Peak', 764, 445, 15, 'PEAK', 15, '#ffa21f', -1);
+    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 15, Look.ON, -1); ukey('Peak', 764, 445, 15, 'PEAK', 15, Look.ON, -1);
     uknob('CompRatio', 686, 464, GREY, 'RATIO'); uknob('CompThreshold', 753, 501, GREY, 'THRESHOLD');
     uknob('CompRelease', 686, 541.5, GREY, 'RELEASE');
-    ukey('DynIn', 672.5, 593, 15, 'IN', -15, '#46e05a', 11);
+    ukey('DynIn', 672.5, 593, 15, 'IN', -15, Look.ON, 11);
     p.rect(758, 560, 38, 66, { fill: 'none', stroke: '#cfcfcf' });
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
@@ -675,15 +675,15 @@
     });
     uknob('GateRange', 686, 647.5, DARK, 'RANGE'); uknob('GateThreshold', 753, 685, DARK, 'THRESHOLD');
     uknob('GateRelease', 686, 725, DARK, 'RELEASE'); uknob('GateHold', 753, 764, DARK, 'HOLD');
-    ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, '#ffa21f', 11);
-    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, '#ffa21f', 11);
+    ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, Look.ON, 11);
+    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, Look.ON, 11);
     p.label(782, 820, 5.6, 'GATE/', { 'font-weight': 700 }); p.label(782, 828, 5.6, 'EXPANDER', { 'font-weight': 700 });
     p.line(660, 844, 806, 844, { stroke: '#cfcfcf' });
     p.label(785, 860, 5.8, 'CHANNEL', { 'font-weight': 700 });
-    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, '#ffa21f', 11);
-    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, '#ffa21f', 11);
-    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -13, '#ffa21f', 11);
-    ukey('ChannelIn', 776.5, 894, 27, 'IN', 20, '#ffa21f');
+    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, Look.ON, 11);
+    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, Look.ON, 11);
+    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -13, Look.ON, 11);
+    ukey('ChannelIn', 776.5, 894, 27, 'IN', 20, Look.ON);
     ukey('Solo', 672.5, 970, 27, 'SOLO', 23, '#ffd21f');
     ukey('Cut', 719.5, 970, 27, 'CUT', 23, '#ff3a2a');
     ukey('Fine', 776.5, 970, 27, 'FINE', null);
@@ -703,7 +703,7 @@
     var sub = p.text(L + W / 2, T + 19, 5, '', { fill: '#9a9da3' });
     var big = p.text(L + W / 2, T + 41, 13, '', { 'font-weight': 700, fill: '#fff' });
     var unit = p.text(L + W / 2, T + 51, 5, '', { fill: '#9a9da3' });
-    var arc = el('path', { d: '', fill: 'none', stroke: '#46e05a', 'stroke-width': 3, 'stroke-linecap': 'round' }, p.svg);
+    var arc = el('path', { d: '', fill: 'none', stroke: Look.ON, 'stroke-width': 3, 'stroke-linecap': 'round' }, p.svg);
     var presets = [];
     for (var r = 0; r < 5; r++) presets.push({
       bg: p.rect(L + 3, T + 12 + r * 11, W - 6, 10, { fill: 'none' }),
@@ -736,7 +736,7 @@
     p.label(517.5, 926, 4.6, 'BUS', { fill: '#e8e8e8' }); p.label(517.5, 926 + (LABEL_FONT + 1) / p.k, 4.6, 'COMP', { fill: '#e8e8e8' });
     [['ROUTING DOT', 493.5], ['BC DOT', 517.5], ['PRESETS DOT', 542]].forEach(function (d) {
       var dot = p.circle(d[1], 912, 1.8, { fill: '#2a2a2a' });
-      p.ups.push(function (st) { dot.setAttribute('fill', (C(st).keys[d[0]] || 0) > 0.02 ? '#ffa21f' : '#2a2a2a'); });
+      p.ups.push(function (st) { dot.setAttribute('fill', (C(st).keys[d[0]] || 0) > 0.02 ? Look.ON : '#2a2a2a'); });
     });
     function round(name, x, y, label) {
       key(p, x, y, { w: 15, round: true }, null, name);

@@ -19,7 +19,7 @@
   var H = 720;                                   // every panel is drawn 720 units tall (266 mm)
   var MIN_FONT = 6;                              // no text smaller than this (panel units)
   var LABEL_FONT = 8.5;                          // every printed panel label (UF8's 7.5 + 1)
-  var LCD_GREEN = '#c8f03c';                     // the UF1's timecode and EQ graph colour
+  var LCD_GREEN = Look.ON;                       // the UF1's timecode and EQ graph colour (look.js)
 
   // UF8 / UF1 colour-bar palette (index -> colour as the panel shows it)
   var PALETTE = { 1: '#b8bcff', 2: '#ff2020', 3: '#20e040', 4: '#2040ff', 5: '#10e0f0', 6: '#c020ff',
@@ -33,8 +33,6 @@
   }
   function setText(node, s) { if (node.textContent !== s) node.textContent = s; }
   function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
-  function lit(c) { return c && (c[0] + c[1] + c[2]) > 24; }
-  function bright(c) { return c && (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) > 140; }
   function darkBar(hex) {
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     return 0.3 * r + 0.59 * g + 0.11 * b < 110;

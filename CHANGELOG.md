@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.37.0: One look on every page. A **UF8 key** now looks the same on Controllers, Key Mapping,
+  Instruments and MIDI CC: lit as on the UF8, or its own colour dimmed while its lamp is off
+  (PLUGIN green, CHANNEL purple, each LAYER key its own blue); SOLO, CUT and SEL match in the
+  Mixer too. **Yellow** means on (switches, knob rings, the UC1 drawings' lamps), **purple** means
+  picked, and **orange** only ever means yours. The Mixer's FAST, PEAK, EXP and BELL are filled
+  squares like IN and CS. Menus have their arrows everywhere, grey text is easier to read, and the
+  Plugins page no longer shows the scan date and ID. The Cubase scripts are unchanged.
 - v0.36.0: Every combination of controllers. **SHIFT without a UF1**: hold **FINE** on the UF8 (lit
   while held) for everything SHIFT does on the UF8 and UC1: bypassing an insert, Redo, Save New
   Version, Channel Settings, pre / post on sends, forgetting a learned control. A short tap is

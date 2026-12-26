@@ -188,6 +188,90 @@ def test_midi_cc_is_saved_and_a_broken_file_is_not_touched():
             f.write(good)
 
 
+KEYS_JS = """() => Object.fromEntries([...document.querySelectorAll('%s [data-key]')].map(e =>
+  [e.dataset.key, e.tagName === 'rect' ? getComputedStyle(e).fill : getComputedStyle(e).backgroundColor]))"""
+
+
+def _keys(path, where):
+    go(path)
+    wait("keys", lambda: PAGE.locator(where + " [data-key]").count() > 40)
+    PAGE.wait_for_timeout(1500)
+    return PAGE.evaluate(KEYS_JS % where)
+
+
+def test_a_uf8_key_looks_the_same_on_every_page():
+    """Controllers, Key Mapping, Instruments and MIDI CC: the same lamp, the same colour"""
+    u = build()["uf8"]
+    keys = mirror.STATE["uf8"]["keys"]
+    lamps = [(b, [1]) for b, n in mirror.UF8_KEYS.items() if n[:4] not in ("SOFT", "LAYE")]   # every key dim white...
+    lamps += [(0x50, [1, 0, 127, 0]), (0x51, [1, 64, 0, 127]), (0x73, [1, 64, 0, 127]),     # ...PLUGIN, CHANNEL and NAV on
+              (0x48, [2, 50, 120, 120]), (0x49, [1, 60, 95, 127]), (0x6E, [2]),              # an insert, a bypassed one, PAN lit
+              (0x59, [1, 0, 127, 0]), (0x5B, [1, 0, 56, 127])]                                # READ waiting, TRIM
+    for bid, data in lamps:
+        u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, bid] + data + [0xF7])
+    wait("lamps", lambda: keys["PAN"][0] > 200 and keys["PLUG-IN"] == [0, 255, 0] and keys["TRIM"][2] > 200)
+    real = _keys("index.html", '#rig svg[data-name="UF8"]')
+    assert real["PLUG-IN"] == "rgb(0, 255, 0)", real["PLUG-IN"]
+    page_keys = {"LAYER 1", "LAYER 2", "LAYER 3"} | {"SOFT %d" % n for n in range(1, 6)}      # these say which page you're on
+    own = {"QUICK 1", "WRITE", "LATCH", "TOUCH"}          # plain white in this test: the pages show their own colour at rest
+    for path, but in (("mapping.html#keys", set()), ("mapping.html#instruments", page_keys), ("mapping.html#midicc", page_keys)):
+        got = _keys(path, ".face-uf8")
+        assert set(got) >= set(k for k in real if not k.startswith("SOFT") or k in page_keys), path
+        diff = {k: (real[k], got[k]) for k in got if k in real and k not in but | own and real[k] != got[k]}
+        assert not diff, "%s: %s" % (path, diff)
+
+
+def test_a_key_with_its_own_colour_shows_it_at_rest():
+    go("mapping.html#keys")
+    u = build()["uf8"]
+    u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])                 # PLUGIN off: dim white on the UF8
+    wait("dim green", lambda: PAGE.evaluate(KEYS_JS % ".face-uf8").get("PLUG-IN") == "rgb(19, 101, 19)")
+
+
+def test_strip_keys_match_in_the_mixer():
+    real = _keys("index.html", '#rig svg[data-name="UF8"]')
+    go("mixer.html")
+    wait("lamps", lambda: PAGE.locator("[data-sw]").count() == 24)
+    got = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')].flatMap((s, i) => [...s.querySelectorAll('[data-sw]')]
+      .map(b => [b.dataset.sw.toUpperCase() + ' ' + (i + 1), getComputedStyle(b.querySelector('i')).backgroundColor]))""")
+    assert len(got) == 24
+    for k, c in got:
+        assert c == real[k], (k, c, real[k])
+
+
+def test_on_is_one_yellow_and_picked_one_purple():
+    on, pick = "rgb(200, 240, 60)", "rgb(176, 140, 255)"
+    css = "(e, p) => getComputedStyle(e)[p]"
+    go("mixer.html")
+    wait("a switch on", lambda: PAGE.locator(".sw.on i, .hk.on i").count() > 0)
+    for i in PAGE.locator(".sw.on i, .hk.on i").all():
+        assert i.evaluate(css, "backgroundColor") == on
+    go("mapping.html#midicc")
+    wait("a fader picked", lambda: PAGE.locator(".ffdr.sel .cap").count() == 1)
+    assert PAGE.locator(".ffdr.sel .cap").evaluate(css, "outlineColor") == pick
+    go("mapping.html#keys")
+    wait("keys", lambda: PAGE.locator('.kkey[data-key="FLIP"]').count() == 1)
+    PAGE.locator('.kkey[data-key="FLIP"]').click()
+    assert PAGE.locator(".kkey.sel").evaluate(css, "outlineColor") == pick
+
+
+def test_every_menu_has_its_arrow():
+    for path in ("index.html", "mapping.html#keys", "mapping.html#instruments"):
+        go(path)
+        wait("menus", lambda: any(s.is_visible() for s in PAGE.locator("select").all()))
+        for s in PAGE.locator("select").all():
+            assert "svg" in s.evaluate("e => getComputedStyle(e).backgroundImage"), path
+
+
+def test_help_text_is_readable():
+    """grey text on the pages' own greys: at least 4.5 to 1"""
+    go("index.html")
+    r = PAGE.evaluate("""() => { const s = getComputedStyle(document.documentElement), L = h => { const v = [1, 3, 5].map(i => parseInt(h.trim().slice(i, i + 2), 16) / 255)
+      .map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const m = L(s.getPropertyValue('--muted')); return ['--bg', '--panel', '--card', '--tile', '--ctl'].map(n => [n, (m + .05) / (L(s.getPropertyValue(n)) + .05)]); }""")
+    assert all(x[1] >= 4.5 for x in r), r
+
+
 def test_about_and_diagnostics():
     go("index.html")
     PAGE.click("#aboutBtn")

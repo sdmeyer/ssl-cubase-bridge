@@ -62,7 +62,7 @@
         api('/api/instrument/reset', { cid: cur.cid }).then(function () { state('Reset'); lastCid = null; return openItem(cur.cid); })
           .then(function () { return loadList(); });
       };
-      headBlock(m, '', [ccOnlyBtn(), moveBtn('insert'), reset]);
+      headBlock(m, [ccOnlyBtn(), moveBtn('insert'), reset]);
       var bar = el('div', 'pagebar'), tabs = el('div', 'tabs');
       cur.map.pages.forEach(function (p, i) {
         var t = el('div', 'tab' + (i === inst.page ? ' sel' : ''));

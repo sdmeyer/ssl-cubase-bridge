@@ -14,12 +14,6 @@
     if (s !== sec) {
       sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();
-      $('crumb').textContent = {
-        instruments: '',
-        plugins: 'What each insert plug-in puts on the UC1, and how the UF1 draws it as an EQ',
-        midicc: '',
-        keys: 'The UF8\u2019s and UF1\u2019s keys: colours, commands, the UF8\u2019s soft-key banks and the UF1\u2019s USER 1\u20133 modes (V-Pots and keys)',
-        softkeys: 'The UF8\u2019s top soft keys in five banks (SOFT 1\u20135), and the UF1\u2019s USER keys' }[s];
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
       if (s === 'keys') { $('list').innerHTML = ''; window.KeysPage.open($('main'), { api: api, state: state, picker: $('picker'), surface: /^uf1$/i.test(h[1] || '') ? 'uf1' : null }); return; }
@@ -286,7 +280,7 @@
   }
 
   // name of a plug-in, with your own name over it
-  function headBlock(m, extraMeta, actions) {
+  function headBlock(m, actions) {
     var head = el('div', 'head'), h = el('div');
     var nb = el('div', 'namebox');
     var title = el('h1', '', cur.friendly || cur.name);
@@ -308,9 +302,6 @@
     };
     nb.appendChild(title); nb.appendChild(ren);
     h.appendChild(nb);
-    var meta = [cur.friendly ? cur.name : '', cur.vendor, cur.params.length + ' controls', 'scanned ' + (cur.taken || '?'), cur.cid]
-      .filter(Boolean).join(' \u00b7 ');
-    if (sec !== 'instruments') h.appendChild(el('div', 'meta', meta + (extraMeta || '')));   // Instruments: the name alone (v0.33.9)
     head.appendChild(h);
     var acts = el('div', 'actions');
     (actions || []).forEach(function (b) { acts.appendChild(b); });

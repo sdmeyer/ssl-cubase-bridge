@@ -56,7 +56,8 @@
   function key(p, x, y, o, lampOf, pressName) {
     var w = o.w || 15, h = o.h || w;
     var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
-      fill: o.light ? '#d9dadc' : '#1c1d20', stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
+      fill: o.light ? '#d9dadc' : Look.DARK, stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
+    if (pressName) r.setAttribute('data-key', pressName);
     var icon = null;
     if (ICON_PATHS[o.icon]) {                     // a drawn icon (cycle, metronome), stroked
       var sc = p.S(w * 0.72 / 24);
@@ -66,9 +67,9 @@
     } else if (o.icon) icon = p.text(x, y + (o.iconSize || 7) * 0.36, o.iconSize || 7, o.icon, { fill: o.light ? '#222' : '#9a9da3' });
     if (o.label) p.label(x, p.below(y + h / 2), 0, o.label, { fill: '#c8cacd' });
     p.ups.push(function (st) {
-      var c = lampOf ? lampOf(st) : null, on = lit(c);
-      if (!o.light) r.setAttribute('fill', on ? rgb(c) : '#1c1d20');
-      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? (bright(c) ? '#111' : '#f2f2f2') : '#9a9da3');
+      var c = lampOf ? lampOf(st) : null, on = Look.any(c);
+      if (!o.light) r.setAttribute('fill', on ? rgb(c) : Look.DARK);
+      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? Look.ink(c) : '#9a9da3');
       var held = st.pressed && pressName && st.pressed.indexOf(pressName) >= 0;
       r.setAttribute('stroke', held ? '#ffffff' : (o.light ? '#9a9ca0' : '#4a4c51'));
       r.setAttribute('stroke-width', held ? 3 : 1);
@@ -111,13 +112,13 @@
     var dots = [];
     for (var i = 0; i < n; i++) {
       var a = (-135 + 270 * i / (n - 1)) * Math.PI / 180;
-      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#3a2a18' }));
+      dots.push(p.circle(x + rad * Math.sin(a), y - rad * Math.cos(a), 1.35, { fill: '#2b3216' }));
     }
     p.ups.push(function (st) {
       var lv = levelsOf(st) || [];
       for (var i = 0; i < n; i++) {
         var v = lv[i] || 0;
-        dots[i].setAttribute('fill', v > 0.02 ? colour : '#3a2a18');
+        dots[i].setAttribute('fill', v > 0.02 ? colour : '#2b3216');
         dots[i].setAttribute('opacity', v > 0.02 ? (0.35 + 0.65 * v).toFixed(2) : 0.8);
       }
     });

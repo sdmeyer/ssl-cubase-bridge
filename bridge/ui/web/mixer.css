@@ -12,10 +12,10 @@ body.mixer { overflow: hidden; }
 #mixTransport .tk.on { color: #e9eaec; }
 #mixTransport .tk[data-t="PLAY"].on { color: #46d36a; }
 #mixTransport .tk.rec.on { color: #ff4a3d; }
-#mixTransport .tk[data-t="CYCLE"].on { color: #f0a030; }
+#mixTransport .tk[data-t="CYCLE"].on { color: #a873ff; }   /* purple, as CYCLE on the UF1 */
 /* the clock in the UF1's segment digits and its timecode yellow (the EQ curve's) */
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
-  font-weight: 400; color: #c8f03c; letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
+  font-weight: 400; color: var(--on); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
 #legend { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
@@ -44,8 +44,8 @@ body.mixer { overflow: hidden; }
 .strip { width: 150px; flex: none; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 /* the selected track and the shown insert: a lighter violet than --sel, with a soft glow, so they
-   read at a glance on the dark strips */
-:root { --ring: #b08cff; --ringglow: rgba(168, 124, 255, .5); }
+ read at a glance on the dark strips */
+:root { --ring: var(--pick); --ringglow: rgba(168, 124, 255, .5); }
 .strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
 .strip.empty { opacity: .45; }
@@ -121,7 +121,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .scope { flex: none; width: 100%; height: auto; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
 .scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
-.block.out .fold b { color: #8f939a; }
+.block.out .fold b { color: #a0a4ab; }
 .bhead { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #55585f; padding-bottom: 3px; }
 .bhead b { font-size: 11px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
@@ -133,7 +133,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .bhead .keys { margin-left: auto; display: flex; gap: 8px; }
 .hk { display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: #c8cacd; font: inherit; }
 .hk i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid #45474c; background: #1c1d20; display: block; box-sizing: border-box; }
-.hk.on i { background: #c8f03c; border-color: #c8f03c; }
+.hk.on i { background: var(--on); border-color: var(--on); }
 .hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
 .rlab { display: flex; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .07em; color: #c3c6cc; white-space: nowrap; overflow: hidden; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
@@ -165,13 +165,11 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
   padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.30); box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.05);
   white-space: nowrap; max-width: 40px; overflow: hidden; }
 .hole { width: 25px; height: 25px; margin: 4px 0 26px; border-radius: 50%; border: 1px dashed #4d5058; }
-/* a switch: the UC1's square key with its lamp, a knob's width */
+/* a switch, a knob's width: dark while off, filled yellow while on, as DYN IN, EQ IN and CS */
 .sw { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; }
-.sw i { width: 22px; height: 22px; border-radius: 3px; border: 1px solid #8f9196; display: block; position: relative;
-  background: linear-gradient(180deg, #eceded, #c9cbce); box-shadow: 0 2px 2px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.15); }
-.sw:active i { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5); }
-.sw i::after { content: ""; position: absolute; right: -8px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: #2a2a2a; border: 1px solid #111; }
-.sw.on i::after { background: #c8f03c; box-shadow: 0 0 4px #c8f03c; }
+.sw i { width: 20px; height: 20px; border-radius: 3px; border: 1px solid #5d6067; background: #1c1d20; display: block; }
+.sw:hover i, .hk:hover i { border-color: #8a8d93; }
+.sw.on i { background: var(--on); border-color: var(--on); }
 .sw:focus-visible { outline: 2px solid var(--sel); outline-offset: 1px; }
 .nomap { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 6px; }
 .nomap b { font-size: 12px; }
@@ -290,12 +288,12 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.30: knobs follow their value smoothly (the ring's angle is a registered property, so it eases too) */
 @property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.knob { background: conic-gradient(from 225deg, #c8f03c 0deg var(--a), #2b3216 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
+.knob { background: conic-gradient(from 225deg, var(--on) 0deg var(--a), #2b3216 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
 .knob .capk b { transform: rotate(calc(var(--a) - 135deg)); }
 .pot svg line { transform-origin: 20px 20px; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .knob, .pot svg line { transition: none; } }
 /* the parameter last turned: its value in the EQ curve's yellow */
-.cell .v.hot { color: #c8f03c; }
+.cell .v.hot { color: var(--on); }
 /* INSERTS heads its section like DYNAMICS and EQ; the chevron points down while the full list shows */
 .sec.ins .bhead { margin-bottom: 4px; }
 .sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
@@ -326,7 +324,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* F: the pan and fader area hidden on every strip; the knobs get the room */
 #strips.nofoot .foot { display: none; }
 /* a section heading with nothing under it (no dynamics to give, no EQ): kept so the lines match */
-.block.none .bhead b { color: #6f7279; }
+.block.none .bhead b { color: #a0a4ab; }
 .block.none .fold svg { opacity: .4; }
 /* a line above EQ as above DYNAMICS (the inserts' edge), between the two sections */
 .izone .block.eqb { border-top: 1px solid #62656c; margin: 0 -7px; padding: 8px 7px 0; }
