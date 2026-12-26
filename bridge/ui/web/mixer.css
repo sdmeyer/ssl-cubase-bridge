@@ -92,7 +92,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .slot { flex: none; height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 3px 0 6px; border-radius: 6px; font-size: 11.5px;
   background: var(--selbg); border: 1px solid var(--ring); color: #eceef1; min-width: 0; box-shadow: 0 0 6px var(--ringglow), inset 0 1px 0 rgba(255,255,255,.06); }
 .slot .n { font-size: 9.5px; color: #abafb7; font-variant-numeric: tabular-nums; }
-.slot.off .nm { color: #8f939a; text-decoration: line-through; }
+.slot.off .nm { color: #8f939a; }
 .slot.none { background: transparent; border: 1px dashed #4d5058; color: #8f939a; }
 .slot .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .slot .byp { width: 20px; height: 20px; }
@@ -103,7 +103,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .li .pick { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 5px; padding: 0 0 0 6px; background: none; border: 0; color: #eceef1; font-size: 11.5px; cursor: pointer; text-align: left; }
 .li .n { font-size: 9.5px; color: #abafb7; font-variant-numeric: tabular-nums; }
 .li .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.li.off .nm { color: #8f939a; text-decoration: line-through; }
+.li.off .nm { color: #8f939a; }
 .li .byp { width: 18px; height: 18px; }
 
 /* the insert zone */
