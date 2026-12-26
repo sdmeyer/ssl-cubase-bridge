@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark;
   /* a medium-dark theme: each layer a step lighter than the one under it, with a soft shadow */
-  --bg: var(--line);          /* the page */
+  --bg: #44474e;          /* the page: between the side columns and the lines */
   --panel: #33363b;       /* the side columns */
   --bar: #3a3d43;         /* the top bar */
   --card: #393c42;        /* cards on the page */
@@ -25,6 +25,10 @@
   --barh: 58px;
 }
 * { box-sizing: border-box; }
+/* no scroll bars drawn anywhere (as the Mixer's strips since v0.30): lists and panels still
+   scroll with the wheel, trackpad and keys. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 14px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
 #bar { height: var(--barh); display: flex; align-items: center; gap: 10px; padding: 0 14px;

@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.7: The app's page grey is a step darker (still lighter than the side columns), and no
+  page draws scroll bars now, as the Mixer's strips already didn't: lists and panels still
+  scroll with the wheel, trackpad and keys. README screenshots updated.
 - v0.33.6: Mixer: the knobs' level rings, the IN / CS switches and the lamps beside FAST, PEAK
   and the other buttons are now the EQ curve's yellow (as the UF1's timecode), not amber. The
   transport clock is in that yellow, in seven-segment digits (DSEG7, OFL), and the transport's
