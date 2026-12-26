@@ -20,7 +20,6 @@ http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<actio
   pick    strip slot    show that insert on the strip
   bypass  strip slot    insert on / off (slot 0: Cubase's channel EQ)
   bank    bank          DAW Control: put soft-key bank 1-5 on the UF8 (the app's DAW Control page)
-  window  strip slot    the insert's plug-in window open / close (slot 0: Channel Settings)
   turn    strip knob steps   a control of the shown insert (steps +-1 = 0.5 %, the script
                         steps on until the plug-in's value text changes)
   key     strip key     a switch of the shown insert (SSL's maps)
@@ -119,14 +118,13 @@ def on_script(cmd, s, data):
         for row in _text(data).split("|"):
             f = row.split("~", 4)
             if len(f) == 5 and f[0].isdigit():
-                name, _, rest = f[4].partition("~")      # the class ID after the name (since v0.26)
-                cid, _, win = rest.partition("~")         # its plug-in window open (since v0.31)
+                name, _, cid = f[4].partition("~")       # the class ID after the name (since v0.26)
                 try:
                     short = plugin_names.short_for(name)
                 except Exception:
                     short = None
                 ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1",
-                            "name": name, "short": short or name, "cid": cid.upper(), "win": win == "1"})
+                            "name": name, "short": short or name, "cid": cid.upper()})
         _scan_unknown(s, ins)
 
     def apply(st):
@@ -353,8 +351,6 @@ def _act(act, a):
         _send(0x1D, s, _b(a.get("slot", 0)), 0)
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
-    elif act == "window":
-        _send(0x1D, s, _b(a.get("slot", 0)), 2)
     elif act == "turn":
         _send(0x1E, s, _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
     elif act == "key":

@@ -92,18 +92,6 @@
     } else { v = dec1(s); if (key && unitSeen[key]) u = unitSeen[key]; }
     return [v, u];
   }
-  // a label too wide for its knob gets a smaller size instead of being cut off (measured once per text)
-  var fitCache = {}, fitCtx = null;
-  function fitClass(t) {
-    if (fitCache[t] !== undefined) return fitCache[t];
-    try {
-      if (!fitCtx) fitCtx = document.createElement('canvas').getContext('2d');
-      var fam = getComputedStyle(document.body).fontFamily, w = function (px, ls) { fitCtx.font = px + 'px ' + fam; return fitCtx.measureText(t).width + t.length * ls; };
-      fitCache[t] = w(10, 0.2) <= 41 ? '' : w(9, 0) <= 41 ? ' sm' : ' xs';
-    } catch (x) { fitCache[t] = ''; }
-    return fitCache[t];
-  }
-  function withUnit(label, u) { return u && label.slice(-u.length - 1) !== ' ' + u ? label + ' ' + u : label; }
   // no value shows more than two decimals: 0.123 -> 0.12, 12.3456 k -> 12.35 k
   function dec2(t) { return String(t == null ? '' : t).replace(/(-?\d+)\.(\d{3,})/g, function (a) { return (+a).toFixed(2); }); }
   // ---------------------------------------------------------------- DYNAMICS / EQ folding
@@ -113,7 +101,11 @@
   var fold = load('mixer.fold', { dyn: false, eq: false });
   var keysFor = load('mixer.foldKeys', { dyn: 'd', eq: 'e', ins: 'i' });
   if (keysFor.ins === undefined) keysFor.ins = 'i';
-  var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes
+  if (keysFor.fader === undefined) keysFor.fader = 'f';
+  var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden
+  // F (Shortcuts): the pan and fader area at the foot of every strip hidden or shown; no heading for it
+  function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); }
+  function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', !!view.noFoot); if (built.length) { fitZones(); moreHints(); } }
   // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
   // when it's switched on; clicking its heading opens it anyway until its switch changes
   var IN_KEY = { dyn: '22', eq: '10' }, openAnyway = {}, lastIn = {};
@@ -141,6 +133,7 @@
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
     });
+    foldBar.querySelectorAll('[data-keyname]').forEach(function (k) { k.textContent = keyName(keysFor[k.getAttribute('data-keyname')]); });
   }
   var capturing = null;                           // which fold is waiting for a new key
   if (foldBar) {
@@ -161,7 +154,7 @@
       e.preventDefault();
       if (e.key !== 'Escape') {
         var k = e.key === 'Backspace' || e.key === 'Delete' ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
-        ['dyn', 'eq', 'ins'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
+        ['dyn', 'eq', 'ins', 'fader'].forEach(function (o) { if (o !== capturing && k && keysFor[o] === k) keysFor[o] = ''; });   // one key, one job
         keysFor[capturing] = k; save('mixer.foldKeys', keysFor);
       }
       var el = foldBar.querySelector('[data-setkey="' + capturing + '"]');
@@ -176,6 +169,7 @@
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     ['dyn', 'eq'].forEach(function (w) { if (keysFor[w] && key === keysFor[w]) { e.preventDefault(); setFold(w, !fold[w]); } });
     if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); setList(!view.list); }
+    if (keysFor.fader && key === keysFor.fader) { e.preventDefault(); setFootHidden(!view.noFoot); }
   });
 
   var SW_FIELD = { cut: 10, solo: 11, sel: 12 };                 // the script's mute / solo / select values
@@ -191,13 +185,12 @@
     if (!c) return '<div class="cell"><div class="hole" aria-hidden="true"></div></div>';
     var v = Math.max(0, Math.min(1, c[0])), a = (v * 270).toFixed(1), lab = useTitle && c[2] ? c[2] : label;
     var vu = valUnit(c[1], curStrip + ':' + k), hot = hotK && hotK.i === curStrip && hotK.k === String(k);
-    lab = withUnit(lab, vu[1]);
     var light = colour === 'flt' || colour === 'comp';
     // the cap's colour under fixed light from above (it stays put as the pointer turns): see .capk in mixer.css
     return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
       '" data-knob="' + k + '" style="--a:' + a + 'deg"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
-      '"><b><i></i></b></div></div></div><div class="l' + fitClass(lab) + '" title="' + esc(c[2] || lab) + '">' + esc(lab) +
-      '</div><div class="v' + (hot ? ' hot' : '') + '">' + esc(vu[0]) + '</div></div>';
+      '"><b><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '</div><div class="vw"><div class="v' + (hot ? ' hot' : '') + '">' + esc(vu[0]) + '</div>' + (vu[1] ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
@@ -279,9 +272,9 @@
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
-    if (ins && ins.kind === 'cubase') {
+    if (ins && ins.kind === 'cubase') {           // no dynamics to give: its heading stays, so EQ lines up with the other strips
       var fc = isFolded(i, 'eq', m), ce = rowsHtml(CUBE, m, false);
-      return '<div class="block' + (fc ? ' folded' : '') + '">' + foldHead('eq', 'CUBASE EQ', headKey('10', 'IN', m.keys), fc) +
+      return noDyn() + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
              '<div class="brows">' + (m.eq ? curveSvg(m.eq) : '') + ce + '</div></div>';
     }
     if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
@@ -296,13 +289,17 @@
     var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
     var vu = dyn && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? vuSvg(hasGr) : '';
     var fd = isFolded(i, 'dyn', m), fe = isFolded(i, 'eq', m);
-    if (dyn) out += '<div class="block' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + vu + dyn + '</div></div>';
+    // both headings always, out or empty, so DYNAMICS and EQ sit on the same lines on every strip
+    out += dyn ? '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + '">' + foldHead('dyn', 'DYNAMICS', headKey('22', 'IN', m.keys), fd) + '<div class="brows">' + vu + dyn + '</div></div>'
+               : noDyn();
     var eq = rowsHtml(EQ, m, named);
-    if (eq) {
-      var tk = headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys);
-      out += '<div class="block' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) + '<div class="brows">' + (m.eq ? curveSvg(m.eq) : '') + eq + '</div></div>';
-    }
+    var tk = eq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
+    out += '<div class="block eqb' + (fe || !eq ? ' folded' : '') + (autoOff('eq', m) || !eq ? ' out' : '') + (eq ? '' : ' none') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe || !eq) +
+           '<div class="brows">' + (eq ? (m.eq ? curveSvg(m.eq) : '') + eq : '') + '</div></div>';
     return out;
+  }
+  function noDyn() {                              // a DYNAMICS heading with nothing under it
+    return '<div class="block dynb folded out none">' + foldHead('dyn', 'DYNAMICS', '', true) + '<div class="brows"></div></div>';
   }
   // PLUGIN off on the UF8: the sends instead of the plug-in's controls, two to a row, as many as
   // the strip with the most sends uses
@@ -325,22 +322,15 @@
       var it = by[n];
       if (!it) { out += '<button type="button" class="li none" data-add="' + n + '" title="Add a plug-in to slot ' + n + '"><span class="n">' + n + '</span><span class="nm">Empty</span><span class="plus" aria-hidden="true">+</span></button>'; continue; }
       out += '<div class="li' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + '"><button type="button" class="pick" data-slot="' + it.slot + '" title="' + esc(it.name) + '">' +
-        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + windowBtn(it) + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
+        '<span class="n">' + n + '</span><span class="dot k-' + esc(it.kind) + '"></span><span class="nm">' + esc(nameOf(it)) + '</span></button>' + replaceBtn(it) + bypassBtn(it) + removeBtn(it) + '</div>';
     }
     return out + '</div>';
-  }
-  // the plug-in's window in Cubase (slot 0: the track's Channel Settings), lit while it's open
-  function windowBtn(it) {
-    var what = it.slot === 0 ? 'Channel Settings' : 'plug-in window';
-    return '<button type="button" class="win' + (it.win ? ' open' : '') + '" data-window="' + it.slot + '" aria-pressed="' + !!it.win + '" aria-label="' + (it.win ? 'Close' : 'Open') + ' the ' + what +
-      '" title="' + (it.win ? 'Close' : 'Open') + ' the ' + what + ' in Cubase (or double-click the box)">' +
-      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/></svg></button>';
   }
   function cubeRow(m, it, cls) {                  // Cubase Channel: no replace or remove; power = EQ in, if Cubase offers it
     var byp = m.keys && m.keys['10'] !== undefined && it.slot === m.shown ? bypassBtn(it) : '';
     if (cls === 'li') return '<div class="li cube' + (it.slot === m.shown ? ' on' : '') + '"><button type="button" class="pick" data-slot="0" title="Cubase\u2019s own pre-filter and EQ">' +
-      '<span class="n">C</span><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span></button>' + windowBtn(it) + byp + '</div>';
-    return '<div class="slot on cube' + (it.on ? '' : ' off') + '" title="Cubase\u2019s own pre-filter and EQ"><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span>' + windowBtn(it) + byp + '</div>';
+      '<span class="n">C</span><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span></button>' + byp + '</div>';
+    return '<div class="slot on cube' + (it.on ? '' : ' off') + '" title="Cubase\u2019s own pre-filter and EQ"><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span>' + byp + '</div>';
   }
   function replaceBtn(it) {
     return '<button type="button" class="rep" data-replace="' + it.slot + '" aria-label="Replace ' + esc(nameOf(it)) + '" title="Replace with another plug-in">' +
@@ -358,20 +348,22 @@
     if (view.list) return listHtml(m, rows);
     var by = {}, ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
-    var out = '<div class="boxes' + (by[0] ? ' withcube' : '') + '">';
-    if (by[0]) out += '<button type="button" class="box cube' + (m.shown === 0 ? ' on' : '') + (by[0].win ? ' win' : '') + '" data-slot="0" style="--k:' + KIND_COL.cubase +
-      '" title="Cubase Channel: its pre-filter and EQ (double-click: Channel Settings)" aria-label="Cubase Channel" aria-pressed="' + (m.shown === 0) + '"></button>';
+    var out = '<div class="boxrow"><div class="boxes">';
     for (var n = 1; n <= 8; n++) {
       var it = by[n];
       if (!it) { out += '<button type="button" class="box empty" data-add="' + n + '" title="' + n + ': empty \u2013 click to add a plug-in" aria-label="Slot ' + n + ': empty, add a plug-in"></button>'; continue; }
-      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + (it.win ? ' win' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
+      out += '<button type="button" class="box' + (it.slot === m.shown ? ' on' : '') + (it.on ? '' : ' off') + (it.pending ? ' pending' : '') + '" data-slot="' + it.slot + '" style="--k:' + KIND_COL[it.kind] +
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
     out += '</div>';
+    // CS: Cubase's own channel (pre-filter and EQ), a switch like DYN IN; lit while it's shown
+    if (by[0]) out += '<button type="button" class="hk cs' + (m.shown === 0 ? ' on' : '') + '" data-slot="0" aria-pressed="' + (m.shown === 0) +
+      '" title="Cubase\u2019s own channel strip: its pre-filter and EQ"><i></i><span>CS</span></button>';
+    out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
     if (ins.slot === 0) return out + cubeRow(m, ins, 'slot');
-    return out + '<div class="slot on' + (ins.win ? ' haswin' : '') + '' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
-      windowBtn(ins) + replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
+    return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
+      replaceBtn(ins) + bypassBtn(ins) + removeBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug, nSends) {
     potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
@@ -477,6 +469,7 @@
       });
       settle(i, m);
       noteHot(i, m);
+      if (m.shown > 0) lastPlug[i] = m.shown;
       var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
                               m.solo, m.cut, m.sel, plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
@@ -496,7 +489,7 @@
     moreHints();
   }
   // the parameter last turned, from the hardware or here: its value in the EQ curve's yellow
-  var hotK = null, curStrip = 0, lastCtl = [];
+  var hotK = null, curStrip = 0, lastCtl = [], lastPlug = [];
   function noteHot(i, m) {
     var was = lastCtl[i], now = {};
     for (var k in m.controls) {
@@ -509,7 +502,11 @@
   // no scroll bar: a soft fade at the foot of a knob area says there's more below
   function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
   function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), moreHint); }
-  stripsEl.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('izone')) moreHint(e.target); }, true);
+  stripsEl.addEventListener('scroll', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('izone')) return;
+    if (!syncing) syncScroll(e.target, e.target.scrollTop);
+    moreHints();
+  }, true);
   window.addEventListener('resize', moreHints);
 
   // ---- in-place update: the live strip made to match freshly drawn HTML, node by node
@@ -538,7 +535,28 @@
     while (a.childNodes.length > want.length) a.removeChild(a.lastChild);
   }
 
-  function fitZones() { }                          // the strips share the window's height; the middle scrolls
+  // the knob areas line up across the strips: every DYNAMICS block as tall as the tallest, so the EQ
+  // headings share a line, and every area as tall to scroll, so they scroll together
+  function fitZones() {
+    var dyn = stripsEl.querySelectorAll('.izone .dynb'), zones = stripsEl.querySelectorAll('.izone'), h = 0, sh = 0;
+    Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = ''; });
+    Array.prototype.forEach.call(dyn, function (d) { h = Math.max(h, d.offsetHeight); });
+    Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = h + 'px'; });
+    // (room added under the last section, not as padding: padding would make the area itself taller)
+    var lasts = Array.prototype.map.call(zones, function (z) { return z.lastElementChild; });
+    lasts.forEach(function (l) { if (l) l.style.marginBottom = ''; });
+    Array.prototype.forEach.call(zones, function (z) { sh = Math.max(sh, z.scrollHeight); });
+    Array.prototype.forEach.call(zones, function (z, n) { var d = sh - z.scrollHeight; if (d > 0 && lasts[n]) lasts[n].style.marginBottom = d + 'px'; });
+    if (zones.length) syncScroll(zones[0], zones[0].scrollTop);
+  }
+  // one scroll for all: turning the wheel over any strip's knobs moves every strip's
+  var syncing = false;
+  function syncScroll(from, top) {
+    if (syncing) return;
+    syncing = true;
+    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) z.scrollTop = top; });
+    syncing = false;
+  }
 
   // ---------------------------------------------------------------- the fader area's height
   // one height for every strip, kept in this browser; the knobs above get what's left
@@ -566,11 +584,9 @@
     }
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   }, true);
-  stripsEl.addEventListener('dblclick', function (e) {
-    if (e.target.closest('.grip')) { setFoot(FOOT_DEFAULT, true); return; }
-    var bx = e.target.closest('.box[data-slot]'), st = e.target.closest('.strip');
-    if (bx && st) post('window', { strip: built.indexOf(st), slot: +bx.getAttribute('data-slot') });   // its window in Cubase
-  });
+  stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) setFoot(FOOT_DEFAULT, true); });
+  applyFoot();
+  window.addEventListener('resize', function () { if (built.length) fitZones(); });
   stripsEl.addEventListener('keydown', function (e) {
     if (!e.target.closest || !e.target.closest('.grip') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
     e.preventDefault(); e.stopPropagation();
@@ -600,8 +616,6 @@
         post('set', { strip: i, field: SW_FIELD[k], value: k === 'sel' ? 1 : on ? 0 : 1 });
         return;
       }
-      var wb = e.target.closest('[data-window]');
-      if (wb) { post('window', { strip: i, slot: +wb.getAttribute('data-window') }); return; }
       var ia = e.target.closest('[data-foldall="ins"]');
       if (ia) { setList(!view.list); return; }
       var fb = e.target.closest('[data-fold]');
@@ -637,7 +651,14 @@
       }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
-      if (t.hasAttribute('data-slot')) post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: +t.getAttribute('data-slot') });
+      if (t.hasAttribute('data-slot')) {
+        var sl = +t.getAttribute('data-slot');
+        if (sl === 0 && m().shown === 0 && !e.altKey) {          // CS again: back to the plug-in shown before (or the first)
+          var back = lastPlug[i], ins0 = m().inserts.filter(function (x) { return x.slot > 0; });
+          if (!ins0.some(function (x) { return x.slot === back; })) back = ins0.length ? ins0[0].slot : 0;
+          if (back) post('pick', { strip: i, slot: back });
+        } else post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: sl });
+      }
       else if (t.hasAttribute('data-bypass')) post('bypass', { strip: i, slot: +t.getAttribute('data-bypass') });
       else post('key', { strip: i, key: +t.getAttribute('data-key') });
     });

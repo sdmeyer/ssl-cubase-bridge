@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.33.0: Mixer: the plug-in window button (v0.31) is gone. **CS**, a switch beside the slot
+  boxes like DYN IN, shows the Cubase channel instead of a ninth box; CS again goes back to the
+  plug-in. The DYNAMICS and EQ headings are always shown (even empty or out) and line up across
+  the strips. **The knob areas scroll together.** Key **F** hides or shows the pan and fader area
+  (set it under Shortcuts). Units are small text beside the value readouts again (dB, Hz, ms, s),
+  so every knob label is one size.
 - v0.32.0: DAW Control > Key Mapping: **SOFT 1–5 on the UF8 drawing light as the UF8 does**
   (the bank it has on, none when it has none), following SOFT presses on the UF8. Clicking SOFT
   1–5 on the drawing, or a bank in the panel, now puts that bank on the UF8 too (while it's on

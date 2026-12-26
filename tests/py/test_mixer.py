@@ -27,7 +27,7 @@ def test_feed_into_state():
     assert m["vol"][1] == "-6.0" and abs(m["vol"][0] - 0.75) < 0.01
     assert m["sends"][0] == [m["sends"][0][0], "-12.0", "FX Verb"]
     assert [i["slot"] for i in m["inserts"]] == [1, 3]
-    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": "", "win": False}
+    assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": ""}
     assert m["shown"] == 1 and m["controls"]["28"] == [0.38, "-21", "Comp Threshold"]
     assert m["keys"] == {"20": True}
 
@@ -76,7 +76,6 @@ def test_actions_to_script():
         mixer.handle("/mixer/key", b'{"strip": 0, "key": 20}')
         mixer.handle("/mixer/set", b'{"strip": 7, "field": 1, "value": 0.5}')
         mixer.handle("/mixer/set", b'{"strip": 2, "field": 11, "value": 1}')
-        mixer.handle("/mixer/window", b'{"strip": 4, "slot": 0}')
         assert mixer.handle("/mixer/set", b'{"strip": 9}')[0] == 400
     finally:
         u8.midi = was
@@ -85,7 +84,7 @@ def test_actions_to_script():
     assert [0x1D, 3, 2, 0] in body and [0x1D, 3, 2, 1] in body
     assert [0x1E, 0, 28, 59] in body and [0x1E, 0, 84, 64] in body
     assert [0x1F, 7, 1, 64, 0] in body
-    assert [0x1F, 2, 11, 127, 127] in body and [0x1D, 4, 0, 2] in body
+    assert [0x1F, 2, 11, 127, 127] in body
 
 
 def test_app_picks_the_uf8_soft_key_bank():

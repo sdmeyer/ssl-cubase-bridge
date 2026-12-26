@@ -298,27 +298,18 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .sec.ins .fold svg { transform: rotate(-90deg); transition: transform .12s; }
 .sec.ins .fold[aria-expanded="true"] svg { transform: none; }
 /* the shown insert: power and name; replace and remove on hover or keyboard focus */
-.slot.on .rep, .slot.on .rem, .slot.on .win:not(.open) { display: none; }
-.slot.on:hover .rep, .slot.on:hover .rem, .slot.on:hover .win, .slot.on:focus-within .rep, .slot.on:focus-within .rem, .slot.on:focus-within .win { display: inline-flex; }
+.slot.on .rep, .slot.on .rem { display: none; }
+.slot.on:hover .rep, .slot.on:hover .rem, .slot.on:focus-within .rep, .slot.on:focus-within .rem { display: inline-flex; }
 
-/* v0.31: plug-in windows, Cubase's own channel */
-.win { width: 20px; height: 20px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
-  display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
-.win:hover { color: #fff; border-color: #8a8d93; }
-.win.open { color: #111; background: #d8dadf; border-color: #d8dadf; }
-.li .win { width: 18px; height: 18px; }
-.slot .win { width: 17px; height: 17px; border-radius: 3px; }
-.slot .win svg { width: 10px; height: 10px; }
-.boxes.withcube { grid-template-columns: repeat(9, 1fr); }
-button.box.cube { margin-right: 3px; background: repeating-linear-gradient(135deg, var(--k) 0 2px, #6a6d73 2px 4px); }
-button.box.win::after { content: ""; position: absolute; right: 1px; top: 1px; width: 4px; height: 4px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
-button.box { position: relative; }
+/* v0.31: Cubase's own channel */
 .li.cube .n { font-weight: 700; }
-/* labels that don't fit shrink rather than cut off (set by fitLabels) */
+/* every label the same size; the unit sits small beside the value's readout (dB, Hz, ms) */
 .cell .l, .pot .l { line-height: 13px; }
-.cell .l { max-width: 42px; text-overflow: clip; }
-.cell .l.sm { font-size: 9px; letter-spacing: 0; }
-.cell .l.xs { font-size: 8px; letter-spacing: -.01em; }
+.cell { width: 44px; }
+.cell .l { max-width: 44px; }
+.vw { position: relative; display: flex; justify-content: center; height: 14px; }
+.vw .v { max-width: 38px; }
+.vw .u { position: absolute; left: 100%; bottom: 1px; margin-left: 1px; font-size: 7.5px; line-height: 1; color: #9a9da3; letter-spacing: 0; white-space: nowrap; }
 /* one vertical rhythm: 8 between rows and blocks, 3 inside a row, 2 inside a control */
 .izone { gap: 10px; }
 .block, .brows { gap: 8px; }
@@ -326,3 +317,11 @@ button.box { position: relative; }
 .row { gap: 3px; }
 .cell { gap: 2px; min-height: 65px; justify-content: flex-start; }
 .hole { margin: 4.5px 0 0; }
+/* the insert boxes with CS (Cubase's own channel) beside them, like DYN IN */
+.boxrow { display: flex; align-items: center; gap: 6px; }
+.boxrow .boxes { flex: 1; min-width: 0; }
+/* F: the pan and fader area hidden on every strip; the knobs get the room */
+#strips.nofoot .foot { display: none; }
+/* a section heading with nothing under it (no dynamics to give, no EQ): kept so the lines match */
+.block.none .bhead b { color: #6f7279; }
+.block.none .fold svg { opacity: .4; }

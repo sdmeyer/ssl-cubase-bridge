@@ -4,7 +4,7 @@ volume of strip 1 -> sx 50 0 0 @ 0
 poll, mixer closed -> -
 mixer on, PLUGIN mode -> sx 55 0 1
 mixer on ->
-    sx 51 0 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ ~ 0 | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 ~ 0 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2 ~ 0
+    sx 51 0 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
     sx 52 0 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
     sx 54 0 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
     sx 53 0 0
@@ -15,7 +15,7 @@ mixer on ->
     sx 53 0 5
     sx 53 0 6
     sx 53 0 7
-    sx 51 1 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ ~ 0 | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 ~ 0 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2 ~ 0
+    sx 51 1 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
     sx 52 1 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
     sx 54 1 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
     sx 53 1 0
@@ -32,11 +32,9 @@ strip 1 shows slot 2 ->
 UF8 opens slot 2 -> strip 1 shows sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t 
 turn Thresh +4 -> SSL Native Bus Compressor 2 Threshold 1 | -
 bypass slot 2 -> 2 Bypass 1
-window, slot 2 -> 2 Edit 1
-window, slot 1 (closes slot 2 first) -> 2 Edit 0 / 1 Edit 1
 strip 1 shows Cubase Channel -> sx 52 0 0 0 ~ 0 ~ ~ H i g h   C u t | 1 ~ 0 ~ ~ L o w   C u 
-Cubase Channel: Pre Gain +4, polarity, Channel Settings -> 0.02 1 1
+Cubase Channel: Pre Gain +4, polarity -> 0.02 1
 solo on, cut off, field 13 ignored -> 1 0
-feed told again, nothing changed -> sx 51 1 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ ~ 0 | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 ~ 0 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2 ~ 0
+feed told again, nothing changed -> sx 51 1 0 ~ c u b a s e ~ 1 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
 fresh (bridge restarted) -> 89 messages
 mixer off, poll -> -

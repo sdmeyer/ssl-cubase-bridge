@@ -257,15 +257,12 @@ treat it.
   when bypassed); the one shown in the strip has a purple outline. Click a box to show that
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
-  Point at the row for ⇄, which replaces the plug-in, × to take it out of the slot (click × twice)
-  and the window button, which opens or closes the plug-in's window in Cubase (as its "e" does;
-  double-click a box does the same). Opening one closes the one opened before; a box whose window
-  is open has a small white mark.
-- **Cubase Channel**: the striped box before the slot boxes is the track's own Cubase channel:
+  Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
+  × twice).
+- **CS** (a switch like DYN IN, beside the slot boxes) shows the track's own Cubase channel:
   its pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its
   four-band EQ (gain, frequency and Q, each band with its on switch), with the EQ curve. It shows
-  by itself on a track with no plug-ins. Its window button opens the track's Channel Settings.
-  (Cubase gives scripts its channel EQ and pre-filter, not the channel strip's gate, compressor
+  by itself on a track with no plug-ins; CS again goes back to the plug-in. (Cubase gives scripts its channel EQ and pre-filter, not the channel strip's gate, compressor
   or other modules.) Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading
   (like DYNAMICS and EQ, with a chevron), **Insert list** in the bar or key **I** shows the full
   list instead: every slot up to the fullest track's last, each with its power button.
@@ -291,9 +288,11 @@ treat it.
     heading) show or hide that section on every strip; keys **D** and **E** do the same, and
     **Shortcuts** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
-    click its heading to open it anyway. Values show one decimal at most, with the unit on the
-    knob's label instead (**Gain dB**, **Freq Hz**; kilohertz shows as 5.4k); a label too long for
-    its knob is set smaller rather than cut off. The value of the
+    click its heading to open it anyway. The DYNAMICS and EQ headings are always there, even with
+    nothing under them, and every DYNAMICS section is as tall as the tallest, so the EQ headings
+    share a line across the strips. The knob areas scroll together: the wheel over any strip moves
+    them all. Values show one decimal at most (kilohertz as 5.4k), with the unit small beside the
+    readout; the labels are all one size. The value of the
     parameter last turned, on the hardware or here, is in the EQ curve's yellow. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
@@ -303,6 +302,7 @@ treat it.
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools or Mixbus). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
+  Key **F** (Shortcuts) hides or shows the pan and fader area on every strip.
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

@@ -3928,7 +3928,7 @@ function mixStrip(activeDevice, i) {
     var shown = null, first = null, cubeIt = null
     if (cubeHas(i)) {                                     // slot 0: Cubase's own pre-filter and EQ
         cubeIt = { slot: 0, name: 'Cubase Channel', cubase: true, kind: 'cubase' }
-        rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~1~Cubase Channel~~' + (editWin[i] ? 1 : 0))
+        rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~1~Cubase Channel~')
         if (mixPick[i] === 0) shown = cubeIt
     }
     for (var n = 0; n < list.length; n++) {
@@ -3937,9 +3937,7 @@ function mixStrip(activeDevice, i) {
         try { on = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_BYPASS) < 0.5 } catch (x) { }
         var kind = mixKind(i, d, am, ins, e), any = false
         if (e) for (var k in e.knob) { any = true; break }
-        var win = false
-        try { win = d.getParameterProcessValue(am, ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5 } catch (x) { }
-        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || '') + '~' + (win ? 1 : 0))
+        rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
         var it = { slot: ins.slot, name: ins.name, obj: ins.obj, slotObj: ins.slotObj, e: e, kind: kind }
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it
@@ -3948,39 +3946,6 @@ function mixStrip(activeDevice, i) {
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
-}
-
-// the page's window button / double-click: that insert's plug-in window (slot 0: the track's
-// Channel Settings), opened or closed as its "e" in Cubase would; opening one closes the one this
-// page opened before, so windows don't pile up
-var mixWin = null
-function mixWindow(activeDevice, i, slot) {
-    var am = gMapping
-    if (slot === 0) {
-        var open = !!editWin[i]
-        if (!open) mixWinClose(activeDevice)
-        try { strips[i].editWinVar.setProcessValue(activeDevice, open ? 0 : 1) } catch (x) { }
-        mixWin = open ? null : { i: i, slot: 0 }
-        return
-    }
-    var d = stripAccess(i), list = []
-    if (!d || !am) return
-    try { list = PluginRoles.inserts(d, am) } catch (x) { return }
-    for (var n = 0; n < list.length; n++) if (list[n].slot === slot) try {
-        var on = d.getParameterProcessValue(am, list[n].slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
-        if (!on) mixWinClose(activeDevice)
-        d.setParameterProcessValue(am, list[n].slotObj, PluginRoles.TAG_SLOT_EDIT, on ? 0 : 1)
-        mixWin = on ? null : { i: i, slot: slot, d: d, obj: list[n].slotObj }
-    } catch (x) { }
-}
-function mixWinClose(activeDevice) {
-    var w = mixWin
-    mixWin = null
-    if (!w) return
-    try {
-        if (w.slot === 0) { if (editWin[w.i]) strips[w.i].editWinVar.setProcessValue(activeDevice, 0) }
-        else w.d.setParameterProcessValue(gMapping, w.obj, PluginRoles.TAG_SLOT_EDIT, 0)
-    } catch (x) { }
 }
 
 // a plug-in parameter changed (any strip's direct access): its strip's controls at once, not at
@@ -4065,8 +4030,7 @@ function mixMessage(activeDevice, cmd, message) {
         return
     }
     if (!(i < 8)) return
-    if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off, 2 window open / close>
-        if (b === 2) { mixWindow(activeDevice, i, a); mixStrip(activeDevice, i); return }
+    if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
         else if (b === 1) {
             var d = stripAccess(i), list = []
