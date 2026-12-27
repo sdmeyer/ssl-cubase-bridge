@@ -114,7 +114,7 @@
   function addButton() {
     var bar = document.getElementById('bar');
     if (!bar || document.getElementById('aboutBtn')) return;
-    var menu = document.querySelector('#mixOptions .pop, #viewMenu .menu, #optMenu .menu');
+    var menu = document.querySelector('#mixPanel .obody, #viewMenu .menu, #optMenu .menu');
     if (!menu) return;
     var row = el('div', 'aboutrow'), b = el('button', '', 'About SSL Bridge'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
     b.onclick = function () {

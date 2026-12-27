@@ -34,11 +34,13 @@
     }
     bar.querySelectorAll('.sep.away').forEach(function (s) { s.classList.remove('away'); });
     more.hidden = true;
+    document.body.classList.remove('nokeys');
     TIGHT.forEach(function (c) { document.body.classList.remove(c); });
   }
   function fit() {
     if (more.open) return;
     unfold();
+    if (over()) document.body.classList.add('nokeys');      // first the keys on the Mixer's buttons (they're in the tips too)
     if (over()) {
       var items = Array.prototype.filter.call(bar.querySelectorAll('[data-fold]'), function (e) { return !e.hidden && e.getClientRects().length; });
       items.sort(function (a, b) { return b.dataset.fold - a.dataset.fold; });
@@ -52,13 +54,15 @@
         if (s && s.classList.contains('sep')) s.classList.add('away');
       }
       if (!folded.length) more.hidden = true;
+      document.body.classList.remove('nokeys');                   // back, if what moved left them room
+      if (over()) document.body.classList.add('nokeys');
       TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
     }
     sig = now();
   }
   // what the bar's width depends on (not the clock, which changes many times a second)
   function now() {
-    var t = [window.innerWidth, pill ? pill.textContent : ''];
+    var t = [window.innerWidth, bar.className, pill ? pill.textContent : ''];
     document.querySelectorAll('[data-fold], #appControls button, #barRun, #subnav').forEach(function (e) {
       t.push(e.id + (e.hidden ? 'h' : '') + (e.id === 'recBtn' || e.id === 'layers' ? e.textContent.replace(/\d/g, '0') : ''));
     });
@@ -82,7 +86,7 @@
     });
     window.dispatchEvent(new Event('resize'));
   }
-  bar.addEventListener('click', function (e) {
+  document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]');
     if (!b) return;
     try { localStorage.setItem('barPlace', b.getAttribute('data-bar')); } catch (x) { }

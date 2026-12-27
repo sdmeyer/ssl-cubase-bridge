@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.50.0: The Mixer's sections are back in **one order on every strip**: PRE, FILTERS, DYNAMICS, EQ, Cubase CS.
+  The signal's order has a **routing screen** of its own instead, under the inserts: the inserts and Cubase CS as
+  Cubase has them for the track, and the plug-in's filters, EQ and dynamics as the UC1's ROUTING has them, with
+  what feeds the side-chain. **Options is a panel at the right**, which stays open beside the strips, and **every
+  part can be switched on or off**: screens, inserts, routing, pre, filters, dynamics, EQ, EQ graph, Cubase CS,
+  pan, faders and names. Routing, pre, Cubase CS and names start switched off; what you had set stays. The keys on
+  the bar's buttons can be hidden, and the labels are shorter (Ins, Filt, Dyn, CS, Fader). The Cubase scripts are
+  unchanged.
 - v0.49.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload
   Scripts). The Mixer's strips **follow the signal**: FILTERS, now a section of its own, DYNAMICS and EQ
   sit in the order each plug-in processes them, read from its routing, with S/C on what feeds the

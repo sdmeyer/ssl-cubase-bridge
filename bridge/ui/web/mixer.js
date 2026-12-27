@@ -108,15 +108,29 @@
     if (keysFor[d[0]] === undefined) keysFor[d[0]] = Object.keys(keysFor).some(function (k) { return keysFor[k] === d[1]; }) ? '' : d[1];
   });
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
-  // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader;
-  // screens: 'top' of the strip (to start with) or 'low', over the pan and fader. There the screen shows the name where 'above' would, so 'above' means the top of the strip
-  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : o === 'cs' ? view.cs || 'show' : o === 'eqg' || o === 'pre' || o === 'flt' || o === 'legend' ? view[o] || 'show' : o === 'screens' ? view.screens || 'top' : view.names || 'below'; }
-  function low() { return option('screens') === 'low'; }
-  function plateInFoot() { return option('names') === 'below' || option('names') === 'above' && !low(); }
-  function setOption(o, v) {
-    if (o === 'cs' && v === 'hide') state.mixer.strips.forEach(function (m, i) { if (csOpen(m)) closeCs(i, m); });      // none left open out of sight
-    view[o] = v; save('mixer.view', view); applyOptions(); setFoot(footWant()); paintFoldBar(); redraw();
+  // Options, kept in view. What a strip shows (view.show), each on or off, and what it starts as: scr the screen, ins,
+  // rt the routing screen, pre, flt, dyn, eq, eqg the EQ graph, cs, pan, fader, name (the track's colour and name);
+  // and in the bar, legend (the plug-in colors) and kbd (the keys on the buttons)
+  var SHOW = { scr: true, ins: true, rt: false, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, pan: true, fader: true, name: false, legend: true, kbd: true };
+  if (!view.show) {                               // set before v0.50, one by one
+    view.show = {};
+    ['pre', 'flt', 'cs', 'eqg', 'legend'].forEach(function (w) { if (view[w]) view.show[w] = view[w] !== 'hide'; delete view[w]; });
+    if (view.names) view.show.name = view.names !== 'off';
+    if (view.names === 'off') delete view.names;
   }
+  function shows(w) { return view.show[w] === undefined ? SHOW[w] : view.show[w]; }
+  function setShow(w, on) {
+    if (w === 'cs' && !on && state && state.mixer) state.mixer.strips.forEach(function (m, i) { if (csOpen(m)) closeCs(i, m); });      // none left open out of sight
+    view.show[w] = on; keepView();
+  }
+  // and choices: the meters' type and colour; screens at the 'top' of the strip or 'low', over the pan and fader;
+  // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
+  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below' };
+  function option(o) { return view[o] || CHOICE[o]; }
+  function low() { return option('screens') === 'low' && shows('scr'); }
+  function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
+  function setOption(o, v) { view[o] = v; keepView(); }
+  function keepView() { save('mixer.view', view); applyOptions(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
   // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
   function grOn(w) { return !(view.grOff && view.grOff[w]); }
@@ -128,22 +142,25 @@
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
     stripsEl.classList.toggle('nameup', option('names') === 'above' && !low());
+    stripsEl.classList.toggle('nopan', !shows('pan'));
+    stripsEl.classList.toggle('nofader', !shows('fader'));
+    foldBar.classList.toggle('nokbd', !shows('kbd'));
   }
   // F: the pan and fader area at the foot of every strip hidden or shown; no heading for it
   function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
   // W (Wide): the strips widen to fill the window; off (to start with), 150 px and square screens as on the UF8
   function setWide(on) { view.wide = on; save('mixer.view', view); applyWide(); paintFoldBar(); }
   function applyWide() { stripsEl.classList.toggle('wide', !!view.wide); if (built.length) { fitZones(); moreHints(); } }
-  function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', !!view.noFoot); if (built.length) { fitZones(); moreHints(); } }
+  function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', shows('fader') ? !!view.noFoot : !shows('pan') && !plateInFoot()); if (built.length) { fitZones(); moreHints(); } }
   // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
   // when it's switched on; clicking its heading opens it anyway until its switch changes
   var IN_KEY = { dyn: '22', eq: '10', flt: '54' }, openAnyway = {}, lastIn = {};
   function autoOff(w, m) { return m.keys && m.keys[IN_KEY[w]] === false; }
   function isFolded(i, w, m) { return openAnyway[i + w] ? false : !!(fold[w] || autoOff(w, m)); }
-  function foldHead(which, title, keys, folded, sc) {
+  function foldHead(which, title, keys, folded) {
     return '<div class="bhead"><button type="button" class="fold" data-fold="' + which + '" aria-expanded="' + !folded + '" title="' + (folded ? 'Show' : 'Hide') +
       ' (' + keyName(keysFor[which]) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>' +
-      esc(title) + '</b></button>' + (sc ? '<em class="sc" title="In the dynamics\u2019 side-chain, not in the signal">S/C</em>' : '') + '<span class="keys">' + (keys || '') + '</span></div>';
+      esc(title) + '</b></button><span class="keys">' + (keys || '') + '</span></div>';
   }
   function keyName(k) { return !k ? 'no key' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k; }
   function redraw() { sig = []; render(); }
@@ -156,54 +173,54 @@
   if (!view.ins) view.ins = view.list ? 'list' : 'boxes';
   function nextIns() { view.ins = { boxes: 'list', list: 'off', off: 'boxes' }[view.ins] || 'boxes'; save('mixer.view', view); paintFoldBar(); redraw(); }
   var INS_NEXT = { boxes: 'Every slot in a list', list: 'Only the heading', off: 'The slot boxes' };
-  var foldBar = document.getElementById('bar');     // the whole bar: Options moves into its More menu in a narrow window
-  // the sections Options can take off the strips; their buttons in the bar go with them
-  var SHOWABLE = { pre: 1, flt: 1, cs: 1 };           // the ones with a button in the bar too
+  var foldBar = document.getElementById('bar'), panel = document.getElementById('mixPanel'), optBtn = document.getElementById('mixOptions');
+  function inBoth(q) { return Array.prototype.concat.apply([], [foldBar, panel].map(function (r) { return Array.prototype.slice.call(r.querySelectorAll(q)); })); }      // in the bar and in Options
+  // a section taken off the strips takes its button in the bar with it
+  function offered(w) { return SHOW[w] === undefined || shows(w); }
   function hasCs() { return state && state.mixer ? state.mixer.strips.filter(cubeOf) : []; }
   function allCs() { var L = hasCs(); return L.length > 0 && L.every(csOpen); }
   function press(w) {                             // a button in the bar, or its key: every strip's section, wherever it sits
-    if (SHOWABLE[w] && option(w) === 'hide') return;
+    if (!offered(w)) return;
     if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide);
     else if (w === 'cs') post('cs', { open: !allCs() });
     else setFold(w, !fold[w]);
   }
   function paintFoldBar() {
-    if (!foldBar) return;
-    foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
+    inBoth('[data-foldall]').forEach(function (b) {
       var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? !!view.wide : !fold[w];
-      b.hidden = SHOWABLE[w] ? option(w) === 'hide' : false;
+      b.hidden = !offered(w);
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
       b.title = b.title.replace(/ \(key [^)]*\)$|$/, ' (key ' + keyName(keysFor[w]) + ')');
     });
-    foldBar.querySelectorAll('[data-setkey]').forEach(function (b) {
+    inBoth('[data-setkey]').forEach(function (b) {
       var w = b.getAttribute('data-setkey');
       b.textContent = capturing === w ? 'press a key\u2026' : keyName(keysFor[w]);
       b.setAttribute('aria-label', b.parentNode.firstElementChild.textContent + ': ' + keyName(keysFor[w]) + '. Change key');
     });
-    foldBar.querySelectorAll('[data-opt]').forEach(function (b) {
+    inBoth('[data-opt]').forEach(function (b) {
       var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
-    foldBar.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
-    document.getElementById('legend').hidden = option('legend') === 'hide';
-    foldBar.querySelectorAll('[data-show]').forEach(function (b) {
-      var on = option(b.getAttribute('data-show')) !== 'hide';
+    panel.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
+    document.getElementById('legend').hidden = !shows('legend');
+    inBoth('[data-show]').forEach(function (b) {
+      var on = shows(b.getAttribute('data-show'));
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
-    foldBar.querySelectorAll('[data-grshow]').forEach(function (b) {
+    inBoth('[data-grshow]').forEach(function (b) {
       var on = grOn(b.getAttribute('data-grshow'));
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
   }
   var KEYED = ['ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'fader', 'wide'];
   var capturing = null;                           // which fold is waiting for a new key
-  if (foldBar) {
-    foldBar.addEventListener('click', function (e) {
+  [foldBar, panel].forEach(function (el) {
+    el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]'), g = e.target.closest('[data-grshow]');
       var sh = e.target.closest('[data-show]');
-      if (sh) { var so = sh.getAttribute('data-show'); setOption(so, option(so) === 'hide' ? 'show' : 'hide'); return; }
+      if (sh) { var so = sh.getAttribute('data-show'); setShow(so, !shows(so)); return; }
       if (g) { var gw = g.getAttribute('data-grshow'); setGr(gw, !grOn(gw)); return; }
       if (o) { setOption(o.getAttribute('data-opt'), o.getAttribute('data-val')); return; }
       if (k) {
@@ -214,11 +231,23 @@
       }
       if (b) press(b.getAttribute('data-foldall'));
     });
-    paintFoldBar();
-    // a click anywhere else, or Esc, closes Options (inside the More menu it stays part of it)
-    var optMenu = document.getElementById('mixOptions');
-    document.addEventListener('click', function (e) { if (optMenu.open && !optMenu.contains(e.target)) { optMenu.open = false; capturing = null; paintFoldBar(); } });
+  });
+  paintFoldBar();
+  // Options: a panel at the right, as the mapping pages', which stays open while the strips change beside it. In a
+  // window too narrow for both it lies over the last strips (mixer.css)
+  function openPanel(on) {
+    panel.hidden = !on; document.body.classList.toggle('opts', on);
+    optBtn.classList.toggle('on', on); optBtn.setAttribute('aria-expanded', String(on));
+    if (!on && capturing) { capturing = null; paintFoldBar(); }
+    window.dispatchEvent(new Event('resize'));
   }
+  optBtn.addEventListener('click', function () {
+    var on = panel.hidden;
+    openPanel(on);
+    document.querySelectorAll('#bar details[open]').forEach(function (d) { d.open = false; });       // it was in More
+    if (on) document.getElementById('mixPanelClose').focus({ preventScroll: true });
+  });
+  document.getElementById('mixPanelClose').addEventListener('click', function () { openPanel(false); optBtn.focus({ preventScroll: true }); });
   document.addEventListener('keydown', function (e) {
     if (capturing) {
       e.preventDefault();
@@ -230,7 +259,7 @@
       capturing = null; paintFoldBar();
       return;
     }
-    if (e.key === 'Escape' && document.getElementById('mixOptions').open) { document.getElementById('mixOptions').open = false; return; }
+    if (e.key === 'Escape' && !panel.hidden && !document.querySelector('.modal:not([hidden]), #about')) { openPanel(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('.modal:not([hidden])')) return;
     var t = e.target;
@@ -338,7 +367,7 @@
     if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
     return m.gr[which] || 0;
   }
-  function eqGraph(m) { return option('eqg') === 'hide' ? '' : m.eq ? curveSvg(m.eq) : BLANK; }     // (an outline where a strip has no curve)
+  function eqGraph(m) { return !shows('eqg') ? '' : m.eq ? curveSvg(m.eq) : BLANK; }     // (an outline where a strip has no curve)
   function curveSvg(pts) {
     var d = '', f = 'M0 35';
     pts.forEach(function (db, i) {
@@ -396,8 +425,8 @@
   }
 
   // ---------------------------------------------------------------- Cubase CS
-  // Cubase's own channel (slot 0 of the script's list): its pre-filter and EQ under a bar of its own, before
-  // or after the inserts as the track has it in Cubase. Closed, it is one bar, always in sight. Open, its
+  // Cubase's own channel (slot 0 of the script's list): its pre-filter and EQ under a bar of its own, after
+  // EQ on every track (where Cubase has it is on the routing screen). Open, its
   // knobs take the plug-in's place, whose sections stay as bars, and the UC1 is on it (services/mixer.py)
   function cubeOf(m) { for (var i = 0; i < m.inserts.length; i++) if (m.inserts[i].slot === 0) return m.inserts[i]; return null; }
   function csOpen(m) { return m.shown === 0 && !!cubeOf(m); }
@@ -418,18 +447,49 @@
       '" title="' + (!c ? 'This track has none' : open ? 'Back to the plug-in' : 'Cubase\u2019s own pre-filter and EQ, on the UC1 too') + '">' + CHEV + '<b>CUBASE CS</b></button><span class="keys">' + (c ? '<button type="button" class="hk' + (c.on ? ' on' : '') + '" data-bypass="0" aria-pressed="' + !!c.on + '" title="Cubase\u2019s channel in or out"><i></i><span>IN</span></button>' : '') + '</span></div></div>';
   }
   function csZone(m) { return '<div class="sec izone cszone"><div class="block"><div class="brows">' + eqGraph(m) + rowsHtml(CUBE, m, false) + '</div></div></div>'; }
-  var TITLE = { P: 'PRE', F: 'FILTERS', D: 'DYNAMICS', E: 'EQ' };
-  function shutBars(m) {
-    return '<div class="sec shut">' + 'P'.concat(orderOf(m)).split('').filter(function (c) { return !(c === 'P' && option('pre') === 'hide' || c === 'F' && option('flt') === 'hide'); }).map(function (c) {
-      var t = TITLE[c];
-      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + t + '</b></button></div>';
+  var PARTS = [['pre', 'PRE'], ['flt', 'FILTERS'], ['dyn', 'DYNAMICS'], ['eq', 'EQ']];
+  function shutBars() {
+    return '<div class="sec shut">' + PARTS.filter(function (p) { return shows(p[0]); }).map(function (p) {
+      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + p[1] + '</b></button></div>';
     }).join('') + '</div>';
+  }
+
+  // ---------------------------------------------------------------- the routing screen
+  // Two lines. The track: its inserts and Cubase's channel strip, in the order Cubase has them. The shown plug-in:
+  // its filters, EQ and dynamics in the order it's routed (what ROUTING shows on the UC1), a part that feeds the
+  // dynamics' side-chain on a line of its own below, up into DYN. Grey: switched off, or nothing in it in use
+  function routeBox(x, y, w, t, on) {
+    return '<g' + (on ? '' : ' class="no"') + '><rect x="' + (x - w / 2) + '" y="' + (y - 7) + '" width="' + w + '" height="14" rx="2"/><text x="' + x + '" y="' + (y + 3) + '">' + t + '</text></g>';
+  }
+  function routeHtml(m, ins) {
+    var c = cubeOf(m), y = 12, d = '', out = '', say = '', o = ins && !ins.pending ? m.order : '', sc = m.sc || '';
+    var some = m.inserts.some(function (x) { return x.slot > 0; }), A = ['INSERTS', 50, some], B = ['CUBASE CS', 56, c && c.on];
+    if (!c) { d += 'M4 12H132'; out += routeBox(68, y, 50, 'INSERTS', some); say = 'Inserts'; }
+    else {
+      var L = c.before ? [B, A] : [A, B], x0 = 9 + L[0][1] / 2, x1 = 127 - L[1][1] / 2;
+      d += 'M2 12H134'; out += routeBox(x0, y, L[0][1], L[0][0], L[0][2]) + routeBox(x1, y, L[1][1], L[1][0], L[1][2]);
+      say = c.before ? 'Cubase CS, then the inserts' : 'Inserts, then Cubase CS';
+    }
+    if (!o) out += '<text class="none" x="68" y="44">NO ROUTING</text>';
+    else {
+      var X = [25, 68, 111], N = { F: ['FILT', 'flt', 'filters'], E: ['EQ', 'eq', 'EQ'], D: ['DYN', 'dyn', 'dynamics'] }, at = o.indexOf('D'), said = [];
+      d += 'M2 34H134';
+      if (sc) d += 'M' + (X[at - sc.length] - 20) + ' 34V54H' + X[at] + 'V41';
+      o.split('').forEach(function (p, n) {
+        var side = sc.indexOf(p) >= 0;
+        out += routeBox(X[n], side ? 54 : 34, 30, N[p][0], !autoOff(N[p][1], m));
+        said.push(N[p][2] + (side ? ' (side-chain)' : ''));
+      });
+      if (sc) out += '<path class="tip" d="M' + (X[at] - 3) + ' 46L' + X[at] + ' 41.5L' + (X[at] + 3) + ' 46Z"/><text class="sc" x="' + (X[at] + 4) + '" y="57">S/C</text>';
+      say += '. ' + said.join(', ');
+    }
+    return '<div class="sec route"><div class="lcd"><svg viewBox="0 0 136 66" role="img" aria-label="Routing: ' + say + '"><title>' + say + '</title><path class="ln" d="' + d + '"/><path class="cut" d="M2 23H134"/>' + out + '</svg></div></div>';
   }
 
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
-    if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
+    if (!ins) return '<div class="znote">' + (shows('ins') ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
     if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
@@ -440,21 +500,15 @@
     // give one, otherwise dimmed with no printing (Cubase gives scripts no gain reduction)
     var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
     var gr = anyMapped(DYN, m) && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? (hasGr ? 'live' : 'off') : 'blank';
-    var hasEq = anyMapped(EQ, m), sc = m.sc || '';
-    var tk = hasEq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
-    var part = {
-      P: option('pre') === 'hide' ? '' : block(m, i, 'pre', 'PRE', PRE, '', '', named),
-      F: option('flt') === 'hide' ? '' : block(m, i, 'flt', 'FILTERS', FLT, '', headKey('54', 'IN', m.keys), named, sc.indexOf('F') >= 0),
-      D: dynBlock(m, i, DYN, gr, named),
-      E: block(m, i, 'eq', named ? 'UC1 MAP' : 'EQ', EQ, eqGraph(m), tk, named, sc.indexOf('E') >= 0)
-    };
-    return out + 'P'.concat(orderOf(m)).split('').map(function (c) { return part[c]; }).join('');
+    var tk = anyMapped(EQ, m) ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
+    return out + (shows('pre') ? block(m, i, 'pre', 'PRE', PRE, '', '', named) : '') +
+      (shows('flt') ? block(m, i, 'flt', 'FILTERS', FLT, '', headKey('54', 'IN', m.keys), named) : '') +
+      (shows('dyn') ? dynBlock(m, i, DYN, gr, named) : '') +
+      (shows('eq') || named ? block(m, i, 'eq', named ? 'UC1 MAP' : 'EQ', EQ, eqGraph(m), tk, named) : '');      // (an effect's own controls sit here)
   }
-  // the strip's parts in the order the signal goes through them, as its plug-in is routed (SSL's do say, Harrison's too)
-  function orderOf(m) { return m.order || 'FDE'; }
-  function block(m, i, w, title, rows, top, keys, named, sc) {
+  function block(m, i, w, title, rows, top, keys, named) {
     var fd = isFolded(i, w, m), has = anyMapped(rows, m);
-    return '<div class="block ' + w + 'b' + (fd ? ' folded' : '') + (autoOff(w, m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead(w, title, has ? keys : '', fd, sc) +
+    return '<div class="block ' + w + 'b' + (fd ? ' folded' : '') + (autoOff(w, m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead(w, title, has ? keys : '', fd) +
            '<div class="brows">' + top + rowsHtml(rows, m, named) + '</div></div>';
   }
   // DYNAMICS, on every strip: all its places, so it and EQ sit on the same lines everywhere
@@ -530,20 +584,20 @@
     var db = plain(m.vol[1]) || '-\u221e';
     var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
     var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
-    var screen = '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
+    var screen = !shows('scr') ? '' : '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
       '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>' +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
       (grOn('screen') ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
-    var open = csOpen(m), cs = open || option('cs') !== 'hide', back = m;
+    var open = csOpen(m), cs = open || shows('cs'), back = m;
     if (open) { var pb = plugBehind(m); back = Object.create(m); back.shown = pb ? pb.slot : 127; }
-    var insBox = '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
+    var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
       (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>INSERTS</b></button></div>' + slotsHtml(back, rows) + '</div>';
-    var c0 = cubeOf(m), after = !(c0 && c0.before), own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
-    var plugs = insBox + (open ? shutBars(m) : '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + (after && !open ? own : '') + '</div>');
-    return (low() ? option('names') === 'above' ? plate : '' : screen) + (after ? plugs + (open ? own : '') : own + plugs) +
+    var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
+    return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + insBox + (shows('rt') ? routeHtml(m, shownInsert(back)) : '') +
+      (open ? shutBars() + own : '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + own + '</div>') +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
@@ -714,8 +768,8 @@
     while (a.childNodes.length > want.length) a.removeChild(a.lastChild);
   }
 
-  // the knob areas line up across the strips: every part (PRE, FILTERS, DYNAMICS, EQ) as tall as its tallest, so
-  // strips routed alike share their lines and Cubase CS its line on all, and every area as tall to scroll, so they scroll together
+  // the knob areas line up across the strips: every part (PRE, FILTERS, DYNAMICS, EQ) as tall as its tallest, and
+  // every area as tall to scroll, so they scroll together
   function fitZones() {
     var zones = stripsEl.querySelectorAll('.izone:not(.cszone)'), h = 0, sh = 0;
     var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)

@@ -216,20 +216,25 @@ treat it.
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
   × twice); they appear to the left of the power button, which stays where it is.
-  Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, **Inserts** in the
+  Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, **Ins** in the
   bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
   (each with its power button), and the heading alone.
-- **Cubase CS** is the track's own Cubase channel, under a bar of its own, closed to start with: its
+- **Cubase CS** (off until **Options** shows it) is the track's own Cubase channel, under a bar of its own, closed to start with: its
   pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its four-band EQ (gain,
-  frequency and Q, each band with its on switch), with the EQ curve. The bar sits right after the strip's
-  other sections, or before the inserts on a track whose channel strip is set to pre-inserts in Cubase. Opening it selects the track
+  frequency and Q, each band with its on switch), with the EQ curve. The bar sits after EQ on every
+  strip; where Cubase has it, before or after the inserts, is on the routing screen. Opening it selects the track
   and puts the **UC1** on Cubase's channel (the bus compressor's section stays on the bus compressor);
   the other sections fold to their bars meanwhile. **IN** on the bar switches all of Cubase's channel on or off
   (its pre-filter, channel strip and EQ together); it is dark while nothing in it is in use, and pressing it
-  then switches the EQ's four bands on. **Cubase CS** in the top bar (key **C**) opens or closes it on every
+  then switches the EQ's four bands on. **CS** in the top bar (key **C**) opens or closes it on every
   strip. Closing it, clicking one of those bars or picking an insert
   goes back to the plug-in shown before, on the UC1 too, with the sections as they were. (Cubase gives
   scripts its channel EQ and pre-filter, not the channel strip's gate, compressor or other modules.)
+- **Routing** (off until **Options** shows it) is a second screen, under the inserts, with two lines. The first is the
+  track: its **inserts** and **Cubase CS**, in the order Cubase has them. The second is the shown plug-in: its
+  filters, EQ and dynamics in the order they are routed, as ROUTING on the UC1 has it. A part that feeds the
+  dynamics' side-chain is on a line below, up into DYN, marked S/C. Grey is switched off, or not in use. A
+  plug-in that doesn't say how it is routed shows NO ROUTING.
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row, in sections with a bar each:
@@ -237,10 +242,7 @@ treat it.
     switches, polarity and pad; closed to start with), **FILTERS** (high and low pass), **DYNAMICS**
     (compressor and gate, each with its switches in the row below) and **EQ** (HF, HMF, LMF, LF with
     BELL keys, then output level, trim and width; E / G in the heading). IN is in each heading.
-    **PRE comes first and the other three follow the signal**: a strip puts FILTERS, DYNAMICS and EQ in
-    the order its own plug-in processes them, read from its routing (the UC1's ROUTING), and moves them
-    when you change it. **S/C** beside a name means the section feeds the dynamics' side-chain, not the
-    sound. A plug-in that says nothing about its order shows filters, dynamics, EQ. Any other plug-in uses its UC1 map, so its controls land on the same
+    The sections keep this order on every strip, so they line up. PRE is off until **Options** shows it. Any other plug-in uses its UC1 map, so its controls land on the same
     knobs: a compressor on the compressor's knobs (and its other controls in rows below), an EQ
     on the EQ's, an effect as rows named after its own parameters. A plug-in with no UC1 map
     asks you to map it. Every strip draws every knob's and switch's place, with a dashed outline
@@ -255,11 +257,11 @@ treat it.
   - **PLUGIN off: the sends**, two to a row with where each goes, as many as the track with the
     most sends uses (up to eight). Drag one to set its level.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
-    below always shows. **Pre**, **Filters**, **Dynamics** and **EQ** in the top bar (or a click on a
-    section's heading) open or fold that section on every strip, wherever it sits; keys **P**, **T**,
+    below always shows. **Pre**, **Filt**, **Dyn** and **EQ** in the top bar (or a click on a
+    section's heading) open or fold that section on every strip; keys **P**, **T**,
     **D** and **E** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (its IN out) folds by itself and opens again when it's switched on;
-    click its heading to open it anyway. Every section is as tall as the tallest of its kind, so strips in the same order line up. The knob areas scroll together: the wheel over any strip moves
+    click its heading to open it anyway. Every section is as tall as the tallest of its kind, so they line up across the strips. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most and none from 100 up, with the unit beside the
     number in the same box (5.5 kHz; a word such as OUT
     shows alone). A raised light bar heads each section. The value of the
@@ -272,21 +274,27 @@ treat it.
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
-  **Faders** in the top bar (key **F**) hides or shows the faders and pan on every strip.
+  **Fader** in the top bar (key **F**) hides or shows the faders and pan on every strip.
   **Wide** (key **W**) lets the strips widen to fill the window; off, they are 150 px with square
   screens, as on the UF8. The app remembers it.
-  **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
-  (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
-  knob) or nowhere. The app remembers these too.
-  Under **Show**, Options shows or hides **PRE**, **FILTERS**, the **EQ graphs**, **Cubase CS** and the
-  **plug-in colors** (the key to the insert boxes' colours, in the bar after Options).
-  **Screens** in Options puts the screens at the top of the strips or **above the fader**, over the
-  pan knob. Above the fader, the track's colour and name go to the top of the strip or below the
-  fader, so that they are never next to the screen.
-  **Gain reduction** in Options shows it in any mix of four places: the dots on the strip's
-  **Screen**, the **VU** and the **LEDs** in DYNAMICS, and the bar beside the **Fader**. DYNAMICS
-  takes only the height it needs: the VU alone is a flatter dial across the strip, and the LEDs alone
-  sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB from left to right).
+
+  **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
+  **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
+  - **Show on the strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
+    **EQ**, **EQ graph**, **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **Routing**, **Pre**,
+    **Cubase CS** and **Names** (the track's colour and name). A section that is off has no button in the bar.
+  - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
+    DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
+    dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
+    from left to right).
+  - **Meters**: **Segmented** or **Plasma** (one glowing bar), green or amber.
+  - **Position**: the **menu bar** at the top or the bottom of the window, on every page; the **screens** at the top of
+    the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
+    top of the strip, so that they are never next to the screen).
+  - **In the menu bar**: the **plug-in colors** (the key to the insert boxes' colours) and the **shortcut keys** on the
+    buttons. In a narrow window these give way first; the keys are in the buttons' tips too.
+  - **Shortcut keys**: click a key, then press the new one.
+
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

@@ -24,7 +24,7 @@ body.mixer { overflow: hidden; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
 .k-fx { background: #c89cff; } .k-other { background: #f2f2f2; } .k-cubase { background: #b8bcc4; }
 @media (max-width: 1500px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } #mixTransport .tclock { margin: 0 2px; min-width: 130px; } }
-@media (max-width: 2250px) { #bar .foldbar > button kbd { display: none; } }   /* the key is in the button's tip */
+#bar.nokbd .foldbar > button kbd, body.nokeys .foldbar > button kbd { display: none; }   /* switched off, or no room (bar.js): the key is in the button's tip */
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
 /* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 240 px at most */
@@ -33,21 +33,30 @@ body.mixer { overflow: hidden; }
 .foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .foldbar kbd { font: 600 10px/1 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
-.keymenu { position: relative; }
-.keymenu summary { list-style: none; cursor: pointer; box-sizing: border-box; min-height: 30px; width: max-content; padding: 0 10px; display: flex; align-items: center; gap: 7px;
-  color: var(--text); font-size: 13px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--ctl); }
-.keymenu summary::after { content: ""; width: 5px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.keymenu[open] summary { border-color: var(--sel); }
-.keymenu summary::-webkit-details-marker { display: none; }
-.keymenu summary:hover { color: var(--text); background: var(--hover); }
-.keymenu .pop { position: absolute; top: 36px; left: 0; z-index: 20; width: 290px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--sh2); }
-.keymenu .pop p { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
-.keymenu .pop p.hint { margin: 8px 0 0; }
-.keymenu .pop div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.keymenu .pop button { min-height: 28px; min-width: 34px; padding: 0 10px; font-size: 12px; }
-.keymenu .pop b { display: block; font-size: 12px; margin-top: 14px; }
-.keymenu .pop b:first-child { margin-top: 0; }
-.keymenu .pop div > span:first-child { font-size: 13px; }
+/* Options: a panel at the right, as the mapping pages'; the strips keep what's left. Where the window can't hold
+   both, it lies over the last strips */
+.optpanel { position: absolute; top: var(--barh); right: 0; bottom: var(--noteh, 0px); width: 320px; box-sizing: border-box; z-index: 2; display: flex; flex-direction: column;
+  background: var(--panel); border-left: 1px solid var(--line-soft); box-shadow: 0 0 12px rgba(0, 0, 0, .18); }
+.optpanel[hidden] { display: none; }
+@media (min-width: 1550px) { body.opts #mixer { right: 320px; } }
+@media (max-width: 1549px) { .optpanel { box-shadow: -6px 0 24px rgba(0, 0, 0, .5); } }
+.ohead { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line-soft); }
+.ohead h2 { font-size: 14px; margin: 0; }
+.obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 16px; }
+.obody::-webkit-scrollbar { display: none; }
+.obody b { display: block; font-size: 12px; margin: 20px 0 8px; }
+.obody b:first-child { margin-top: 0; }
+.obody button { min-height: 30px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+.obody .line, .obody .keys2 > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.obody .line + .line { margin-top: 6px; }
+.obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
+.obody .many button { padding: 0 4px; color: var(--muted); }
+.obody .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.obody p.hint { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.obody .aboutrow { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.obody .aboutrow button { width: 100%; }
 
 .strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
@@ -417,14 +426,12 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; }
 .nameup .tname { order: -1; margin: -9px -6px 3px; border-top: 0; border-bottom: 1px solid #0c0d0e; }
 .nameup .grip::before { background: rgba(0,0,0,.55); }
-.named .foot { height: calc(var(--footH) + 24px); }
+.foot { height: calc(var(--footH) - var(--noPan, 0px) + var(--plate, 0px)); }
+#strips.named { --plate: 24px; }
 
 /* v0.46: gain reduction in any mix of four places (Options). The VU alone is a flatter dial across the
    strip; the LEDs alone sit on the title lines of the knobs they measure; the meters by the fader and on
    the screen leave their room to the level meter and the name */
-.keymenu .pop .many { gap: 6px; }
-.keymenu .many button { flex: 1; min-width: 0; padding: 0 4px; color: var(--muted); }
-.keymenu .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .grrow.flat { height: 44px; }
 .rlab .ledline { margin-left: auto; display: flex; gap: 2px; padding-right: 1px; }
 .rlab .ledline .led { width: 7px; height: 7px; }
@@ -452,16 +459,34 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* Cubase CS open: the insert it goes back to, without the ring of the one shown */
 .ins.away button.box.on { outline-color: #6a6d73; box-shadow: none; }
 .ins.away .slot.on, .ins.away .li.on { background: #2a2b2f; border-color: #55575c; box-shadow: none; }
-.keymenu .pop { max-height: calc(100vh - 90px); overflow-y: auto; }
 #moreMenu .menu { max-height: calc(100vh - 100px); overflow-y: auto; }
 
-/* v0.49: PRE and FILTERS, parts in the signal's order, Cubase CS right after them */
+/* v0.49: PRE and FILTERS; Cubase CS right after EQ */
 .preb, .fltb { box-sizing: border-box; padding-bottom: 5px; }
 .preb.folded, .fltb.folded { padding-bottom: 0; }
 .izone > .csb { padding: 0; }
-.bhead em.sc { font: 700 9px/13px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .04em; padding: 0 4px; border-radius: 3px; color: #17181a; background: #c9cbd0; }
-.keymenu .pop .many { flex-wrap: wrap; }
-.keymenu .many button { flex: 1 1 auto; white-space: nowrap; font-size: 11.5px; padding: 0 5px; }
-.keymenu .pop .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
-.keymenu .pop .keys2 > div { margin: 0; }
-@media (max-width: 2250px) { #bar .foldbar { gap: 4px; } #bar .foldbar > button { padding: 0 8px; font-size: 13px; } }
+@media (max-width: 2250px) {
+  #bar .foldbar { gap: 4px; } #bar .foldbar > button { padding: 0 6px 0 7px; gap: 4px; font-size: 13px; }
+  #mixTransport .tclock { margin: 0 2px; min-width: 140px; }
+  #bar .foldbar kbd { padding: 2px; } #bar > #legend { gap: 8px; } #bar > #legend span { gap: 4px; }
+}
+
+/* v0.50: every part of a strip can be taken off (Options). Without the pan the fader keeps its length; without the
+   fader the pan and the name stay */
+#strips.nopan { --noPan: 51px; }
+.nopan .panrow, .nofader .fz, .nofader .grip { display: none; }
+.nofader .foot { height: auto; }
+.nofader .panrow { padding-bottom: 0; border-bottom: 0; }
+.nofader.nopan .foot { padding: 0 6px; border-top: 0; }
+.nofader.nopan .tname { order: 0; margin: 0 -6px; border: 0; }
+/* the routing screen, as the strip's own above */
+.route { flex: none; padding: 6px; background: #0b0c0d; border-top: 1px solid #17181a; border-bottom: 1px solid #45474c; }
+.route .lcd { height: 66px; }
+.route svg { display: block; width: 100%; height: 66px; }
+.route rect { fill: #17181a; stroke: #c8cacd; stroke-width: 1; }
+.route text { font: 700 8px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .03em; text-anchor: middle; fill: #f2f2f2; }
+.route .ln { fill: none; stroke: #8a8d93; stroke-width: 1.2; }
+.route .cut { stroke: #2e3034; }
+.route .tip { fill: #c8cacd; }
+.route .no rect { stroke: #55575c; } .route .no text, .route text.none { fill: #8a8d93; }
+.route text.sc { text-anchor: start; font-size: 7px; fill: #abafb7; }

@@ -157,11 +157,12 @@ body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13
 body.tight3 #mixTransport .tk { display: none; }
 body:not(.mapping) #moreMenu { margin-left: 0; }
 #moreMenu .menu { left: auto; right: 0; align-items: flex-start; }
-#moreMenu .menu .barmenu, #moreMenu .menu .keymenu { width: 100%; }
-#moreMenu .menu .barmenu .menu, #moreMenu .menu .pop { position: static; margin-top: 8px; width: auto; box-shadow: none; }
+#moreMenu .menu .barmenu { width: 100%; }
+#moreMenu .menu .barmenu .menu { position: static; margin-top: 8px; width: auto; box-shadow: none; }
 #moreMenu .menu #legend { margin: 0; flex-wrap: wrap; max-width: 300px; }
 #moreMenu .menu .foldbar { flex-wrap: wrap; }
 .sections a { padding: 8px 12px; }
+@media (max-width: 2250px) { .sections a { padding: 8px 10px; } }
 #bar .chk { white-space: nowrap; }
 
 /* the bar's menus: Options and More (bar.js) */
@@ -215,10 +216,10 @@ body.render #notices, body.render #optMenu { display: none !important; }
 
 /* a choice of two or three, side by side, in a menu */
 .pick2 { display: inline-flex; }
-#bar .pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
-#bar .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-#bar .pick2 button:last-child { border-radius: 0 6px 6px 0; }
-#bar .pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
+.pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.pick2 button:last-child { border-radius: 0 6px 6px 0; }
+.pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
 #bar .barmenu .pick2 button { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .barmenu .mrow > .pick2 { margin-left: auto; }
 
@@ -226,7 +227,7 @@ body.render #notices, body.render #optMenu { display: none !important; }
 body.barlow #bar { position: absolute; left: 0; right: 0; bottom: var(--noteh, 0px); box-sizing: border-box; border-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, .25); }
 body.barlow #rig, body.barlow #app, body.barlow #mixer, body.barlow #offline { top: 0; bottom: calc(var(--barh) + var(--noteh, 0px)); }
 body.barlow .barmenu .menu { top: auto; bottom: calc(100% + 8px); }
-body.barlow .keymenu .pop { top: auto; bottom: 48px; }
+body.barlow .optpanel { top: 0; bottom: calc(var(--barh) + var(--noteh, 0px)); }
 body.barlow .toast { bottom: calc(var(--barh) + 22px); }
 body.barlow #sessPanel { top: auto; bottom: calc(var(--barh) + var(--noteh, 0px) + 6px); }
 body.barlow #transport { bottom: calc(var(--barh) + var(--noteh, 0px)); }
