@@ -422,3 +422,17 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .nameup .tname { order: -1; margin: -9px -6px 3px; border-top: 0; border-bottom: 1px solid #0c0d0e; }
 .nameup .grip::before { background: rgba(0,0,0,.55); }
 .named .foot { height: calc(var(--footH) + 24px); }
+
+/* v0.46: gain reduction in any mix of four places (Options). The VU alone is a flatter dial across the
+   strip; the LEDs alone sit on the title lines of the knobs they measure; the meters by the fader and on
+   the screen leave their room to the level meter and the name */
+.keymenu .pop .many { gap: 6px; }
+.keymenu .many button { flex: 1; min-width: 0; padding: 0 4px; color: var(--muted); }
+.keymenu .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.grrow.flat { height: 44px; }
+.rlab .ledline { margin-left: auto; display: flex; gap: 2px; padding-right: 1px; }
+.rlab .ledline .led { width: 7px; height: 7px; }
+.rlab:has(.ledline) { overflow: visible; letter-spacing: .04em; }
+.ledline.blank .led { box-sizing: border-box; background: none; border: 1px solid #43464c; box-shadow: none; }
+.ledline.blank .led::after { display: none; }
+.nogrbar .mtr .col { width: 8px; }

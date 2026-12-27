@@ -266,6 +266,10 @@ treat it.
   **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
   (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
   knob) or nowhere. The app remembers these too.
+  **Gain reduction** in Options shows it in any mix of four places: the dots on the strip's
+  **Screen**, the **VU** and the **LEDs** in DYNAMICS, and the bar beside the **Fader**. DYNAMICS
+  takes only the height it needs: the VU alone is a flatter dial across the strip, and the LEDs alone
+  sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB from left to right).
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
 

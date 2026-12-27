@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.46.0: **Gain reduction where you want it**: Options in the Mixer switches each of its four places on
+  or off, in any mix: the dots on the strip's screen, the VU, the LEDs and the bar beside the fader.
+  DYNAMICS gets shorter to match: the VU alone is a flatter dial across the strip, the LEDs alone move
+  to the COMPRESSOR and GATE / EXP lines, and more of the EQ shows. Without the bar by the fader the
+  level meters are wider. The Cubase scripts are unchanged.
 - v0.45.0: The Mixer's Shortcuts menu is now **Options**: segmented or **plasma meters**, in green or
   amber; each track's **colour and name** below the fader, above it or off; and the shortcut keys,
   each shown on its button. Folded, DYNAMICS and EQ sit bar on bar; open, there is less room between

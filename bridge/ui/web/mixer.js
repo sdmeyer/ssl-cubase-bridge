@@ -104,7 +104,12 @@
   // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader
   function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : view.names || 'below'; }
   function setOption(o, v) { view[o] = v; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
+  // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
+  // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
+  function grOn(w) { return !(view.grOff && view.grOff[w]); }
+  function setGr(w, on) { view.grOff = view.grOff || {}; view.grOff[w] = !on; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
   function applyOptions() {
+    stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
     stripsEl.classList.toggle('named', option('names') !== 'off');
@@ -153,11 +158,16 @@
       var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
+    foldBar.querySelectorAll('[data-grshow]').forEach(function (b) {
+      var on = grOn(b.getAttribute('data-grshow'));
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
   }
   var capturing = null;                           // which fold is waiting for a new key
   if (foldBar) {
     foldBar.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]');
+      var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]'), g = e.target.closest('[data-grshow]');
+      if (g) { var gw = g.getAttribute('data-grshow'); setGr(gw, !grOn(gw)); return; }
       if (o) { setOption(o.getAttribute('data-opt'), o.getAttribute('data-val')); return; }
       if (k) {
         e.stopPropagation();
@@ -223,7 +233,7 @@
   }
   // every row and every place in it, on every strip: a dashed outline where the plug-in has nothing
   // mapped, so a control is always where it is on the next strip
-  function rowsHtml(rows, m, useTitle) {
+  function rowsHtml(rows, m, useTitle, leds) {
     var out = [];
     rows.forEach(function (r) {
       var knobs = 0, html = '';
@@ -239,7 +249,7 @@
     });
     return out.map(function (r) {
       return '<div class="row' + (/^(comp|gate)$/.test(r.colour) || r.label === 'MORE' || r.side ? '' : ' inl') + '">' +
-        (r.label ? '<div class="rlab"><i' + (DOT[r.colour] === '#17181a' ? ' class="dk"' : '') + ' style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + '</div>' : '') +
+        (r.label ? '<div class="rlab"><i' + (DOT[r.colour] === '#17181a' ? ' class="dk"' : '') + ' style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + (leds && /^(comp|gate)$/.test(r.colour) ? ledLine(r.colour, leds === 'blank') : '') + '</div>' : '') +
         '<div class="rgrp' + (r.side ? ' side' : '') + '">' + r.items + '</div></div>';
     }).join('');
   }
@@ -247,12 +257,46 @@
     return rows.some(function (r) { return r[2].some(function (it) { return typeof it === 'string' ? m.keys[it.split(':')[1]] !== undefined : !!m.controls[it[0]]; }); });
   }
   var BLANK = '<div class="scope blank" aria-hidden="true"></div>';      // where a meter or graph would be
-  // the VU and its LEDs on a strip with no dynamics: their outlines only, as an unmapped knob's
-  function blankDyn() {
-    return '<div class="grrow blank" aria-hidden="true"><svg class="scope blank" viewBox="36 0 100 70"><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4' + [0, 2, 4, 6, 10, 14, 20].map(function (db) {
+  // DYNAMICS' meters, as Options has them: the VU with its LEDs beside it; the VU alone, a flatter dial
+  // across the strip; the LEDs alone, on the COMPRESSOR and GATE / EXP lines (rowsHtml), which takes no
+  // height; or nothing. kind: 'live', 'off' (the plug-in gives none) or 'blank' (no dynamics: outlines)
+  function grRow(kind, gate) {
+    if (!grOn('vu')) return '';
+    var both = grOn('leds'), cls = 'grrow' + (both ? '' : ' flat') + (kind === 'blank' ? ' blank" aria-hidden="true' : '');
+    var vu = !both ? vuFlat(kind) : kind === 'blank' ? vuBlank() : vuSvg(kind === 'live');
+    return '<div class="' + cls + '">' + vu + (!both ? '' : kind === 'blank' ? ledsBlank() : grLeds(gate)) + '</div>';
+  }
+  function vuBlank() {
+    return '<svg class="scope blank" viewBox="36 0 100 70"><path d="M46.1 21.4A62 62 0 0 1 125.9 21.4' + [0, 2, 4, 6, 10, 14, 20].map(function (db) {
       var a = (40 - db * 4) * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
       return 'M' + (86 + 56 * s).toFixed(1) + ' ' + (66 - 56 * c).toFixed(1) + 'L' + (86 + 62 * s).toFixed(1) + ' ' + (66 - 62 * c).toFixed(1);
-    }).join('') + '"/><circle cx="86" cy="66" r="3.5"/></svg><div class="grled">' + GR_DB.map(function (db) { return '<i class="led"></i><span>' + db + '</span><i class="led"></i>'; }).join('') + '</div></div>';
+    }).join('') + '"/><circle cx="86" cy="66" r="3.5"/></svg>';
+  }
+  function ledsBlank() {
+    return '<div class="grled">' + GR_DB.map(function (db) { return '<i class="led"></i><span>' + db + '</span><i class="led"></i>'; }).join('') + '</div>';
+  }
+  // the VU alone: a longer needle, its pivot below the glass
+  var FLAT = { x: 67, y: 95, r: 90 };
+  function vuFlat(kind) {
+    var live = kind === 'live', ink = live ? '#c8cacd' : kind === 'off' ? '#6a6d73' : '#43464c', ticks = '', nums = '';
+    function at(r, a) { return (FLAT.x + r * Math.sin(a)).toFixed(1) + ' ' + (FLAT.y - r * Math.cos(a)).toFixed(1); }
+    [0, 2, 4, 6, 10, 14, 20].forEach(function (db) {
+      var a = (40 - db * 4) * Math.PI / 180, p = at(77, a).split(' ');
+      ticks += 'M' + at(FLAT.r - 6, a) + 'L' + at(FLAT.r, a);
+      if (live) nums += '<text x="' + p[0] + '" y="' + (+p[1] + 3).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#c8cacd">' + db + '</text>';
+    });
+    var e = 40 * Math.PI / 180;
+    return '<svg class="scope ' + (kind === 'blank' ? 'blank' : 'vu' + (live ? '' : ' off')) + '" viewBox="0 0 134 42" ' +
+      (kind === 'blank' ? 'aria-hidden="true"' : 'role="img" aria-label="Gain reduction' + (live ? '' : ': not available for this plug-in') + '"') + '>' +
+      '<path d="M' + at(FLAT.r, -e) + 'A' + FLAT.r + ' ' + FLAT.r + ' 0 0 1 ' + at(FLAT.r, e) + '" fill="none" stroke="' + (live ? '#6a6d73' : '#45474c') + '"/><path d="' + ticks + '" fill="none" stroke="' + ink + '" stroke-width="1.1"/>' + nums +
+      (kind === 'blank' ? '' : live ? '<text x="67" y="37" font-size="8" letter-spacing=".5" text-anchor="middle" fill="#abafb7">GR dB</text><line class="needle" data-pivot="' + FLAT.x + ' ' + FLAT.y + '" x1="67" y1="50" x2="67" y2="7" stroke="#e8e8e8" stroke-width="1.6" stroke-linecap="round"/>' :
+        '<path d="M' + at(50, e) + 'L' + at(86, e) + '" stroke="#45474c" stroke-width="1.4"/>') + '</svg>';
+  }
+  // the LEDs alone, on their section's title line: 3 to 20 dB from left to right
+  function ledLine(which, blank) {
+    var out = '';
+    for (var n = GR_DB.length - 1; n >= 0; n--) out += '<i class="led' + (blank ? '' : which === 'gate' ? ' g' : n < 2 ? ' r' : ' o') + '"' + (blank ? '' : ' data-gr="' + which + '" data-db="' + n + '"') + '></i>';
+    return '<span class="ledline' + (blank ? ' blank" aria-hidden="true"' : '" role="img" aria-label="' + (which === 'gate' ? 'Gate' : 'Compressor') + ' gain reduction" title="Gain reduction: 3, 6, 10, 14, 20 dB"') + '>' + out + '</span>';
   }
   function grOf(m, which) {
     if (!m.gr) return 0;
@@ -320,7 +364,7 @@
     var ins = shownInsert(m), head = '';
     if (ins && ins.kind === 'cubase') {           // no dynamics to give: their places stay
       var fc = isFolded(i, 'eq', m), ce = rowsHtml(CUBE, m, false);
-      return dynBlock(m, i, CS_DYN, '', false) + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
+      return dynBlock(m, i, CS_DYN, 'blank', false) + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
              '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + ce + '</div></div>';
     }
     if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
@@ -333,18 +377,18 @@
     // a compressor or channel strip's dynamics get a gain-reduction VU: live where SSL's meters
     // give one, otherwise dimmed with no printing (Cubase gives scripts no gain reduction)
     var hasGr = !!(m.gr && (m.gr.bus != null || m.gr.comp != null));
-    var vu = anyMapped(DYN, m) && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? '<div class="grrow">' + vuSvg(hasGr) + grLeds(!isBc) + '</div>' : '';
-    out += dynBlock(m, i, DYN, vu, named);
+    var gr = anyMapped(DYN, m) && (isBc || ins.kind === 'comp' || ins.kind === 'strip') ? (hasGr ? 'live' : 'off') : 'blank';
+    out += dynBlock(m, i, DYN, gr, named);
     var fe = isFolded(i, 'eq', m), hasEq = anyMapped(EQ, m);
     var tk = hasEq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
     return out + '<div class="block eqb' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + (hasEq ? '' : ' none') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) +
            '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + rowsHtml(EQ, m, named) + '</div></div>';
   }
   // DYNAMICS, on every strip: all its places, so it and EQ sit on the same lines everywhere
-  function dynBlock(m, i, rows, vu, named) {
+  function dynBlock(m, i, rows, gr, named) {
     var fd = isFolded(i, 'dyn', m), has = anyMapped(rows, m);
     return '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead('dyn', 'DYNAMICS', has ? headKey('22', 'IN', m.keys) : '', fd) +
-           '<div class="brows">' + (vu || blankDyn()) + rowsHtml(rows, m, named) + '</div></div>';
+           '<div class="brows">' + grRow(gr, rows !== BC_DYN) + rowsHtml(rows, m, named, grOn('leds') && !grOn('vu') ? gr : '') + '</div></div>';
   }
   // PLUGIN off on the UF8: the sends instead of the plug-in's controls, two to a row, as many as
   // the strip with the most sends uses
@@ -428,7 +472,7 @@
       '<div class="zone">' + esc(plug && ins ? nameOf(ins) : '') + '</div>' +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
-      '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' +
+      (grOn('screen') ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
       '<div class="sec ins"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + !!view.list + '" title="' + (view.list ? 'Slot boxes' : 'The full insert list') +
@@ -439,7 +483,7 @@
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
       '<div class="mtr"><div class="col" data-lv="0">' + lvBars() + '</div><div class="col" data-lv="1">' + lvBars() + '</div></div>' +
-      (m.gr ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
+      (m.gr && grOn('fader') ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
       '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div></div>';
   }
 
@@ -476,7 +520,7 @@
       if (d._b !== b || !d.style.length) { d._b = b; d.style.setProperty('--b', b); }
     });
     var nd = el.querySelector('.needle');
-    if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' 86 66)');
+    if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' ' + (nd.getAttribute('data-pivot') || '86 66') + ')');
   }
 
   // ---------------------------------------------------------------- pending loads and removals

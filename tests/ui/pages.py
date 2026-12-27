@@ -288,6 +288,50 @@ def test_gain_reduction_leds_light_from_the_bottom():
         sslcore.get = keep
 
 
+def test_gain_reduction_in_any_mix_of_places():
+    """Options > Gain reduction: all sixteen mixes, live, and DYNAMICS only as tall as what it shows"""
+    from services import sslcore
+    keep = sslcore.get
+    sslcore.get = lambda: type("Core", (), {"strip_gr": lambda s, n: (10.0, 3.0) if n == "Kick" else None, "bus_gr": lambda s, n: None})()
+    look = """() => { const s = document.querySelectorAll('.strip'), z = s[0], room = z.querySelector('.izone').getBoundingClientRect(), n = z.querySelector('.needle');
+      return { screen: z.querySelectorAll('.grdots i.on').length, vu: n ? n.getAttribute('transform') : null, fader: z.querySelectorAll('.grm').length,
+               comp: [...z.querySelectorAll('[data-gr=comp]')].filter(e => +getComputedStyle(e).getPropertyValue('--b') === 1).length, line: z.querySelectorAll('.rlab .ledline').length,
+               tall: z.querySelector('.dynb').offsetHeight, eq: [...s].map(e => e.querySelector('.eqb')).filter(Boolean).map(e => Math.round(e.getBoundingClientRect().top)),
+               out: [...z.querySelectorAll('.ledline, .grled, .grrow, .rlab')].filter(e => e.getBoundingClientRect().right > room.right - 6 || e.scrollWidth > e.clientWidth + 1).length }; }"""
+    places = ("screen", "vu", "leds", "fader")
+    tall = {}
+    try:
+        PAGE.set_viewport_size({"width": 2400, "height": 1100})
+        go("mixer.html")
+        wait("live", lambda: PAGE.evaluate(look)["comp"] == 3)
+        PAGE.click("#mixOptions > summary")
+        now = set(places)
+        for n in range(16):
+            want = {p for i, p in enumerate(places) if not n >> i & 1}
+            for p in now ^ want:
+                PAGE.click('[data-grshow="%s"]' % p)
+            now = want
+            wait("the mix %s" % sorted(want), lambda: PAGE.evaluate(look)["comp"] == (3 if "leds" in want else 0))
+            wait("its needle", lambda: ("rotate(0.0" in (PAGE.evaluate(look)["vu"] or "")) == ("vu" in want))
+            got = PAGE.evaluate(look)
+            assert (got["screen"] > 0) == ("screen" in want) and got["fader"] == ("fader" in want), (want, got)
+            assert got["line"] == (2 if "leds" in want and "vu" not in want else 0) and got["out"] == 0 and len(set(got["eq"])) == 1, (want, got)
+            assert {p for p in places if PAGE.locator('[data-grshow="%s"][aria-pressed="true"]' % p).count()} == want
+            tall.setdefault(("vu" in want, "leds" in want), set()).add(got["tall"])
+        assert all(len(v) == 1 for v in tall.values()), tall
+        h = {k: min(v) for k, v in tall.items()}
+        assert h[True, True] > h[True, False] > h[False, True] == h[False, False], h
+        go("mixer.html")                                      # remembered
+        wait("none", lambda: PAGE.locator(".strip").count() == 8 and PAGE.locator(".grdots, .grrow, .ledline, .grm").count() == 0)
+        PAGE.click("#mixOptions > summary")
+        for p in places:
+            PAGE.click('[data-grshow="%s"]' % p)
+        wait("all back", lambda: PAGE.evaluate(look)["comp"] == 3 and PAGE.locator(".grm").count() == 1)
+        PAGE.keyboard.press("Escape")
+    finally:
+        sslcore.get = keep
+
+
 def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
     """a compressor with no EQ on one strip, a whole channel strip on the next: all scroll to the end"""
     u = build()["uf8"]
