@@ -9,7 +9,6 @@
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function hex(c) { return '#' + c.map(function (x) { return ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2); }).join(''); }
-  function unhex(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   function S() { return data.surfaces[surface]; }
   function role(id) { return S().roles.filter(function (r) { return r.id === id; })[0]; }
   function shown(r) { return r.mine || r.default; }
@@ -220,11 +219,9 @@
   }
 
   function swatch(r, onPick) {
-    var w = el('label', 'kswatch' + (r.mine ? ' mine' : ''));
-    var inp = el('input'); inp.type = 'color'; inp.value = hex(shown(r));
-    inp.onchange = function () { r.mine = unhex(inp.value); onPick(); save(); };
+    var w = el('button', 'kswatch' + (r.mine ? ' mine' : '')); w.type = 'button';
+    w.onclick = function () { Look.choose(w, shown(r), function (c) { r.mine = c; onPick(); save(); }); };
     w.style.background = hex(shown(r));
-    w.appendChild(inp);
     w.title = 'Choose a colour';
     return w;
   }

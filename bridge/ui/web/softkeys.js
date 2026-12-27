@@ -12,7 +12,6 @@
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function hex(c) { return '#' + c.map(function (x) { return ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2); }).join(''); }
-  function unhex(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   var NAMED = { white: [255, 255, 255], red: [255, 0, 0], orange: [255, 128, 0], yellow: [255, 220, 0], green: [0, 200, 0],
     cyan: [0, 220, 255], blue: [0, 80, 255], purple: [128, 0, 255], magenta: [255, 0, 255], pink: [255, 100, 180] };
   function rgb(c) { return Array.isArray(c) ? c : NAMED[String(c || '').toLowerCase()] || null; }
@@ -203,10 +202,9 @@
     setTimeout(function () { lb.focus(); }, 0);
     c.appendChild(el('h4', '', 'Colour'));
     var crow = el('div', 'krole');
-    var sw = el('span', 'kswatch' + (k.colour ? ' mine' : '')); sw.style.background = hex(rgb(k.colour) || [255, 255, 255]);
-    var inp = el('input'); inp.type = 'color'; inp.value = hex(rgb(k.colour) || [255, 255, 255]);
-    inp.onchange = function () { k.colour = unhex(inp.value); save(where); };
-    sw.appendChild(inp); crow.appendChild(sw);
+    var sw = el('button', 'kswatch' + (k.colour ? ' mine' : '')); sw.type = 'button'; sw.title = 'Choose a colour'; sw.style.background = hex(rgb(k.colour) || [255, 255, 255]);
+    sw.onclick = function () { Look.choose(sw, rgb(k.colour), function (c) { k.colour = c; save(where); }); };
+    crow.appendChild(sw);
     crow.appendChild(el('span', 'kt', k.colour ? 'yours' : 'white'));
     if (k.colour) { var back = el('button', '', 'White'); back.onclick = function () { k.colour = null; save(where); }; crow.appendChild(back); }
     c.appendChild(crow);

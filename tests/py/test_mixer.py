@@ -25,7 +25,7 @@ def test_feed_into_state():
     u8.on_midi(sx(0x38, 0x52, 2, 1, *T("28~380~-21~Comp Threshold|2~500~0.0~HF Gain|b20~1")))
     m = _strip(2)
     assert m["vol"][1] == "-6.0" and abs(m["vol"][0] - 0.75) < 0.01
-    assert m["sends"][0] == [m["sends"][0][0], "-12.0", "FX Verb"]
+    assert m["sends"][0] == [m["sends"][0][0], "-12.0", "FX Verb", False, False]
     assert [i["slot"] for i in m["inserts"]] == [1, 3]
     assert m["inserts"][1] == {"slot": 3, "kind": "fx", "on": False, "mapped": False, "name": "REVerence", "short": "REVerence", "cid": ""}
     assert m["shown"] == 1 and m["controls"]["28"] == [0.38, "-21", "Comp Threshold"]
@@ -50,7 +50,12 @@ def test_your_names_mode_and_later_sends():
     assert json.loads(mirror.snapshot()[0])["mixer"]["plugin_mode"] is True
     u8.on_midi(sx(0x38, 0x50, 4, 9, 0x40, 0, *T("-3.0")))          # send 8
     u8.on_midi(sx(0x38, 0x53, 4, 7, *T("Print Bus")))
-    assert _strip(4)["sends"][7][1:] == ["-3.0", "Print Bus"]
+    assert _strip(4)["sends"][7][1:] == ["-3.0", "Print Bus", False, False]
+    u8.on_midi(sx(0x38, 0x50, 4, 20, 127, 127))                      # send 8 on, and before the fader
+    u8.on_midi(sx(0x38, 0x50, 4, 28, 127, 127))
+    assert _strip(4)["sends"][7][3:] == [True, True] and _strip(4)["sends"][6][3:] == [False, False]
+    u8.on_midi(sx(0x38, 0x50, 4, 28, 0, 0))
+    assert _strip(4)["sends"][7][3:] == [True, False]
 
 
 def test_eq_curve():
@@ -227,6 +232,27 @@ def test_what_the_uc1_has_no_knob_for():
         assert sent == [[0x1D, 0, 0, 2], [0x1D, 0, 0, 3]], sent
     finally:
         u8.on_midi(sx(0x38, 0x56, 6, 2))
+
+
+def test_the_kinds_colours_are_the_slot_keys():
+    """a kind's colour set in the Mixer is the UF8 slot key's, and the other way round; None: the built-in one"""
+    from core import settings
+    from services import surface_config as SC
+    had = settings.read_raw()
+    try:
+        SC.save("uf8", colours={"Touch": [1, 2, 3], "Slot: EQ": [10, 20, 30]})
+        assert SC.kind_colours() == {"strip": None, "eq": [10, 20, 30], "comp": None, "fx": None, "other": None}
+        got = SC.save_kinds({"comp": [255, 255, 0], "eq": None, "other": [255, 0, 0], "nonsense": [1, 1, 1], "fx": "red"})
+        assert got == {"strip": None, "eq": None, "comp": [255, 255, 0], "fx": None, "other": [255, 0, 0]}, got
+        assert (settings.SETTINGS["surfaces"]["uf8"]["colours"]["Touch"]) == [1, 2, 3]
+        send1 = next(i for n, i, _, _ in SC.UF8_KEYS if n == "Send 1")
+        assert SC.lamp_colour("uf8", send1, (60, 127, 70)) == (127, 127, 0) and SC.lamp_colour("uf8", send1, (126, 126, 126))[1:] == (0, 0)
+        assert SC.lamp_colour("uf8", send1, (127, 127, 127)) == (127, 127, 127)      # the key's own white isn't a plug-in's
+        mixer._kinds()
+        assert mirror.STATE["mixer"]["kinds"]["comp"] == [255, 255, 0]
+    finally:
+        settings.put_section("surfaces", "uf8", ((had or {}).get("surfaces") or {}).get("uf8") or {})
+        mixer._kinds()
 
 
 def test_cubase_cs_holds_the_uc1():

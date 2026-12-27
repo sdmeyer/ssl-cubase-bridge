@@ -96,8 +96,8 @@
   window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
 
   // ---------------------------------------------------------------- the accent (the colors: mirror.css)
-  var ACCENTS = [['purple', '#7340d8', 'Purple'], ['blue', '#2563d6', 'Blue'], ['teal', '#0b7680', 'Teal'], ['green', '#2a7a3b', 'Green'], ['magenta', '#c02a7c', 'Magenta']];
-  function accent() { try { return localStorage.getItem('accent') || 'purple'; } catch (e) { return 'purple'; } }
+  var ACCENTS = Look.PALETTE.slice(0, 7).map(function (p) { return [p.id, p.sel, p.name]; });
+  function accent() { var a = 'purple'; try { a = localStorage.getItem('accent'); } catch (e) { } return ACCENTS.some(function (x) { return x[0] === a; }) ? a : 'purple'; }
   function putAccent(a) {
     if (a === 'purple') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a;
     document.querySelectorAll('[data-accent-to]').forEach(function (b) {

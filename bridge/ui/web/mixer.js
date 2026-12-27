@@ -2,10 +2,10 @@
 // STATE.mixer from services/mixer.py, SOLO / CUT / SEL lamps from STATE.uf8).
 // Each strip: its UF8 screen; its eight insert slots as small boxes in the plug-ins' category
 // colours (the shown one outlined) and a row for the shown insert (your name for the plug-in,
-// on / bypass); then as the UF8's PLUGIN key says: on, the shown insert's controls on the
+// on / bypass); then the shown insert's controls on the
 // channel strip's knobs (the UC1's knob numbers, three to a row; DYNAMICS and EQ fold away,
 // keys D and E by default, settable in the bar, and a section the plug-in switches off folds by
-// itself); off, the sends. Key I swaps the slot boxes for the full insert list. That middle part scrolls; the
+// itself). In the UF8's send mode (PLUGIN off) the sends come up over the pan and fader. Key I swaps the slot boxes for the full insert list. That middle part scrolls; the
 // bottom, on the hardware's dark panel, always shows: pan, SOLO / CUT / SEL, the fader with its
 // level and, for SSL's plug-ins, a gain-reduction meter.
 // Controls send POST /mixer/<action> to the bridge (see services/mixer.py).
@@ -104,14 +104,15 @@
   if (keysFor.ins === undefined) keysFor.ins = 'i';
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   if (keysFor.wide === undefined) keysFor.wide = 'w';
-  [['pre', 'p'], ['flt', 't'], ['cs', 'c']].forEach(function (d) {      // (a key you already gave another stays there)
+  [['pre', 'p'], ['flt', 't'], ['cs', 'c'], ['snd', 's']].forEach(function (d) {      // (a key you already gave another stays there)
     if (keysFor[d[0]] === undefined) keysFor[d[0]] = Object.keys(keysFor).some(function (k) { return keysFor[k] === d[1]; }) ? '' : d[1];
   });
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
   // Options, kept in view. What a strip shows (view.show), each on or off, and what it starts as: scr the screen, ins,
-  // rt the routing screen, pre, flt, dyn, eq, eqg the EQ graph, cs, pan, fader, name (the track's colour and name);
+  // rt the routing screen, pre, flt, dyn, eq, eqg the EQ graph, cs, snd (sends), sndAuto (those only
+  // while the UF8 is in send mode, PLUGIN off), pan, fader, name (the track's colour and name);
   // and in the bar, legend (the plug-in colors) and kbd (the keys on the buttons)
-  var SHOW = { scr: true, ins: true, rt: false, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, pan: true, fader: true, name: false, legend: true, kbd: true };
+  var SHOW = { scr: true, ins: true, rt: false, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, snd: true, sndAuto: true, pan: true, fader: true, name: false, legend: true, kbd: true };
   if (!view.show) {                               // set before v0.50, one by one
     view.show = {};
     ['pre', 'flt', 'cs', 'eqg', 'legend'].forEach(function (w) { if (view[w]) view.show[w] = view[w] !== 'hide'; delete view[w]; });
@@ -176,7 +177,10 @@
   var foldBar = document.getElementById('bar'), panel = document.getElementById('optPanel');
   function inBoth(q) { return Array.prototype.concat.apply([], [foldBar, panel].map(function (r) { return Array.prototype.slice.call(r.querySelectorAll(q)); })); }      // in the bar and in Options
   // a section taken off the strips takes its button in the bar with it
-  function offered(w) { return SHOW[w] === undefined || shows(w); }
+  function offered(w) { return w === 'snd' ? sendsUp() : SHOW[w] === undefined || shows(w); }
+  // the sends: always, or while the UF8 is in send mode, which opens them
+  function sendMode() { return !!(state && state.mixer && state.mixer.plugin_mode === false); }
+  function sendsUp() { return shows('snd') && (!shows('sndAuto') || sendMode()); }
   function hasCs() { return state && state.mixer ? state.mixer.strips.filter(cubeOf) : []; }
   function allCs() { var L = hasCs(); return L.length > 0 && L.every(csOpen); }
   function press(w) {                             // a button in the bar, or its key: every strip's section, wherever it sits
@@ -214,7 +218,7 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
   }
-  var KEYED = ['ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'fader', 'wide'];
+  var KEYED = ['ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'fader', 'wide'];
   var capturing = null;                           // which fold is waiting for a new key
   [foldBar, panel].forEach(function (el) {
     el.addEventListener('click', function (e) {
@@ -502,19 +506,66 @@
     return '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead('dyn', 'DYNAMICS', has ? headKey('22', 'IN', m.keys) : '', fd) +
            '<div class="brows">' + grRow(gr, rows !== BC_DYN) + rowsHtml(rows, m, named, grOn('leds') && !grOn('vu') ? gr : '') + '</div></div>';
   }
-  // PLUGIN off on the UF8: the sends instead of the plug-in's controls, two to a row, as many as
-  // the strip with the most sends uses
-  function sendsHtml(m, n) {
-    if (!n) return '<div class="znote">No sends on these tracks</div>';
-    var out = '<div class="block"><div class="bhead"><b>SENDS</b></div><div class="sends">';
-    for (var k = 0; k < n; k++) {
-      var sd = m.sends[k] || [0, '', ''];
-      out += sd[2] ? potHtml(2 + k, sd[2], sd[0], plain(sd[1]) || '\u2014', false, k + 1)
-                   : '<div class="pot none" aria-hidden="true"><div class="ph"></div><div class="l">Send ' + (k + 1) + '</div><div class="v">\u2014</div></div>';
-    }
-    return out + '</div></div>';
+  // SENDS, over the pan and fader: the ones the track has in Cubase, three to a row, each with its level, where it
+  // goes, on or off, and before or after the fader
+  function sendsHtml(m) {
+    var fd = !!fold.snd, out = '', n = 0;
+    m.sends.forEach(function (sd, k) {
+      if (!sd[2]) return;
+      n++;
+      var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]);
+      out += '<div class="cell send' + (on ? '' : ' off') + '"><div class="knob" tabindex="0" role="slider" aria-label="Send ' + (k + 1) + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (2 + k) + '" style="--a:' + (v * 270).toFixed(1) +
+        'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div><div class="l" title="Send ' + (k + 1) + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' +
+        (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div><div class="sbt">' +
+        '<button type="button" class="byp' + (on ? '' : ' off') + '" data-send-on="' + k + '" aria-pressed="' + on + '" aria-label="Send ' + (k + 1) + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
+        '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-send-pre="' + k + '" aria-pressed="' + pre + '" aria-label="Send ' + (k + 1) + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div></div>';
+    });
+    return '<div class="sec sends' + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead('snd', 'SENDS', '', fd) + '<div class="brows"><div class="ritems">' + (out || '<div class="znote">No sends</div>') + '</div></div></div>';
   }
-  var KIND_COL = { cubase: '#b8bcc4', strip: '#4fd1da', eq: '#7db3ff', comp: '#6fdc82', fx: '#c89cff', other: '#f2f2f2' };
+  // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones, from the palette
+  var KIND_COL = {}, KIND_BUILT = { strip: 'teal', eq: 'blue', comp: 'green', fx: 'purple', other: 'white' }, kindMine = null, kindSig = '';
+  function boxOf(id) { return Look.PALETTE.filter(function (p) { return p.id === id; })[0].box; }
+  function kinds() {
+    var mine = kindMine || (state && state.mixer && state.mixer.kinds) || {}, sg = JSON.stringify(mine);
+    if (sg === kindSig) return;
+    kindSig = sg; KIND_COL.cubase = '#b8bcc4';
+    Object.keys(KIND_BUILT).forEach(function (k) {
+      KIND_COL[k] = mine[k] ? Look.hexOf(mine[k]) : boxOf(KIND_BUILT[k]);
+      document.documentElement.style.setProperty('--k-' + k, KIND_COL[k]);
+    });
+    document.querySelectorAll('.kindrow').forEach(function (row) {
+      var k = row.getAttribute('data-kind');
+      row.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-box') === KIND_COL[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    });
+    redraw();
+  }
+  function setKinds(o) {                          // shown at once; the bridge has it in a second or two
+    var now = kindMine || (state && state.mixer && state.mixer.kinds) || {}, all = {};
+    Object.keys(KIND_BUILT).forEach(function (k) { all[k] = o[k] !== undefined ? o[k] : now[k] || null; });
+    kindMine = all; kinds();
+    fetch('/api/kinds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kinds: o }) }).then(function (r) { if (!r.ok) throw new Error(r.status); })
+      .catch(function () { kindMine = null; kinds(); toast('Couldn\u2019t save the colors.', true); });
+    setTimeout(function () { kindMine = null; }, 4000);
+  }
+  // two sets to start from: the built-in one, and one whose five stay apart in the common kinds of color blindness
+  var KIND_SETS = { std: { strip: null, eq: null, comp: null, fx: null, other: null }, cb: { strip: 'green', eq: 'blue', comp: 'yellow', fx: 'magenta', other: 'white' } };
+  (function () {
+    var box = document.getElementById('kinds');
+    if (!box || location.port === '8760') { if (box) box.hidden = true; return; }      // (needs the app)
+    var W = { strip: 'Channel strip', eq: 'EQ', comp: 'Compressor', fx: 'Effects', other: 'Other' };
+    box.querySelector('.krows').innerHTML = Object.keys(W).map(function (k) {
+      return '<div class="line kindrow" data-kind="' + k + '" role="group" aria-label="' + W[k] + '"><span>' + W[k] + '</span><span>' + Look.PALETTE.map(function (p) {
+        return '<button type="button" data-box="' + p.box + '" style="--c:' + p.box + '" title="' + p.name + '" aria-label="' + p.name + '"></button>';
+      }).join('') + '</span></div>';
+    }).join('');
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-box]'), st = e.target.closest('[data-kinds]'), o = {};
+      if (b) o[b.closest('.kindrow').getAttribute('data-kind')] = Look.rgbOf(b.getAttribute('data-box'));
+      else if (st) { var S = KIND_SETS[st.getAttribute('data-kinds')]; for (var k in S) o[k] = S[k] ? Look.rgbOf(boxOf(S[k])) : null; }
+      else return;
+      setKinds(o);
+    });
+  })();
   function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last
     var by = {}, out = '<div class="list">';
     m.inserts.forEach(function (it) { by[it.slot] = it; });
@@ -534,9 +585,10 @@
     return '<button type="button" class="rem" data-remove="' + it.slot + '" aria-label="Remove ' + esc(nameOf(it)) + ' from slot ' + it.slot + '" title="Remove from the slot">' +
       '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
   }
+  var POWER = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>';
   function bypassBtn(it) {
     return '<button type="button" class="byp' + (it.on ? '' : ' off') + '" data-bypass="' + it.slot + '" aria-label="' + (it.on ? 'Bypass' : 'Turn on') + ' ' + esc(nameOf(it)) + '" title="' + (it.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
-      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>';
+      POWER + '</button>';
   }
   function slotsHtml(m, rows) {
     if (view.ins === 'off') return '';
@@ -555,7 +607,7 @@
     return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
       replaceBtn(ins) + removeBtn(ins) + bypassBtn(ins) + '</div>';
   }
-  function stripHtml(i, m, u, rows, plug, nSends) {
+  function stripHtml(i, m, u, rows, plug) {
     potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
     var sel = m.sel, pan = m.pan[1] || 'C';
@@ -582,7 +634,7 @@
       (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>INSERTS</b></button></div>' + slotsHtml(back, rows) + '</div>';
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
     return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + insBox + (shows('rt') ? routeHtml(m, shownInsert(back)) : '') +
-      (open ? shutBars() + own : '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + own + '</div>') +
+      (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m) : '') +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
@@ -656,14 +708,17 @@
   }
 
   // ---------------------------------------------------------------- render
+  var wasPlug = true;
   function render() {
     if (!state || !state.mixer) return;
     var mx = state.mixer.strips, uf8 = state.uf8 && state.uf8.online ? state.uf8.strips : [];
-    var rows = 1, changed = false, plug = state.mixer.plugin_mode !== false, nSends = 0;
+    var rows = 1, changed = false, plug = state.mixer.plugin_mode !== false;
+    if (!plug && wasPlug) { fold.snd = false; save('mixer.fold', fold); paintFoldBar(); }      // into send mode: the sends open
+    if (plug !== wasPlug) { wasPlug = plug; changed = true; }
+    kinds();
     mx.forEach(function (m) {
       if (m.more && m.shown > 0) ['controls', 'keys'].forEach(function (w) { for (var k in m.more[w]) m[w][k] = m.more[w][k]; });     // the input and output stages
       m.inserts.forEach(function (it) { if (it.slot > rows) rows = it.slot; });
-      m.sends.forEach(function (sd, k) { if (sd[2] && k + 1 > nSends) nSends = k + 1; });
     });
     for (var i = 0; i < 8; i++) {
       var m = mx[i], u = uf8[i];
@@ -684,13 +739,13 @@
       if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
       var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, nSends, view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
+                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         // update the strip in place: only what changed (a value, a lamp, a name), never emptied and
         // rebuilt, so nothing flickers and the knob area keeps its scroll, focus and hover
         curStrip = i;
-        tmpl.innerHTML = stripHtml(i, mv, u, rows, plug, nSends);
+        tmpl.innerHTML = stripHtml(i, mv, u, rows, plug);
         morphKids(built[i], tmpl);
         built[i].classList.toggle('sel', !!m.sel);
         built[i].classList.toggle('empty', !m.name);
@@ -758,8 +813,8 @@
   function fitZones() {
     var zones = stripsEl.querySelectorAll('.izone:not(.cszone)'), h = 0, sh = 0;
     var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)
-    ['preb', 'fltb', 'dynb', 'eqb'].forEach(function (w) {      // the same part, the same height on every strip
-      var L = Array.prototype.slice.call(stripsEl.querySelectorAll('.izone .' + w));
+    ['.izone .preb', '.izone .fltb', '.izone .dynb', '.izone .eqb', '.sends'].forEach(function (w) {      // the same part, the same height on every strip
+      var L = Array.prototype.slice.call(stripsEl.querySelectorAll(w));
       L.forEach(function (d) { d.style.minHeight = d.style.paddingBottom = ''; });
       h = Math.max.apply(null, L.map(function (d) { return d.offsetHeight; }).concat(0));
       L.forEach(function (d) { d.style.minHeight = h + 'px'; });
@@ -817,6 +872,7 @@
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   }, true);
   stripsEl.addEventListener('dblclick', function (e) { if (e.target.closest('.grip')) { footMine = null; save('mixer.footH', null); setFoot(footWant()); } });
+  kinds();
   applyOptions();
   applyFoot();
   applyWide();
@@ -883,6 +939,12 @@
         Browser.open({ strip: i, slot: sl, onPick: function (p) { loadPlugin(i, sl, p); } });
         return;
       }
+      var so = e.target.closest('[data-send-on]'), sp = e.target.closest('[data-send-pre]');
+      if (so || sp) {
+        var sn = +(so || sp).getAttribute(so ? 'data-send-on' : 'data-send-pre'), sd = m().sends[sn];
+        post('set', { strip: i, field: (so ? 13 : 21) + sn, value: sd[so ? 3 : 4] ? 0 : 1 });
+        return;
+      }
       if (e.target.closest('[data-cs]')) { if (csOpen(m())) closeCs(i, m()); else openCs(i, m()); return; }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
@@ -894,7 +956,7 @@
       else post('key', { strip: i, key: +t.getAttribute('data-key') });
     });
     el.addEventListener('pointerdown', function (e) {
-      var k = e.target.closest('.knob'), p = e.target.closest('[data-field]'), f = e.target.closest('[data-fader]');
+      var p = e.target.closest('[data-field]'), k = p ? null : e.target.closest('.knob'), f = e.target.closest('[data-fader]');
       if (!k && !p && !f) return;
       e.preventDefault();
       if ((e.metaKey || e.ctrlKey) && f) { unity(i, f); return; }            // Cmd-click: the fader to 0 dB
@@ -920,6 +982,7 @@
           pending[i + 'f' + p.getAttribute('data-field')] = { strip: i, field: +p.getAttribute('data-field'), value: v };
           var line = p.querySelector('line');
           if (line) line.style.transform = 'rotate(' + (-135 + 270 * v).toFixed(1) + 'deg)';
+          else p.style.setProperty('--a', (270 * v).toFixed(1) + 'deg');
         } else {
           // relative, like a real fader grabbed where it is: the cap follows the pointer
           var dy = (y0 - ev.clientY) / rect.height, fv = Math.max(0, Math.min(1, start + dy));
@@ -933,10 +996,15 @@
       }
       tgt.addEventListener('pointermove', move); tgt.addEventListener('pointerup', up); tgt.addEventListener('pointercancel', up);
     });
+    function nudgeSend(k, d) {                    // from where it is, or where this turn has got to
+      var f = +k.getAttribute('data-field'), key = i + 'f' + f, at = pending[key] ? pending[key].value : m().sends[f - 2][0];
+      pending[key] = { strip: i, field: f, value: Math.max(0, Math.min(1, at + d)) };
+    }
     el.addEventListener('wheel', function (e) {
       var k = e.target.closest('.knob');
       if (!k) return;
       e.preventDefault();
+      if (k.hasAttribute('data-field')) { nudgeSend(k, e.deltaY < 0 ? 0.01 : -0.01); return; }
       var key = i + 'k' + k.getAttribute('data-knob'), st = e.deltaY < 0 ? 2 : -2;
       pending[key] = { strip: i, knob: +k.getAttribute('data-knob'), steps: ((pending[key] || {}).steps || 0) + st };
     }, { passive: false });
@@ -944,6 +1012,7 @@
       var k = e.target.closest('.knob');
       if (!k || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
+      if (k.hasAttribute('data-field')) { nudgeSend(k, e.key === 'ArrowUp' ? 0.01 : -0.01); return; }
       post('turn', { strip: i, knob: +k.getAttribute('data-knob'), steps: e.key === 'ArrowUp' ? 2 : -2 });
     });
   }

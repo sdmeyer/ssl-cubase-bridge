@@ -2726,12 +2726,14 @@ function slotList() {
     try { return PluginRoles.inserts(da, gMapping) } catch (e) { return [] }
 }
 
-// Slot key colours by plug-in type; anything else white.
+// Slot key colours by plug-in type. The bridge puts yours in their place (surface_config.py); another
+// kind's white is a hair off the other keys' white, so that it can be told from them.
 var SLOT_COLOURS = {          // light shades
     strip: [50, 120, 120],    // channel strip: light teal (it is EQ + compressor)
     eq: [60, 95, 127],        // EQ: light blue
     comp: [60, 127, 70],      // compressor: light green
-    fx: [100, 70, 127]        // reverb, delay, modulation: light purple
+    fx: [100, 70, 127],       // reverb, delay, modulation: light purple
+    other: [126, 126, 126]
 }
 // PLUGIN and CHANNEL when on: the dim green READ shows when it is off
 function onOffLamp(on) { return on ? [1, 0, 127, 0] : [1] }
@@ -3927,15 +3929,16 @@ function cubeBypass(activeDevice, i) {           // IN pressed
         for (var n = 41; n <= 44; n++) if (c.key[n]) { c.key[n].variable.setProcessValue(activeDevice, 1); c.key[n].v = 1 }
 }
 // ---- the app's Mixer view (bridge services/mixer.py)
-// Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
+// Every strip's volume, pan and sends 1-8 (level, on, pre) go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
 // (0x51: slot~kind~on~mapped~name~class ID; slot 0, Cubase Channel, says 2 for mapped when it comes before the inserts) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
-// whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
-// From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan or a send.
+// whether PLUGIN mode is on (0x55: off is the UF8's send mode, when the app can bring up the sends).
+// From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan, a send's level or its switches.
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
+var MIX_SEND_ON = MIX_SWITCH + 3                 // fields 13-20: sends 1-8 on; 21-28: pre-fader
 var mixOn = false
 var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
 var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
@@ -3944,7 +3947,7 @@ var mixPicks = {}                                // track -> its pick, while it'
 var TAG_STRIP_PRE = 4120                         // the channel's "channelStripsPreInserts": Cubase's strip before the inserts
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
 var mixBehind = []                               // strip -> the insert shown but for Cubase Channel
-var mixVars = []                                 // strip -> [volume, pan, sends 1-8] variables
+var mixVars = []                                 // strip -> the variables, by field
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
 function mixWire(i) {
@@ -3952,19 +3955,22 @@ function mixWire(i) {
     var hv = [ch.mValue.mVolume, ch.mValue.mPan]
     for (var sn = 0; sn < MIX_SENDS; sn++) hv.push(ch.mSends.getByIndex(sn).mLevel)
     hv.push(ch.mValue.mMute, ch.mValue.mSolo, ch.mValue.mSelected)
+    for (var so = 0; so < MIX_SENDS; so++) hv.push(ch.mSends.getByIndex(so).mOn)
+    for (var sp = 0; sp < MIX_SENDS; sp++) hv.push(ch.mSends.getByIndex(sp).mPrePost)
     for (var f = 0; f < hv.length; f++) (function (f) {
+        if (!hv[f]) return
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
         page.makeValueBinding(v, hv[f])
         v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
         v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
-        vars.push(v)
+        vars[f] = v
     })(f)
     mixVars[i] = vars
 }
 for (var mj = 0; mj < 8; mj++) mixWire(mj)
 
 function mixValue(activeDevice, i, f, st) {
-    if (f >= MIX_SWITCH) return                    // the lamps come from the UF8's keys
+    if (f >= MIX_SWITCH && f < MIX_SEND_ON) return // the lamps come from the UF8's keys
     var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
     send(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
 }
@@ -4259,7 +4265,7 @@ function mixMessage(activeDevice, cmd, message) {
             }
         } catch (er) { oops('mixer_feed.mixMessage.3', er) }
         mixControls(activeDevice, i)
-    } else if (cmd === 0x1F && message.length >= 10 && a < MIX_SWITCH + 3) {   // <field> <hi> <lo>
+    } else if (cmd === 0x1F && message.length >= 10 && mixVars[i][a]) {   // <field> <hi> <lo>
         mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
     }
 }

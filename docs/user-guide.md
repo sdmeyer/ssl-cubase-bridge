@@ -115,8 +115,8 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   explains each one.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
-  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (purple, blue, teal, green or
-  magenta), both for the whole app, the
+  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (purple, blue, teal, green,
+  yellow, orange or magenta), both for the whole app, the
   **version** and **About SSL Bridge**: the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
@@ -238,11 +238,11 @@ treat it.
 - **Routing** (off until **Options** shows it) is a second screen, under the inserts, with two lines. The first is the
   track: its **inserts** and **Cubase CS**, in the order Cubase has them. The second is the shown plug-in: its
   filters, EQ and dynamics in the order they are routed, as ROUTING on the UC1 has it. A part that feeds the
-  dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's parts are filled: FILT magenta, DYN
+  dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's parts are filled: FILT orange, DYN
   green, EQ blue. Grey is switched off, or not in use. A
   plug-in that doesn't say how it is routed shows NO ROUTING.
-- Then, as the UF8's **PLUGIN** key says:
-  - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
+- Then the shown insert:
+  - **The plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row, in sections with a bar each:
     **PRE** (input trim, and for the plug-ins that have them the preamp's gain and impedance with their
     switches, polarity and pad; closed to start with), **FILTERS** (high and low pass), **DYNAMICS**
@@ -260,8 +260,6 @@ treat it.
     compressor's left, the gate's right), live for SSL's plug-ins; otherwise the VU is dimmed with no
     printing for others (Cubase gives scripts no gain reduction). The gate's knobs are black,
     as on the UC1.
-  - **PLUGIN off: the sends**, two to a row with where each goes, as many as the track with the
-    most sends uses (up to eight). Drag one to set its level.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. **Pre**, **Filt**, **Dyn** and **EQ** in the top bar (or a click on a
     section's heading) open or fold that section on every strip; keys **P**, **T**,
@@ -273,6 +271,11 @@ treat it.
     shows alone). A raised light bar heads each section. The value of the
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
+- **Sends**, over the pan and fader: one knob for each send the track has in Cubase (empty send slots aren't shown),
+  with where it goes, its level, its power button and **PRE** or **POST** (before or after the fader; click to change).
+  They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
+  switch **Sends in send mode only** off to have them always, or **Sends** off for never. **Send** in the top bar
+  (key **S**), or their heading, folds them.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
   cut or select the track) with the dB
@@ -287,18 +290,21 @@ treat it.
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
   - **Show on the strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
-    **EQ**, **EQ graph**, **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **Routing**, **Pre**,
+    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **Routing**, **Pre**,
     **Cubase CS** and **Names** (the track's colour and name). A section that is off has no button in the bar.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
   - **Meters**: **Segmented** or **Plasma** (one glowing bar), green or amber.
+  - **Plug-in colors**: each kind of plug-in in a color of the app's palette, on the insert boxes and on the UF8's slot
+    keys (the same colors as **Slot: …** in Key Mapping). **Standard** is the built-in set, with EQ and effects close
+    together for red-green color blindness; **Color-blind friendly** is a set that stays apart with each common kind.
   - **Position**: the **screens** at the top of the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
     top of the strip, so that they are never next to the screen).
   - **In the menu bar**: the **plug-in colors** (the key to the insert boxes' colours) and the **shortcut keys** on the
     buttons. In a narrow window these give way first; the keys are in the buttons' tips too.
-  - **Shortcut keys**: click a key, then press the new one.
+  - **Shortcut keys** (folded; click the heading): click a key, then press the new one.
 
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.

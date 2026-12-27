@@ -81,6 +81,7 @@ def open_options():
     if not PAGE.locator("#optPanel").is_visible():                 # (it stays open from one tab of a page to the next)
         PAGE.click("#optBtn")
     assert PAGE.locator("#optPanel").is_visible()
+    PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = true; })")
     return "#optPanel"
 
 
@@ -506,6 +507,7 @@ def test_every_part_can_be_switched_off():
     assert PAGE.evaluate(look, parts) == [k for k in parts if k not in off], PAGE.evaluate(look, parts)
     height = PAGE.evaluate("() => document.querySelector('.track').offsetHeight")
     open_options()
+    PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = false; })")      # as it opens
     r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
       return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight <= b.clientHeight]; }""")
     assert r == [True, 320, 0, True, True], r                       # beside the strips, all of it in sight
@@ -856,8 +858,8 @@ RATIO = """([a, b]) => { const c = document.createElement('canvas').getContext('
 
 
 def test_the_accent_is_yours_and_reads_well():
-    """five accents, one choice for every page; text on each and in each at least 4.5 to 1"""
-    names = ["purple", "blue", "teal", "green", "magenta"]
+    """seven accents, one choice for every page; text on each and in each at least 4.5 to 1, and none of the purple left behind"""
+    names = ["purple", "blue", "teal", "green", "yellow", "orange", "magenta"]
     var = "n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()"
     nav = "() => getComputedStyle(document.querySelector('.sections a.on')).backgroundColor"
     go("mixer.html")
@@ -867,11 +869,14 @@ def test_the_accent_is_yours_and_reads_well():
     seen = set()
     for n in names:
         PAGE.click('[data-accent-to="%s"]' % n)
-        sel, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--selbg", "--pick", "--link"))
+        sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
+        assert PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["sel"] == sel and PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["box"] == pick, n
+        PAGE.hover(".sections a.on")
+        assert PAGE.evaluate("h => { const s = getComputedStyle(document.querySelector('.sections a.on')), e = document.createElement('i'); e.style.color = h; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return s.backgroundColor === c; }", hov), n
         seen.add(sel)
-        for a, b in (("#fff", sel), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
+        for a, b in ((ink, sel), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
             assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
-    assert len(seen) == 5
+    assert len(seen) == 7
     PAGE.click('[data-accent-to="teal"]')
     for path in ("index.html", "mapping.html#keys", "mixer.html"):
         go(path)
@@ -879,6 +884,102 @@ def test_the_accent_is_yours_and_reads_well():
     open_options()
     PAGE.click('[data-accent-to="purple"]')
     assert PAGE.evaluate(nav) == "rgb(115, 64, 216)"
+
+
+def test_no_purple_is_written_into_a_rule():
+    """a purple in the pages' own rules is the accent's, by its name (but CYCLE, which is purple on the UF1)"""
+    import colorsys
+    web = os.path.join(ROOT, "bridge", "ui", "web")
+    for f in ("mirror.css", "mapping.css", "mixer.css"):
+        for line in open(os.path.join(web, f), encoding="utf-8"):
+            if "--sel: #7340d8" in line or "CYCLE" in line:
+                continue
+            for h in re.findall(r"#([0-9a-fA-F]{6})\b", line):
+                hue, sat, val = colorsys.rgb_to_hsv(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+                assert not (.68 < hue < .82 and sat > .2 and val > .2), (f, line.strip())
+
+
+def test_the_sends():
+    """SENDS over the pan and fader: up in the UF8's send mode, open; only the sends the track has; level, on, pre or post"""
+    u = build()["uf8"]
+    def sends(s, dests):
+        for k in range(8):
+            u.on_midi(sx(0x38, 0x53, s, k, *T(dests.get(k, ""))))
+    full = "() => [...document.querySelectorAll('.strip')].every(s => Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1)"
+    try:
+        PAGE.set_viewport_size({"width": 2400, "height": 1100})
+        sends(0, {0: "Verb", 2: "Slap"}); sends(1, {k: "FX %d" % (k + 1) for k in range(8)})
+        u.on_midi(sx(0x38, 0x50, 0, 2, 96, 0, *T("-6.0"))); u.on_midi(sx(0x38, 0x50, 0, 13, 127, 127)); u.on_midi(sx(0x38, 0x50, 0, 23, 127, 127))
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        key = PAGE.locator('#bar [data-foldall="snd"]')
+        assert PAGE.locator(".sends").count() == 0 and not key.is_visible()
+        PAGE.evaluate("() => localStorage.setItem('mixer.fold', JSON.stringify({ snd: true }))")          # last left closed
+        go("mixer.html")
+        u.on_midi(sx(0x38, 0x55, 0, 0))                                # PLUGIN off
+        wait("up, and open", lambda: PAGE.locator(".sends").count() == 8 and PAGE.locator(".sends.folded").count() == 0 and key.is_visible())
+        z = PAGE.locator(".strip").first
+        assert z.locator(".send .l").all_inner_texts() == ["Verb", "Slap"] and PAGE.locator(".strip").nth(1).locator(".send").count() == 8
+        assert PAGE.locator(".strip").nth(2).locator(".send").count() == 0 and "No sends" in PAGE.locator(".strip").nth(2).locator(".sends").inner_text()
+        assert z.locator(".dynb").count() == 1 and PAGE.evaluate(full)     # the plug-in's parts stay
+        where = PAGE.evaluate("() => { const y = q => document.querySelector('.strip ' + q).getBoundingClientRect(); return [y('.izone').bottom, y('.sends').top, y('.sends').bottom, y('.foot').top].map(Math.round); }")
+        assert where[0] == where[1] and where[2] == where[3], where
+        assert z.locator(".sbt .prepost").all_inner_texts() == ["POST", "PRE"] and [c.get_attribute("aria-pressed") for c in z.locator(".sbt .byp").all()] == ["true", "false"]
+        to_cubase.clear()
+        z.locator('[data-send-on="0"]').click(); z.locator('[data-send-pre="0"]').click(); z.locator('[data-send-on="2"]').click()
+        wait("off, before the fader, on", lambda: [m[5:9] for m in sent(0x1F)] == [[0, 13, 0, 0], [0, 21, 127, 127], [0, 15, 127, 127]])
+        b = z.locator(".send .knob").first.bounding_box()
+        to_cubase.clear()
+        PAGE.mouse.move(b["x"] + 17, b["y"] + 17); PAGE.mouse.down(); PAGE.mouse.move(b["x"] + 17, b["y"] - 23, steps=5); PAGE.mouse.up()
+        wait("turned up", lambda: sent(0x1F) and all(m[6] == 2 for m in sent(0x1F)) and ((sent(0x1F)[-1][7] << 7) | sent(0x1F)[-1][8]) / 16383 > 0.9)
+        PAGE.keyboard.press("s")
+        wait("folded", lambda: PAGE.locator(".sends.folded").count() == 8 and PAGE.evaluate(full))
+        u.on_midi(sx(0x38, 0x55, 0, 1))
+        wait("gone with PLUGIN on", lambda: PAGE.locator(".sends").count() == 0)
+        u.on_midi(sx(0x38, 0x55, 0, 0))
+        wait("open again", lambda: PAGE.locator(".sends").count() == 8 and PAGE.locator(".sends.folded").count() == 0)
+        u.on_midi(sx(0x38, 0x55, 0, 1))
+        open_options()
+        PAGE.click('[data-show="sndAuto"]')
+        wait("always", lambda: PAGE.locator(".sends").count() == 8)
+        PAGE.click('[data-show="snd"]')
+        wait("never", lambda: PAGE.locator(".sends").count() == 0)
+    finally:
+        for s in (0, 1):
+            sends(s, {})
+        world()
+
+
+def test_the_kinds_of_plug_in_have_your_colours():
+    """Options > Plug-in colors: the palette for each kind; the boxes, the legend and the UF8's slot keys follow; two sets to start from"""
+    from core import settings
+    had = settings.read_raw()
+    box = "() => [...document.querySelectorAll('.strip')[0].querySelectorAll('button.box:not(.empty)')].map(b => getComputedStyle(b).backgroundColor)"
+    try:
+        go("mixer.html")
+        wait("boxes", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"])
+        open_options()
+        assert PAGE.locator(".kindrow").count() == 5 and PAGE.locator(".kindrow button.on").count() == 5
+        PAGE.click('.kindrow[data-kind="strip"] [title="Orange"]')
+        wait("orange", lambda: PAGE.evaluate(box)[0] == "rgb(255, 161, 74)" and PAGE.evaluate("() => getComputedStyle(document.querySelector('#legend .k-strip')).backgroundColor") == "rgb(255, 161, 74)")
+        wait("kept", lambda: ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours") == {"Slot: channel strip": [255, 161, 74]})
+        PAGE.click('[data-kinds="cb"]')
+        wait("the other set", lambda: PAGE.evaluate(box) == ["rgb(107, 220, 134)", "rgb(121, 170, 255)"] and len(settings.read_raw()["surfaces"]["uf8"]["colours"]) == 5)
+        go("mapping.html#keys")                                    # Key Mapping has the same one, and offers the same palette
+        wait("the slot colour", lambda: PAGE.locator(".kswatch.mine").count() >= 5)
+        PAGE.locator(".kswatch.mine").first.scroll_into_view_if_needed()
+        PAGE.locator(".kswatch.mine").first.click()
+        wait("the palette", lambda: PAGE.locator(".palpop button").count() == 9)
+        r = PAGE.evaluate("() => { const r = document.querySelector('.palpop').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }")
+        assert r
+        PAGE.keyboard.press("Escape")
+        assert PAGE.locator(".palpop").count() == 0
+        go("mixer.html")
+        open_options()
+        PAGE.click('[data-kinds="std"]')
+        wait("as built", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"] and not ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours"))
+    finally:
+        settings.put_section("surfaces", "uf8", ((had or {}).get("surfaces") or {}).get("uf8") or {})
 
 
 def test_the_bars_buttons_are_one_height():

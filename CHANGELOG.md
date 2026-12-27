@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.53.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload Scripts).
+  **Sends** have a section of their own in the Mixer, over the pan and fader: a knob for each send the track has, with
+  its on switch and PRE or POST. They come up, open, when the UF8 goes into send mode, or always, as you choose in
+  Options; the plug-in's controls stay in place above them. **Plug-in colors** in Options sets each kind's color, on the
+  insert boxes and the UF8's slot keys, from the app's palette, with a color-blind friendly set; Key Mapping's colors
+  offer the same palette. Accent colors gain **yellow and orange**, and green is a little lighter; the routing screen's
+  FILT is orange. Shortcut keys are folded away in Options. Fixed: hovering over a chosen tab or button, and two
+  marks in the command browser, stayed purple with another accent.
 - v0.52.0: **Your accent color**: purple, blue, teal, green or magenta, for every page (Options, Accent color); white text
   and small print read well on each. On the **routing screen** FILT, DYN and EQ are filled, each in a color of its own,
   beside the outlined INSERTS and CUBASE CS. The transport's signs in the Mixer are larger, and its section buttons are

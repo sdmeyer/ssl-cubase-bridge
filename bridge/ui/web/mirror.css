@@ -27,16 +27,18 @@
   --k3d: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.12) 14%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 84%, rgba(0,0,0,.36) 86%, rgba(0,0,0,.46) 100%);
   --k3dsh: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.55);
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
-  /* the accent, your choice of five (Options, bar.js). sel: the page you're on, the item you picked, white text on it
-     (5.3 to 1 or more); selbg: the ground of what's switched on; pick: the track, insert, key or row you chose; link:
+  /* the accent, your choice of seven (Options, bar.js; the same colours as look.js PALETTE). sel: the page you're on, the
+     item you picked; onsel: text on it, white or, on yellow and orange, dark; selhov: it under the pointer; selbg: the ground of what's switched on; pick: the track, insert, key or row you chose; link:
      text in the accent. tests/ui/pages.py checks each one's contrast */
-  --sel: #7340d8; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
+  --sel: #7340d8; --onsel: #fff; --selhov: #7f4de6; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
   --barh: 58px;
 }
-:root[data-accent=blue] { --sel: #2563d6; --selbg: #14294f; --pick: #79aaff; --link: #a9c8ff; }
-:root[data-accent=teal] { --sel: #0b7680; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
-:root[data-accent=green] { --sel: #2a7a3b; --selbg: #143520; --pick: #62d17c; --link: #9fe3ae; }
-:root[data-accent=magenta] { --sel: #c02a7c; --selbg: #451a35; --pick: #ff7dbd; --link: #ffb0d6; }
+:root[data-accent=blue] { --sel: #2563d6; --selhov: #3271e6; --selbg: #14294f; --pick: #79aaff; --link: #a9c8ff; }
+:root[data-accent=teal] { --sel: #0b7680; --selhov: #0e8591; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
+:root[data-accent=green] { --sel: #2e8443; --selhov: #35934c; --selbg: #1a4527; --pick: #6bdc86; --link: #a5e8b4; }
+:root[data-accent=yellow] { --sel: #dcc800; --onsel: #17181a; --selhov: #ecd90f; --selbg: #38320a; --pick: #f2dc3a; --link: #f3e48c; }
+:root[data-accent=orange] { --sel: #ff8a1a; --onsel: #17181a; --selhov: #ff9a38; --selbg: #45260a; --pick: #ffa14a; --link: #ffcb99; }
+:root[data-accent=magenta] { --sel: #c02a7c; --selhov: #d03a8b; --selbg: #451a35; --pick: #ff7dbd; --link: #ffb0d6; }
 * { box-sizing: border-box; }
 /* no scroll bars drawn anywhere (as the Mixer's strips since v0.30): lists and panels still
    scroll with the wheel, trackpad and keys. */
@@ -63,8 +65,8 @@ button:disabled { opacity: .4; cursor: default; }
 .sections { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
 .sections a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 6px; white-space: nowrap; font-weight: 500; }
 .sections a:hover { color: #fff; background: var(--line-soft); }
-.sections a.on { color: #fff; background: var(--sel); font-weight: 600; box-shadow: 0 1px 0 #00000055; }
-.sections a.on:hover { background: #7f4de6; }
+.sections a.on { color: var(--onsel); background: var(--sel); font-weight: 600; box-shadow: 0 1px 0 #00000055; }
+.sections a.on:hover { background: var(--selhov); color: var(--onsel); }
 .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
   color: #dcdee2; white-space: nowrap; }
 .sep { width: 1px; height: 22px; background: var(--line-strong); }
@@ -112,7 +114,7 @@ body.playback #rig, body.playback #offline { bottom: calc(56px + var(--noteh, 0p
 #transport { position: fixed; left: 0; right: 0; bottom: var(--noteh, 0px); height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
   background: var(--panel); border-top: 1px solid #2a2c31; z-index: 6; }
 #transport button { padding: 6px 14px; border-radius: 8px; white-space: nowrap; }
-#tpPlay { min-width: 76px; background: var(--sel); border-color: var(--sel); color: #fff; font-weight: 600; }
+#tpPlay { min-width: 76px; background: var(--sel); border-color: var(--sel); color: var(--onsel); font-weight: 600; }
 #tpPos { flex: 1; min-width: 120px; accent-color: var(--sel); }
 #tpTime, #tpLen { font-variant-numeric: tabular-nums; color: #dcdee2; min-width: 54px; }
 #tpTime { text-align: right; }
@@ -195,9 +197,15 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .many button { padding: 0 4px; color: var(--muted); }
 .obody .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
-.accents { display: inline-flex; gap: 8px; }
-.obody .accents button { width: 24px; min-width: 24px; min-height: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #ffffff2e; background: var(--c); box-shadow: none; }
+.accents { display: inline-flex; gap: 6px; }
+.obody .accents button { width: 22px; min-width: 22px; min-height: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #ffffff2e; background: var(--c); box-shadow: none; }
 .obody .accents button.on { outline: 2px solid var(--text); outline-offset: 2px; }
+.ofold { margin-top: 20px; }
+.ofold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.ofold summary::-webkit-details-marker { display: none; }
+.ofold summary b { margin: 0; }
+.ofold summary::after { content: ""; width: 6px; height: 6px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.ofold[open] summary { margin-bottom: 8px; } .ofold[open] summary::after { transform: rotate(45deg); }
 .obody p.hint { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .obody .aboutrow { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .obody .aboutrow button { width: 100%; }
@@ -247,7 +255,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #about .adiag { margin: 6px 0; max-height: 220px; overflow: auto; padding: 8px 10px; background: var(--field); border: 1px solid var(--line);
   border-radius: 7px; font: 11.5px/1.45 "SF Mono", Menlo, monospace; white-space: pre-wrap; color: #cfd2d6; }
 #about .abtn { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--ctl); color: var(--text); font: inherit; cursor: pointer; }
-#about .abtn.primary { background: var(--sel); border-color: var(--sel); }
+#about .abtn.primary { background: var(--sel); border-color: var(--sel); color: var(--onsel); }
 #about .abtn:disabled { opacity: .5; cursor: default; }
 #about .asaid { color: var(--muted); font-size: 12.5px; }
 body.render #notices, body.render #optPanel { display: none !important; }
@@ -276,3 +284,12 @@ body.barlow.barHidden #transport { bottom: var(--noteh, 0px); }
 body.barlow.barHidden.playback #rig { bottom: calc(56px + var(--noteh, 0px)); }
 body.barlow.render #rig { bottom: 0; }
 body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
+
+/* the palette by a colour's swatch (look.js), and a row of it in Options */
+.palpop { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(5, 26px); gap: 7px; padding: 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--sh2); }
+.palpop button, .kindrow button { padding: 0; min-width: 0; border-radius: 5px; border: 1px solid #0006; background: var(--c); box-shadow: none; }
+.palpop button { width: 26px; height: 26px; min-height: 26px; }
+.palpop button:hover:not(:disabled), .kindrow button:hover:not(:disabled), .accents button:hover:not(:disabled) { background: var(--c); filter: brightness(1.12); }
+.palpop button.on, .obody .kindrow button.on { outline: 2px solid var(--text); outline-offset: 1px; }
+.palany { grid-column: 1 / -1; position: relative; font-size: 12px; color: var(--link); cursor: pointer; }
+.palany input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

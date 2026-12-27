@@ -94,6 +94,7 @@ def _roles_uf8():
     role("Slot: EQ", "SEND keys as insert slots: an EQ", ["Send %d" % n for n in range(1, 9)], (60, 95, 127))
     role("Slot: compressor", "SEND keys as insert slots: a compressor", ["Send %d" % n for n in range(1, 9)], (60, 127, 70))
     role("Slot: effect", "SEND keys as insert slots: reverb, delay, modulation", ["Send %d" % n for n in range(1, 9)], (100, 70, 127))
+    role("Slot: other", "SEND keys as insert slots: any other plug-in", ["Send %d" % n for n in range(1, 9)], (126, 126, 126))
     role("Soft-key bank: chosen", "SOFT 1-5 on DAW Control: the bank on the top soft keys",
          ["Soft %d" % n for n in range(1, 6)], (127, 90, 0), True)
     role("Soft-key bank: others", "SOFT 1-5 on DAW Control: the other banks", ["Soft %d" % n for n in range(1, 6)],
@@ -532,6 +533,30 @@ def save(surface, colours=None, keys=None, jog=None):
         sec["jog"] = {n: v for n, v in sec["jog"].items() if v}
     sec = {k: v for k, v in sec.items() if v}
     return settings.put_section("surfaces", surface, sec)
+
+
+# the plug-in kinds' colours: on the UF8's slot keys and in the app's Mixer (its page's kind -> the role)
+KIND_ROLES = {"strip": "Slot: channel strip", "eq": "Slot: EQ", "comp": "Slot: compressor", "fx": "Slot: effect", "other": "Slot: other"}
+
+
+def kind_colours():
+    """{kind: your [r, g, b], or None for the built-in one}"""
+    cols = _section("uf8").get("colours") or {}
+    return {k: (list(settings.colour(cols[r], (255, 255, 255))) if cols.get(r) not in (None, "") else None) for k, r in KIND_ROLES.items()}
+
+
+def save_kinds(kinds):
+    """some kinds' colours ({kind: [r, g, b] or None}); the other colours stay as they are"""
+    cols = dict(_section("uf8").get("colours") or {})
+    for k, v in (kinds or {}).items():
+        if k not in KIND_ROLES:
+            continue
+        if v is None:
+            cols.pop(KIND_ROLES[k], None)
+        elif isinstance(v, list) and len(v) == 3 and settings.colour(v, None):
+            cols[KIND_ROLES[k]] = v
+    save("uf8", colours=cols)
+    return kind_colours()
 
 
 LAYER_ROLES = ("DAW Control layer", "Instruments layer", "MIDI CC layer")

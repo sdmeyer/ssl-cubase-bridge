@@ -38,14 +38,15 @@ import re
 import threading
 import time
 
-from core import oops
-from services import eq_curve, plugin_names
+from core import oops, settings
+from services import eq_curve, plugin_names, surface_config
 from ui import mirror
 from core import paths as _paths
 
 DEV = 0x38                     # the UF8 script's SysEx device byte
 OPEN_FOR = 6.0
 SENDS = 8
+SEND_ON = 13                   # the script's fields: 13-20 send 1-8 on, 21-28 pre-fader
 _uf8 = None
 _last_open = 0.0
 _on = False
@@ -63,14 +64,14 @@ NONE = 127                     # "shown": no insert
 
 def _strip():
     return {"name": "", "colour": [0, 0, 0], "number": "",
-            "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", ""] for _ in range(SENDS)],
+            "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", "", False, False] for _ in range(SENDS)],
             "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
             "more": {"controls": {}, "keys": {}}, "order": "", "sc": "", "behind": NONE,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
 
 mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip() for _ in range(8)],
-                         "load": None, "catalogue": None}
+                         "load": None, "catalogue": None, "kinds": {}}
 _list = None                   # Cubase's plug-in list coming in: [entries]
 _stream = None                 # which of the two 0x58 continues
 _scan_asked = set()            # class IDs asked for a scan this run
@@ -146,6 +147,9 @@ def on_script(cmd, s, data):
                 m["pan"] = [v, t]
             else:
                 m["sends"][data[0] - 2][:2] = [v, t]
+        elif cmd == 0x50 and len(data) >= 3 and SEND_ON <= data[0] < SEND_ON + 2 * SENDS:
+            k = data[0] - SEND_ON                    # a send on, or pre-fader
+            m["sends"][k % SENDS][3 + k // SENDS] = data[1] >= 64
         elif cmd == 0x51:
             m["inserts"] = ins
         elif cmd in (0x52, 0x56) and data:
@@ -432,6 +436,22 @@ def _hold_uc1(now):
         _uc1(0x28, 1 if want else 0)
 
 
+_kinds_for = None
+
+
+def _kinds():
+    """your colours for the kinds of plug-in, when the settings changed"""
+    global _kinds_for
+    if _kinds_for is settings.SETTINGS:
+        return
+    _kinds_for = settings.SETTINGS
+    try:
+        k = surface_config.kind_colours()
+        _update(lambda st: st.__setitem__("kinds", k))
+    except Exception:
+        oops.note()
+
+
 def tick(force=False):
     """from the UF8's tick (~30 Hz): the feed on / off as the page comes and goes;
     names, colours, levels and gain reduction ~15 times a second while it is open"""
@@ -452,6 +472,7 @@ def tick(force=False):
         _last_on = now
         _send(0x1C, 0, 1, 0)
     _hold_uc1(now)
+    _kinds()
     if not _on or _uf8 is None or now < _next_meter:
         return
     _next_meter = now + 1 / 15.0

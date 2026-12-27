@@ -12,12 +12,14 @@ function slotList() {
     try { return PluginRoles.inserts(da, gMapping) } catch (e) { return [] }
 }
 
-// Slot key colours by plug-in type; anything else white.
+// Slot key colours by plug-in type. The bridge puts yours in their place (surface_config.py); another
+// kind's white is a hair off the other keys' white, so that it can be told from them.
 var SLOT_COLOURS = {          // light shades
     strip: [50, 120, 120],    // channel strip: light teal (it is EQ + compressor)
     eq: [60, 95, 127],        // EQ: light blue
     comp: [60, 127, 70],      // compressor: light green
-    fx: [100, 70, 127]        // reverb, delay, modulation: light purple
+    fx: [100, 70, 127],       // reverb, delay, modulation: light purple
+    other: [126, 126, 126]
 }
 // PLUGIN and CHANNEL when on: the dim green READ shows when it is off
 function onOffLamp(on) { return on ? [1, 0, 127, 0] : [1] }

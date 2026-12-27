@@ -22,8 +22,8 @@ body.mixer { overflow: hidden; }
 #legend[hidden] { display: none; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
-.k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
-.k-fx { background: #c89cff; } .k-other { background: #f2f2f2; } .k-cubase { background: #b8bcc4; }
+.k-strip { background: var(--k-strip); } .k-eq { background: var(--k-eq); } .k-comp { background: var(--k-comp); }      /* mixer.js: kinds() */
+.k-fx { background: var(--k-fx); } .k-other { background: var(--k-other); } .k-cubase { background: #b8bcc4; }
 @media (max-width: 1500px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } #mixTransport .tclock { margin: 0 2px; min-width: 130px; } }
 #bar.nokbd .foldbar > button kbd, body.nokeys .foldbar > button kbd { display: none; }   /* switched off, or no room (bar.js): the key is in the button's tip */
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
@@ -172,10 +172,7 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow:
 .nomap p { margin: 0; font-size: 11px; color: #abafb7; line-height: 1.4; }
 .nomap a { font-size: 11.5px; }
 
-/* sends (PLUGIN off) and pan: V-Pots */
-.sends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; padding-top: 2px; }
-.pot.none { opacity: .5; }
-.pot .ph { width: 26px; height: 26px; margin: 7px 0; border-radius: 50%; border: 1px dashed #6a6d73; }
+/* pan: a V-Pot */
 .pot { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .pot svg { cursor: ns-resize; touch-action: none; }
 .pot .l { font-size: 10.5px; color: #c8cacd; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(0,0,0,.65); white-space: nowrap; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
@@ -246,7 +243,7 @@ button.box.empty:hover { border-color: #8a8d93; background: #26282c; }
 #ppQ:focus { outline: 2px solid var(--sel); outline-offset: 0; }
 .ppkinds { display: flex; flex-wrap: wrap; gap: 5px; }
 .ppkinds button { min-height: 26px; padding: 0 9px; font-size: 12px; border-radius: 999px; color: var(--muted); }
-.ppkinds button.on { color: #fff; background: var(--sel); border-color: var(--sel); }
+.ppkinds button.on { color: var(--onsel); background: var(--sel); border-color: var(--sel); }
 .pplist { flex: 1; min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--field); }
 .pprow { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; border-bottom: 1px solid #2c2e32; min-width: 0; }
 .pprow:hover { background: #2c2e33; }
@@ -465,8 +462,26 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .route .ln { fill: none; stroke: #8a8d93; stroke-width: 1.2; }
 .route .cut { stroke: #2e3034; }
 .route .tip { fill: #c8cacd; }
-/* the plug-in's own parts filled, white on each 5.3 to 1 or more; off, an outline as the others */
-.route .p-F rect { fill: #a0397a; stroke: #cf6bab; } .route .p-D rect { fill: #2a7a3b; stroke: #58b06c; } .route .p-E rect { fill: #2b60c2; stroke: #6d9bee; }
-.route g[class^=p-] text { fill: #fff; }
+/* the plug-in's own parts filled in the palette's orange, green and blue, their text 4.6 to 1 or more; off, an outline as the others */
+.route .p-F rect { fill: #ff8a1a; stroke: #ffb56b; } .route .p-D rect { fill: #2e8443; stroke: #5fbb75; } .route .p-E rect { fill: #2b60c2; stroke: #6d9bee; }
+.route g[class^=p-] text { fill: #fff; } .route g.p-F text { fill: #17181a; }
 .route .no rect { fill: #17181a; stroke: #55575c; } .route .no text, .route text.none { fill: #8a8d93; }
 .route text.sc { text-anchor: start; font-size: 7px; fill: #abafb7; }
+
+/* v0.53: SENDS over the pan and fader */
+.sends { flex: none; padding: 0 7px 8px; max-height: 45%; overflow-y: auto; }
+.sends.folded { padding-bottom: 0; }
+.sends .bhead { margin-bottom: 8px; } .sends.folded .bhead { margin-bottom: 0; }
+.sends .ritems { row-gap: 9px; column-gap: 3px; }
+.sends .znote { grid-column: 1 / -1; padding: 0; }
+.sends.none .bhead b { color: #a0a4ab; }
+.send.off .knob, .send.off .l, .send.off .vw { opacity: .45; }
+.sbt { display: flex; gap: 2px; margin-top: 2px; }
+.sbt .byp { width: 15px; height: 16px; border-radius: 3px; } .sbt .byp svg { width: 9px; height: 9px; }
+.sbt .prepost { width: 24px; height: 16px; padding: 0; font-size: 8px; font-weight: 700; letter-spacing: 0; line-height: 1; border-radius: 3px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd; }
+.sbt .prepost.on { background: var(--on); border-color: var(--on); color: #2a1704; }
+.obody .many .two { grid-column: span 2; }
+.obody .kindrow > span:last-child { display: inline-flex; gap: 4px; }
+.obody .kindrow button { width: 17px; height: 17px; min-width: 17px; min-height: 17px; border-radius: 4px; }
+.obody .kindrow + .kindrow { margin-top: 7px; }
+#kinds .hint { margin: 8px 0; }

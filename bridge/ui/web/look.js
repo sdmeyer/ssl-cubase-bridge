@@ -127,7 +127,42 @@
   function rgb(c) { return 'rgb(' + c[0] + ', ' + c[1] + ', ' + c[2] + ')'; }
   function ink(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; }
 
+  // ---- the app's palette: the accents (Options), the plug-in kinds' colours and what the key colours offer.
+  // sel: the solid colour (--sel in mirror.css); box: its light shade, for boxes, dots and key lamps
+  var PALETTE = [['purple', 'Purple', '#7340d8', '#b08cff'], ['blue', 'Blue', '#2563d6', '#79aaff'], ['teal', 'Teal', '#0b7680', '#3fc9d6'], ['green', 'Green', '#2e8443', '#6bdc86'],
+    ['yellow', 'Yellow', '#dcc800', '#f2dc3a'], ['orange', 'Orange', '#ff8a1a', '#ffa14a'], ['magenta', 'Magenta', '#c02a7c', '#ff7dbd'], ['red', 'Red', '#d23b3b', '#ff6257'],
+    ['white', 'White', '#f2f2f2', '#f2f2f2']].map(function (p) { return { id: p[0], name: p[1], sel: p[2], box: p[3] }; });
+  function hexOf(c) { return '#' + c.map(function (x) { return ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2); }).join(''); }
+  function rgbOf(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  // a small window of the palette by the thing clicked, with any other colour at its end. done([r, g, b])
+  var pop = null;
+  function shut() { if (pop) { pop.remove(); pop = null; } }
+  function choose(at, now, done) {
+    var again = pop && pop.at === at;
+    shut();
+    if (again) return;
+    pop = document.createElement('div'); pop.at = at; pop.className = 'palpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a color');
+    PALETTE.forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', p.box); b.title = p.name; b.setAttribute('aria-label', p.name);
+      b.className = now && hexOf(now) === p.box ? 'on' : '';
+      b.onclick = function () { shut(); done(rgbOf(p.box)); };
+      pop.appendChild(b);
+    });
+    var any = document.createElement('label'), inp = document.createElement('input');
+    any.className = 'palany'; any.title = 'Any other color'; any.textContent = 'Other\u2026'; inp.type = 'color'; inp.value = now ? hexOf(now) : '#ffffff';
+    inp.onchange = function () { var v = rgbOf(inp.value); shut(); done(v); };
+    any.appendChild(inp); pop.appendChild(any);
+    document.body.appendChild(pop);
+    var r = at.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
+    pop.style.top = (r.bottom + h + 12 > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    pop.firstChild.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', function (e) { if (pop && !pop.contains(e.target) && !pop.at.contains(e.target)) shut(); }, true);
+  document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.preventDefault(); shut(); } }, true);
+
   window.Look = {
+    PALETTE: PALETTE, choose: choose, hexOf: hexOf, rgbOf: rgbOf,
     knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
     paint: function (b, c) {

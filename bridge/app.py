@@ -697,6 +697,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(save_softkeys(json.loads(data or b"{}")))
             except Exception as e:
                 self._json({"error": str(e)}, 400)
+        elif path == "/api/kinds":                   # the plug-in kinds' colours (the Mixer's Options)
+            try:
+                self._json({"kinds": _sc().save_kinds(json.loads(data or b"{}").get("kinds"))})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
         elif path == "/api/keys":
             try:
                 self._json(save_keys(json.loads(data or b"{}")))

@@ -30,8 +30,10 @@ module.exports=function(M){
   title[0](M.ad,M.am,'Vocal'); msg(0x1C,0,1); console.log('Vocal back on strip 1 ->', sx(/^sx 52 0 /).slice(0,12));
   M.stripPre(1); msg(0x1C,0,1); console.log('strip before the inserts ->', sx(/^sx 51 0 /).slice(0,60)); M.stripPre(0);
   msg(0x1D,0,2,0); sx(/./);
-  { const n=M.spv.length; msg(0x1F,0,11,127,127); msg(0x1F,0,10,0,0); msg(0x1F,0,13,127,127);
-    console.log('solo on, cut off, field 13 ignored ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' ')); }
+  { const n=M.spv.length; msg(0x1F,0,11,127,127); msg(0x1F,0,10,0,0); msg(0x1F,0,29,127,127);
+    console.log('solo on, cut off, field 29 ignored ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' ')); }
+  { const n=M.spv.length; msg(0x1F,0,13,127,127); msg(0x1F,0,22,0,0); sx(/./); vol[2*13](M.ad,1); vol[2*22](M.ad,1); vol[2*10](M.ad,1);
+    console.log('send 1 on, send 2 after the fader ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' '), '| Cubase says send 1 on, send 2 before it, CUT ->', sx(/^sx 50 /).replace(/\n */g,', ')); }
   msg(0x1C,0,1,0); console.log('feed told again, nothing changed ->', sx(/^sx 5[0-4] /));
   msg(0x1C,0,1,1); console.log('fresh (bridge restarted) ->', sx(/^sx 5[0-4] /).split('\n').length, 'messages');
   msg(0x1C,0,0); msg(0x14,0); console.log('mixer off, poll ->', sx(/^sx 5[1-4] /));

@@ -106,7 +106,7 @@ body.full #side, body.full #picker { display: none; }
   cursor: pointer; color: var(--muted); user-select: none; display: flex; gap: 7px; align-items: baseline; }
 .tab .n { font-size: 11.5px; font-weight: 700; color: #e6a8e6; }
 .tab.sel { background: var(--ctl); border-color: var(--line); color: var(--text); margin-bottom: -1px; }
-.pagebar .tab.sel { background: var(--sel); border-color: var(--sel); color: #fff; }
+.pagebar .tab.sel { background: var(--sel); border-color: var(--sel); color: var(--onsel); }
 .pagebar .tab.sel .n, .pagebar .tab.sel .cnt { color: #e6dcff; }
 .tab input { width: 90px; padding: 1px 4px; }
 .tab .cnt { font-size: 11.5px; color: var(--muted); }
@@ -115,7 +115,7 @@ body.full #side, body.full #picker { display: none; }
 .opts > span:first-child, .seg button { white-space: nowrap; }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
 .seg button { border: none; border-radius: 0; background: var(--ctl); }
-.seg button.on { background: var(--sel); color: #fff; }
+.seg button.on { background: var(--sel); color: var(--onsel); }
 
 /* faceplates (faces.js): the controllers drawn to scale, controls laid over them */
 .face { position: relative; width: 100%; container-type: inline-size; user-select: none; }
@@ -277,7 +277,7 @@ body.nolist #side { display: none; }
 .ccprof { display: flex; flex-wrap: wrap; gap: 6px; }
 .ccprof button { padding: 7px 14px; border-radius: 8px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
 .ccprof button:hover { color: #fff; }
-.ccprof button.on { background: var(--sel); border-color: var(--sel); color: #fff; font-weight: 600; }
+.ccprof button.on { background: var(--sel); border-color: var(--sel); color: var(--onsel); font-weight: 600; }
 .ccbar > button { border-style: dashed; padding: 7px 14px; border-radius: 8px; margin-left: 4px; }
 
 /* Keys (keys.js): the UF8 / UF1 key colours and commands */
@@ -297,7 +297,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .skpills { display: flex; flex-wrap: wrap; gap: 4px; }
 .skpills button { min-height: 28px; padding: 0 10px; font-size: 12px; border-radius: 999px; color: var(--muted); }
 .skpills.small button { min-height: 24px; padding: 0 8px; font-size: 11.5px; }
-.skpills button.on { color: #fff; background: var(--sel); border-color: var(--sel); }
+.skpills button.on { color: var(--onsel); background: var(--sel); border-color: var(--sel); }
 .sklist { display: flex; flex-direction: column; gap: 4px; }
 .skrowkey { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 7px;
   background: var(--tile); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
@@ -334,9 +334,8 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .krole:first-of-type { border-top: none; }
 .krole .kt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
 .krole .kt span { color: var(--muted); }
-.kswatch { width: 26px; height: 18px; border-radius: 4px; border: 1px solid var(--line-strong); cursor: pointer; position: relative; flex: none; }
+.kswatch { width: 26px; height: 18px; min-height: 18px; padding: 0; box-shadow: none; border-radius: 4px; border: 1px solid var(--line-strong); cursor: pointer; position: relative; flex: none; }
 .kswatch.mine { border-color: var(--mine); box-shadow: 0 0 0 1px var(--mine); }
-.kswatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 .kshared { flex-basis: 100%; font-size: 12px; color: var(--muted); padding-left: 36px; }
 .kpick { padding: 0 14px 14px; }
 .kpick h4 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -449,7 +448,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmdlist { overflow: auto; padding: 6px 8px; flex: 1; }
 .cmdrow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
 .cmdrow.active { background: var(--tile); border-color: var(--line-strong); box-shadow: var(--sh1); }
-.cmdrow.chosen .cmdname { color: #d9c9ff; }
+.cmdrow.chosen .cmdname { color: var(--link); }
 .cmdrow.missing .cmdname { color: var(--muted); text-decoration: line-through; }
 .cmdt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cmdname { font-size: 14.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -458,7 +457,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmdkeys { display: flex; gap: 4px; flex: none; }
 .cmdkeys kbd { font: 12px -apple-system, "Helvetica Neue", sans-serif; padding: 2px 7px; border-radius: 5px; background: var(--ctl);
   border: 1px solid var(--line-strong); border-bottom-width: 2px; color: #e6e7ea; }
-.cmdtick { color: #b89cff; font-weight: 700; }
+.cmdtick { color: var(--pick); font-weight: 700; }
 .cmdnone, .cmdmore { color: var(--muted); padding: 20px; text-align: center; line-height: 1.8; }
 .cmdfoot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line-soft); background: var(--panel); }
 .cmddetail { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; }
@@ -466,8 +465,8 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmdsteps, .cmdwarn { font-size: 12px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmdwarn { color: #f0a050; }
 .cmdlink { background: transparent; border-color: transparent; box-shadow: none; color: var(--link); }
-button.primary { background: var(--sel); border-color: var(--pick); color: #fff; font-weight: 600; }
-button.primary:hover:not(:disabled) { background: #7f4de6; }
+button.primary { background: var(--sel); border-color: var(--pick); color: var(--onsel); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--selhov); }
 .cmdmanual { display: flex; gap: 6px; }
 .cmdmanual input { flex: 1; min-width: 0; }
 .cmdsrc { font-size: 12px; color: var(--muted); padding: 0 18px 10px; background: var(--panel); }
