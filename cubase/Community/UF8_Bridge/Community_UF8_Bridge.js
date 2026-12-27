@@ -3770,7 +3770,7 @@ host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, 
 // the page's numbers (as the UC1's Cubase-channel mode does): 12 gain, 1 low cut, 0 high cut,
 // HF = band 4 (2 gain, 3 freq, 32 Q), HMF = band 3 (4, 5, 6), LMF = band 2 (7, 8, 9),
 // LF = band 1 (11 gain, 10 freq, 33 Q). Switches: 40 polarity, 41-44 bands 1-4 on, 45 low cut on,
-// 46 high cut on, 10 EQ in (when Cubase offers an EQ bypass).
+// 46 high cut on, 10 IN: the whole channel (cubeOn below).
 var CUBE_KNOBS = [[12, 'pf', 'mGain'], [1, 'pf', 'mLowCutFreq'], [0, 'pf', 'mHighCutFreq'],
                   [2, 4, 'mGain'], [3, 4, 'mFreq'], [32, 4, 'mQ'],
                   [4, 3, 'mGain'], [5, 3, 'mFreq'], [6, 3, 'mQ'],
@@ -3817,7 +3817,48 @@ function cubeChanged(activeDevice, i) {
     mixControls(activeDevice, i)
 }
 function cubeHas(i) { return !!(cube[i] && cube[i].any && chTitle[i]) }
-function cubeOn(i) { var b = cube[i] && cube[i].key[10]; return !(b && b.v > 0.5) }
+
+// IN: Cubase keeps a bypass for the pre-filter, the strip and its EQ, each its own object under the channel. IN is lit
+// while none of them is on and something in the channel works: an EQ band, a cut, the pre gain, polarity or a strip
+// module. A track not touched yet has all of those off, so its IN is dark
+var CUBE_TAG = { pre: 4207, strip: 4096, eq: 4204, slotOn: 4098 }
+var cubeObjs = []                                // strip -> { base, pre, strip, slot, eq, mods }
+function cubeObjects(i) {
+    var d = chTitle[i] ? stripAccess(i) : null, am = gMapping
+    if (!d || !am) return null
+    try {
+        var base = d.getBaseObjectID(am), c = cubeObjs[i]
+        if (c && c.base === base) return c
+        c = { base: base, pre: -1, strip: -1, slot: -1, eq: -1, mods: [] }
+        for (var k = 0, n = d.getNumberOfChildObjects(am, base); k < n; k++) {
+            var id = d.getChildObjectID(am, base, k), t = String(d.getObjectTitle(am, id) || '')
+            if (/^input filter$/i.test(t)) c.pre = id
+            if (!/^strip$/i.test(t)) continue
+            c.strip = id
+            for (var s = 0, m = d.getNumberOfChildObjects(am, id); s < m; s++) {
+                var slot = d.getChildObjectID(am, id, s), kids = d.getNumberOfChildObjects(am, slot), kid = kids ? d.getChildObjectID(am, slot, 0) : -1
+                if (kid >= 0 && /^eq$/i.test(String(d.getObjectTitle(am, kid) || ''))) { c.slot = slot; c.eq = kid } else c.mods.push(slot)
+            }
+        }
+        cubeObjs[i] = c
+        return c
+    } catch (e) { oops('cubase_channel.cubeObjects', e); return null }
+}
+function cubeRead(i, obj, tag) { if (obj < 0) return false; try { return stripDa[i].getParameterProcessValue(gMapping, obj, tag) > 0.5 } catch (e) { return false } }
+function cubeOff(i) {                            // is any of its bypasses on?
+    var o = cubeObjects(i), b = cube[i] && cube[i].key[10]
+    if (b && b.v > 0.5) return true
+    return !!o && (cubeRead(i, o.pre, CUBE_TAG.pre) || cubeRead(i, o.strip, CUBE_TAG.strip) || cubeRead(i, o.eq, CUBE_TAG.eq) || cubeRead(i, o.slot, PluginRoles.TAG_SLOT_BYPASS))
+}
+function cubeWorks(i) {                          // does anything in it do something?
+    var c = cube[i], o = cubeObjects(i)
+    if (!c) return false
+    for (var k = 40; k <= 46; k++) if (c.key[k] && c.key[k].v > 0.5) return true
+    if (c.knob[12] && c.knob[12].t && Math.abs(c.knob[12].v - 0.5) > 0.002) return true
+    if (o) for (var m = 0; m < o.mods.length; m++) if (cubeRead(i, o.mods[m], CUBE_TAG.slotOn)) return true
+    return false
+}
+function cubeOn(i) { return cubeWorks(i) && !cubeOff(i) }
 function cubeText(st) { return st.t + (st.u && st.t.indexOf(st.u) < 0 ? ' ' + st.u : '') }
 
 // the controls message's items and the EQ curve, as mixControls sends for a plug-in
@@ -3829,8 +3870,9 @@ function cubeItems(i) {
     }
     for (var b in c.key) {
         var on = c.key[b].v > 0.5
-        items.push('b' + b + '~' + ((+b === 10 ? !on : on) ? 1 : 0))   // EQ in = not bypassed
+        if (+b !== 10) items.push('b' + b + '~' + (on ? 1 : 0))
     }
+    items.push('b10~' + (cubeOn(i) ? 1 : 0))
     return items
 }
 function cubeModel(i) {
@@ -3872,9 +3914,17 @@ function cubeTurn(activeDevice, i, a, b) {
         st.variable.setProcessValue(activeDevice, Math.max(0, Math.min(1, st.v + (b - 64) * 0.005)))
     }
 }
-function cubeBypass(activeDevice, i) {
-    var s = cube[i] && cube[i].key[10]
-    if (s) s.variable.setProcessValue(activeDevice, s.v > 0.5 ? 0 : 1)
+function cubeBypass(activeDevice, i) {           // IN pressed
+    var c = cube[i], o = cubeObjects(i), off = cubeOn(i) ? 1 : 0
+    if (!c) return
+    function put(obj, tag) { if (obj >= 0) try { stripDa[i].setParameterProcessValue(gMapping, obj, tag, off) } catch (e) { oops('cubase_channel.cubeBypass', e) } }
+    if (o) {
+        put(o.pre, CUBE_TAG.pre); put(o.strip, CUBE_TAG.strip); put(o.slot, PluginRoles.TAG_SLOT_BYPASS)
+        if (!off) put(o.eq, CUBE_TAG.eq)
+    }
+    if (c.key[10]) c.key[10].variable.setProcessValue(activeDevice, off)
+    if (!off && !cubeWorks(i))                             // switched on with nothing in it at work: the EQ's bands
+        for (var n = 41; n <= 44; n++) if (c.key[n]) { c.key[n].variable.setProcessValue(activeDevice, 1); c.key[n].v = 1 }
 }
 // ---- the app's Mixer view (bridge services/mixer.py)
 // Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
@@ -3887,11 +3937,13 @@ function cubeBypass(activeDevice, i) {
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
 var mixOn = false
-var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped; 0: Cubase Channel
+var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
+var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
 var mixPickFor = []                              // strip -> the track that pick is for: banks move tracks, the picks go with them
 var mixPicks = {}                                // track -> its pick, while it's on no strip
 var TAG_STRIP_PRE = 4120                         // the channel's "channelStripsPreInserts": Cubase's strip before the inserts
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
+var mixBehind = []                               // strip -> the insert shown but for Cubase Channel
 var mixVars = []                                 // strip -> [volume, pan, sends 1-8] variables
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
@@ -3949,6 +4001,12 @@ function mixTrack(i) {
     mixPick[i] = mixPicks.hasOwnProperty(t) ? mixPicks[t] : -1
     mixPickFor[i] = t
 }
+function cubePicked(i) { var t = chTitle[i] || ''; return mixCube.hasOwnProperty(t) ? mixCube[t] : mixCubeAll }
+function mixPickSlot(i, slot) {                  // 0: Cubase Channel; 127: back to the insert picked before
+    mixTrack(i)
+    mixCube[chTitle[i] || ''] = slot === 0
+    if (slot > 0 && slot < 127) mixPick[i] = slot
+}
 // does this channel have its strip before the inserts? (Cubase's setting, a track's own)
 function stripBefore(d, am) {
     if (!d || !am) return false
@@ -3966,15 +4024,15 @@ function mixFollow(activeDevice, ins) {
         if (!d || !am) continue
         try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
         for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) {
-            if (mixPick[i] !== ins.slot) {
-                mixPick[i] = ins.slot
+            if (mixPick[i] !== ins.slot || cubePicked(i)) {
+                mixPickSlot(i, ins.slot)
                 if (mixOn) mixStrip(activeDevice, i)
             }
             return
         }
     }
-    if (byName >= 0 && mixPick[byName] !== ins.slot) {   // not found by object: the selected track's strip
-        mixPick[byName] = ins.slot
+    if (byName >= 0 && (mixPick[byName] !== ins.slot || cubePicked(byName))) {   // not found by object: the selected track's strip
+        mixPickSlot(byName, ins.slot)
         if (mixOn) mixStrip(activeDevice, byName)
     }
 }
@@ -3987,7 +4045,6 @@ function mixStrip(activeDevice, i) {
     if (cubeHas(i)) {                                     // slot 0: Cubase's own pre-filter and EQ
         cubeIt = { slot: 0, name: 'Cubase Channel', cubase: true, kind: 'cubase' }
         rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~' + (stripBefore(d, am) ? 2 : 1) + '~Cubase Channel~')
-        if (mixPick[i] === 0) shown = cubeIt
     }
     for (var n = 0; n < list.length; n++) {
         var ins = list[n], e = null, on = true
@@ -4001,6 +4058,8 @@ function mixStrip(activeDevice, i) {
         if (!first && any) first = it
     }
     if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : null)     // Cubase's own channel only when asked for
+    mixBehind[i] = shown
+    if (cubeIt && cubePicked(i)) shown = cubeIt
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
@@ -4020,9 +4079,79 @@ function mixParamChanged(activeDevice, activeMapping, objectID) {
     }
 }
 
+// ---- more of a channel strip than the UC1 has knobs for (0x56): its input and output stages, and the order its
+// parts work in. Found by the parameters' names, so any strip that has them shows them. Knobs 48-51, switches 48-54
+var MIX_MORE = {
+    knob: [[48, /^mic( gain)?$|^saturator drive$|^saturation amount$/], [49, /^impedance$/],
+           [50, /^output trim$/], [51, /^width$/]],
+    key: [[48, /^pre( in)?$|^saturat(or|ion) in$/], [49, /^impedance in$/], [50, /^(polarity|phase( invert)?|invert phase)$/], [51, /^pad$/],
+          [54, /^(eq )?filters in$/]]
+}
+var mixMoreOf = {}                               // object -> { name, knob, key, title, route }
+function mixMore(d, am, x) {
+    var c = mixMoreOf[x.obj]
+    if (c && c.name === x.name) return c
+    c = { name: x.name, knob: {}, key: {}, title: {}, route: null }
+    var ps = PluginRoles.params(d, am, x.obj), by = {}
+    for (var n = 0; n < ps.length; n++) {
+        var t = lower(ps[n].title)
+        if (!(t in by)) by[t] = ps[n]
+    }
+    function find(list, into) {
+        for (var m = 0; m < list.length; m++) for (var t in by) if (list[m][1].test(t)) { into[list[m][0]] = by[t].tag; if (into === c.knob) c.title[list[m][0]] = by[t].title; break }
+    }
+    find(MIX_MORE.knob, c.knob); find(MIX_MORE.key, c.key)
+    function tag(t) { return t in by ? by[t].tag : -1 }
+    if (tag('filters to input') >= 0 && tag('dynamics pre-eq') >= 0)
+        c.route = { kind: 'ssl', tags: [tag('filters to input'), tag('dynamics pre-eq'), tag('filters to s/c'), tag('eq to s/c')] }
+    else if (tag('eq predyn') >= 0) c.route = { kind: 'api', tags: [tag('eq predyn'), tag('eq dyn sc'), tag('215 dyn sc')] }
+    else if (tag('routing') >= 0) c.route = { kind: 'text', tags: [tag('routing')] }
+    mixMoreOf[x.obj] = c
+    return c
+}
+// the parts in the signal's order: F filters, E EQ, D dynamics; then the ones that only feed the dynamics' side-chain.
+// SSL's rule: EQ, filters, dynamics; Filters to Input puts the filters first, Dynamics Pre-EQ the dynamics before the EQ
+function mixOrder(d, am, x, c) {
+    var r = c.route, o = '', sc = ''
+    if (!r) return ''
+    function on(n) { return r.tags[n] >= 0 && d.getParameterProcessValue(am, x.obj, r.tags[n]) > 0.5 }
+    if (r.kind === 'ssl') {
+        o = on(0) ? (on(1) ? 'FDE' : 'FED') : (on(1) ? 'DEF' : 'EFD')
+        sc = (on(3) ? 'E' : '') + (on(2) ? 'F' : '')
+    } else if (r.kind === 'api') {
+        o = on(0) ? 'FED' : 'FDE'
+        sc = (on(1) ? 'E' : '') + (on(2) ? 'F' : '')
+    } else {                                              // Harrison: "G, C, EQ" or "DN, F, DE, C, EQ, T"
+        var w = String(PluginRoles.shown(d, am, x.obj, r.tags[0])).toUpperCase().split(/[^A-Z]+/)
+        for (var n = 0; n < w.length; n++) {
+            var p = w[n] === 'EQ' ? 'E' : w[n] === 'F' ? 'F' : w[n] === 'C' ? 'D' : ''
+            if (p && o.indexOf(p) < 0) o += p
+        }
+        if (o.indexOf('E') < 0 || o.indexOf('D') < 0) return ''
+        if (o.indexOf('F') < 0) o = o.replace('E', 'FE')   // not named: the filters go with the EQ
+    }
+    for (var k = 0; k < sc.length; k++) o = o.replace(sc.charAt(k), '')
+    return o.replace('D', sc + 'D') + '~' + sc
+}
+function mixMoreItems(i, x, d, am) {
+    var bh = mixBehind[i], items = ['p~' + (bh ? bh.slot : 127)], own = !x || !x.cubase
+    if (!own) x = bh                                       // Cubase Channel shown: the order of the parts behind it, which stay as bars
+    if (!x || !d || !am || x.obj === undefined) return items
+    try {
+        var c = mixMore(d, am, x), o = mixOrder(d, am, x, c)
+        if (o) items.push('o~' + o)
+        if (!own) return items
+        for (var k in c.knob)
+            items.push(k + '~' + Math.round(d.getParameterProcessValue(am, x.obj, c.knob[k]) * 1000) + '~' + mixClean(PluginRoles.shown(d, am, x.obj, c.knob[k])).substring(0, 10) + '~' + mixClean(c.title[k]))
+        for (var b in c.key) items.push('b' + b + '~' + (d.getParameterProcessValue(am, x.obj, c.key[b]) > 0.5 ? 1 : 0))
+    } catch (er) { oops('mixer_feed.mixMoreItems', er) }
+    return items
+}
+
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
 function mixControls(activeDevice, i) {
     var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
+    send(activeDevice, 'mp' + i, sysex(0x56, i, [x ? x.slot : 127].concat(ascii(mixMoreItems(i, x, d, am).join('|'), 400))))
     if (x && x.cubase) {
         send(activeDevice, 'mc' + i, sysex(0x52, i, [0].concat(ascii(cubeItems(i).join('|'), 600))))
         send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(cubeModel(i))))
@@ -4065,7 +4194,7 @@ function mixFresh(activeDevice) {
     var ks = cacheKeys.slice()
     for (var k = 0; k < ks.length; k++) {
         if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
-        else if (/^(mi|mc|me|md)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+        else if (/^(mi|mc|me|md|mp)\d|^mxmode$/.test(ks[k])) forget(ks[k])
     }
     mixKinds = {}
 }
@@ -4098,12 +4227,27 @@ function mixMessage(activeDevice, cmd, message) {
                 var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
                 d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
             } catch (x) { oops('mixer_feed.mixMessage.2', x) }
-        } else mixPick[i] = a
+        } else if (b >= 2) {                              // Cubase Channel on every track: 2 shown, 3 not
+            mixCubeAll = b === 2; mixCube = {}
+            for (var all = 0; all < 8; all++) mixStrip(activeDevice, all)
+            return
+        } else mixPickSlot(i, a)
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
         var x = mixShown[i], dd = stripDa[i]
         if (x && x.cubase) { cubeTurn(activeDevice, i, a, b); return }
-        if (!x || !x.e || !dd) return
+        if (!x || !dd) return
+        var more = mixMoreOf[x.obj], mt = !more || more.name !== x.name ? undefined : a >= 64 ? more.key[a - 64] : more.knob[a]
+        if (mt !== undefined && (a >= 64 ? a >= 64 + 48 : a >= 48)) {      // the input and output stages
+            lastOwnWrite = new Date().getTime()
+            try {
+                if (a >= 64) dd.setParameterProcessValue(gMapping, x.obj, mt, dd.getParameterProcessValue(gMapping, x.obj, mt) > 0.5 ? 0 : 1)
+                else PluginRoles.nudge(dd, gMapping, x.obj, mt, (b - 64) * 0.005, true)
+            } catch (er) { oops('mixer_feed.mixMessage.4', er) }
+            mixControls(activeDevice, i)
+            return
+        }
+        if (!x.e) return
         lastOwnWrite = new Date().getTime()
         try {
             if (a >= 64) {
@@ -4227,7 +4371,7 @@ function pmLoad(activeDevice, i, slot, uid) {
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, ok].concat(ascii(text, 80))))
     forget('pml' + i)                                    // the next result goes out even if it reads the same
-    mixTrack(i); mixPick[i] = slot                                    // show it in the strip once it's there
+    mixPickSlot(i, slot)                                    // show it in the strip once it's there
     mixStrip(activeDevice, i)
 }
 

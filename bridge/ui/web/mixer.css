@@ -18,12 +18,13 @@ body.mixer { overflow: hidden; }
   font-weight: 400; color: var(--graph); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
 #legend { display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
+#legend[hidden] { display: none; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend i, .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .k-strip { background: #4fd1da; } .k-eq { background: #7db3ff; } .k-comp { background: #6fdc82; }
 .k-fx { background: #c89cff; } .k-other { background: #f2f2f2; } .k-cubase { background: #b8bcc4; }
 @media (max-width: 1500px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } #mixTransport .tclock { margin: 0 2px; min-width: 130px; } }
-@media (max-width: 1800px) { #bar .foldbar > button kbd { display: none; } }   /* the key is in the button's tip */
+@media (max-width: 2250px) { #bar .foldbar > button kbd { display: none; } }   /* the key is in the button's tip */
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
 /* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 240 px at most */
@@ -47,11 +48,6 @@ body.mixer { overflow: hidden; }
 .keymenu .pop b { display: block; font-size: 12px; margin-top: 14px; }
 .keymenu .pop b:first-child { margin-top: 0; }
 .keymenu .pop div > span:first-child { font-size: 13px; }
-.pick2 { display: inline-flex; }
-.keymenu .pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
-.keymenu .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-.keymenu .pick2 button:last-child { border-radius: 0 6px 6px 0; }
-.keymenu .pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
 
 .strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
@@ -445,7 +441,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; }
 #strips.nofoot .grip { display: none; }
 
-/* v0.48: INSERTS in three views; Cubase CS under a bar of its own; the bar at the foot of the window */
+/* v0.48: INSERTS in three views; Cubase CS under a bar of its own */
 .sec.ins .fold svg { transform: none; }
 .sec.ins.i-off { padding-bottom: 0; }
 .sec.ins.i-off .fold svg, .csb.folded .fold svg { transform: rotate(-90deg); }
@@ -457,9 +453,15 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .ins.away button.box.on { outline-color: #6a6d73; box-shadow: none; }
 .ins.away .slot.on, .ins.away .li.on { background: #2a2b2f; border-color: #55575c; box-shadow: none; }
 .keymenu .pop { max-height: calc(100vh - 90px); overflow-y: auto; }
-body.barlow #bar { position: absolute; left: 0; right: 0; bottom: var(--noteh, 0px); box-sizing: border-box; border-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, .25); }
-body.barlow #mixer, body.barlow #offline { top: 0; bottom: calc(var(--barh) + var(--noteh, 0px)); }
-body.barlow .barmenu .menu { top: auto; bottom: calc(100% + 8px); }
-body.barlow .keymenu .pop { top: auto; bottom: 48px; }
-body.barlow .toast { bottom: calc(var(--barh) + 22px); }
 #moreMenu .menu { max-height: calc(100vh - 100px); overflow-y: auto; }
+
+/* v0.49: PRE and FILTERS, parts in the signal's order, Cubase CS right after them */
+.preb, .fltb { box-sizing: border-box; padding-bottom: 5px; }
+.preb.folded, .fltb.folded { padding-bottom: 0; }
+.izone > .csb { padding: 0; }
+.bhead em.sc { font: 700 9px/13px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .04em; padding: 0 4px; border-radius: 3px; color: #17181a; background: #c9cbd0; }
+.keymenu .pop .many { flex-wrap: wrap; }
+.keymenu .many button { flex: 1 1 auto; white-space: nowrap; font-size: 11.5px; padding: 0 5px; }
+.keymenu .pop .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+.keymenu .pop .keys2 > div { margin: 0; }
+@media (max-width: 2250px) { #bar .foldbar { gap: 4px; } #bar .foldbar > button { padding: 0 8px; font-size: 13px; } }

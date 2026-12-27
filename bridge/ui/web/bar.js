@@ -1,6 +1,7 @@
 // The top bar and the notes line, the same on every page.
 //   - Nothing is ever cut off: when the window is too narrow, the parts marked data-fold move
 //     into a More menu, the highest number first, and come back when there's room.
+//   - At the top or the foot of the window (Options), the same on every page.
 //   - Start / Stop on every page (the Controllers page has its own: mirror.js).
 //   - "Cubase isn't open" sits in the status pill; other notes take a line at the bottom, and the
 //     page above makes room for them (--noteh), so they never cover a control.
@@ -9,8 +10,8 @@
   var bar = document.getElementById('bar');
   if (!bar) return;
   var pill = bar.querySelector('.pill'), more = null, menu = null, folded = [], sig = '', timer = 0;
-  // when even that isn't enough, one after the other: no app name, no words in the pill, tabs closer together
-  var TIGHT = ['tight1', 'tight2', 'tight3'];
+  // when even that isn't enough, one after the other: no words in the pill, tabs closer together
+  var TIGHT = ['tight2', 'tight3'];
 
   function make() {
     more = document.createElement('details'); more.id = 'moreMenu'; more.className = 'barmenu'; more.hidden = true;
@@ -18,10 +19,12 @@
     menu = more.lastChild;
     bar.insertBefore(more, pill);
     var gap = document.createElement('span'); gap.className = 'bargap';      // what follows sits at the right
-    bar.insertBefore(gap, document.getElementById('version') || document.getElementById('legend') || document.getElementById('saveState') || more);
+    bar.insertBefore(gap, document.getElementById('version') || document.getElementById('saveState') || more);
     more.addEventListener('toggle', function () { if (!more.open) soon(); });
-    document.addEventListener('click', function (e) { if (more.open && !more.contains(e.target)) more.open = false; });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') more.open = false; });
+    // a click anywhere else, or Esc, closes the bar's menus
+    var shut = function (e) { document.querySelectorAll('.barmenu[open]').forEach(function (d) { if (!e || !d.contains(e.target)) d.open = false; }); };
+    document.addEventListener('click', shut);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
   }
   function over() { return bar.scrollWidth > bar.clientWidth + 1; }
   function unfold() {
@@ -63,6 +66,30 @@
   }
   function soon() { clearTimeout(timer); timer = setTimeout(function () { if (now() !== sig) fit(); }, 30); }
 
+  // ---------------------------------------------------------------- at the top or the foot of the window, on every page
+  function place() {
+    try {
+      var p = localStorage.getItem('barPlace');
+      if (!p) p = (JSON.parse(localStorage.getItem('mixer.view') || '{}') || {}).bar;      // chosen when only the Mixer had it
+      return p === 'bottom' ? 'bottom' : 'top';
+    } catch (e) { return 'top'; }
+  }
+  function putBar(p) {
+    document.body.classList.toggle('barlow', p === 'bottom');
+    document.querySelectorAll('[data-bar]').forEach(function (b) {
+      var on = b.getAttribute('data-bar') === p;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    window.dispatchEvent(new Event('resize'));
+  }
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bar]');
+    if (!b) return;
+    try { localStorage.setItem('barPlace', b.getAttribute('data-bar')); } catch (x) { }
+    putBar(b.getAttribute('data-bar'));
+  });
+  window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
+
   // ---------------------------------------------------------------- Start / Stop
   function runButton() {
     if (location.port === '8760' || location.protocol !== 'http:' || document.getElementById('appControls')) return;
@@ -99,6 +126,7 @@
     }
   };
   make();
+  putBar(place());
   runButton();
   fit();
   window.addEventListener('resize', soon);

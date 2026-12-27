@@ -63,7 +63,7 @@ Tick what works; note what doesn't, with the steps that make it happen.
 - [ ] Controllers page mirrors the controllers live
 - [ ] Mixer page: inserts, plug-in controls, bypass, add / replace / remove a plug-in
 - [ ] DAW Control > Key Mapping: change a key's colour; it changes on the controller
-- [ ] About > Copy diagnostics: paste it somewhere and check it has nothing personal
+- [ ] Options > About > Copy diagnostics: paste it somewhere and check it has nothing personal
 
 ## 3. Break it on purpose
 
@@ -91,7 +91,7 @@ growing, a controller that dropped by itself, the bridge not answering).
 ## 5. Report
 
 [Open an issue](https://github.com/sdmeyer/ssl-cubase-bridge/issues/new/choose) for each
-problem, with **About > Copy diagnostics** pasted in. For the overall report (what worked, the
+problem, with **Options > About > Copy diagnostics** pasted in. For the overall report (what worked, the
 install notes), one issue titled "Beta report: <your setup>" is perfect.
 
 ## Going back to SSL 360°

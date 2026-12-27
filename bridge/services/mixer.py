@@ -65,6 +65,7 @@ def _strip():
     return {"name": "", "colour": [0, 0, 0], "number": "",
             "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", ""] for _ in range(SENDS)],
             "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
+            "more": {"controls": {}, "keys": {}}, "order": "", "sc": "", "behind": NONE,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
 
@@ -147,11 +148,15 @@ def on_script(cmd, s, data):
                 m["sends"][data[0] - 2][:2] = [v, t]
         elif cmd == 0x51:
             m["inserts"] = ins
-        elif cmd == 0x52 and data:
-            controls, keys = {}, {}
+        elif cmd in (0x52, 0x56) and data:
+            controls, keys, order, behind = {}, {}, ("", ""), NONE
             for row in _text(data[1:]).split("|"):
                 f = row.split("~")
-                if len(f) == 2 and f[0][:1] == "b" and f[0][1:].isdigit():
+                if f[0] == "o" and len(f) == 3 and sorted(f[1]) == ["D", "E", "F"]:
+                    order = (f[1], f[2])
+                elif f[0] == "p" and len(f) == 2 and f[1].isdigit():
+                    behind = int(f[1])
+                elif len(f) == 2 and f[0][:1] == "b" and f[0][1:].isdigit():
                     keys[f[0][1:]] = f[1] == "1"
                 elif len(f) >= 3 and f[0].isdigit():
                     try:
@@ -159,7 +164,11 @@ def on_script(cmd, s, data):
                     except ValueError:
                         v = 0.0
                     controls[f[0]] = [v, f[2], f[3] if len(f) > 3 else ""]
-            m["shown"], m["controls"], m["keys"] = data[0], controls, keys
+            if cmd == 0x52:
+                m["shown"], m["controls"], m["keys"] = data[0], controls, keys
+            else:                       # the input and output stages, the parts' order, the insert behind Cubase CS
+                m["more"] = {"controls": controls, "keys": keys}
+                (m["order"], m["sc"]), m["behind"] = order, behind
         elif cmd == 0x53 and data and data[0] < SENDS:
             m["sends"][data[0]][2] = _text(data[1:])
         elif cmd == 0x54:
@@ -353,11 +362,13 @@ def _act(act, a):
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
     elif not 0 <= s < 8:
         return 400, "application/json", b'{"message":"strip"}'
-    elif act == "pick":                 # slot 0: Cubase's own channel; 127: back to the first plug-in
+    elif act == "pick":                 # slot 0: Cubase's own channel; 127: back to the insert before it
         n = _b(a.get("slot", 0))
         _send(0x1D, s, n, 0)
         if 1 <= n <= 16 and s == _selected():
             _uc1(0x12, n)               # the UC1 goes to it too, as when the UF8 opens it
+    elif act == "cs":                   # Cubase's own channel, opened or closed on every track
+        _send(0x1D, 0, 0, 2 if a.get("open") else 3)
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
     elif act == "turn":

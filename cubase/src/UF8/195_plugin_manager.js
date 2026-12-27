@@ -106,7 +106,7 @@ function pmLoad(activeDevice, i, slot, uid) {
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, ok].concat(ascii(text, 80))))
     forget('pml' + i)                                    // the next result goes out even if it reads the same
-    mixTrack(i); mixPick[i] = slot                                    // show it in the strip once it's there
+    mixPickSlot(i, slot)                                    // show it in the strip once it's there
     mixStrip(activeDevice, i)
 }
 

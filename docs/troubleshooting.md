@@ -3,7 +3,7 @@
 The app shows most problems itself, in a line along the bottom of every page. This page
 explains each of them, and the ones it can't see. When nothing here helps,
 [open an issue](https://github.com/sdmeyer/ssl-cubase-bridge/issues/new/choose) with
-**About > Copy diagnostics** pasted in.
+**Options > About > Copy diagnostics** pasted in.
 
 ## The app's notes
 
@@ -110,5 +110,5 @@ nothing on the controllers.
 ## Logs
 
 The bridge's log is `~/Library/Logs/SSL-Cubase-Bridge.log` (`./agent.sh log` follows it).
-**About > Copy diagnostics** in the app copies those of its recent lines that hold no names,
+**Options > About > Copy diagnostics** in the app copies those of its recent lines that hold no names,
 serial numbers or paths, which is the best thing to paste into an issue.

@@ -1,0 +1,16 @@
+4K G -> 1 p~1|o~EFD~|48~0~0.0~Mic|49~1000~100.0~Impedance|50~500~50.0~Output Trim|51~500~50.0~Width|b48~0|b49~0|b50~0|b54~1
+neither o~EFD~ | filters to input o~FED~ | dynamics pre-EQ o~DEF~ | both o~FDE~
+filters in the side-chain o~EFD~F | EQ too o~EFD~EF | EQ only, dynamics first o~FED~E
+Mic +10: SSL 4K G Mic 0.05 | PRE: SSL 4K G Pre 1 | filters IN: SSL 4K G Filters In 0 | Pad, not there: nothing
+Channel Strip 2 -> 2 p~2|o~FDE~|50~500~50.0~Output Trim|51~500~50.0~Width|b50~0|b54~0
+strip 1: 48 ~cubase~0~1~Cubase Channel~ shown 2, behind 2
+open on every track: 48 ~cubase~0~1~Cubase Channel~ shown 0, behind 2 / 48 ~cubase~0~1~Cubase Channel~ shown 0, behind 1
+one that comes later: 48 ~cubase~0~1~Cubase Channel~ shown 0, behind 1
+strip 1 closed: 48 ~cubase~0~1~Cubase Channel~ shown 2, behind 2 / 48 ~cubase~0~1~Cubase Channel~ shown 0, behind 1
+closed on every track: 48 ~cubase~0~1~Cubase Channel~ shown 2, behind 2 / 48 ~cubase~0~1~Cubase Channel~ shown 1, behind 1
+IN pressed, nothing on: Input Filter Bypass 0, Strip Bypass 0, 3 Bypass 0, EQ Bypass 0 ; bands on 4
+  -> 48 ~cubase~1~1~Cubase Channel~ shown 2, behind 2
+IN again: Input Filter Bypass 1, Strip Bypass 1, 3 Bypass 1
+  -> 48 ~cubase~0~1~Cubase Channel~ shown 2, behind 2
+and on: Input Filter Bypass 0, Strip Bypass 0, 3 Bypass 0, EQ Bypass 0 ; bands touched 1
+errors caught: -

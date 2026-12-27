@@ -68,9 +68,22 @@ def world():
     u.on_midi(sx(0x38, 0x55, 0, 1))
 
 
+def open_options():
+    """the page's Options menu (which may itself be in More); its panel"""
+    if PAGE.locator("#moreMenu #aboutBtn").count():
+        PAGE.locator("#moreMenu > summary").click()
+    PAGE.locator("#mixOptions > summary, #viewMenu > summary, #optMenu > summary").click()
+    return "#moreMenu > div" if PAGE.locator("#moreMenu #aboutBtn").count() else "#mixOptions > div, #viewMenu > div, #optMenu > div"
+
+
+def about():
+    open_options()
+    PAGE.locator("#aboutBtn").click()
+
+
 def go(path):
     PAGE.goto(BASE + path)
-    PAGE.wait_for_selector("#aboutBtn", timeout=8000)
+    PAGE.wait_for_selector("#aboutBtn", state="attached", timeout=8000)
     PAGE.wait_for_timeout(500)
 
 
@@ -381,14 +394,117 @@ def test_eq_graphs_can_be_hidden():
     wait("graphs", lambda: PAGE.evaluate(state)[0] == 8)
     first = PAGE.evaluate(state)
     PAGE.click("#mixOptions > summary")
-    PAGE.click('[data-opt="eqg"][data-val="hide"]')
+    PAGE.click('[data-show="eqg"]')
     go("mixer.html")
     wait("none", lambda: PAGE.locator(".strip").count() == 8 and PAGE.evaluate(state)[0] == 0)
     assert PAGE.evaluate(state)[1] < first[1] - 40, (first, PAGE.evaluate(state))
     PAGE.click("#mixOptions > summary")
-    PAGE.click('[data-opt="eqg"][data-val="show"]')
+    PAGE.click('[data-show="eqg"]')
     assert PAGE.evaluate(state) == first
     PAGE.keyboard.press("Escape")
+
+
+def test_parts_in_the_order_of_the_signal():
+    """PRE, then filters, EQ and dynamics as each strip's plug-in is routed; the keys fold a part on every strip, wherever it is"""
+    u = build()["uf8"]
+    ctl = "0~900~20.0 kHz~LPF|1~100~47 Hz~HPF|2~500~0.0 dB~HF Gain|12~500~0.0 dB~Input Trim|22~700~0.0 dB~Fader Level|28~450~-12.0 dB~Comp Threshold|b10~1|b22~1"
+    parts = "i => [...document.querySelectorAll('.strip')[i].querySelectorAll('.izone > .block')].map(b => b.querySelector('.bhead b').textContent + (b.querySelector('.sc') ? ' (S/C)' : '')).join(' > ')"
+    shut = "w => [...document.querySelectorAll('.izone > .' + w + 'b')].map(b => b.classList.contains('folded'))"
+    orders = {0: ("FDE", "", "PRE > FILTERS > DYNAMICS > EQ"), 1: ("EFD", "", "PRE > EQ > FILTERS > DYNAMICS"), 2: ("DEF", "", "PRE > DYNAMICS > EQ > FILTERS"),
+              3: ("FED", "", "PRE > FILTERS > EQ > DYNAMICS"), 4: ("EFD", "EF", "PRE > EQ (S/C) > FILTERS (S/C) > DYNAMICS")}
+    try:
+        for s in range(8):
+            u.on_midi(sx(0x38, 0x52, s, 1, *T(ctl)))
+            o = orders.get(s)
+            u.on_midi(sx(0x38, 0x56, s, 1, *T(("p~1|o~%s~%s|48~200~10.0~Mic|51~500~100~Width|b48~1|b50~0|b51~0|b54~%d" % (o[0], o[1], s != 3)) if o else "p~1")))
+        PAGE.set_viewport_size({"width": 2400, "height": 1300})
+        go("mixer.html")
+        for s, (_, _, want) in orders.items():
+            wait("strip %d: %s" % (s, want), lambda: PAGE.evaluate(parts, s) == want)
+        assert PAGE.evaluate(parts, 6) == "PRE > FILTERS > DYNAMICS > EQ"               # a plug-in that says nothing
+        cs = PAGE.evaluate("() => [...document.querySelectorAll('.csb')].map(e => Math.round(e.getBoundingClientRect().top))")
+        assert len(set(cs)) == 1, cs                                # whatever the order, Cubase CS on one line
+        assert PAGE.evaluate(shut, "pre") == [True] * 8 and PAGE.evaluate(shut, "flt") == [False] * 3 + [True] + [False] * 4     # strip 4's filters are off
+        for key, w in (("p", "pre"), ("t", "flt"), ("d", "dyn"), ("e", "eq")):
+            b = PAGE.locator('#bar [data-foldall="%s"]' % w)
+            for _ in range(2):
+                was = b.get_attribute("aria-pressed") == "true"
+                PAGE.keyboard.press(key)
+                wait("%s on every strip" % w, lambda: PAGE.evaluate(shut, w) == [was] * 8)
+        z = PAGE.locator(".strip").first
+        PAGE.keyboard.press("p")
+        assert z.locator(".preb .knob").count() == 2 and z.locator('.preb [data-key="51"]').get_attribute("aria-label") == "PAD"
+        to_cubase.clear()
+        z.locator('.preb [data-key="48"]').click()
+        z.locator('.fltb [data-key="54"]').click()
+        wait("PRE and the filters' IN", lambda: [m[5:8] for m in sent(0x1E)] == [[0, 64 + 48, 64], [0, 64 + 54, 64]])
+        PAGE.keyboard.press("p")
+        to_cubase.clear()
+        PAGE.keyboard.press("c")
+        wait("Cubase CS on every track", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 2]])
+        for s in range(8):
+            u.on_midi(sx(0x38, 0x52, s, 0, *T("2~400~1.0~x|b10~1")))
+        wait("lit", lambda: PAGE.locator('#bar [data-foldall="cs"]').get_attribute("aria-pressed") == "true")
+        assert PAGE.evaluate("() => [...document.querySelectorAll('.strip')[1].querySelectorAll('.shut b')].map(e => e.textContent).join(' > ')") == orders[1][2]
+        to_cubase.clear()
+        PAGE.locator('#bar [data-foldall="cs"]').click()
+        wait("and on none", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 3]])
+        world()
+        PAGE.click("#mixOptions > summary")
+        order = "() => ['mixOptions', 'legend', 'status'].map(i => document.getElementById(i).getBoundingClientRect().left)"
+        L = PAGE.evaluate(order)
+        assert L == sorted(L), L                                    # the plug-in colors right after Options
+        PAGE.click('[data-show="legend"]')
+        wait("no colors", lambda: not PAGE.locator("#legend").is_visible())
+        PAGE.click('[data-show="legend"]')
+        wait("colors", lambda: PAGE.locator("#legend").is_visible())
+        for w in ("pre", "flt"):
+            PAGE.click('[data-show="%s"]' % w)
+        wait("hidden", lambda: PAGE.locator(".preb, .fltb").count() == 0 and not PAGE.locator('#bar [data-foldall="pre"]').is_visible())
+        for w in ("pre", "flt"):
+            PAGE.click('[data-show="%s"]' % w)
+        wait("back", lambda: PAGE.locator(".preb").count() == 8 and PAGE.locator('#bar [data-foldall="flt"]').is_visible())
+        PAGE.keyboard.press("Escape")
+    finally:
+        for s in range(8):
+            u.on_midi(sx(0x38, 0x56, s, 1))
+        world()
+
+
+def test_the_bar_is_at_the_foot_on_every_page():
+    """Options > Menu bar: one choice for the whole app; its menus open upwards and stay in the window"""
+    PAGE.set_viewport_size({"width": 1920, "height": 1000})
+    box = "q => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }"
+    note = "() => { const n = document.getElementById('notices'); return n ? n.offsetHeight : 0; }"
+    pages = (("index.html", "#rig"), ("mapping.html#keys", "#app"), ("mapping.html#instruments", "#app"), ("mapping.html#midicc", "#app"), ("mixer.html", "#mixer"))
+    def choose(p):
+        menu = open_options()
+        PAGE.locator('[data-bar="%s"]' % p).click()
+        r = PAGE.evaluate("m => { const r = document.querySelector(m).getBoundingClientRect(); return [r.top, r.bottom]; }", menu)
+        PAGE.mouse.click(300, 500 if p == "bottom" else 700)
+        wait("closed", lambda: PAGE.locator("#bar details[open]").count() == 0)
+        return r
+    go("index.html")
+    choose("bottom")
+    for path, what in pages:
+        go(path)
+        foot = 1000 - PAGE.evaluate(note)
+        b, w = PAGE.evaluate(box, "#bar"), PAGE.evaluate(box, what)
+        assert b[1] == foot and w[0] == 0 and abs(w[1] - b[0]) <= 1, (path, b, w)
+        m = choose("bottom")
+        assert m[0] >= 0 and m[1] <= b[0] + 8, (path, m, b)
+    go("index.html")
+    PAGE.keyboard.press("h")                                       # hidden, it comes back at the foot
+    PAGE.mouse.move(500, 400)
+    wait("hidden", lambda: PAGE.evaluate(box, "#bar")[0] >= 1000 - PAGE.evaluate(note))
+    PAGE.mouse.move(500, 1000 - PAGE.evaluate(note) - 2)
+    wait("back", lambda: PAGE.evaluate(box, "#bar")[1] == 1000 - PAGE.evaluate(note))
+    PAGE.keyboard.press("h")
+    go("mapping.html#keys")
+    choose("top")
+    for path, what in pages:
+        go(path)
+        assert PAGE.evaluate(box, "#bar")[0] == 0 and abs(PAGE.evaluate(box, what)[0] - PAGE.evaluate(box, "#bar")[1]) <= 1, path
 
 
 def test_inserts_go_round_three_views():
@@ -428,10 +544,20 @@ def test_cubase_cs_has_its_own_bar():
         u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         go("mixer.html")
         wait("strips", lambda: PAGE.locator(".strip").count() == 8)
-        assert look(0) == "screen inserts plug-in cs fader" and look(1) == "screen cs inserts plug-in fader", (look(0), look(1))
+        assert look(0) == "screen inserts plug-in fader" and look(1) == "screen cs inserts plug-in fader", (look(0), look(1))
         assert "CS" not in PAGE.locator(".strip").first.locator(".ins .bhead").inner_text() and bar(0).inner_text() == "CUBASE CS"
-        pos = PAGE.evaluate("() => { const s = document.querySelector('.strip'); return [s.querySelector('.csb').getBoundingClientRect().bottom, s.querySelector('.foot').getBoundingClientRect().top]; }")
-        assert abs(pos[0] - pos[1]) <= 1, pos                       # always in sight, whatever is scrolled above it
+        # after the inserts: in the flow, right under the strip's last part
+        gap = "() => { const L = [...document.querySelector('.strip .izone').children], n = L.length; return [L[n - 1].matches('.csb'), Math.round(L[n - 1].getBoundingClientRect().top - L[n - 2].getBoundingClientRect().bottom)]; }"
+        assert PAGE.evaluate(gap) == [True, 0]
+        for k in "tde":
+            PAGE.keyboard.press(k)
+        bars = PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.bhead')].slice(1).map(b => [b.innerText.split('\\n')[0].trim(), Math.round(b.getBoundingClientRect().top)])")
+        assert [b[0] for b in bars] == ["PRE", "FILTERS", "DYNAMICS", "EQ", "CUBASE CS"] and [b[1] - a[1] for a, b in zip(bars, bars[1:])] == [28] * 4, bars
+        for k in "tde":
+            PAGE.keyboard.press(k)
+        to_cubase.clear()                                          # IN, open or closed, asks Cubase for its bypass
+        PAGE.locator(".strip").first.locator(".csb [data-bypass]").click()
+        wait("IN", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 1]])
         to_cubase.clear()
         bar(0).click()
         wait("asked", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 0]])
@@ -444,7 +570,7 @@ def test_cubase_cs_has_its_own_bar():
         for close in (lambda: bar(0).click(), lambda: z.locator(".shut [data-cs]").first.click(), lambda: z.locator('.ins [data-slot="1"]').click()):
             to_cubase.clear()
             close()
-            wait("back to slot 1", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 1, 0]])
+            wait("back to it", lambda: [m[5:8] for m in sent(0x1D)] in ([[0, 127, 0]], [[0, 1, 0]]))
         # DYNAMICS and EQ come back as they were: DYNAMICS folded, and the EQ, whose IN is off, opened by hand
         plug = "28~450~-12.0 dB~Comp Threshold|2~500~0.0 dB~HF Gain|b22~1|b10~0"
         folds = "() => ['dynb', 'eqb'].map(c => document.querySelector('.strip .' + c).classList.contains('folded'))"
@@ -454,7 +580,7 @@ def test_cubase_cs_has_its_own_bar():
         PAGE.keyboard.press("d")
         wait("as set", lambda: PAGE.evaluate(folds) == [True, False])
         u.on_midi(sx(0x38, 0x52, 0, 0, *T(cube)))
-        wait("bars", lambda: z.locator(".shut .bhead").count() == 2 and z.locator(".dynb, .eqb").count() == 0)
+        wait("bars", lambda: z.locator(".shut .bhead").count() == 4 and z.locator(".dynb, .eqb").count() == 0)
         u.on_midi(sx(0x38, 0x52, 0, 1, *T(plug)))
         wait("as they were", lambda: z.locator(".dynb").count() == 1 and PAGE.evaluate(folds) == [True, False])
         PAGE.keyboard.press("d")
@@ -462,11 +588,11 @@ def test_cubase_cs_has_its_own_bar():
         wait("open again", lambda: z.locator(".cszone").count() == 1)
         PAGE.click("#mixOptions > summary")
         to_cubase.clear()
-        PAGE.click('[data-opt="cs"][data-val="hide"]')             # hidden: none stays open
-        wait("both closed", lambda: sorted(m[5:8] for m in sent(0x1D)) == [[0, 1, 0], [1, 1, 0]])
+        PAGE.click('[data-show="cs"]')             # hidden: none stays open
+        wait("both closed", lambda: sorted(m[5:8] for m in sent(0x1D)) == [[0, 127, 0], [1, 127, 0]])
         world()
         wait("gone", lambda: PAGE.locator(".csb").count() == 0 and look(0) == "screen inserts plug-in fader")
-        PAGE.click('[data-opt="cs"][data-val="show"]')
+        PAGE.click('[data-show="cs"]')
         wait("back", lambda: PAGE.locator(".csb").count() == 8)
         PAGE.keyboard.press("Escape")
     finally:
@@ -487,7 +613,7 @@ def test_the_bar_below_the_mixer():
                 PAGE.click("#moreMenu > summary")
             PAGE.click("#mixOptions > summary")
         options()
-        PAGE.click('[data-opt="bar"][data-val="bottom"]')
+        PAGE.click('[data-bar="bottom"]')
         low = PAGE.evaluate(where)
         assert low[1][0] == 0 and abs(low[0][0] - low[1][1]) <= 1 and low[0][1] == top[1][1], (top, low)
         go("mixer.html")
@@ -496,8 +622,7 @@ def test_the_bar_below_the_mixer():
         options()
         box = PAGE.evaluate("() => { const e = document.querySelector('#moreMenu[open] .menu') || document.querySelector('#mixOptions .pop'), r = e.getBoundingClientRect(); return [r.top, r.bottom, document.getElementById('bar').getBoundingClientRect().top]; }")
         assert box[0] >= 0 and box[1] <= box[2] + 6, box
-        PAGE.screenshot(path="/tmp/sess/low%d.png" % w)
-        PAGE.click('[data-opt="bar"][data-val="top"]')
+        PAGE.click('[data-bar="top"]')
         assert PAGE.evaluate(where) == top
     PAGE.set_viewport_size({"width": 1900, "height": 1100})
 
@@ -513,7 +638,7 @@ def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
         for wide in (False, True):
             PAGE.set_viewport_size({"width": 1900, "height": 1200})
             go("mixer.html")
-            wait("the EQ's last row", lambda: "IN / OUT" in PAGE.inner_text("#strips"))
+            wait("the EQ's last row", lambda: "OUTPUT" in PAGE.inner_text("#strips"))
             if wide:
                 PAGE.keyboard.press("w")
             PAGE.locator(".strip").nth(1).locator(".izone").hover(position={"x": 3, "y": 60})      # beside the knobs: over one, the wheel turns it
@@ -581,7 +706,7 @@ def test_every_strip_draws_every_knob():
                 PAGE.keyboard.press("w")
                 PAGE.wait_for_timeout(300)
             a, b = PAGE.evaluate(js)
-            assert a["dashed"] == 0 and b["dashed"] == a["holes"] - 2 and a["holes"] == b["holes"], (a, b)
+            assert a["dashed"] == 7 and b["dashed"] == a["holes"] - 2 and a["holes"] == b["holes"], (a, b)
             assert a["lines"] == b["lines"], (wide, a["lines"], b["lines"])
     finally:
         world()
@@ -618,12 +743,11 @@ def test_the_bar_never_cuts_anything_off():
             PAGE.wait_for_timeout(200)
             assert not PAGE.evaluate(CUT_OFF), (path, w, PAGE.evaluate(CUT_OFF))
         assert PAGE.locator("#aboutBtn").count() == 1
-        PAGE.locator("#moreMenu > summary").click()               # what moved still works from the menu
-        PAGE.locator("#aboutBtn").click()
+        about()                                                   # what moved still works from the menu
         wait("About", lambda: PAGE.locator("#about").count() == 1)
         PAGE.keyboard.press("Escape")
         PAGE.set_viewport_size({"width": 1920, "height": 900})
-        wait("back in the bar", lambda: PAGE.locator("#bar > #aboutBtn").count() == 1)
+        wait("back in the bar", lambda: PAGE.locator("#moreMenu #aboutBtn").count() == 0)
 
 
 def test_start_and_stop_are_on_every_page():
@@ -633,7 +757,7 @@ def test_start_and_stop_are_on_every_page():
 
 
 # values whose box meets the next one, or whose number and unit don't fit in their box
-CLASH = """() => { const v = [...document.querySelectorAll('.vw')].map(e => { const b = e.getBoundingClientRect(), c = [...e.children].map(x => x.getBoundingClientRect());
+CLASH = """() => { const v = [...document.querySelectorAll('.vw')].filter(e => e.offsetWidth).map(e => { const b = e.getBoundingClientRect(), c = [...e.children].map(x => x.getBoundingClientRect());
           return [b.left, b.right, b.top, e.textContent, c[0].left < b.left + 1 || c[c.length - 1].right > b.right - 1]; });
           return v.filter((a, i) => a[4] || v.some((b, j) => i !== j && Math.abs(a[2] - b[2]) < 8 && a[0] < b[0] && a[1] > b[0] - 1)).map(a => a[3]); }"""
 
@@ -657,9 +781,9 @@ def test_values_show_their_unit_in_the_box():
                 got = PAGE.evaluate("k => [...document.querySelector('.strip [data-knob=\"' + k + '\"]').closest('.cell').querySelector('.vw').children].map(e => e.textContent).join('|')", k)
                 assert got == want, (k, got, want)
             assert not PAGE.evaluate(CLASH), (wide, PAGE.evaluate(CLASH))
-            bars = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.ins .bhead, .izone .bhead')].map(h => { const r = h.getBoundingClientRect(), b = h.querySelector('b').getBoundingClientRect();
+            bars = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.ins .bhead, .izone > .block:not(.folded) > .bhead')].map(h => { const r = h.getBoundingClientRect(), b = h.querySelector('b').getBoundingClientRect();
               return [b.top - r.top, r.bottom - b.bottom, h.nextElementSibling.getBoundingClientRect().top - r.bottom, r.width]; })""")
-            assert len(bars) == 3, bars
+            assert len(bars) == 4, bars
             for top, under, gap, w in bars:
                 assert abs(top - under) <= 1 and abs(gap - bars[0][2]) <= 1 and w == bars[0][3], bars
         dots = PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.rlab')].filter(e => /GATE|^LF/.test(e.textContent)).map(e => getComputedStyle(e.querySelector('i')).backgroundColor)")
@@ -779,7 +903,9 @@ def test_a_note_covers_nothing():
 
 def test_about_and_diagnostics():
     go("index.html")
-    PAGE.click("#aboutBtn")
+    assert PAGE.locator(".brand").count() == 0 and not PAGE.locator("#aboutBtn").is_visible()     # the window's title says SSL Bridge
+    about()
+    assert PAGE.locator("details[open]").count() == 0
     wait("diagnostics", lambda: "bridge v" in PAGE.inner_text("#about .adiag"), 8)
     text = PAGE.inner_text("#about .adiag")
     assert "Errors caught" in text and "USB UF8" in text

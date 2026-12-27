@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. The quickest way to the details we need: in the SSL Bridge app, **About > Copy diagnostics**, then paste below. It leaves out track and plug-in names, serial numbers and paths, and the app shows you exactly what it copies.
+        Thanks for reporting. The quickest way to the details we need: in the SSL Bridge app, **Options > About > Copy diagnostics**, then paste below. It leaves out track and plug-in names, serial numbers and paths, and the app shows you exactly what it copies.
   - type: textarea
     id: what
     attributes:
@@ -22,7 +22,7 @@ body:
   - type: textarea
     id: diagnostics
     attributes:
-      label: Diagnostics (About > Copy diagnostics)
+      label: Diagnostics (Options > About > Copy diagnostics)
       render: text
     validations:
       required: true

@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.48.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.49.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -121,7 +121,7 @@ Don't delete `cubase/Live/`: it's how the app updates the scripts in Cubase's fo
 
 Look in [Troubleshooting](docs/troubleshooting.md) first. Then
 [open an issue](https://github.com/sdmeyer/ssl-cubase-bridge/issues/new/choose) with
-**About > Copy diagnostics** from the app pasted in: it has the versions and the log, with
+**Options > About > Copy diagnostics** from the app pasted in: it has the versions and the log, with
 nothing personal.
 
 ## Contributing

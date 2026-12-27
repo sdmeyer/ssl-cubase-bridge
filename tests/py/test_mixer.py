@@ -212,6 +212,23 @@ def test_quick_rereads_after_a_load():
         u8.midi = was
 
 
+def test_what_the_uc1_has_no_knob_for():
+    """0x56: the order of the parts, what feeds the side-chain, PRE's values, the insert behind Cubase Channel"""
+    u8, sent = build()["uf8"], []
+    try:
+        u8.on_midi(sx(0x38, 0x56, 6, 2, *T("p~3|o~EFD~F|48~200~10.0~Mic|50~x~0.0|b48~1|b50~0")))
+        m = _strip(6)
+        assert (m["order"], m["sc"], m["behind"]) == ("EFD", "F", 3) and m["more"]["controls"]["48"][:2] == [0.2, "10.0"] and m["more"]["keys"] == {"48": True, "50": False}, m["more"]
+        u8.on_midi(sx(0x38, 0x56, 6, 2, *T("o~EEE~")))                 # not an order
+        assert _strip(6)["order"] == "" and _strip(6)["behind"] == 127
+        was, u8.midi = u8.midi, lambda b: sent.append(list(b[4:8]))
+        mixer._act("cs", {"open": True}); mixer._act("cs", {"open": False})
+        u8.midi = was
+        assert sent == [[0x1D, 0, 0, 2], [0x1D, 0, 0, 3]], sent
+    finally:
+        u8.on_midi(sx(0x38, 0x56, 6, 2))
+
+
 def test_cubase_cs_holds_the_uc1():
     """the selected track's Cubase CS open, with the page open: the UC1 stays on Cubase's channel"""
     S = build()

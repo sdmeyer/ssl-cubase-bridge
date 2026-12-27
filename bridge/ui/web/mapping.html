@@ -10,13 +10,18 @@
 </head>
 <body class="mapping">
 <header id="bar">
-  <span class="brand">SSL Bridge</span>
   <nav class="sections" id="sections" aria-label="Sections">
     <a href="index.html">Controllers</a><a href="mixer.html">Mixer</a><a data-sec="daw" href="#keys">DAW Control</a><a data-sec="instruments" href="#instruments">Instruments</a><a data-sec="midicc" href="#midicc">MIDI CC</a>
   </nav>
   <nav class="subnav" id="subnav" aria-label="DAW Control" hidden>
     <a data-sub="keys" href="#keys">Key Mapping</a><a data-sub="plugins" href="#plugins">Plugins</a>
   </nav>
+  <details id="optMenu" class="barmenu" data-fold="80">
+    <summary title="This bar, About">Options</summary>
+    <div class="menu">
+      <div class="mrow" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2"><button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>
+    </div>
+  </details>
   <span id="saveState"></span>
   <span class="pill" id="runPill"><i id="dot"></i><span id="runText">Bridge…</span></span>
 </header>

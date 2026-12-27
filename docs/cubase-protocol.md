@@ -49,6 +49,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `53` | mixer_send_dest | `n <text>` | the app's Mixer: where send n goes |
 | `54` | mixer_eq | `<EQ bytes>` | the app's Mixer: the shown insert's EQ, as SysEx 11 to the UF1 |
 | `55` | mixer_mode | `plugin` | the app's Mixer: PLUGIN mode on (1, plug-in controls) or off (0, sends) |
+| `56` | mixer_more | `slot <p~slot|o~FDE~sc|knob~value~text~name|bK~on|...>` | the app's Mixer: the insert behind Cubase Channel, the order of the strip's filters, EQ and dynamics (then those in the side-chain), its input and output stages (knobs 48-51, switches 48-54) |
 | `58` | pm_more | `<text>` | the last plug-in-list line goes on |
 | `5A` | pm_loaded | `slot ok <text>` | a plug-in load into the strip's slot: done (1) or not (0), and what Cubase said |
 | `5B` | pm_list_begin |  | Cubase's plug-in list (its Plugin Manager collections) begins |
@@ -71,7 +72,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-5) and its kind (0 keys, 1 channel strip) |
 | `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
 | `1C` | mixer_on | `on fresh` | the app's Mixer page is open (1) or closed (0), told again every 3 s while open; fresh 1: send everything again |
-| `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0), bypass it on / off (1); slot 0: Cubase Channel, 127: back to the first plug-in |
+| `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0), bypass it on / off (1); slot 0: Cubase Channel, 127: back to the insert before it; action 2 / 3: Cubase Channel on every track / on none |
 | `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
 | `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan, a send (field 0-9), mute, solo or select (10-12) |
 | `25` | pm_load | `slot <uid>` | put that plug-in into the strip's insert slot (Cubase's Plugin Manager) |

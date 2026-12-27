@@ -15,11 +15,11 @@
   the shared library (`library/scans/*.txt` is ignored by git). The library keeps each
   plug-in's controls, with no track names. Your `settings.json`, maps, scans, sessions and
   Cubase's key commands stay in your folder and out of git.
-- **The update check** (on by default, About in the app turns it off) asks GitHub once a day
+- **The update check** (on by default, Options > About in the app turns it off) asks GitHub once a day
   for the newest release of this project. The request carries nothing about you, your setup or
   your projects; GitHub sees your IP address, as with any web request. Offline, nothing
   happens. See `bridge/ui/appinfo.py`.
-- **Copy diagnostics** (About in the app) copies versions, macOS, which controllers are
+- **Copy diagnostics** (Options > About in the app) copies versions, macOS, which controllers are
   connected, the Cubase scripts' state, counts of caught errors (where and what type, never
   their text) and recent log lines. Only kinds of log line known to
   hold no track, plug-in or file names, serial numbers or paths are copied; the rest are counted. The app shows the

@@ -51,5 +51,10 @@ for (const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,
 const dec=m=>m[0]===0xF0?('sx '+m.slice(4,-1).map((x,i)=>i>1&&x>=32&&x<127?String.fromCharCode(x):x.toString(16)).join(' ')):m.map(x=>x.toString(16)).join(' ');
 // Cubase's "channel strip before the inserts" (a channel's own); absent until a case sets it, as on a Cubase without it
 const stripPre=v=>{const ps=O[bases[cur]].params, p=ps.find(p=>p.tag===4120); if(p) p.v=v; else ps.push(mkp('channelStripsPreInserts',4120,v));};
-module.exports={stripPre,pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
+// the channel's own pre-filter and strip (its EQ in slot 3), as Cubase lists them; added by the cases that need them
+const cubeStrip=()=>{ const slot=(n,on,kids)=>obj(String(n),[mkp('On',4098,on),mkp('Bypass',4102,0)],kids);
+  const pre=obj('Input Filter',[mkp('Bypass',4207,0)]), eq=obj('EQ',[mkp('Bypass',4204,0)]), s3=slot(3,1,[eq]);
+  const strip=obj('Strip',[mkp('Bypass',4096,0)],[slot(1,0),slot(2,0),s3,slot(4,0)]);
+  O[bases[cur]].kids.push(pre,strip); return {pre,strip,eq,slot:s3,comp:O[strip].kids[1]}; };
+module.exports={stripPre,cubeStrip,pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
 const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

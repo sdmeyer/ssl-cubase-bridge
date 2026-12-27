@@ -45,9 +45,3 @@
   }
   layout();
 })();
-
-// the View menu closes on a click anywhere else
-document.addEventListener('click', function (e) {
-  var d = document.getElementById('viewMenu');
-  if (d && d.open && !d.contains(e.target)) d.open = false;
-});

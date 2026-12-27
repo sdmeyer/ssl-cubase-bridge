@@ -145,7 +145,7 @@ this folder installs, the app asks for Reload Scripts. See `bridge/services/scri
 
 ## Contributing
 
-Issues and pull requests are welcome: bug reports (with **About > Copy diagnostics** from the
+Issues and pull requests are welcome: bug reports (with **Options > About > Copy diagnostics** from the
 app), scans of plug-ins that map badly, new synth profiles and MIDI CC profiles. Please run
 `python3 tests/run.py` before opening a pull request, and keep anything personal (track names,
 scans of your projects, paths) out of it.

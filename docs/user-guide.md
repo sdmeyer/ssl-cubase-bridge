@@ -112,12 +112,13 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   without the scripts, a new version. × hides a note. [Troubleshooting](troubleshooting.md)
   explains each one.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
-- **About** (top bar, or More): the version, the once-a-day check for new versions (on by default; it
+- **Options** (on every page) puts the **menu bar** at the top or the bottom of the window, for the whole
+  app, and has **About SSL Bridge**: the version, the once-a-day check for new versions (on by default; it
   asks GitHub and sends nothing about you), and **Copy diagnostics** for a bug report, which
   shows exactly what it copies.
-- **View > Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).
-- **View > Hide this bar** (or press H) for a clean recording; move the pointer to the
-  top edge to bring it back.
+- **Options > Order** (Controllers): drag UF8 / UF1 / UC1 to rearrange them (remembered).
+- **Options > Hide this bar** (Controllers; or press H) for a clean recording; move the pointer to
+  its edge of the window to bring it back.
 - Display only for now: clicking the on-screen controls does nothing.
 
 The bridge serves the mirror on this Mac only, at `http://127.0.0.1:8760`, so a
@@ -220,18 +221,26 @@ treat it.
   (each with its power button), and the heading alone.
 - **Cubase CS** is the track's own Cubase channel, under a bar of its own, closed to start with: its
   pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its four-band EQ (gain,
-  frequency and Q, each band with its on switch), with the EQ curve. The bar sits after the inserts, or
-  before them on a track whose channel strip is set to pre-inserts in Cubase. Opening it selects the track
+  frequency and Q, each band with its on switch), with the EQ curve. The bar sits right after the strip's
+  other sections, or before the inserts on a track whose channel strip is set to pre-inserts in Cubase. Opening it selects the track
   and puts the **UC1** on Cubase's channel (the bus compressor's section stays on the bus compressor);
-  DYNAMICS and EQ fold to their bars meanwhile. Closing it, clicking one of those bars or picking an insert
-  goes back to the plug-in shown before, on the UC1 too, with DYNAMICS and EQ as they were. (Cubase gives
+  the other sections fold to their bars meanwhile. **IN** on the bar switches all of Cubase's channel on or off
+  (its pre-filter, channel strip and EQ together); it is dark while nothing in it is in use, and pressing it
+  then switches the EQ's four bands on. **Cubase CS** in the top bar (key **C**) opens or closes it on every
+  strip. Closing it, clicking one of those bars or picking an insert
+  goes back to the plug-in shown before, on the UC1 too, with the sections as they were. (Cubase gives
   scripts its channel EQ and pre-filter, not the channel strip's gate, compressor or other modules.)
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
-    strip, at most three knobs or switches to a row:
-    dynamics (compressor and gate, each with its switches in the row below; DYN IN in the
-    heading) above the EQ (filters, HF, HMF, LMF, LF with BELL keys, then IN / OUT; E / G and
-    EQ IN in the heading). Any other plug-in uses its UC1 map, so its controls land on the same
+    strip, at most three knobs or switches to a row, in sections with a bar each:
+    **PRE** (input trim, and for the plug-ins that have them the preamp's gain and impedance with their
+    switches, polarity and pad; closed to start with), **FILTERS** (high and low pass), **DYNAMICS**
+    (compressor and gate, each with its switches in the row below) and **EQ** (HF, HMF, LMF, LF with
+    BELL keys, then output level, trim and width; E / G in the heading). IN is in each heading.
+    **PRE comes first and the other three follow the signal**: a strip puts FILTERS, DYNAMICS and EQ in
+    the order its own plug-in processes them, read from its routing (the UC1's ROUTING), and moves them
+    when you change it. **S/C** beside a name means the section feeds the dynamics' side-chain, not the
+    sound. A plug-in that says nothing about its order shows filters, dynamics, EQ. Any other plug-in uses its UC1 map, so its controls land on the same
     knobs: a compressor on the compressor's knobs (and its other controls in rows below), an EQ
     on the EQ's, an effect as rows named after its own parameters. A plug-in with no UC1 map
     asks you to map it. Every strip draws every knob's and switch's place, with a dashed outline
@@ -246,15 +255,14 @@ treat it.
   - **PLUGIN off: the sends**, two to a row with where each goes, as many as the track with the
     most sends uses (up to eight). Drag one to set its level.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
-    below always shows. **Dynamics** and **EQ** in the top bar (or a click on a section's
-    heading) show or hide that section on every strip; keys **D** and **E** do the same, and
-    **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
-    switched off (DYN IN or EQ IN out) folds by itself and opens again when it's switched on;
-    click its heading to open it anyway. The DYNAMICS and EQ headings are always there, and every DYNAMICS section is as tall as the tallest, so the EQ headings
-    share a line across the strips. The knob areas scroll together: the wheel over any strip moves
+    below always shows. **Pre**, **Filters**, **Dynamics** and **EQ** in the top bar (or a click on a
+    section's heading) open or fold that section on every strip, wherever it sits; keys **P**, **T**,
+    **D** and **E** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
+    switched off (its IN out) folds by itself and opens again when it's switched on;
+    click its heading to open it anyway. Every section is as tall as the tallest of its kind, so strips in the same order line up. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most and none from 100 up, with the unit beside the
     number in the same box (5.5 kHz; a word such as OUT
-    shows alone). A raised light bar heads each of INSERTS, DYNAMICS and EQ. The value of the
+    shows alone). A raised light bar heads each section. The value of the
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
@@ -270,8 +278,8 @@ treat it.
   **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
   (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
   knob) or nowhere. The app remembers these too.
-  Under **Layout**, Options also puts the **top bar** at the top or the bottom of the Mixer, and shows or
-  hides **Cubase CS** and the **EQ graphs**.
+  Under **Show**, Options shows or hides **PRE**, **FILTERS**, the **EQ graphs**, **Cubase CS** and the
+  **plug-in colors** (the key to the insert boxes' colours, in the bar after Options).
   **Screens** in Options puts the screens at the top of the strips or **above the fader**, over the
   pan knob. Above the fader, the track's colour and name go to the top of the strip or below the
   fader, so that they are never next to the screen.

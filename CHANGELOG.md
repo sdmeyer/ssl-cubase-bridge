@@ -3,6 +3,16 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.49.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload
+  Scripts). The Mixer's strips **follow the signal**: FILTERS, now a section of its own, DYNAMICS and EQ
+  sit in the order each plug-in processes them, read from its routing, with S/C on what feeds the
+  side-chain. A new **PRE** section comes first (trim, preamp, impedance, polarity, pad: what the plug-in
+  has), closed to start with. Output level, trim and width share a row under the EQ. **Cubase CS** sits
+  right under the other sections, open or closed, and has an **IN**. The bar has **Pre** (P), **Filters**
+  (T) and **Cubase CS** (C) buttons for every strip at once. Options shows or hides PRE, FILTERS and the
+  plug-in colors, which are now beside it. The **menu bar's place** (top or bottom) holds on every page.
+  The app's name is gone from the bar, and **About** is in Options, which every page now has. Fixed: a
+  hidden bar on Controllers didn't come back when the pointer reached the edge.
 - v0.48.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload
   Scripts). In the Mixer, Cubase's own channel has **a bar of its own, Cubase CS**, instead of a switch on
   INSERTS. It is closed to start with and sits before or after the inserts as each track has it in Cubase.

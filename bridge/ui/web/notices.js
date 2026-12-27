@@ -110,13 +110,18 @@
     }).catch(function () { body.appendChild(el('p', 'anote', 'About is shown in the SSL Bridge app.')); });
   }
 
+  // About, at the end of the page's Options menu
   function addButton() {
     var bar = document.getElementById('bar');
     if (!bar || document.getElementById('aboutBtn')) return;
-    var b = el('button', 'aboutbtn', 'About'); b.id = 'aboutBtn'; b.dataset.fold = '80'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
-    b.onclick = openAbout;
-    var at = document.getElementById('moreMenu') || bar.querySelector('.pill');
-    if (at) bar.insertBefore(b, at); else bar.appendChild(b);
+    var menu = document.querySelector('#mixOptions .pop, #viewMenu .menu, #optMenu .menu');
+    if (!menu) return;
+    var row = el('div', 'aboutrow'), b = el('button', '', 'About SSL Bridge'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
+    b.onclick = function () {
+      document.querySelectorAll('#bar details[open]').forEach(function (m) { m.open = false; });
+      openAbout();
+    };
+    row.appendChild(b); menu.appendChild(row);
   }
 
   function start() {

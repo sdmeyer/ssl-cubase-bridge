@@ -115,6 +115,8 @@ for _round in range(2):
                 go("UC1 knob %02X" % k, S["uc1"].on_event, "k", k, v)
 if "uf8" in S:
     go("layer", S["uf8"].set_layer, 1)
+if "uf1" in S:                                     # the clock as Cubase sends it, after the random ones
+    go("clock", S["uf1"].on_midi, harness.sx(C.UNITS["UF1"], 0x08, *[ord(c) for c in " 17. 3. 2. 45"]))
 time.sleep(1.2)
 st = json.loads(mirror.snapshot()[0])
 st["bridge"]["started"] -= 60

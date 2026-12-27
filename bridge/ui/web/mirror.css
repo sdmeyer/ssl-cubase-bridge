@@ -42,7 +42,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #bar { height: var(--barh); display: flex; align-items: center; gap: 10px; padding: 0 14px;
   background: var(--bar); border-bottom: 1px solid var(--line); user-select: none; }
 body.barHidden #bar { position: fixed; top: calc(-1 * var(--barh)); left: 0; right: 0; z-index: 5; transition: top .15s; }
-body.barHidden #bar:hover, body.barHidden.peek #bar { top: 0; }
+body.barHidden #bar:hover { top: 0; }
+body.barHidden #bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 6px; }     /* the strip at the window's edge that brings it back */
 #status { min-width: 0; }
 #dot { width: 9px; height: 9px; border-radius: 50%; background: #666; display: inline-block; }
 #dot.on { background: #3cc45a; box-shadow: 0 0 6px #3cc45a; }
@@ -54,7 +55,6 @@ button:disabled { opacity: .4; cursor: default; }
 .btnlink { color: var(--text); text-decoration: none; background: var(--ctl); border: 1px solid var(--line-strong);
   border-radius: 6px; padding: 5px 11px; white-space: nowrap; }
 .btnlink:hover { background: var(--ctl-hover); }
-.brand { font-weight: 700; font-size: 14px; color: #fff; letter-spacing: .01em; white-space: nowrap; margin-right: 4px; }
 .sections { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
 .sections a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 6px; white-space: nowrap; font-weight: 500; }
 .sections a:hover { color: #fff; background: var(--line-soft); }
@@ -152,7 +152,7 @@ label { color: var(--text); }
 #bar .sep.away { display: none; }
 .pill .pnote { color: var(--muted); font-weight: 400; }
 body.mixer .pill.noted #statusText, .pill.noted #runText { display: none; }      /* the green light says the bridge runs */
-body.tight1 .brand, body.tight2 .pill > :not(#dot) { display: none; }
+body.tight2 .pill > :not(#dot) { display: none; }
 body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13px; }
 body.tight3 #mixTransport .tk { display: none; }
 body:not(.mapping) #moreMenu { margin-left: 0; }
@@ -164,7 +164,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .sections a { padding: 8px 12px; }
 #bar .chk { white-space: nowrap; }
 
-/* the bar's menus: View (the controllers' order, hiding the bar) and More (bar.js) */
+/* the bar's menus: Options and More (bar.js) */
 .barmenu { position: relative; }
 .barmenu > summary { list-style: none; min-height: var(--ctlh); padding: 0 30px 0 14px; display: inline-flex; align-items: center;
   border-radius: 7px; background: var(--ctl); border: 1px solid var(--line-strong); box-shadow: var(--sh1); cursor: pointer; white-space: nowrap;
@@ -190,9 +190,9 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .notice .nlink, #about a { color: #c2a8ff; }
 .nx { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; box-shadow: none; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .nx:hover { color: var(--text); background: var(--hover); }
-.aboutbtn { height: var(--ctlh); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--ctl);
-  color: var(--text); font: inherit; cursor: pointer; flex: none; }
-.aboutbtn:hover { background: var(--ctl-hover); }
+.aboutrow { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.barmenu .menu > .aboutrow { margin-top: 0; }
+#bar .aboutrow button { width: 100%; min-height: 30px; white-space: nowrap; }
 #about { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
 #about .acard { width: min(680px, 92vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--card);
   border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--sh2); }
@@ -211,4 +211,30 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #about .abtn.primary { background: var(--sel); border-color: var(--sel); }
 #about .abtn:disabled { opacity: .5; cursor: default; }
 #about .asaid { color: var(--muted); font-size: 12.5px; }
-body.render #notices, body.render #aboutBtn { display: none !important; }
+body.render #notices, body.render #optMenu { display: none !important; }
+
+/* a choice of two or three, side by side, in a menu */
+.pick2 { display: inline-flex; }
+#bar .pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
+#bar .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+#bar .pick2 button:last-child { border-radius: 0 6px 6px 0; }
+#bar .pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
+#bar .barmenu .pick2 button { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.barmenu .mrow > .pick2 { margin-left: auto; }
+
+/* the top bar at the foot of the window, on every page (bar.js): the page fills what's above it */
+body.barlow #bar { position: absolute; left: 0; right: 0; bottom: var(--noteh, 0px); box-sizing: border-box; border-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, .25); }
+body.barlow #rig, body.barlow #app, body.barlow #mixer, body.barlow #offline { top: 0; bottom: calc(var(--barh) + var(--noteh, 0px)); }
+body.barlow .barmenu .menu { top: auto; bottom: calc(100% + 8px); }
+body.barlow .keymenu .pop { top: auto; bottom: 48px; }
+body.barlow .toast { bottom: calc(var(--barh) + 22px); }
+body.barlow #sessPanel { top: auto; bottom: calc(var(--barh) + var(--noteh, 0px) + 6px); }
+body.barlow #transport { bottom: calc(var(--barh) + var(--noteh, 0px)); }
+body.barlow.playback #rig, body.barlow.playback #offline { bottom: calc(56px + var(--barh) + var(--noteh, 0px)); }
+body.barlow.barHidden #bar { position: fixed; top: auto; bottom: calc(var(--noteh, 0px) - var(--barh)); transition: bottom .15s; }     /* behind the notes, if any */
+body.barlow.barHidden #bar::after { top: auto; bottom: 100%; }
+body.barlow.barHidden #bar:hover { top: auto; bottom: var(--noteh, 0px); }
+body.barlow.barHidden #rig { bottom: var(--noteh, 0px); }
+body.barlow.barHidden #transport { bottom: var(--noteh, 0px); }
+body.barlow.barHidden.playback #rig { bottom: calc(56px + var(--noteh, 0px)); }
+body.barlow.render #rig { bottom: 0; }
