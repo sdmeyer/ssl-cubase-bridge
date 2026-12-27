@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.56.1: **Quality build**. The Mixer clears when the bridge stops: empty strips and no clock, as before Cubase is heard
+  from. **Security**: the app and the bridge answer only their own pages, no longer any other page on this Mac; other web
+  sites can't show the app's pages inside theirs or make requests in the background; scripts run only from the app's own
+  files, so a name from Cubase or a plug-in can never act as one; the update notice links only to this project's page.
+  Unused code and styles are gone, the release workflow uses its tools by exact version, and the guide's pictures are new.
+  The Cubase scripts are unchanged.
 - v0.56.0: **Tidier panels**: Options has room between its sections, every choice in it is the same width, and its words are
   shorter (Filter graphs: Off, One, Two; Screens and Names: Top, Bottom). The section buttons in the Mixer's menu bar are
   all one size. On every page what's picked looks alike, buttons in a group line up, and **Default** shows only once

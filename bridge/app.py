@@ -21,7 +21,7 @@ import subprocess
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))           # .../bridge
 ROOT = os.path.dirname(HERE)
@@ -283,6 +283,9 @@ def diagnostics_text():
                           "diag": bridge_diag(), "app_errors": oops.counts()})
 
 
+_prefs_lock = threading.Lock()
+
+
 def load_prefs():
     try:
         with open(PREFS) as fh:
@@ -291,8 +294,14 @@ def load_prefs():
         return {}
 
 
-def save_prefs(p):
-    _paths.write_json(PREFS, p)
+def set_prefs(new):
+    """what the pages may keep: the controllers' order, and the two switches in About"""
+    ok = {"order": lambda v: isinstance(v, list) and sorted(map(str, v)) == ["UC1", "UF1", "UF8"],
+          "update_check": lambda v: isinstance(v, bool), "autostart": lambda v: isinstance(v, bool)}
+    if not isinstance(new, dict) or not all(k in ok and ok[k](v) for k, v in new.items()):
+        raise ValueError("unknown setting")
+    with _prefs_lock:
+        _paths.write_json(PREFS, dict(load_prefs(), **new))
 
 
 # ---------------------------------------------------------------- mapping pages (Instruments, Plugins)
@@ -572,10 +581,7 @@ def _reinstall(before, out):
     return out
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
-
+class Handler(httpsec.Handler):
     def _json(self, obj, code=200):
         body = json.dumps(obj).encode()
         self.send_response(code)
@@ -610,7 +616,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
-        if not httpsec.host_ok(self.headers):          # a DNS name pointed at us (core/httpsec.py)
+        if not httpsec.may_read(self.headers):         # another web site, or a DNS name for us (core/httpsec.py)
             self.send_error(403)
             return
         if self._session("GET"):
@@ -779,12 +785,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": str(e)}, 400)
         elif path == "/api/prefs":
             try:
-                p = load_prefs()
-                p.update(json.loads(data or b"{}"))
-                save_prefs(p)
-            except Exception:
-                oops.note()
-            self._json({"ok": True})
+                set_prefs(json.loads(data or b"{}"))
+                self._json({"ok": True})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
         else:
             self.send_error(404)
 

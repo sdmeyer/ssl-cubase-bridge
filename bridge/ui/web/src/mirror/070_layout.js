@@ -110,6 +110,7 @@
     };
     es.onerror = function () {
       if (es.readyState === 2) setTimeout(connect, 2000);          // given up: try again
+      if (state) { ['uf8', 'uf1', 'uc1'].forEach(function (k) { state[k].online = false; }); render(); }      // dimmed, as unplugged
       if (appRuns) { status(false, ''); offlineText.textContent = 'Starting the bridge\u2026'; return; }
       status(false, '');
       offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start.' : 'The bridge isn\u2019t running.';

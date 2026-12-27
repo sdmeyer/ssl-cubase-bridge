@@ -1070,6 +1070,48 @@ def test_the_bars_buttons_are_one_height():
         u.on_midi(sx(0x38, 0x56, 0, 1))
 
 
+def test_names_from_cubase_never_run():
+    """a track, plug-in, control or send called like HTML shows as it is; a script that got in all the same doesn't run"""
+    u = build()["uf8"]
+    evil = '"><img src=x onerror=window.pwned=1><b>'
+    try:
+        PAGE.evaluate("() => { delete window.pwned; }")
+        go("mixer.html")
+        u.on_midi(sx(0x01, 0, *T(evil[:24]))); u.on_midi(sx(0x38, 0x39, 0, *T(evil)))
+        u.on_midi(sx(0x38, 0x51, 0, *T("1~comp~1~1~" + evil + "~")))
+        u.on_midi(sx(0x38, 0x53, 0, 0, *T(evil)))
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T("1~300~" + evil + "~" + evil)))
+        u.on_midi(sx(0x38, 0x55, 0, 0))
+        wait("shown as text", lambda: "<img" in PAGE.locator(".strip").first.inner_text())
+        PAGE.wait_for_timeout(300)
+        assert PAGE.locator("img").count() == 0 and PAGE.evaluate("() => window.pwned") is None
+        said = PAGE.evaluate("""() => new Promise(r => { document.addEventListener('securitypolicyviolation', e => r(e.effectiveDirective));
+          const d = document.createElement('div'); d.innerHTML = '<img src="x" onerror="window.pwned = 1">'; document.body.append(d); setTimeout(() => r('ran: ' + window.pwned), 1500); })""")
+        assert said.startswith("script-src") and PAGE.evaluate("() => window.pwned") is None, said
+    finally:
+        world()
+
+
+def test_the_mixer_clears_when_the_bridge_stops():
+    """stopped: eight empty strips, as before Cubase is heard from, no clock; your plug-in colours stay. Running again: all back"""
+    from ui import mirror
+    look = """() => ({ names: [...document.querySelectorAll('.strip.empty')].length, on: document.querySelectorAll('.strip button.box:not(.empty), .strip .knob[data-knob], .strip.sel, .strip .lamp .lit').length,
+      clock: document.querySelector('#mixTransport').classList.contains('none'), off: !document.querySelector('#offline').hidden, kind: getComputedStyle(document.documentElement).getPropertyValue('--k-strip') })"""
+    go("mixer.html")
+    wait("a session", lambda: PAGE.evaluate(look)["names"] < 8 and PAGE.evaluate(look)["on"] > 0)
+    before = PAGE.evaluate(look)
+    was = mirror.snapshot
+    def gone():
+        raise OSError("stopped")
+    try:
+        mirror.snapshot = gone
+        wait("cleared", lambda: PAGE.evaluate(look) == {"names": 8, "on": 0, "clock": True, "off": True, "kind": before["kind"]})
+        assert "Press Start" in PAGE.inner_text("#offline") and PAGE.locator(".strip").count() == 8
+    finally:
+        mirror.snapshot = was
+    wait("back", lambda: PAGE.evaluate(look) == before)
+
+
 def test_buttons_in_a_group_are_one_size():
     """the Mixer's section buttons, and each group in the panels at the right, on every page; one spelling of color"""
     groups = """() => ['#foldBar', '.obody .many', '.obody .pick2', '#order', '.skpills', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
@@ -1334,6 +1376,8 @@ def main():
     import ssl_bridge
     mirror.DIAG = lambda: ssl_bridge.diag(build())
     srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+    from core import httpsec
+    httpsec.PORTS += (srv.server_port,)      # the app's own page, on a port of the tests
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     BASE = "http://127.0.0.1:%d/" % srv.server_port

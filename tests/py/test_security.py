@@ -22,6 +22,13 @@ def test_host_and_origin_rules():
     assert not httpsec.host_ok(H(Host="evil.example:8760"))          # DNS rebinding
     assert not httpsec.host_ok(H(Host="127.0.0.1.evil.example"))
     assert httpsec.local_origin(H(Origin="http://127.0.0.1:8759")) == "http://127.0.0.1:8759"
+    assert httpsec.local_origin(H(Origin="http://127.0.0.1:9000", Host="127.0.0.1:9000")) == "http://127.0.0.1:9000"
+    for o in ("http://127.0.0.1:3000", "http://localhost", "http://localhost:80", "https://127.0.0.1:8759", "http://127.0.0.1:99999"):
+        assert httpsec.local_origin(H(Origin=o, Host="127.0.0.1:8760")) is None, o      # another program's page on this Mac
+        assert not httpsec.may_change(H(Origin=o, Host="127.0.0.1:8760")), o
+    assert httpsec.may_read(H(Host="127.0.0.1:8760")) and httpsec.may_read(H(Host="127.0.0.1:8760", Sec_Fetch_Site="same-site"))
+    assert httpsec.may_read(H(Host="127.0.0.1:8759", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="navigate"))     # a link to the page
+    assert not httpsec.may_read(H(Host="127.0.0.1:8760", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors"))   # <img src=".../events">
     for o in ("https://evil.example", "null", "http://127.0.0.1.evil.example", "file://", ""):
         assert httpsec.local_origin(H(Origin=o)) is None, o
     assert httpsec.may_change(H(Host="127.0.0.1:8760"))                  # curl, tests
@@ -67,6 +74,9 @@ def test_mirror_server():
     try:
         st, hd, body = _req(srv, "GET", "/state", Origin="http://127.0.0.1:8759")
         assert st == 200 and hd.get("Access-Control-Allow-Origin") == "http://127.0.0.1:8759"
+        assert hd["X-Content-Type-Options"] == "nosniff" and "Python" not in hd["Server"]
+        st, _, _ = _req(srv, "GET", "/events", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors")
+        assert st == 403
         st, hd, _ = _req(srv, "GET", "/state", Origin="https://evil.example")
         assert st == 200 and "Access-Control-Allow-Origin" not in hd    # other sites can't read it
         st, _, _ = _req(srv, "GET", "/state", Host="evil.example")
@@ -95,6 +105,16 @@ def test_app_server():
     try:
         st, hd, body = _req(srv, "GET", "/")
         assert st == 200 and b"<html" in body.lower()
+        csp = hd["Content-Security-Policy"]
+        assert hd["X-Frame-Options"] == "DENY" and "frame-ancestors 'none'" in csp and "script-src 'self' 'unsafe-eval';" in csp
+        had = app.load_prefs()
+        try:
+            for bad in (b'{"x":1}', b'[1]', b'{"order":["UF8"]}', b'{"update_check":"no"}', b'{'):
+                assert _req(srv, "POST", "/api/prefs", body=bad)[0] == 400 and app.load_prefs() == had, bad
+            assert _req(srv, "POST", "/api/prefs", body=b'{"order":["UC1","UF8","UF1"]}')[0] == 200
+            assert app.load_prefs()["order"] == ["UC1", "UF8", "UF1"]
+        finally:
+            app._paths.write_json(app.PREFS, had)
         st, _, body = _req(srv, "GET", "/api/softkeys")
         assert st == 200 and "vpots" in json.loads(body)
         st, _, _ = _req(srv, "GET", "/api/keys", Host="rebind.example:8759")
@@ -138,3 +158,16 @@ def test_library_has_no_project_names():
         with open(f) as fh:
             p = json.load(fh)
         assert "track" not in p and not str(p.get("scan", "")).endswith(".txt"), f
+
+
+def test_update_link_is_this_projects():
+    """the newest release's address becomes a link in the app: GitHub's page for this project, whatever the answer says"""
+    import io
+    from ui import appinfo as A
+    was = A.urllib.request.urlopen
+    try:
+        for url, want in ((A.RELEASES + "/tag/v9.0.0", A.RELEASES + "/tag/v9.0.0"), ("https://evil.example/x", A.RELEASES), ("javascript:alert(1)", A.RELEASES), (None, A.RELEASES)):
+            A.urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({"tag_name": "v9.0.0", "html_url": url}).encode())
+            assert A.fetch_latest()["url"] == want, url
+    finally:
+        A.urllib.request.urlopen = was

@@ -78,14 +78,15 @@ def fetch_latest(timeout=6):
                                                "User-Agent": "ssl-cubase-bridge-update-check"})
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_tls()) as r:
-            d = json.loads(r.read().decode("utf-8"))
+            d = json.loads(r.read(1 << 20).decode("utf-8"))
     except urllib.error.HTTPError as e:
         if e.code == 404:                            # GitHub answered: nothing released
             return None
         raise
     if d.get("draft") or d.get("prerelease") or not parse_version(d.get("tag_name")):
         return None
-    return {"tag": d["tag_name"], "url": d.get("html_url") or RELEASES,
+    url = str(d.get("html_url") or "")               # it becomes a link: this project's page or nothing else
+    return {"tag": d["tag_name"], "url": url if url.startswith(RELEASES) else RELEASES,
             "name": d.get("name") or d["tag_name"], "notes": (d.get("body") or "")[:4000]}
 
 

@@ -107,7 +107,7 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   Scripts** in Cubase, or restart it), then starts the bridge: through the
   background agent if it's installed (`./agent.sh install`), otherwise as part of
   the app (it stops when you quit the app).
-- **Stop** stops the bridge, whichever way it was started.
+- **Stop** stops the bridge, whichever way it was started. The Mixer then clears, until the bridge runs again.
 - Beside **Options**, Controllers says how many of the three controllers are connected, and when Cubase isn't open.
 - **Notes** in a line along the bottom of every page say when something needs you: SSL 360° running,
   a controller unplugged, Cubase running older copies of the scripts (reload them), Cubase open

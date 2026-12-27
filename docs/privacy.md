@@ -7,7 +7,9 @@
   recording, Start / Stop, saving keys, maps or settings) that comes from another web site,
   and refuse any request addressed to a DNS name rather than 127.0.0.1 or localhost (DNS
   rebinding). Other sites can't read the state (track names, plug-ins) either: the servers
-  only allow local pages to read their answers. A program running on the Mac can still use
+  only allow their own pages to read their answers (another program's page on this Mac counts as
+  another site), and they refuse requests a site makes in the background or from a frame around
+  the app's pages. Scripts run only from the app's own files. A program running on the Mac can still use
   them, as it could the rest of your account. See `bridge/core/httpsec.py`.
 - **Keyboard shortcuts** fire only when you press a key on the controllers, at most 64
   steps a key, waits of at most 5 seconds each.

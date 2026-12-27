@@ -1232,6 +1232,23 @@
   function online(on) {
     SSLBar.running(on);
     off.hidden = on;
+    if (!on) clear();
+  }
+  // the bridge is stopped: nothing on the strips is Cubase's any more, so they go back to how they start, as
+  // before Cubase is heard from (services/mixer.py: _strip)
+  function clear() {
+    if (state && state.stopped) return;
+    var kinds = state && state.mixer ? state.mixer.kinds : {}, strips = [];
+    for (var i = 0; i < 8; i++) {
+      var sends = [];
+      for (var n = 0; n < 8; n++) sends.push([0, '', '', false, false]);
+      strips.push({ name: '', colour: [0, 0, 0], number: '', vol: [0, ''], pan: [0.5, ''], sends: sends, inserts: [], shown: 127, controls: {}, keys: {}, eq: null,
+        more: { controls: {}, keys: {} }, order: '', sc: '', behind: 127, level: -60, gr: null, solo: false, cut: false, sel: false });
+    }
+    state = { stopped: true, mixer: { open: false, plugin_mode: true, strips: strips, load: null, catalogue: null, kinds: kinds }, uf8: { online: false, strips: [] }, transport: { lit: [], clock: '' } };
+    hotK = null; lastIn = {}; openAnyway = {}; lastPlug = {}; pend = {};
+    render();
+    paintTransport();
   }
   var es = null;
   function connect() {

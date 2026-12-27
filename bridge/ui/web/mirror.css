@@ -67,13 +67,11 @@ button:disabled { opacity: .4; cursor: default; }
 .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
   color: #dcdee2; white-space: nowrap; }
 .sep { width: 1px; height: 22px; background: var(--line-strong); }
-#orderLabel { color: var(--muted); }
 #order { display: flex; gap: 6px; }
 .chip { padding: 4px 10px; border-radius: 6px; background: var(--ctl); border: 1px solid var(--line-strong);
   cursor: grab; font-weight: 600; letter-spacing: .03em; }
 .chip.dragging { opacity: .4; }
 .chip.over { border-color: var(--cando); }
-.chk { color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; }
 #ctlStatus { color: var(--muted); font-size: 13px; white-space: nowrap; }
 #rig { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); display: flex;
   align-items: center; justify-content: center; gap: 0; }
@@ -128,8 +126,7 @@ body.render #rig { top: 0; bottom: 0; }
 #layers { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 13px; }
 #layers .lyr { display: inline-flex; align-items: center; gap: 4px; color: #dcdee2; }
 #layers select { font-size: 13px; padding: 0 26px 0 9px; background-position: right 8px center; }
-
-#bar label.chk, #bar button { white-space: nowrap; }
+#bar button { white-space: nowrap; }
 
 /* ---- controls: one size and look across the app (theme tokens in :root) */
 button, .btnlink { min-height: var(--ctlh); padding: 0 14px; border-radius: 7px; background: var(--ctl);
@@ -174,7 +171,6 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #moreMenu .menu .foldbar { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
 .sections a { padding: 8px 12px; }
 @media (max-width: 2250px) { .sections a { padding: 8px 10px; } }
-#bar .chk { white-space: nowrap; }
 
 /* Options (bar.js): the same panel at the right on every page. The Controllers and the Mixer draw beside it where the
    window can hold both; otherwise it lies over the page */
@@ -209,8 +205,6 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .ofold summary::after { content: ""; width: 6px; height: 6px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 .ofold[open] summary { margin-bottom: 8px; } .ofold[open] summary::after { transform: rotate(45deg); }
 .obody p.hint { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
-.obody .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; line-height: 1.35; white-space: normal; }
-.obody .chk input { margin: 2px 0 0; flex: none; }
 #order { display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .obody #recBtn { margin: 10px 0 12px; width: 100%; justify-content: center; }
 .obody .line.verline { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -232,8 +226,8 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .notice { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px 8px 14px;
   background: #26282c; border-top: 1px solid var(--line-strong); font-size: 13px; line-height: 1.4; }
 .notice .nic { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #8f939a; }
-.notice.warn { border-color: #b8862e; } .notice.warn .nic { background: #f0a030; }
 .notice.update { border-color: var(--sel); } .notice.update .nic { background: var(--pick); }
+.notice.warn { border-color: #b8862e; } .notice.warn .nic { background: #f0a030; }
 .notice .ntext { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
 .notice .nhelp { color: var(--muted); font-size: 12px; }
 .notice .nlink, #about a { color: var(--link); }

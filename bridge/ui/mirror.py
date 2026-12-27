@@ -19,7 +19,7 @@ import json
 import os
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 from core import oops
 from core import httpsec
@@ -655,10 +655,7 @@ def snapshot():
 
 # ------------------------------------------------------------------ server
 
-class _Handler(BaseHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
-
+class _Handler(httpsec.Handler):
     def _send(self, code, ctype, body):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -701,7 +698,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
-        if not httpsec.host_ok(self.headers):
+        if not httpsec.may_read(self.headers):
             self._send(403, "text/plain", b"forbidden")
             return
         if self._session("GET"):

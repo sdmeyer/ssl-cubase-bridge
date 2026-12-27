@@ -13,13 +13,41 @@ requests to 127.0.0.1. These checks keep the servers to the SSL Bridge pages the
   Mac can do as much as this server anyway.
 - CORS: the answer names the asking page's origin only when that is a local page, never "*",
   so other sites can't read the state (track names, plug-ins) either.
-- Request bodies are capped (MAX_BODY).
+- "Local page" means SSL Bridge's own two addresses (PORTS, or the port asked): another program's
+  page on this Mac (a development server, say) is another site too.
+- A GET another web site makes in the background (an image, a script, a stream) is refused; only
+  opening the page itself is let through.
+- The pages can't be shown inside another site's (frames), and run scripts only from here
+  (HEADERS), so text that comes from Cubase or a plug-in can never run as one.
+- Request bodies are capped (MAX_BODY), and a connection that says nothing is dropped.
 """
 
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+PORTS = (8759, 8760)               # the app, the bridge
 MAX_BODY = 4 * 1024 * 1024
+# (style: the pages set colours and angles on the elements they draw; eval: pywebview's own use)
+HEADERS = (("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer"),
+           ("Cross-Origin-Resource-Policy", "same-site"),
+           ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; "
+            "form-action 'none'; frame-ancestors 'none'"))
+
+
+class Handler(BaseHTTPRequestHandler):
+    """what both servers' answers share"""
+    timeout = 30                   # seconds for a connection to say something
+    server_version, sys_version = "SSLBridge", ""
+
+    def log_message(self, *a):
+        pass
+
+    def end_headers(self):
+        for k, v in HEADERS:
+            self.send_header(k, v)
+        super().end_headers()
 
 
 def _hostname(netloc):
@@ -44,9 +72,21 @@ def local_origin(headers):
         u = urlsplit(o)
     except ValueError:
         return None
-    if u.scheme in ("http", "https") and _hostname(u.netloc) in LOCAL_HOSTS:
+    try:
+        port = u.port
+        own = urlsplit("//" + (headers.get("Host") or "")).port
+    except ValueError:
+        return None
+    if u.scheme == "http" and _hostname(u.netloc) in LOCAL_HOSTS and (port in PORTS or port and port == own):
         return o
     return None
+
+
+def may_read(headers):
+    """a GET from here, or someone opening the page; not another web site's in the background"""
+    if not host_ok(headers):
+        return False
+    return (headers.get("Sec-Fetch-Site") or "").lower() != "cross-site" or (headers.get("Sec-Fetch-Mode") or "").lower() == "navigate"
 
 
 def may_change(headers):

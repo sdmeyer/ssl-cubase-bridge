@@ -108,8 +108,6 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; --g: var(--
 .izone.more, .sends.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
 .znote { color: #8f939a; font-size: 12px; padding: 4px 2px; }
-.zhead { display: flex; align-items: center; gap: 6px; height: 32px; flex: none; }
-.zhead .t { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .byp { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .scope { flex: none; width: 100%; height: auto; max-height: 64px; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
@@ -295,7 +293,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .slot.on:hover .rep, .slot.on:hover .rem, .slot.on:focus-within .rep, .slot.on:focus-within .rem { display: inline-flex; }
 
 /* v0.31: Cubase's own channel */
-.li.cube .n { font-weight: 700; }
 /* every label the same size; the value and its unit in one box, every box the same width, with room
    for -12.0 dB or 15.5 kHz */
 .cell .l, .pot .l { line-height: 13px; }
@@ -310,8 +307,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .cell { gap: 2px; justify-content: flex-start; }
 .hole { margin: 4.5px 0 0; }
 /* the insert boxes with CS (Cubase's own channel) beside them, like DYN IN */
-.boxrow { display: flex; align-items: center; gap: 6px; }
-.boxrow .boxes { flex: 1; min-width: 0; }
 /* F: the pan and fader area hidden on every strip; the knobs get the room */
 #strips.nofoot .foot { display: none; }
 /* a section heading with nothing under it (no dynamics to give, no EQ): kept so the lines match */

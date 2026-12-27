@@ -99,10 +99,6 @@ def vpot_pos_unipolar(v):
     return int(round(v * 100)) & 0xFF
 
 
-def vpot_pos_pan(pan):
-    """pan in -1..+1, drawn as a single line (Rea-Sixty's choice)."""
-    return vpot_pos_unipolar((min(1.0, max(-1.0, pan)) + 1.0) / 2.0)
-
 
 def vu_meter(levels16):
     """8 strips x (in, out), each 0..0x1F. Two frames, sub-commands 09 and 0A."""

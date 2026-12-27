@@ -66,9 +66,6 @@ def led_level(led, level):
     return _seal([0xFF, 0x39, 0x04, led, 0x00, level, 0xF0])
 
 
-def led_primary(led, level):
-    return _seal([0xFF, 0x38, 0x04, led, 0x00, level, 0xF0])
-
 
 def led_brightness(level):
     """FF 2D 08 00 00 <b> 00 <b> 00 <b> 00: all non-LCD LEDs (0x10 = SSL's init)."""
@@ -115,9 +112,6 @@ EQ_GRAPH_LED = 0x03
 EQ_GRAPH_RGB = (255, 255, 255)
 
 
-def eq_graph_colour(rgb=EQ_GRAPH_RGB):
-    return [led_onoff(EQ_GRAPH_LED, True), colour_rgb(EQ_GRAPH_LED, *rgb), led_level(EQ_GRAPH_LED, 0x00)]
-
 
 def quantise(v8):
     return max(0, min(15, int((v8 / 255.0) ** 2.2 * 15.0 + 0.5)))
@@ -156,19 +150,6 @@ _SEG = {'0': 0x3f, '1': 0x06, '2': 0x5b, '3': 0x4f, '4': 0x66, '5': 0x6d, '6': 0
         '_': 0x08, '=': 0x48, "'": 0x20, '"': 0x22, '?': 0x53, '[': 0x39, '(': 0x39,
         ']': 0x0f, ')': 0x0f, '^': 0x01, '*': 0x63, ' ': 0x00}
 
-
-def seg7_payload(s):
-    out = [0] * 11
-    n = 0
-    for c in s:
-        if n >= 10:
-            break
-        if c in ".:," and n > 0:
-            out[1 + n - 1] |= 0x01
-            continue
-        out[1 + n] = (_SEG.get(c, 0) << 1) & 0xFF
-        n += 1
-    return bytes(out)
 
 
 def clock_payload(s):

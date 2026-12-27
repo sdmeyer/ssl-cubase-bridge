@@ -47,7 +47,6 @@ input:focus, select:focus { border-color: var(--sel); box-shadow: inset 0 1px 2p
 .item:hover { background: var(--hover); }
 .item.sel { background: var(--selbg); box-shadow: inset 3px 0 0 var(--sel); }
 .item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item.special { margin-bottom: 6px; border: 1px dashed var(--ctl-hover); }
 .badge { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px;
   background: var(--ctl); color: var(--muted); }
 .badge.ed { background: #3d2f12; color: var(--mine); }
@@ -73,7 +72,6 @@ body.full #side, body.full #picker { display: none; }
 .group { border: 1px solid var(--line-soft); border-radius: 10px; padding: 8px 8px 10px; background: var(--tile); }
 .group.dim { opacity: .45; }
 .group .gt { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0 2px 6px; }
-.group .row2 { display: flex; flex-wrap: wrap; gap: 6px; }
 .group .cell { width: 96px; min-height: 64px; }
 .cell .ctl { font-size: 11.5px; font-weight: 700; color: #9aa0a8; letter-spacing: .03em; }
 .cell.custom { border-color: #6b4f1c; }
@@ -85,9 +83,6 @@ body.full #side, body.full #picker { display: none; }
 .eqgrid .bn { color: var(--muted); font-weight: 700; align-self: center; }
 .eqgrid .cell { min-height: 38px; padding: 5px 6px; }
 .eqgrid select { width: 100%; }
-.eqprev { display: flex; gap: 14px; align-items: center; margin: 6px 0 12px; }
-.eqprev svg { background: #050506; border: 1px solid #2a2b2f; border-radius: 6px; }
-.eqprev .note { color: var(--muted); font-size: 13px; max-width: 420px; line-height: 1.45; }
 .namebox { display: flex; gap: 8px; align-items: center; }
 .namebox input { font-size: 18px; font-weight: 600; width: 360px; }
 .info { color: var(--muted); line-height: 1.6; max-width: 640px; }
@@ -342,13 +337,10 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .kpick { padding: 0 16px 16px; }
 .kpick h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 700; }
 .kcmd select, .kcmd input { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
-.kpair { display: flex; gap: 6px; }
-.kpair input { flex: 1; min-width: 0; }
-.kpair input:first-child { flex: 0 0 38%; }
 .khint { font-size: 12px; color: var(--muted); margin: 2px 0 8px; line-height: 1.4; }
 .kjog { padding: 8px 0; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; align-items: start; font-size: 13px; }
 .kjog .kjd { display: flex; flex-direction: column; gap: 4px; }
-.kjog .kdir, .kjog .kdef { color: var(--muted); font-size: 12px; }
+.kjog .kdir { color: var(--muted); font-size: 12px; }
 
 /* DAW Control's tabs, beside the sections: the one you're on framed in the accent */
 .subnav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--field);
@@ -359,20 +351,6 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .subnav a.on, .subnav a.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
 
 /* Soft keys (softkeys.js): the UF8's soft-key banks and the UF1's USER keys */
-.skbanks { display: flex; flex-wrap: wrap; margin: 4px 0 10px; }
-.skrow { display: flex; gap: 8px; margin-bottom: 10px; }
-.skrow .skname { flex: 0 0 180px; }
-.skkeys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
-.sktile { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px 6px 7px; min-width: 0;
-  background: var(--tile); border: 1px solid var(--line); border-radius: 6px; text-align: left; cursor: pointer; color: #ddd; }
-.sktile:hover { border-color: var(--line-strong); }
-.sktile.sel { outline: 2px solid var(--pick); outline-offset: 1px; }
-.sktile .sklamp { height: 6px; border-radius: 2px; }
-.sktile .sklabel { font: 600 12px/1.2 ui-monospace, Menlo, monospace; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sktile .skcmd, .sktile .skshift { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sktile.none .sklabel { color: #6b6e75; }
-.skurow { display: grid; grid-template-columns: 60px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: stretch; margin-bottom: 6px; }
-.skurow .skbank { font-size: 13px; color: var(--muted); align-self: center; }
 .kpick .sklbl { width: 100%; box-sizing: border-box; }
 
 /* Plugins: the UF8's pages of UC1 controls */
