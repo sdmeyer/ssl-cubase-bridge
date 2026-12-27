@@ -9,6 +9,8 @@
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
 var MIX_SEND_ON = MIX_SWITCH + 3                 // fields 13-20: sends 1-8 on; 21-28: pre-fader
+var MIX_AUTO = MIX_SEND_ON + 2 * MIX_SENDS       // field 29: automation read, 30: write
+var MIX_CUES = 4, MIX_CUE = MIX_AUTO + 2         // fields 31-34: cue sends 1-4, 35-38: on, 39-42: pre-fader
 var mixOn = false
 var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
 var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
@@ -20,6 +22,7 @@ var mixBehind = []                               // strip -> the insert shown bu
 var mixVars = []                                 // strip -> the variables, by field
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
+function mixCueValue(ch, n, what) { try { return ch.mCueSends.getByIndex(n)[what] } catch (e) { return null } }      // null: a Cubase without them
 function mixWire(i) {
     var ch = strips[i].ch, vars = []
     var hv = [ch.mValue.mVolume, ch.mValue.mPan]
@@ -27,10 +30,13 @@ function mixWire(i) {
     hv.push(ch.mValue.mMute, ch.mValue.mSolo, ch.mValue.mSelected)
     for (var so = 0; so < MIX_SENDS; so++) hv.push(ch.mSends.getByIndex(so).mOn)
     for (var sp = 0; sp < MIX_SENDS; sp++) hv.push(ch.mSends.getByIndex(sp).mPrePost)
+    hv.push(ch.mValue.mAutomationRead, ch.mValue.mAutomationWrite)
+    var cue = ['mLevel', 'mOn', 'mPrePost']
+    for (var cf = 0; cf < cue.length; cf++) for (var cn = 0; cn < MIX_CUES; cn++) hv.push(mixCueValue(ch, cn, cue[cf]))
     for (var f = 0; f < hv.length; f++) (function (f) {
         if (!hv[f]) return
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
-        page.makeValueBinding(v, hv[f])
+        try { page.makeValueBinding(v, hv[f]) } catch (e) { oops('mixer_feed.mixWire', e); return }      // one Cubase won't have: the rest still load
         v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
         v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
         vars[f] = v
@@ -116,6 +122,7 @@ function mixFollow(activeDevice, ins) {
 function mixStrip(activeDevice, i) {
     mixTrack(i)
     readDests(activeDevice, i)
+    mixRoutes(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
@@ -231,6 +238,23 @@ function mixDests(activeDevice, i) {
         send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
 }
 
+// where the strip comes from and goes, and its cue sends, as Cubase names them (0x57: 0 input, 1 output, 2-5 cues 1-4)
+var mixRouteObj = []
+function mixRoutes(activeDevice, i) {
+    var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, names = ['', '', '', '', '', '']
+    if (d && am) try {
+        var base = d.getBaseObjectID(am), c = mixRouteObj[i]
+        if (!c || c.base !== base) c = mixRouteObj[i] = { base: base, cues: rtKid(d, base, /^cue sends$/i), slots: [] }
+        if (c.cues >= 0 && !c.slots.length) for (var s = 0, n = Math.min(MIX_CUES, d.getNumberOfChildObjects(am, c.cues)); s < n; s++) c.slots.push(d.getChildObjectID(am, c.cues, s))
+        names[0] = mixBus(d, am, base, RT_IN); names[1] = mixBus(d, am, base, RT_OUT)
+        for (var q = 0; q < c.slots.length; q++) names[2 + q] = mixBus(d, am, c.slots[q], TAG_SEND_OUT)
+    } catch (e) { mixRouteObj[i] = null; oops('mixer_feed.mixRoutes', e) }
+    for (var k = 0; k < names.length; k++) send(activeDevice, 'mr' + k + '_' + i, sysex(0x57, i, [k].concat(ascii(mixClean(names[k]), 32))))
+}
+function mixBus(d, am, obj, tag) {                       // empty: none, or a channel without that
+    try { return d.getParameterProcessValue(am, obj, tag) > 0 ? String(d.getParameterDisplayValue(am, obj, tag) || '') : '' } catch (e) { return '' }
+}
+
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
 function mixControls(activeDevice, i) {
     var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
@@ -275,7 +299,7 @@ function mixFresh(activeDevice) {
     var ks = cacheKeys.slice()
     for (var k = 0; k < ks.length; k++) {
         if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
-        else if (/^(mi|mc|me|md|mp)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+        else if (/^(mi|mc|me|md|mp|mr)\d|^mxmode$/.test(ks[k])) forget(ks[k])
     }
     mixKinds = {}
 }

@@ -196,7 +196,11 @@ body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none
 .lamp { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .lamp:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 3px; }
 .lamp i { width: 22px; height: 22px; }
-.lamp span { font-size: 10px; color: #c8cacd; }
+.lamp span { font-size: 10px; color: #c8cacd; } .lamp em { font-style: normal; }
+/* READ and WRITE, apart from those, at the foot over the level; side by side, R and W, where the fader area is short */
+.fbot { display: flex; flex-direction: column; gap: 8px; }
+.shortfoot .autos { flex-direction: row; justify-content: center; gap: 2px; } .shortfoot .autos em { display: none; }
+.tinyfoot .autos { display: none; }
 .fz { flex: 1; display: flex; justify-content: space-evenly; gap: 4px; padding: 0; min-height: 150px; }
 .track { position: relative; width: 52px; cursor: ns-resize; touch-action: none; }
 .track .slotline { position: absolute; left: 22px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: #060607; border: 1px solid #45474c; }
@@ -450,6 +454,10 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .nofader.nopan .foot { padding: 0 6px; border-top: 0; }
 .nofader.nopan .tname { order: 0; margin: 0 -6px; border: 0; }
 /* the routing screen, as the strip's own above */
+/* where the strip comes from and goes */
+.io { flex: none; padding: 4px 8px 5px; background: #0b0c0d; border-bottom: 1px solid #45474c; font-size: 11px; line-height: 15px; }
+.io div { display: flex; gap: 6px; } .io span { flex: none; width: 24px; font-size: 9px; font-weight: 600; letter-spacing: .04em; color: #abafb7; }
+.io b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f2f2f2; }
 .route { flex: none; padding: 6px; background: #0b0c0d; border-top: 1px solid #17181a; border-bottom: 1px solid #45474c; }
 .route .lcd { height: 66px; }
 .route svg { display: block; width: 100%; height: 66px; }

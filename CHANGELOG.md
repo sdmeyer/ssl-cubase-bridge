@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.57.0: In the Mixer, **READ and WRITE** on every strip for its automation. **Cues** (the Control Room's cue sends) and
+  **In / Out** (where the track comes from and goes) are new sections, off until you switch them on in Options > Strips.
+  About has a **routing test**: whether this Cubase lets the app change inputs, outputs and send destinations, tried on a
+  track called TEST only, and what it shows of the Control Room. The UF8's Cubase script changed: Reload Scripts.
 - v0.56.1: **Quality build**. The Mixer clears when the bridge stops: empty strips and no clock, as before Cubase is heard
   from. **Security**: the app and the bridge answer only their own pages, no longer any other page on this Mac; other web
   sites can't show the app's pages inside theirs or make requests in the background; scripts run only from the app's own

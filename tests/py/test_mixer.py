@@ -296,3 +296,43 @@ def test_cubase_cs_holds_the_uc1():
         assert to_uc1[-2:] == [[0x28, 1], [0x28, 0]]
     finally:
         mixer._on, mixer._last_open, mixer._held = keep
+
+
+def test_automation_cues_and_where_a_strip_goes():
+    S = build()
+    u8 = S["uf8"]
+    for f, hi in ((29, 127), (30, 0), (36, 127), (40, 127)):
+        u8.on_midi(sx(0x38, 0x50, 3, f, hi, 0))
+    u8.on_midi(sx(0x38, 0x50, 3, 32, 64, 0, *T("-9.0")))
+    for k, t in ((0, "Mono In"), (1, "DRUMS"), (3, "Cue 2"), (9, "?")):
+        u8.on_midi(sx(0x38, 0x57, 3, k, *T(t)))
+    m = _strip(3)
+    assert m["read"] and not m["write"] and (m["input"], m["output"]) == ("Mono In", "DRUMS")
+    assert m["cues"][1][1:] == ["-9.0", "Cue 2", True, True] and abs(m["cues"][1][0] - .5) < .01 and m["cues"][0][2:] == ["", False, False]
+
+
+def test_the_routing_tests_answers_are_kept():
+    """the script's lines, joined and saved in probes/, and what About says of them"""
+    import os
+    import shutil
+    import tempfile
+    from core import paths
+    S = build()
+    u8, was, root = S["uf8"], paths.ROOT, tempfile.mkdtemp()
+    sent = []
+    midi, u8.midi = u8.midi, lambda m: sent.append(list(m))
+    try:
+        paths.ROOT = root
+        assert mixer.handle("/mixer/test", b"{}")[0] == 200
+        assert [0xF0, 0x7D, 0x55, 0x38, 0x2F, 0, 0xF7] in sent
+        u8.on_midi(sx(0x38, 0x59, 0, 1, *T("a line before it began")))
+        for w, t in ((0, ""), (1, "output of TEST"), (2, " is MIX"), (1, "output WORKS by the name"), (3, "")):
+            u8.on_midi(sx(0x38, 0x59, 0, w, *T(t)))
+        t = json.loads(mirror.snapshot()[0])["mixer"]["test"]
+        assert t["lines"] == 2 and t["track"] and t["file"].startswith("routing ")
+        with open(os.path.join(root, "probes", t["file"])) as f:
+            assert f.read() == "output of TEST is MIX\noutput WORKS by the name\n"
+    finally:
+        paths.ROOT, u8.midi = was, midi
+        mixer._update(lambda st: st.__setitem__("test", None))
+        shutil.rmtree(root)

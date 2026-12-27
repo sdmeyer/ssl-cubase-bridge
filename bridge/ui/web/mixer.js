@@ -99,20 +99,21 @@
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (x) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { } }
   var fold = load('mixer.fold', { dyn: false, eq: false });
+  if (fold.cue === undefined) fold.cue = false;
   if (fold.pre === undefined) fold.pre = true;      // PRE is closed to start with
   var keysFor = load('mixer.foldKeys', { dyn: 'd', eq: 'e', ins: 'i' });
   if (keysFor.ins === undefined) keysFor.ins = 'i';
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   if (keysFor.wide === undefined) keysFor.wide = 'w';
-  [['pre', 'p'], ['flt', 't'], ['cs', 'c'], ['snd', 's']].forEach(function (d) {      // (a key you already gave another stays there)
+  [['pre', 'p'], ['flt', 't'], ['cs', 'c'], ['snd', 's'], ['cue', 'u']].forEach(function (d) {      // (a key you already gave another stays there)
     if (keysFor[d[0]] === undefined) keysFor[d[0]] = Object.keys(keysFor).some(function (k) { return keysFor[k] === d[1]; }) ? '' : d[1];
   });
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
   // Options, kept in view. What a strip shows (view.show), each on or off, and what it starts as: scr the screen, ins,
-  // rt the routing screen, pre, flt, dyn, eq, eqg the EQ graph, cs, snd (sends), sndAuto (those only
+  // rt the routing screen, pre, flt, dyn, eq, eqg the EQ graph, cs, snd (sends), cue (cue sends), io (input and output), sndAuto (the sends only
   // while the UF8 is in send mode, PLUGIN off), pan, fader, name (the track's colour and name);
   // and in the bar, legend (the plug-in colors) and kbd (the keys on the buttons)
-  var SHOW = { scr: true, ins: true, rt: false, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, snd: true, sndAuto: true, pan: true, fader: true, name: false, legend: true, kbd: true };
+  var SHOW = { scr: true, ins: true, rt: false, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, snd: true, sndAuto: true, cue: false, io: false, pan: true, fader: true, name: false, legend: true, kbd: true };
   if (!view.show) {                               // set before v0.50, one by one
     view.show = {};
     ['pre', 'flt', 'cs', 'eqg', 'legend'].forEach(function (w) { if (view[w]) view.show[w] = view[w] !== 'hide'; delete view[w]; });
@@ -217,7 +218,7 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
   }
-  var KEYED = ['ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'fader', 'wide'];
+  var KEYED = ['ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'cue', 'fader', 'wide'];
   var capturing = null;                           // which fold is waiting for a new key
   [foldBar, panel].forEach(function (el) {
     el.addEventListener('click', function (e) {
@@ -256,8 +257,8 @@
     KEYED.forEach(function (w) { if (keysFor[w] && key === keysFor[w]) { e.preventDefault(); press(w); } });
   });
 
-  var SW_FIELD = { cut: 10, solo: 11, sel: 12 };                 // the script's mute / solo / select values
-  var SW_TIP = { solo: 'Solo', cut: 'Cut (mute)', sel: 'Select the track' };
+  var SW_FIELD = { cut: 10, solo: 11, sel: 12, read: 29, write: 30 };       // the script's mute, solo, select, automation
+  var SW_TIP = { solo: 'Solo', cut: 'Cut (mute)', sel: 'Select the track', read: 'Read automation', write: 'Write automation' };
   function nameOf(it) { return it && it.slot === 0 ? 'Cubase CS' : it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
@@ -535,20 +536,29 @@
            '<div class="brows">' + grRow(gr, rows !== BC_DYN) + rowsHtml(rows, m, named, grOn('leds') && !grOn('vu') ? gr : '') + '</div></div>';
   }
   // SENDS, over the pan and fader: the ones the track has in Cubase, two to a row, each with on or off and before or
-  // after the fader beside its knob, and where it goes and its level below
-  function sendsHtml(m) {
-    var fd = !!fold.snd, out = '', n = 0;
-    m.sends.forEach(function (sd, k) {
+  // after the fader beside its knob, and where it goes and its level below. CUES, the same for the Control Room's cue
+  // mixes. f: the script's fields for the first one's level, on and pre-fader
+  var SENDS = { snd: { list: 'sends', title: 'SENDS', one: 'Send', none: 'No sends', f: [2, 13, 21] }, cue: { list: 'cues', title: 'CUES', one: 'Cue', none: 'No cue mixes', f: [31, 35, 39] } };
+  function sendAt(m, f) { var w = f >= 31 ? SENDS.cue : SENDS.snd; return m[w.list][f - w.f[0]]; }      // by its level's field
+  function sendsHtml(m, w) {
+    var S = SENDS[w], fd = !!fold[w], out = '', n = 0;
+    (m[S.list] || []).forEach(function (sd, k) {
       if (!sd[2]) return;
       n++;
-      var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]);
-      out += '<div class="cell duo send' + (on ? '' : ' off') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="Send ' + (k + 1) + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (2 + k) + '" style="--a:' + (v * 270).toFixed(1) +
+      var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', S.f[0] + 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]), one = S.one + ' ' + (k + 1);
+      out += '<div class="cell duo send' + (on ? '' : ' off') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="' + one + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (S.f[0] + k) + '" style="--a:' + (v * 270).toFixed(1) +
         'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div>',
-        '<div class="sbt"><button type="button" class="byp' + (on ? '' : ' off') + '" data-send-on="' + k + '" aria-pressed="' + on + '" aria-label="Send ' + (k + 1) + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
-        '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-send-pre="' + k + '" aria-pressed="' + pre + '" aria-label="Send ' + (k + 1) + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
-        '<div class="l" title="Send ' + (k + 1) + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' + (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
+        '<div class="sbt"><button type="button" class="byp' + (on ? '' : ' off') + '" data-flip="' + (S.f[1] + k) + '" aria-pressed="' + on + '" aria-label="' + one + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
+        '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-flip="' + (S.f[2] + k) + '" aria-pressed="' + pre + '" aria-label="' + one + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
+        '<div class="l" title="' + one + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' + (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
     });
-    return '<div class="sec sends' + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead('snd', 'SENDS', '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">No sends</div>') + '</div></div></div>';
+    return '<div class="sec sends' + (w === 'cue' ? ' cues' : '') + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead(w, S.title, '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">' + S.none + '</div>') + '</div></div></div>';
+  }
+  // where the strip comes from and goes, on a small screen
+  function ioHtml(m) {
+    return '<div class="io">' + [['IN', m.input], ['OUT', m.output]].map(function (x) {
+      return '<div><span>' + x[0] + '</span><b title="' + (x[0] === 'IN' ? 'Input: ' : 'Output: ') + esc(x[1] || 'none') + '">' + esc(x[1] || '\u2013') + '</b></div>';
+    }).join('') + '</div>';
   }
   // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones
   var KIND_COL = {}, KIND_BUILT = { strip: '#3fc9d6', eq: '#79aaff', comp: '#6bdc86', fx: '#b08cff', other: '#f2f2f2' }, kindSw = {}, kindMine = null, kindSig = '';
@@ -632,11 +642,12 @@
     var sel = m.sel, pan = m.pan[1] || 'C';
     var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
     // SOLO / CUT / SEL as the UF8's own lamps (as the Controllers page draws them); without a UF8, the same colours
-    var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242] };
+    var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242], read: [0, 200, 60], write: [255, 32, 32] };
     function lampOf(k) { return Look.any(u && u[k]) ? u[k] : m[k] ? ON[k] : Look.rest(k === 'sel' ? ON.sel : [255, 255, 255]); }
-    var lamps = ['solo', 'cut', 'sel'].map(function (k) {
-      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(lampOf(k)) ? ' class="lit"' : '') + ' style="background-color:' + rgb(lampOf(k) || [28, 29, 32]) + ';--g:' + rgb(lampOf(k) || [0, 0, 0]) + '"></i><span>' + k.toUpperCase() + '</span></button>';
-    }).join('');
+    function lamp(k) {
+      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(lampOf(k)) ? ' class="lit"' : '') + ' style="background-color:' + rgb(lampOf(k) || [28, 29, 32]) + ';--g:' + rgb(lampOf(k) || [0, 0, 0]) + '"></i><span>' + (k === 'read' || k === 'write' ? k.charAt(0).toUpperCase() + '<em>' + k.slice(1).toUpperCase() + '</em>' : k.toUpperCase()) + '</span></button>';
+    }
+    var lamps = ['solo', 'cut', 'sel'].map(lamp).join(''), autos = ['read', 'write'].map(lamp).join('');
     var db = plain(m.vol[1]) || '-\u221e';
     var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
     var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
@@ -652,10 +663,10 @@
     var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
       (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>INSERTS</b></button></div>' + slotsHtml(back, rows) + '</div>';
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
-    return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + insBox + (shows('rt') ? routeHtml(m, shownInsert(back)) : '') +
-      (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m) : '') +
+    return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('io') ? ioHtml(m) : '') + insBox + (shows('rt') ? routeHtml(m, shownInsert(back)) : '') +
+      (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
-      '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
+      '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
       '<div class="mtr"><div class="col" data-lv="0">' + lvBars() + '</div><div class="col" data-lv="1">' + lvBars() + '</div></div>' +
@@ -757,7 +768,7 @@
       noteHot(i, m);
       if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
       var mv = viewOf(i, m);
-      var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
+      var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
                               m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
@@ -833,7 +844,7 @@
   function fitZones() {
     var zones = stripsEl.querySelectorAll('.izone:not(.cszone)'), h = 0, sh = 0;
     var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)
-    ['.izone .preb', '.izone .fltb', '.izone .dynb', '.izone .eqb', '.sends'].forEach(function (w) {      // the same part, the same height on every strip
+    ['.izone .preb', '.izone .fltb', '.izone .dynb', '.izone .eqb', '.sends:not(.cues)', '.cues'].forEach(function (w) {      // the same part, the same height on every strip
       var L = Array.prototype.slice.call(stripsEl.querySelectorAll(w));
       L.forEach(function (d) { d.style.minHeight = d.style.paddingBottom = ''; });
       h = Math.max.apply(null, L.map(function (d) { return d.offsetHeight; }).concat(0));
@@ -872,6 +883,7 @@
   function setFoot(h, keep) {
     footH = Math.round(Math.max(FOOT_MIN, Math.min(footMax(), h)));
     stripsEl.style.setProperty('--footH', footH + 'px');
+    stripsEl.classList.toggle('shortfoot', footH < 312); stripsEl.classList.toggle('tinyfoot', footH < 268);      // READ and WRITE: one over the other, side by side, or no room
     if (built.length) { fitZones(); moreHints(); }
     if (keep) { footMine = footH; save('mixer.footH', footH); }
   }
@@ -959,12 +971,8 @@
         Browser.open({ strip: i, slot: sl, onPick: function (p) { loadPlugin(i, sl, p); } });
         return;
       }
-      var so = e.target.closest('[data-send-on]'), sp = e.target.closest('[data-send-pre]');
-      if (so || sp) {
-        var sn = +(so || sp).getAttribute(so ? 'data-send-on' : 'data-send-pre'), sd = m().sends[sn];
-        post('set', { strip: i, field: (so ? 13 : 21) + sn, value: sd[so ? 3 : 4] ? 0 : 1 });
-        return;
-      }
+      var fl = e.target.closest('[data-flip]');
+      if (fl) { post('set', { strip: i, field: +fl.getAttribute('data-flip'), value: fl.getAttribute('aria-pressed') === 'true' ? 0 : 1 }); return; }
       if (e.target.closest('[data-cs]')) { if (csOpen(m())) closeCs(i, m()); else openCs(i, m()); return; }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
@@ -984,7 +992,7 @@
         post('set', { strip: i, field: 1, value: 0.5 }); return;
       }
       var tgt = k || p || f, y0 = e.clientY, acc = 0, start = 0, rect = f ? f.getBoundingClientRect() : null;
-      if (p) start = p.getAttribute('data-field') === '1' ? m().pan[0] : m().sends[+p.getAttribute('data-field') - 2][0];
+      if (p) start = p.getAttribute('data-field') === '1' ? m().pan[0] : sendAt(m(), +p.getAttribute('data-field'))[0];
       var top0 = 0;
       if (f) { start = m().vol[0]; top0 = capTop(m().vol); }
       hold(i);
@@ -1017,7 +1025,7 @@
       tgt.addEventListener('pointermove', move); tgt.addEventListener('pointerup', up); tgt.addEventListener('pointercancel', up);
     });
     function nudgeSend(k, d) {                    // from where it is, or where this turn has got to
-      var f = +k.getAttribute('data-field'), key = i + 'f' + f, at = pending[key] ? pending[key].value : m().sends[f - 2][0];
+      var f = +k.getAttribute('data-field'), key = i + 'f' + f, at = pending[key] ? pending[key].value : sendAt(m(), f)[0];
       pending[key] = { strip: i, field: f, value: Math.max(0, Math.min(1, at + d)) };
     }
     el.addEventListener('wheel', function (e) {
@@ -1240,9 +1248,9 @@
     if (state && state.stopped) return;
     var kinds = state && state.mixer ? state.mixer.kinds : {}, strips = [];
     for (var i = 0; i < 8; i++) {
-      var sends = [];
-      for (var n = 0; n < 8; n++) sends.push([0, '', '', false, false]);
-      strips.push({ name: '', colour: [0, 0, 0], number: '', vol: [0, ''], pan: [0.5, ''], sends: sends, inserts: [], shown: 127, controls: {}, keys: {}, eq: null,
+      var sends = [], cues = [];
+      for (var n = 0; n < 8; n++) (n < 4 ? [sends, cues] : [sends]).forEach(function (l) { l.push([0, '', '', false, false]); });
+      strips.push({ name: '', colour: [0, 0, 0], number: '', vol: [0, ''], pan: [0.5, ''], sends: sends, cues: cues, input: '', output: '', read: false, write: false, inserts: [], shown: 127, controls: {}, keys: {}, eq: null,
         more: { controls: {}, keys: {} }, order: '', sc: '', behind: 127, level: -60, gr: null, solo: false, cut: false, sel: false });
     }
     state = { stopped: true, mixer: { open: false, plugin_mode: true, strips: strips, load: null, catalogue: null, kinds: kinds }, uf8: { online: false, strips: [] }, transport: { lit: [], clock: '' } };

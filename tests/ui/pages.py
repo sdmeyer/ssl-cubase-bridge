@@ -119,7 +119,7 @@ def test_mixer_shows_the_strips():
 
 def test_mixer_keys_reach_cubase():
     go("mixer.html")
-    wait("lamps", lambda: PAGE.locator("[data-sw]").count() == 24)
+    wait("lamps", lambda: PAGE.locator("[data-sw]").count() == 40)
     for sw, field in (("cut", 10), ("solo", 11), ("sel", 12)):
         to_cubase.clear()
         PAGE.locator('[data-sw="%s"]' % sw).nth(2).click()
@@ -253,8 +253,8 @@ def test_a_key_with_its_own_colour_shows_it_at_rest():
 def test_strip_keys_match_in_the_mixer():
     real = _keys("index.html", '#rig svg[data-name="UF8"]')
     go("mixer.html")
-    wait("lamps", lambda: PAGE.locator("[data-sw]").count() == 24)
-    got = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')].flatMap((s, i) => [...s.querySelectorAll('[data-sw]')]
+    wait("lamps", lambda: PAGE.locator("[data-sw]").count() == 40)
+    got = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')].flatMap((s, i) => [...s.querySelectorAll('.lamps:not(.autos) [data-sw]')]
       .map(b => [b.dataset.sw.toUpperCase() + ' ' + (i + 1), getComputedStyle(b.querySelector('i')).backgroundColor]))""")
     assert len(got) == 24
     for k, c in got:
@@ -510,8 +510,8 @@ def test_the_routing_screen_and_the_sections():
 
 def test_every_part_can_be_switched_off():
     """Options > Show on the strips: each part goes from every strip, with its button in the bar; the rest stays, the strip stays full"""
-    parts = {"scr": ".lcdwrap", "ins": ".sec.ins", "rt": ".route", "pre": ".preb", "flt": ".fltb", "dyn": ".dynb", "eq": ".eqb", "eqg": ".eqb .scope", "cs": ".csb", "pan": ".panrow", "fader": ".track", "name": ".tname"}
-    off = ("rt", "pre", "cs", "name")
+    parts = {"scr": ".lcdwrap", "io": ".io", "ins": ".sec.ins", "rt": ".route", "pre": ".preb", "flt": ".fltb", "dyn": ".dynb", "eq": ".eqb", "eqg": ".eqb .scope", "cs": ".csb", "cue": ".cues", "pan": ".panrow", "fader": ".track", "name": ".tname"}
+    off = ("io", "rt", "pre", "cs", "cue", "name")
     look = "P => Object.keys(P).filter(k => { const e = document.querySelector('.strip ' + P[k]); return e && e.getBoundingClientRect().height > 0; })"
     full = "() => { const s = document.querySelector('.strip'); return Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1; }"
     PAGE.set_viewport_size({"width": 1920, "height": 1200})
@@ -539,7 +539,7 @@ def test_every_part_can_be_switched_off():
         PAGE.click('[data-show="%s"]' % k)
     for k in ("fader", "pan", "name", "scr", "ins"):
         PAGE.click('[data-show="%s"]' % k)
-    wait("the sections alone", lambda: PAGE.evaluate(look, parts) == ["rt", "pre", "flt", "dyn", "eq", "eqg", "cs"] and PAGE.evaluate(full))
+    wait("the sections alone", lambda: PAGE.evaluate(look, parts) == ["io", "rt", "pre", "flt", "dyn", "eq", "eqg", "cs", "cue"] and PAGE.evaluate(full))
     # the keys on the buttons: on to start with, off by choice, and first to go in a narrow window
     kbd = "() => [...document.querySelectorAll('#foldBar > button kbd')].some(k => k.offsetWidth)"
     PAGE.keyboard.press("Escape")
@@ -946,7 +946,7 @@ def test_the_sends():
         for knob, on, pre, name, level in at:
             assert on[0] >= knob[2] and pre[0] >= knob[2] and on[3] <= pre[1] and pre[3] <= knob[3] + 1 and name[1] >= knob[3] and level[1] >= name[3] and level[2] - level[0] >= 60 and name[2] - name[0] >= 60, at
         to_cubase.clear()
-        z.locator('[data-send-on="0"]').click(); z.locator('[data-send-pre="0"]').click(); z.locator('[data-send-on="2"]').click()
+        z.locator('[data-flip="13"]').click(); z.locator('[data-flip="21"]').click(); z.locator('[data-flip="15"]').click()
         wait("off, before the fader, on", lambda: [m[5:9] for m in sent(0x1F)] == [[0, 13, 0, 0], [0, 21, 127, 127], [0, 15, 127, 127]])
         b = z.locator(".send .knob").first.bounding_box()
         to_cubase.clear()
@@ -1090,6 +1090,75 @@ def test_names_from_cubase_never_run():
         assert said.startswith("script-src") and PAGE.evaluate("() => window.pwned") is None, said
     finally:
         world()
+
+
+def test_automation_cues_and_in_out():
+    """READ and WRITE at the foot of the fader area, as SOLO, CUT and SEL but apart from them; cues and in / out off until asked for"""
+    u = build()["uf8"]
+    try:
+        for f, hi in ((29, 127), (30, 0), (31, 64), (35, 127), (39, 0)):
+            u.on_midi(sx(0x38, 0x50, 0, f, hi, 0, *(T("-9.0") if f == 31 else [])))
+        for k, t in ((0, "Mono In"), (1, "DRUMS"), (2, "Drummer")):
+            u.on_midi(sx(0x38, 0x57, 0, k, *T(t)))
+        PAGE.set_viewport_size({"width": 2400, "height": 1200})
+        mixer()
+        z = PAGE.locator(".strip").first
+        assert PAGE.locator(".cues, .io").count() == 0
+        at = lambda q: PAGE.evaluate("q => { const r = document.querySelector('.strip ' + q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }", q)
+        sel, read, write, db = at('[data-sw="sel"] i'), at('[data-sw="read"] i'), at('[data-sw="write"] i'), at(".dbro")
+        assert sel[2] - sel[0] == read[2] - read[0] == write[2] - write[0] and max(sel[0], read[0], write[0]) - min(sel[0], read[0], write[0]) <= 1, (sel, read, write)
+        assert read[1] - sel[3] > 30 and write[1] > read[3] and 0 < db[1] - write[3] < 30, (sel, read, write, db)
+        assert [z.locator('[data-sw="%s"]' % k).get_attribute("aria-pressed") for k in ("read", "write")] == ["true", "false"]
+        to_cubase.clear()
+        z.locator('[data-sw="write"]').click(); z.locator('[data-sw="read"]').click()
+        wait("asked of Cubase", lambda: [m[4:9] for m in to_cubase if m[4] == 0x1F] == [[0x1F, 0, 30, 127, 127], [0x1F, 0, 29, 0, 0]])
+        # a short fader area: side by side, R and W; nothing over anything else at any height
+        for h in (560, 640, 700, 760, 820, 900, 1100):
+            PAGE.set_viewport_size({"width": 1400, "height": h})
+            PAGE.wait_for_timeout(120)
+            over = PAGE.evaluate("""() => { const v = [...document.querySelector('.strip .fleft').querySelectorAll('.lamp, .dbro')].map(e => e.getBoundingClientRect()).filter(r => r.height), f = document.querySelector('.strip .foot').getBoundingClientRect();
+              return v.some((a, i) => a.bottom > f.bottom + 1 || v.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); }""")
+            assert not over, h
+        PAGE.set_viewport_size({"width": 2400, "height": 1200})
+        mixer(cue=True, io=True)
+        assert z.locator(".io b").all_inner_texts() == ["Mono In", "DRUMS"] and z.locator(".cues .send .l").all_inner_texts() == ["Drummer"]
+        assert PAGE.locator(".strip").nth(1).locator(".cues").inner_text().endswith("No cue mixes")
+        to_cubase.clear()
+        z.locator('.cues [data-flip="39"]').click()
+        wait("cue 1 before the fader", lambda: [m[4:9] for m in to_cubase if m[4] == 0x1F] == [[0x1F, 0, 39, 127, 127]])
+        to_cubase.clear()
+        z.locator('.cues .knob').hover()
+        PAGE.mouse.wheel(0, -100)
+        wait("its level", lambda: any(m[4] == 0x1F and m[6] == 31 and (m[7] << 7 | m[8]) / 16383 > .5 for m in to_cubase))
+        PAGE.keyboard.press("u")
+        wait("folded by its key", lambda: PAGE.locator(".cues.folded").count() == 8)
+        PAGE.keyboard.press("u")
+    finally:
+        world()
+
+
+def test_the_routing_test_from_about():
+    u = build()["uf8"]
+    go("mixer.html")
+    about()
+    to_cubase.clear()
+    from services import mixer as M
+    from core import paths
+    import shutil
+    import tempfile
+    was, root = paths.ROOT, tempfile.mkdtemp()
+    try:
+        paths.ROOT = root
+        PAGE.click("text=Run the test")
+        wait("asked", lambda: any(m[4] == 0x2F for m in to_cubase))
+        for w, t in ((0, ""), (1, "NO TRACK CALLED TEST on the eight strips"), (3, "")):
+            u.on_midi(sx(0x38, 0x59, 0, w, *T(t)))
+        wait("said so", lambda: "no track called TEST" in PAGE.inner_text("#about") and "probes/routing" in PAGE.inner_text("#about"))
+    finally:
+        paths.ROOT = was
+        M._update(lambda st: st.__setitem__("test", None))
+        shutil.rmtree(root)
+        PAGE.keyboard.press("Escape")
 
 
 def test_the_mixer_clears_when_the_bridge_stops():

@@ -1,4 +1,4 @@
-value handlers wired: 464
+value handlers wired: 688
 volume of strip 1 -> sx 50 0 0 @ 0
     sx 50 0 0 @ 0 - 6 . 0
 poll, mixer closed -> -
@@ -38,8 +38,9 @@ no slot asked for: the first plug-in -> sx 52 0 2 1
 another track on strip 1 -> sx 52 0 1 0 
 Vocal back on strip 1 -> sx 52 0 2 1 
 strip before the inserts -> sx 51 0 0 ~ c u b a s e ~ 0 ~ 2 ~ C u b a s e   C h a n n e 
-solo on, cut off, field 29 ignored -> 1 0
+solo on, cut off, field 60 ignored -> 1 0
 send 1 on, send 2 after the fader -> 1 0 | Cubase says send 1 on, send 2 before it, CUT -> sx 50 0 d 7f 7f, sx 50 0 16 7f 7f
+read on, write off, cue 2 up, cue 1 on and before the fader -> 1 0 0.5 1 1 | Cubase says -> sx 50 0 1d 7f 7f, sx 50 0 # 7f 7f, sx 50 0 1f 0 0 - 3 . 0
 feed told again, nothing changed -> sx 51 1 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
-fresh (bridge restarted) -> 91 messages
+fresh (bridge restarted) -> 94 messages
 mixer off, poll -> -

@@ -47,6 +47,8 @@ DEV = 0x38                     # the UF8 script's SysEx device byte
 OPEN_FOR = 6.0
 SENDS = 8
 SEND_ON = 13                   # the script's fields: 13-20 send 1-8 on, 21-28 pre-fader
+AUTO = 29                      # 29 automation read, 30 write
+CUES, CUE = 4, 31              # 31-34 cue sends 1-4, 35-38 on, 39-42 pre-fader
 _uf8 = None
 _last_open = 0.0
 _on = False
@@ -65,13 +67,14 @@ NONE = 127                     # "shown": no insert
 def _strip():
     return {"name": "", "colour": [0, 0, 0], "number": "",
             "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", "", False, False] for _ in range(SENDS)],
+            "cues": [[0.0, "", "", False, False] for _ in range(CUES)], "input": "", "output": "", "read": False, "write": False,
             "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
             "more": {"controls": {}, "keys": {}}, "order": "", "sc": "", "behind": NONE,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
 
 mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip() for _ in range(8)],
-                         "load": None, "catalogue": None, "kinds": {}}
+                         "load": None, "catalogue": None, "kinds": {}, "test": None}
 _list = None                   # Cubase's plug-in list coming in: [entries]
 _stream = None                 # which of the two 0x58 continues
 _scan_asked = set()            # class IDs asked for a scan this run
@@ -116,6 +119,8 @@ def on_script(cmd, s, data):
     """a SysEx 50-5D from the UF8 script: strip s, payload data"""
     if cmd in (0x58, 0x5B, 0x5C, 0x5D):
         return _plugin_manager(cmd, _text(data))
+    if cmd == 0x59:
+        return _routing_test(data[0] if data else 3, _text(data[1:]))
     if not 0 <= s < 8:
         return
     ins = None
@@ -150,6 +155,20 @@ def on_script(cmd, s, data):
         elif cmd == 0x50 and len(data) >= 3 and SEND_ON <= data[0] < SEND_ON + 2 * SENDS:
             k = data[0] - SEND_ON                    # a send on, or pre-fader
             m["sends"][k % SENDS][3 + k // SENDS] = data[1] >= 64
+        elif cmd == 0x50 and len(data) >= 3 and AUTO <= data[0] <= AUTO + 1:
+            m["read" if data[0] == AUTO else "write"] = data[1] >= 64
+        elif cmd == 0x50 and len(data) >= 3 and CUE <= data[0] < CUE + 3 * CUES:
+            k = data[0] - CUE                        # a cue send: its level, on, pre-fader
+            c = m["cues"][k % CUES]
+            if k < CUES:
+                c[:2] = [((data[1] << 7) | data[2]) / 16383.0, _text(data[3:])]
+            else:
+                c[2 + k // CUES] = data[1] >= 64
+        elif cmd == 0x57 and data and data[0] < 2 + CUES:
+            if data[0] < 2:
+                m["output" if data[0] else "input"] = _text(data[1:])
+            else:
+                m["cues"][data[0] - 2][2] = _text(data[1:])
         elif cmd == 0x51:
             m["inserts"] = ins
         elif cmd in (0x52, 0x56) and data:
@@ -180,6 +199,36 @@ def on_script(cmd, s, data):
         elif cmd == 0x5A and len(data) >= 2:
             st["load"] = {"strip": s, "slot": data[0], "ok": bool(data[1]), "text": _text(data[2:]), "t": time.time()}
     _update(apply)
+
+
+# ---------------------------------------------------------------- the routing test (About)
+_test = None                   # its lines as they come
+
+
+def _routing_test(what, text):
+    """the script's answers, kept in probes/ (outside git: they name your buses and plug-ins)"""
+    global _test
+    if what == 0:
+        _test = []
+    elif _test is None:
+        return
+    elif what == 2 and _test:
+        _test[-1] += text
+    elif what != 3:
+        _test.append(text)
+    else:
+        lines, _test = _test, None
+        name = time.strftime("routing %Y-%m-%d %H%M%S.txt")
+        try:
+            folder = os.path.join(paths.ROOT, "probes")
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+        except OSError:
+            oops.note()
+            name = ""
+        _update(lambda st: st.__setitem__("test", {"file": name, "lines": len(lines), "t": time.time(),
+                                                   "track": not any(x.startswith("NO TRACK") for x in lines)}))
 
 
 # ---------------------------------------------------------------- the Plugin Manager
@@ -361,6 +410,9 @@ def _act(act, a):
         _last_open = time.monotonic()
         if not _on:
             tick(force=True)
+    elif act == "test":                 # About: the routing test
+        _update(lambda st: st.__setitem__("test", None))
+        _send(0x2F, 0)
     elif act == "bank":                 # not the Mixer's: DAW Control's soft-key bank on the UF8
         ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 5))
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()

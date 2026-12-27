@@ -32,7 +32,7 @@ function mkTrack(title,names){
 const bases=tracks.map((t,i)=>mkTrack('Track '+String.fromCharCode(65+i),t)); let cur=0; const base=bases[0];
 const log=[]; var spv=[];
 function P(id,tag){ const p=O[id].params.find(p=>p.tag===tag); if(!p) throw new Error('no tag '+tag+' on '+O[id].title); return p; }
-function disp(p){ if(p.disp0!==undefined && (p.tag===4125 || p.tag===4099)) return p.disp0;
+function disp(p){ if(p.disp0!==undefined && [4125,4099,4101,4102].includes(p.tag)) return p.disp0;
   if(p.stepped) return 'step'+Math.round(p.v*4); if([4098,4101,4102].includes(p.tag)) return p.v>0.5?'On':'Off';
   return (p.v*100).toFixed(1); }
 const DA={activate(){}, getBaseObjectID:()=>bases[cur], getNumberOfChildObjects:(am,id)=>O[id].kids.length,

@@ -271,6 +271,9 @@ treat it.
     shows alone). A raised light bar heads each section. The value of the
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
+- **READ** and **WRITE**, over the level at the foot of the strip, switch the track's automation, as Cubase's own R and W.
+- **Cues** (off to start with; Options > Strips): the track's cue sends, for the Control Room's cue mixes, laid out as the sends.
+- **In / Out** (off to start with): the track's input and output, as Cubase names them. To look at only, for now.
 - **Sends**, over the pan and fader: one knob for each send the track has in Cubase (empty send slots aren't shown),
   two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
   the knob, where it goes and its level below.
@@ -291,8 +294,8 @@ treat it.
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
   - **Strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
-    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **Routing**, **Pre**,
-    **Cubase CS** and **Names** (the track's color and name). A section that is off has no button in the bar. **Sends in send
+    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **In / Out**, **Routing**,
+    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off has no button in the bar. **Sends in send
     mode only**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
