@@ -115,6 +115,7 @@ function mixFollow(activeDevice, ins) {
 
 function mixStrip(activeDevice, i) {
     mixTrack(i)
+    readDests(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
@@ -224,6 +225,12 @@ function mixMoreItems(i, x, d, am) {
     return items
 }
 
+// where the sends go, empty for a slot with none: the page shows a knob for each that goes somewhere
+function mixDests(activeDevice, i) {
+    for (var sn = 0; sn < MIX_SENDS; sn++)
+        send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
+}
+
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
 function mixControls(activeDevice, i) {
     var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
@@ -231,8 +238,7 @@ function mixControls(activeDevice, i) {
     if (x && x.cubase) {
         send(activeDevice, 'mc' + i, sysex(0x52, i, [0].concat(ascii(cubeItems(i).join('|'), 600))))
         send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(cubeModel(i))))
-        for (var cs = 0; cs < MIX_SENDS; cs++)
-            send(activeDevice, 'md' + cs + '_' + i, sysex(0x53, i, [cs].concat(ascii((sendDest[cs] || [])[i] || '', 24))))
+        mixDests(activeDevice, i)
         return
     }
     if (x && x.e && d && am) {
@@ -260,8 +266,7 @@ function mixControls(activeDevice, i) {
         try { model = PluginRoles.eqModelFor(x.name, PluginRoles.cid(d, am, x.obj), PluginRoles.params(d, am, x.obj),
                                              function (q) { return PluginRoles.shown(d, am, x.obj, q.tag) }) } catch (er) { model = null }
     send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(model)))
-    for (var sn = 0; sn < MIX_SENDS; sn++)
-        send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
+    mixDests(activeDevice, i)
 }
 
 // the page (re)opened, or this script was reloaded under a running bridge: everything again,

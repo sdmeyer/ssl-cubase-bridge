@@ -1,0 +1,16 @@
+mixer opened ->
+    sx 53 0 0 L o n g   H a l l
+    sx 53 0 1
+    sx 53 0 2 S h o r t   R o o m
+    sx 53 0 3
+    sx 53 0 4
+    sx 53 0 5
+    sx 53 0 6
+    sx 53 0 7
+a title that names no bus -> -
+send 2 added, send 3 removed in Cubase ->
+    sx 53 0 1 S l a p
+    sx 53 0 2
+mixer closed -> -
+the UF8 in SEND 1 -> sx 1 0 H a l l
+    sx 1 0 H a l l

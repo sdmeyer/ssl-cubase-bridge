@@ -127,42 +127,36 @@
   function rgb(c) { return 'rgb(' + c[0] + ', ' + c[1] + ', ' + c[2] + ')'; }
   function ink(c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 140 ? '#111' : '#f2f2f2'; }
 
-  // ---- the app's palette: the accents (Options), the plug-in kinds' colours and what the key colours offer.
-  // sel: the solid colour (--sel in mirror.css); box: its light shade, for boxes, dots and key lamps
-  var PALETTE = [['purple', 'Purple', '#7340d8', '#b08cff'], ['blue', 'Blue', '#2563d6', '#79aaff'], ['teal', 'Teal', '#0b7680', '#3fc9d6'], ['green', 'Green', '#2e8443', '#6bdc86'],
-    ['yellow', 'Yellow', '#dcc800', '#f2dc3a'], ['orange', 'Orange', '#ff8a1a', '#ffa14a'], ['magenta', 'Magenta', '#c02a7c', '#ff7dbd'], ['red', 'Red', '#d23b3b', '#ff6257'],
-    ['white', 'White', '#f2f2f2', '#f2f2f2']].map(function (p) { return { id: p[0], name: p[1], sel: p[2], box: p[3] }; });
+  // ---- colours you choose: a swatch with the system's colour picker behind it, and the accent's shades
   function hexOf(c) { return '#' + c.map(function (x) { return ('0' + Math.max(0, Math.min(255, x | 0)).toString(16)).slice(-2); }).join(''); }
   function rgbOf(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
-  // a small window of the palette by the thing clicked, with any other colour at its end. done([r, g, b])
-  var pop = null;
-  function shut() { if (pop) { pop.remove(); pop = null; } }
-  function choose(at, now, done) {
-    var again = pop && pop.at === at;
-    shut();
-    if (again) return;
-    pop = document.createElement('div'); pop.at = at; pop.className = 'palpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a color');
-    PALETTE.forEach(function (p) {
-      var b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', p.box); b.title = p.name; b.setAttribute('aria-label', p.name);
-      b.className = now && hexOf(now) === p.box ? 'on' : '';
-      b.onclick = function () { shut(); done(rgbOf(p.box)); };
-      pop.appendChild(b);
-    });
-    var any = document.createElement('label'), inp = document.createElement('input');
-    any.className = 'palany'; any.title = 'Any other color'; any.textContent = 'Other\u2026'; inp.type = 'color'; inp.value = now ? hexOf(now) : '#ffffff';
-    inp.onchange = function () { var v = rgbOf(inp.value); shut(); done(v); };
-    any.appendChild(inp); pop.appendChild(any);
-    document.body.appendChild(pop);
-    var r = at.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
-    pop.style.top = (r.bottom + h + 12 > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
-    pop.firstChild.focus({ preventScroll: true });
+  // the swatch: now '#rrggbb'; live(hex) while you choose, done([r, g, b], hex) when you have
+  function swatch(now, title, done, live) {
+    var w = document.createElement('label'), inp = document.createElement('input');
+    w.className = 'kswatch'; w.title = title; w.style.background = now;
+    inp.type = 'color'; inp.value = now; inp.setAttribute('aria-label', title);
+    inp.oninput = function () { w.style.background = inp.value; if (live) live(inp.value); };
+    inp.onchange = function () { done(rgbOf(inp.value), inp.value); };
+    w.appendChild(inp);
+    w.set = function (h) { w.style.background = h; if (document.activeElement !== inp || inp.value !== h) inp.value = h; };
+    return w;
   }
-  document.addEventListener('pointerdown', function (e) { if (pop && !pop.contains(e.target) && !pop.at.contains(e.target)) shut(); }, true);
-  document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.preventDefault(); shut(); } }, true);
+  function lum(c) { var l = c.map(function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
+  function contrast(a, b) { a = lum(a); b = lum(b); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  function mix(a, b, k) { return a.map(function (x, n) { return Math.round(x + (b[n] - x) * k); }); }
+  // the accent's shades out of any one colour (what each is for: mirror.css), all readable: text at 4.5 to 1 or better
+  function shadesOf(hex) {
+    var W = [255, 255, 255], D = [23, 24, 26], c = rgbOf(hex), sel = c, k;
+    for (k = 0; lum(sel) < 0.05 && k < 1; k += 0.04) sel = mix(c, W, k);        // nearly black: enough to see
+    var on = contrast(W, sel) >= 4.5 ? W : contrast(D, sel) >= 4.5 ? D : [0, 0, 0], hov = mix(sel, on === W ? [0, 0, 0] : W, 0.12);
+    function lighter(least, on) { for (var k = 0, r = sel; k < 1 && contrast(r, on) < least; k += 0.04) r = mix(sel, W, k); return k >= 1 ? W : r; }
+    var bg = sel;
+    for (k = 0.7; k < 1 && contrast(bg, [188, 192, 200]) < 5.5; k += 0.02) bg = mix(sel, D, k);
+    return { sel: hexOf(sel), onsel: hexOf(on), selhov: hexOf(hov), selbg: hexOf(bg), pick: hexOf(lighter(4.6, [51, 54, 59])), link: hexOf(lighter(6.5, [57, 60, 66])) };
+  }
 
   window.Look = {
-    PALETTE: PALETTE, choose: choose, hexOf: hexOf, rgbOf: rgbOf,
+    swatch: swatch, shadesOf: shadesOf, hexOf: hexOf, rgbOf: rgbOf,
     knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
     paint: function (b, c) {

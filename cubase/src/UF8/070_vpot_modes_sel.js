@@ -298,7 +298,7 @@ function paintSendStrip(activeDevice, i) {
 }
 function sendView(activeDevice) {
     for (var i = 0; i < 8; i++) {
-        if (sendMode()) paintSendStrip(activeDevice, i)
+        if (sendMode()) { readDests(activeDevice, i); paintSendStrip(activeDevice, i) }
         else if (!qcView && !fxView && cache['name' + i]) midiOutput.sendMidi(activeDevice, cache['name' + i])
     }
 }

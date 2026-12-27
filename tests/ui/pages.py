@@ -524,7 +524,7 @@ def test_every_part_can_be_switched_off():
     PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = false; })")      # as it opens
     r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
       return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight <= b.clientHeight]; }""")
-    assert r == [True, 320, 0, True, True], r                       # beside the strips, all of it in sight
+    assert r == [True, 320, 0, True, True], (r, PAGE.evaluate("() => { const b = document.querySelector('.obody'); return [b.scrollHeight, b.clientHeight]; }"))                       # beside the strips, all of it in sight
     for k in off:
         PAGE.click('[data-show="%s"]' % k)
     wait("everything", lambda: PAGE.evaluate(look, parts) == list(parts) and PAGE.evaluate(full))
@@ -871,40 +871,35 @@ RATIO = """([a, b]) => { const c = document.createElement('canvas').getContext('
     return .2126 * d[0] + .7152 * d[1] + .0722 * d[2]; }, x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }"""
 
 
+PICK = "([q, h, live]) => { const i = document.querySelector(q); i.value = h; i.dispatchEvent(new Event('input', { bubbles: true })); if (!live) i.dispatchEvent(new Event('change', { bubbles: true })); }"
+
+
 def test_the_accent_is_yours_and_reads_well():
-    """seven accents, one choice for every page; text on each and in each at least 4.5 to 1, and none of the purple left behind"""
-    names = ["purple", "blue", "teal", "green", "yellow", "orange", "magenta"]
+    """any colour, one for every page; text on it and in it at least 4.5 to 1, and none of the purple left behind"""
     var = "n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()"
+    rgb = lambda h: "rgb(%d, %d, %d)" % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
     nav = "() => getComputedStyle(document.querySelector('.sections a.on')).backgroundColor"
     go("mixer.html")
     open_options()
-    assert PAGE.evaluate("() => [...document.querySelectorAll('[data-accent-to]')].map(b => b.dataset.accentTo)") == names
-    assert PAGE.get_attribute('[data-accent-to="purple"]', "aria-pressed") == "true" and PAGE.evaluate(var, "--sel") == "#7340d8"
-    seen = set()
-    for n in names:
-        PAGE.click('[data-accent-to="%s"]' % n)
+    q, back = "#accentRow input[type=color]", PAGE.locator("#accentRow button")
+    assert PAGE.input_value(q) == "#7340d8" and not back.is_visible() and PAGE.evaluate(var, "--sel") == "#7340d8"
+    for n in ("#7340d8", "#2563d6", "#0b7680", "#dcc800", "#ff8a1a", "#ff0000", "#808080", "#767676", "#ffffff", "#000000", "#00ff00", "#0000ff", "#3a1010"):
+        PAGE.evaluate(PICK, [q, n, False])
         sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
-        assert PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["sel"] == sel and PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["box"] == pick, n
-        like = """([q, bg]) => { const s = getComputedStyle(document.querySelector(q)), d = document.createElement('i'); d.style.color = bg; document.body.append(d); const c = getComputedStyle(d).color; d.style.color = 'var(--sel)';
-          const e = getComputedStyle(d).color; d.remove(); return s.backgroundColor === c && s.borderTopColor === e; }"""
-        PAGE.mouse.move(700, 500)
-        for q in (".sections a.on", '#bar [data-foldall="eq"]'):       # the page you're on looks as a button that's on
-            wait("%s in %s" % (q, n), lambda: PAGE.evaluate(like, [q, bg]))
-        PAGE.hover(".sections a.on")
-        PAGE.wait_for_timeout(200)
-        assert PAGE.evaluate(like, [".sections a.on", bg]), n         # and stays so under the pointer
-        assert PAGE.evaluate(RATIO, [ink, hov]) >= 4.5, n
-        seen.add(sel)
-        for a, b in ((ink, sel), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
+        assert sel == n or n in ("#000000", "#3a1010"), (n, sel)
+        for a in (".sections a.on", '#bar [data-foldall="eq"]'):       # the page you're on looks as a button that's on
+            wait("%s in %s" % (a, n), lambda: PAGE.evaluate("q => { const s = getComputedStyle(document.querySelector(q)); return [s.backgroundColor, s.borderTopColor]; }", a) == [rgb(bg), rgb(sel)])
+        for a, b in ((ink, sel), (ink, hov), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
             assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
-    assert len(seen) == 7
-    PAGE.click('[data-accent-to="teal"]')
+    PAGE.evaluate(PICK, [q, "#ff8a1a", True])                          # while you choose: shown, not kept
+    assert PAGE.evaluate(var, "--sel") == "#ff8a1a" and PAGE.evaluate("() => localStorage.getItem('accent')") == "#3a1010"
+    PAGE.evaluate("() => localStorage.setItem('accent', 'teal')")      # chosen from the seven there were
     for path in ("index.html", "mapping.html#keys", "mixer.html"):
         go(path)
-        assert PAGE.evaluate(nav) == "rgb(12, 50, 56)", path
+        assert PAGE.evaluate(var, "--sel") == "#0b7680" and PAGE.evaluate(nav) == rgb(PAGE.evaluate(var, "--selbg")), path
     open_options()
-    PAGE.click('[data-accent-to="purple"]')
-    assert PAGE.evaluate(nav) == "rgb(42, 29, 74)"
+    back.click()
+    assert PAGE.evaluate(nav) == "rgb(42, 29, 74)" and not back.is_visible() and PAGE.input_value(q) == "#7340d8"
 
 
 def test_no_purple_is_written_into_a_rule():
@@ -966,7 +961,8 @@ def test_the_sends():
         wait("open again", lambda: PAGE.locator(".sends").count() == 8 and PAGE.locator(".sends.folded").count() == 0)
         u.on_midi(sx(0x38, 0x55, 0, 1))
         open_options()
-        PAGE.click('[data-show="sndAuto"]')
+        assert PAGE.get_attribute('[data-show="sndAuto"][data-is="1"]', "aria-pressed") == "true"
+        PAGE.click('[data-show="sndAuto"][data-is="0"]')
         wait("always", lambda: PAGE.locator(".sends").count() == 8)
         PAGE.click('[data-show="snd"]')
         wait("never", lambda: PAGE.locator(".sends").count() == 0)
@@ -1031,7 +1027,7 @@ def test_the_filters_have_their_graph():
 
 
 def test_the_kinds_of_plug_in_have_your_colours():
-    """Options > Plug-in colors: the palette for each kind; the boxes, the legend and the UF8's slot keys follow; two sets to start from"""
+    """Options > Plug-in colors: a swatch for each kind; the boxes, the legend and the UF8's slot keys follow; Default goes back"""
     from core import settings
     had = settings.read_raw()
     box = "() => [...document.querySelectorAll('.strip')[0].querySelectorAll('button.box:not(.empty)')].map(b => getComputedStyle(b).backgroundColor)"
@@ -1039,24 +1035,19 @@ def test_the_kinds_of_plug_in_have_your_colours():
         go("mixer.html")
         wait("boxes", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"])
         open_options()
-        assert PAGE.locator(".kindrow").count() == 5 and PAGE.locator(".kindrow button.on").count() == 5
-        PAGE.click('.kindrow[data-kind="strip"] [title="Orange"]')
+        assert PAGE.locator("#kinds .kswatch").count() == 5 and not PAGE.locator("#kinds button").first.is_visible()
+        PAGE.evaluate(PICK, ['[data-kind="strip"] input', "#ffa14a", False])
         wait("orange", lambda: PAGE.evaluate(box)[0] == "rgb(255, 161, 74)" and PAGE.evaluate("() => getComputedStyle(document.querySelector('#legend .k-strip')).backgroundColor") == "rgb(255, 161, 74)")
         wait("kept", lambda: ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours") == {"Slot: channel strip": [255, 161, 74]})
-        PAGE.click('[data-kinds="cb"]')
-        wait("the other set", lambda: PAGE.evaluate(box) == ["rgb(107, 220, 134)", "rgb(121, 170, 255)"] and len(settings.read_raw()["surfaces"]["uf8"]["colours"]) == 5)
-        go("mapping.html#keys")                                    # Key Mapping has the same one, and offers the same palette
-        wait("the slot colour", lambda: PAGE.locator(".kswatch.mine").count() >= 5)
-        PAGE.locator(".kswatch.mine").first.scroll_into_view_if_needed()
-        PAGE.locator(".kswatch.mine").first.click()
-        wait("the palette", lambda: PAGE.locator(".palpop button").count() == 9)
-        r = PAGE.evaluate("() => { const r = document.querySelector('.palpop').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }")
-        assert r
-        PAGE.keyboard.press("Escape")
-        assert PAGE.locator(".palpop").count() == 0
+        go("mapping.html#keys")                                    # Key Mapping has the same one, and the same picker
+        wait("the slot colour", lambda: PAGE.locator(".kswatch.mine input").count() >= 1)
+        assert PAGE.locator(".kswatch.mine input").first.input_value() == "#ffa14a"
+        PAGE.evaluate(PICK, [".kswatch.mine input", "#123456", False])
+        wait("kept from there", lambda: settings.read_raw()["surfaces"]["uf8"]["colours"] == {"Slot: channel strip": [18, 52, 86]})
         go("mixer.html")
         open_options()
-        PAGE.click('[data-kinds="std"]')
+        wait("back to offer", lambda: PAGE.locator('[data-kind="strip"] button').is_visible() and PAGE.input_value('[data-kind="strip"] input') == "#123456")
+        PAGE.click('[data-kind="strip"] button')
         wait("as built", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"] and not ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours"))
     finally:
         settings.put_section("surfaces", "uf8", ((had or {}).get("surfaces") or {}).get("uf8") or {})

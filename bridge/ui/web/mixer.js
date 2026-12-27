@@ -210,7 +210,7 @@
     panel.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
     document.getElementById('legend').hidden = !shows('legend');
     inBoth('[data-show]').forEach(function (b) {
-      var on = shows(b.getAttribute('data-show'));
+      var is = b.getAttribute('data-is'), on = shows(b.getAttribute('data-show')) === (is !== '0');      // data-is: one of an Off / On pair
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
     inBoth('[data-grshow]').forEach(function (b) {
@@ -224,7 +224,7 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]'), g = e.target.closest('[data-grshow]');
       var sh = e.target.closest('[data-show]');
-      if (sh) { var so = sh.getAttribute('data-show'); setShow(so, !shows(so)); return; }
+      if (sh) { var so = sh.getAttribute('data-show'), is = sh.getAttribute('data-is'); setShow(so, is ? is === '1' : !shows(so)); return; }
       if (g) { var gw = g.getAttribute('data-grshow'); setGr(gw, !grOn(gw)); return; }
       if (o) { setOption(o.getAttribute('data-opt'), o.getAttribute('data-val')); return; }
       if (k) {
@@ -551,21 +551,17 @@
     });
     return '<div class="sec sends' + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead('snd', 'SENDS', '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">No sends</div>') + '</div></div></div>';
   }
-  // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones, from the palette
-  var KIND_COL = {}, KIND_BUILT = { strip: 'teal', eq: 'blue', comp: 'green', fx: 'purple', other: 'white' }, kindMine = null, kindSig = '';
-  function boxOf(id) { return Look.PALETTE.filter(function (p) { return p.id === id; })[0].box; }
+  // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones
+  var KIND_COL = {}, KIND_BUILT = { strip: '#3fc9d6', eq: '#79aaff', comp: '#6bdc86', fx: '#b08cff', other: '#f2f2f2' }, kindSw = {}, kindMine = null, kindSig = '';
   function kinds() {
     var mine = kindMine || (state && state.mixer && state.mixer.kinds) || {}, sg = JSON.stringify(mine);
     if (sg === kindSig) return;
     kindSig = sg; KIND_COL.cubase = '#b8bcc4';
     Object.keys(KIND_BUILT).forEach(function (k) {
-      KIND_COL[k] = mine[k] ? Look.hexOf(mine[k]) : boxOf(KIND_BUILT[k]);
+      KIND_COL[k] = mine[k] ? Look.hexOf(mine[k]) : KIND_BUILT[k];
       document.documentElement.style.setProperty('--k-' + k, KIND_COL[k]);
     });
-    document.querySelectorAll('.kindrow').forEach(function (row) {
-      var k = row.getAttribute('data-kind');
-      row.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-box') === KIND_COL[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    });
+    for (var w in kindSw) { kindSw[w].set(KIND_COL[w]); kindSw[w].back.disabled = !mine[w]; }
     redraw();
   }
   function setKinds(o) {                          // shown at once; the bridge has it in a second or two
@@ -576,23 +572,18 @@
       .catch(function () { kindMine = null; kinds(); toast('Couldn\u2019t save the colors.', true); });
     setTimeout(function () { kindMine = null; }, 4000);
   }
-  // two sets to start from: the built-in one, and one whose five stay apart in the common kinds of color blindness
-  var KIND_SETS = { std: { strip: null, eq: null, comp: null, fx: null, other: null }, cb: { strip: 'green', eq: 'blue', comp: 'yellow', fx: 'magenta', other: 'white' } };
   (function () {
     var box = document.getElementById('kinds');
     if (!box || location.port === '8760') { if (box) box.hidden = true; return; }      // (needs the app)
     var W = { strip: 'Channel strip', eq: 'EQ', comp: 'Compressor', fx: 'Effects', other: 'Other' };
-    box.querySelector('.krows').innerHTML = Object.keys(W).map(function (k) {
-      return '<div class="line kindrow" data-kind="' + k + '" role="group" aria-label="' + W[k] + '"><span>' + W[k] + '</span><span>' + Look.PALETTE.map(function (p) {
-        return '<button type="button" data-box="' + p.box + '" style="--c:' + p.box + '" title="' + p.name + '" aria-label="' + p.name + '"></button>';
-      }).join('') + '</span></div>';
-    }).join('');
-    box.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-box]'), st = e.target.closest('[data-kinds]'), o = {};
-      if (b) o[b.closest('.kindrow').getAttribute('data-kind')] = Look.rgbOf(b.getAttribute('data-box'));
-      else if (st) { var S = KIND_SETS[st.getAttribute('data-kinds')]; for (var k in S) o[k] = S[k] ? Look.rgbOf(boxOf(S[k])) : null; }
-      else return;
-      setKinds(o);
+    Object.keys(W).forEach(function (k) {
+      var row = document.createElement('div'), end = document.createElement('span'), back = document.createElement('button');
+      function put(c) { var o = {}; o[k] = c; setKinds(o); }
+      row.className = 'line colrow'; row.setAttribute('data-kind', k); row.innerHTML = '<span>' + W[k] + '</span>';
+      back.type = 'button'; back.textContent = 'Default'; back.disabled = true; back.setAttribute('aria-label', W[k] + ': default color'); back.onclick = function () { put(null); };
+      kindSw[k] = Look.swatch(KIND_BUILT[k], W[k] + ': color', put); kindSw[k].back = back;
+      end.appendChild(back); end.appendChild(kindSw[k]); row.appendChild(end);
+      box.querySelector('.krows').appendChild(row);
     });
   })();
   function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last

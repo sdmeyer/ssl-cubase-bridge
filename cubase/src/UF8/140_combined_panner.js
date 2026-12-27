@@ -30,6 +30,39 @@ function findPanner(i) {
     } catch (e) { oops('combined_panner.findPanner.2', e) }
     return -1
 }
+// where the strip's sends go: each slot of the channel's Sends has its bus as a parameter (0, "No Bus": none)
+var TAG_SEND_OUT = 4099, sendObjs = [], destRead = []
+function readDests(activeDevice, i) {
+    var d = chTitle[i] ? stripAccess(i) : null, am = gMapping
+    if (!d || !am) return
+    try {
+        var base = d.getBaseObjectID(am), c = sendObjs[i], changed = false
+        if (!c || c.base !== base) {
+            c = { base: base, slots: null }
+            for (var k = 0, n = d.getNumberOfChildObjects(am, base); k < n && !c.slots; k++) {
+                var id = d.getChildObjectID(am, base, k)
+                if (!/^sends$/i.test(String(d.getObjectTitle(am, id) || ''))) continue
+                c.slots = []
+                for (var s = 0, m = Math.min(8, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
+            }
+            sendObjs[i] = c
+        }
+        if (!c.slots) { destRead[i] = false; return }
+        for (var sn = 0; sn < 8; sn++) {
+            var slot = c.slots[sn], dest = ''
+            if (slot !== undefined && d.getParameterProcessValue(am, slot, TAG_SEND_OUT) > 0)
+                dest = String(d.getParameterDisplayValue(am, slot, TAG_SEND_OUT) || '')
+            if (/^no bus$/i.test(dest)) dest = ''
+            var list = sendDest[sn] || (sendDest[sn] = [])
+            if ((list[i] || '') !== dest) changed = true
+            list[i] = dest
+        }
+        destRead[i] = true
+        if (!changed) return
+        if (sendMode()) paintSendStrip(activeDevice, i)
+        if (mixOn) mixDests(activeDevice, i)
+    } catch (e) { sendObjs[i] = null; destRead[i] = false; oops('combined_panner.readDests', e) }
+}
 function checkPanner(i) {
     panStale[i] = false
     panObj[i] = chTitle[i] ? findPanner(i) : -1
@@ -145,7 +178,10 @@ function panPoll(activeDevice) {
     panPolls++
     stripNumbers(activeDevice)
     var changed = false
-    for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
+    for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) {
+        if (mixOn || sendMode()) readDests(activeDevice, i)
+        changed = checkPanner(i) || changed
+    }
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
     for (var b = 0; b < 8; b++) if (panBack[b]) {

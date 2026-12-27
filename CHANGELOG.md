@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.55.0: The Mixer said **No sends** for tracks that have some. Where a send goes is now read from the track's own send
+  slots, so each one shows with its name, and the UF8's screens name it in send mode too. A send you add, change or
+  remove in Cubase follows within a few seconds. The UF8's Cubase script changed: Reload Scripts.
+  **Colors** have the color picker again instead of a set palette: the accent, the kinds of plug-in and the keys can be any
+  color, with **Default** to go back. **Sends in send mode only** is an Off / On option.
 - v0.54.0: In the Mixer **sends are two to a row**, their on switch and PRE or POST to the right of the knob, with twice
   the room for the name and level below. **HPF and LPF** are laid out the same way, under a **graph** of what they let
   through; Options has a small one by each knob, or none. The page you're on, in the menu bar, looks like the other

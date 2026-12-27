@@ -115,8 +115,8 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   explains each one.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
-  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (purple, blue, teal, green,
-  yellow, orange or magenta), both for the whole app, the
+  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (click
+  its swatch for any color; **Default** is purple; the text on it and its shades are worked out so they stay readable), both for the whole app, the
   **version** and **About SSL Bridge**: the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
@@ -300,9 +300,8 @@ treat it.
   - **Meters and graphs**: **Segmented** or **Plasma** (one glowing bar), green or amber. **Filter graph**: one **wide** one over
     both filters, a small one **by** each **knob**, or none. It is drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
-  - **Plug-in colors**: each kind of plug-in in a color of the app's palette, on the insert boxes and on the UF8's slot
-    keys (the same colors as **Slot: …** in Key Mapping). **Standard** is the built-in set, with EQ and effects close
-    together for red-green color blindness; **Color-blind friendly** is a set that stays apart with each common kind.
+  - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
+    same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
   - **Position**: the **screens** at the top of the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
     top of the strip, so that they are never next to the screen).
   - **In the menu bar**: the **plug-in colors** (the key to the insert boxes' colours) and the **shortcut keys** on the

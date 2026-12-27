@@ -493,7 +493,4 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .fgr.blank { background: none; border: 1px dashed #43464c; }
 .sbt .prepost.on { background: var(--on); border-color: var(--on); color: #2a1704; }
 .obody .many .two { grid-column: span 2; }
-.obody .kindrow > span:last-child { display: inline-flex; gap: 4px; }
-.obody .kindrow button { width: 17px; height: 17px; min-width: 17px; min-height: 17px; border-radius: 4px; }
-.obody .kindrow + .kindrow { margin-top: 7px; }
 #kinds .hint { margin: 8px 0; }

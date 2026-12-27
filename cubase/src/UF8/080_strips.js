@@ -36,7 +36,9 @@ function wireStrip(i) {
         }
         sl.mLevel.mOnTitleChange = (function (sn) {
             return function (activeDevice, am, objectTitle, valueTitle) {
-                // Cubase names the destination here; ignore it when it is just our own track or "Send n"
+                // Cubase names the destination here, or not: read from the slots themselves when they can be
+                // (readDests). Ignored when it is just our own track or "Send n"
+                if (destRead[i]) return
                 var t = String(objectTitle || ''), v = String(valueTitle || '')
                 var dest = t && !/^send ?\d*$/i.test(t) && t !== chTitle[i] ? t : (v && !/level|^send ?\d*$/i.test(v) ? v : '')
                 ;(sendDest[sn] || (sendDest[sn] = []))[i] = dest

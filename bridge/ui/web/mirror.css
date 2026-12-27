@@ -29,18 +29,12 @@
   /* a lit key's glow, from its top and left only (raise() in look.js does the same) */
   --g: transparent;
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
-  /* the accent, your choice of seven (Options, bar.js; the same colours as look.js PALETTE). sel: the page you're on, the
-     item you picked; onsel: text on it, white or, on yellow and orange, dark; selhov: it under the pointer; selbg: the ground of what's switched on; pick: the track, insert, key or row you chose; link:
-     text in the accent. tests/ui/pages.py checks each one's contrast */
-  --sel: #7340d8; --onsel: #fff; --selhov: #7f4de6; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
+  /* the accent: purple, or your colour (Options, bar.js), its shades then worked out by Look.shadesOf. sel: the page you're
+     on, the item you picked; onsel: text on it, white or dark; selhov: it under the pointer; selbg: the ground of what's
+     switched on; pick: the track, insert, key or row you chose; link: text in the accent. tests/ui/pages.py checks them */
+  --sel: #7340d8; --onsel: #fff; --selhov: #6538be; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
   --barh: 58px;
 }
-:root[data-accent=blue] { --sel: #2563d6; --selhov: #3271e6; --selbg: #14294f; --pick: #79aaff; --link: #a9c8ff; }
-:root[data-accent=teal] { --sel: #0b7680; --selhov: #0d7f8a; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
-:root[data-accent=green] { --sel: #2e8443; --selhov: #28773b; --selbg: #1a4527; --pick: #6bdc86; --link: #a5e8b4; }
-:root[data-accent=yellow] { --sel: #dcc800; --onsel: #17181a; --selhov: #ecd90f; --selbg: #38320a; --pick: #f2dc3a; --link: #f3e48c; }
-:root[data-accent=orange] { --sel: #ff8a1a; --onsel: #17181a; --selhov: #ff9a38; --selbg: #45260a; --pick: #ffa14a; --link: #ffcb99; }
-:root[data-accent=magenta] { --sel: #c02a7c; --selhov: #d03a8b; --selbg: #451a35; --pick: #ff7dbd; --link: #ffb0d6; }
 * { box-sizing: border-box; }
 /* no scroll bars drawn anywhere (as the Mixer's strips since v0.30): lists and panels still
    scroll with the wheel, trackpad and keys. */
@@ -190,12 +184,13 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .ohead h2 { font-size: 14px; margin: 0; }
 .obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 16px; }
 .obody::-webkit-scrollbar { display: none; }
-.obody b { display: block; font-size: 12px; margin: 15px 0 7px; }
+.obody b { display: block; font-size: 12px; margin: 13px 0 6px; }
 .obody > b:first-child { margin-top: 0; }
 .obody button { min-height: 30px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .obody .line, .obody .keys2 > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .obody .line + .line { margin-top: 6px; }
 .obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.obody .line.under { margin-top: 8px; }
 .obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
 .obody .many button { padding: 0 4px; }
 /* on or off in Options: light grey or dark, never the accent (a panel full of it is too much) */
@@ -203,10 +198,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .many button[aria-pressed]:hover, .pick2 button:hover { background: #2f3136; }
 .obody .many button.on, .pick2 button.on, .obody .many button.on:hover, .pick2 button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
-.accents { display: inline-flex; gap: 6px; }
-.obody .accents button { width: 22px; min-width: 22px; min-height: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #ffffff2e; background: var(--c); box-shadow: none; }
-.obody .accents button.on { outline: 2px solid var(--text); outline-offset: 2px; }
-.ofold { margin-top: 15px; }
+.ofold { margin-top: 13px; }
 .ofold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 .ofold summary::-webkit-details-marker { display: none; }
 .ofold summary b { margin: 0; }
@@ -291,11 +283,12 @@ body.barlow.barHidden.playback #rig { bottom: calc(56px + var(--noteh, 0px)); }
 body.barlow.render #rig { bottom: 0; }
 body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
 
-/* the palette by a colour's swatch (look.js), and a row of it in Options */
-.palpop { position: fixed; z-index: 70; display: grid; grid-template-columns: repeat(5, 26px); gap: 7px; padding: 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--sh2); }
-.palpop button, .kindrow button { padding: 0; min-width: 0; border-radius: 5px; border: 1px solid #0006; background: var(--c); box-shadow: none; }
-.palpop button { width: 26px; height: 26px; min-height: 26px; }
-.palpop button:hover:not(:disabled), .kindrow button:hover:not(:disabled), .accents button:hover:not(:disabled) { background: var(--c); filter: brightness(1.12); }
-.palpop button.on, .obody .kindrow button.on { outline: 2px solid var(--text); outline-offset: 1px; }
-.palany { grid-column: 1 / -1; position: relative; font-size: 12px; color: var(--link); cursor: pointer; }
-.palany input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* a colour of yours: the swatch opens the system's picker (Look.swatch) */
+.kswatch { display: block; width: 26px; height: 18px; border-radius: 4px; border: 1px solid var(--line-strong); cursor: pointer; position: relative; flex: none; }
+.kswatch.mine { border-color: var(--mine); box-shadow: 0 0 0 1px var(--mine); }
+.kswatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.kswatch:focus-within { outline: 2px solid var(--pick); outline-offset: 2px; }
+.colrow > span:last-child { display: inline-flex; align-items: center; gap: 10px; }
+.colrow .kswatch { width: 46px; height: 20px; border-radius: 5px; }
+.obody .colrow + .colrow { margin-top: 5px; }
+.obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled { visibility: hidden; }

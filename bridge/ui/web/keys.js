@@ -219,10 +219,8 @@
   }
 
   function swatch(r, onPick) {
-    var w = el('button', 'kswatch' + (r.mine ? ' mine' : '')); w.type = 'button';
-    w.onclick = function () { Look.choose(w, shown(r), function (c) { r.mine = c; onPick(); save(); }); };
-    w.style.background = hex(shown(r));
-    w.title = 'Choose a colour';
+    var w = Look.swatch(hex(shown(r)), 'Choose a colour', function (c) { r.mine = c; onPick(); save(); });
+    if (r.mine) w.classList.add('mine');
     return w;
   }
   function colourRow(r, compact) {

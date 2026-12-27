@@ -96,21 +96,19 @@
   window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
 
   // ---------------------------------------------------------------- the accent (the colors: mirror.css)
-  var ACCENTS = Look.PALETTE.slice(0, 7).map(function (p) { return [p.id, p.sel, p.name]; });
-  function accent() { var a = 'purple'; try { a = localStorage.getItem('accent'); } catch (e) { } return ACCENTS.some(function (x) { return x[0] === a; }) ? a : 'purple'; }
-  function putAccent(a) {
-    if (a === 'purple') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a;
-    document.querySelectorAll('[data-accent-to]').forEach(function (b) {
-      var on = b.getAttribute('data-accent-to') === a;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
+  var PURPLE = '#7340d8', acc = null;
+  var NAMED = { blue: '#2563d6', teal: '#0b7680', green: '#2e8443', yellow: '#dcc800', orange: '#ff8a1a', magenta: '#c02a7c' };      // as v0.52 to v0.54 kept it
+  function accent() {
+    var a = ''; try { a = localStorage.getItem('accent') || ''; } catch (e) { }
+    a = NAMED[a] || a;
+    return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : PURPLE;
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-accent-to]');
-    if (!b) return;
-    try { localStorage.setItem('accent', b.getAttribute('data-accent-to')); } catch (x) { }
-    putAccent(b.getAttribute('data-accent-to'));
-  });
+  function putAccent(a) {
+    var root = document.documentElement.style, own = a !== PURPLE, t = Look.shadesOf(a);
+    for (var k in t) if (own) root.setProperty('--' + k, t[k]); else root.removeProperty('--' + k);
+    if (acc) { acc.set(a); acc.back.disabled = !own; }
+  }
+  function keepAccent(a) { try { localStorage.setItem('accent', a); } catch (x) { } putAccent(a); }
   window.addEventListener('storage', function (e) { if (e.key === 'accent') putAccent(accent()); });
 
   // ---------------------------------------------------------------- Options, Start / Stop, the pill: the same at the right end of every page's bar
@@ -136,9 +134,10 @@
     var all = document.createElement('div');
     all.innerHTML = '<b>On every page</b><div class="line" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2">' +
       '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
-      '<div class="line" role="group" aria-label="Accent color"><span>Accent color</span><span class="accents">' + ACCENTS.map(function (a) {
-        return '<button type="button" data-accent-to="' + a[0] + '" style="--c:' + a[1] + '" aria-label="' + a[2] + '" title="' + a[2] + '"></button>';
-      }).join('') + '</span></div>';
+      '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to purple">Default</button></span></div>';
+    acc = Look.swatch(accent(), 'Accent color', function (c, h) { keepAccent(h); }, putAccent);
+    acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(PURPLE); };
+    acc.back.parentNode.appendChild(acc);
     panel.querySelector('.obody').appendChild(all);
     info.className = 'line verline'; info.innerHTML = '<span>Version</span><span id="version"></span>';
     panel.querySelector('.obody').appendChild(info);

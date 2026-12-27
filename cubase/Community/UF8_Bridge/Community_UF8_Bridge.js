@@ -2366,7 +2366,7 @@ function paintSendStrip(activeDevice, i) {
 }
 function sendView(activeDevice) {
     for (var i = 0; i < 8; i++) {
-        if (sendMode()) paintSendStrip(activeDevice, i)
+        if (sendMode()) { readDests(activeDevice, i); paintSendStrip(activeDevice, i) }
         else if (!qcView && !fxView && cache['name' + i]) midiOutput.sendMidi(activeDevice, cache['name' + i])
     }
 }
@@ -2474,7 +2474,9 @@ function wireStrip(i) {
         }
         sl.mLevel.mOnTitleChange = (function (sn) {
             return function (activeDevice, am, objectTitle, valueTitle) {
-                // Cubase names the destination here; ignore it when it is just our own track or "Send n"
+                // Cubase names the destination here, or not: read from the slots themselves when they can be
+                // (readDests). Ignored when it is just our own track or "Send n"
+                if (destRead[i]) return
                 var t = String(objectTitle || ''), v = String(valueTitle || '')
                 var dest = t && !/^send ?\d*$/i.test(t) && t !== chTitle[i] ? t : (v && !/level|^send ?\d*$/i.test(v) ? v : '')
                 ;(sendDest[sn] || (sendDest[sn] = []))[i] = dest
@@ -3219,6 +3221,39 @@ function findPanner(i) {
     } catch (e) { oops('combined_panner.findPanner.2', e) }
     return -1
 }
+// where the strip's sends go: each slot of the channel's Sends has its bus as a parameter (0, "No Bus": none)
+var TAG_SEND_OUT = 4099, sendObjs = [], destRead = []
+function readDests(activeDevice, i) {
+    var d = chTitle[i] ? stripAccess(i) : null, am = gMapping
+    if (!d || !am) return
+    try {
+        var base = d.getBaseObjectID(am), c = sendObjs[i], changed = false
+        if (!c || c.base !== base) {
+            c = { base: base, slots: null }
+            for (var k = 0, n = d.getNumberOfChildObjects(am, base); k < n && !c.slots; k++) {
+                var id = d.getChildObjectID(am, base, k)
+                if (!/^sends$/i.test(String(d.getObjectTitle(am, id) || ''))) continue
+                c.slots = []
+                for (var s = 0, m = Math.min(8, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
+            }
+            sendObjs[i] = c
+        }
+        if (!c.slots) { destRead[i] = false; return }
+        for (var sn = 0; sn < 8; sn++) {
+            var slot = c.slots[sn], dest = ''
+            if (slot !== undefined && d.getParameterProcessValue(am, slot, TAG_SEND_OUT) > 0)
+                dest = String(d.getParameterDisplayValue(am, slot, TAG_SEND_OUT) || '')
+            if (/^no bus$/i.test(dest)) dest = ''
+            var list = sendDest[sn] || (sendDest[sn] = [])
+            if ((list[i] || '') !== dest) changed = true
+            list[i] = dest
+        }
+        destRead[i] = true
+        if (!changed) return
+        if (sendMode()) paintSendStrip(activeDevice, i)
+        if (mixOn) mixDests(activeDevice, i)
+    } catch (e) { sendObjs[i] = null; destRead[i] = false; oops('combined_panner.readDests', e) }
+}
 function checkPanner(i) {
     panStale[i] = false
     panObj[i] = chTitle[i] ? findPanner(i) : -1
@@ -3334,7 +3369,10 @@ function panPoll(activeDevice) {
     panPolls++
     stripNumbers(activeDevice)
     var changed = false
-    for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) changed = checkPanner(i) || changed
+    for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) {
+        if (mixOn || sendMode()) readDests(activeDevice, i)
+        changed = checkPanner(i) || changed
+    }
     panRoute(activeDevice, changed)
     if (!changed) for (var j = 0; j < 8; j++) paintPan(activeDevice, j)
     for (var b = 0; b < 8; b++) if (panBack[b]) {
@@ -4045,6 +4083,7 @@ function mixFollow(activeDevice, ins) {
 
 function mixStrip(activeDevice, i) {
     mixTrack(i)
+    readDests(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
@@ -4154,6 +4193,12 @@ function mixMoreItems(i, x, d, am) {
     return items
 }
 
+// where the sends go, empty for a slot with none: the page shows a knob for each that goes somewhere
+function mixDests(activeDevice, i) {
+    for (var sn = 0; sn < MIX_SENDS; sn++)
+        send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
+}
+
 // the shown insert's controls: knob~value(0-1000)~display~parameter name, and bK~on for switches
 function mixControls(activeDevice, i) {
     var x = mixShown[i], d = stripDa[i], am = gMapping, items = []
@@ -4161,8 +4206,7 @@ function mixControls(activeDevice, i) {
     if (x && x.cubase) {
         send(activeDevice, 'mc' + i, sysex(0x52, i, [0].concat(ascii(cubeItems(i).join('|'), 600))))
         send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(cubeModel(i))))
-        for (var cs = 0; cs < MIX_SENDS; cs++)
-            send(activeDevice, 'md' + cs + '_' + i, sysex(0x53, i, [cs].concat(ascii((sendDest[cs] || [])[i] || '', 24))))
+        mixDests(activeDevice, i)
         return
     }
     if (x && x.e && d && am) {
@@ -4190,8 +4234,7 @@ function mixControls(activeDevice, i) {
         try { model = PluginRoles.eqModelFor(x.name, PluginRoles.cid(d, am, x.obj), PluginRoles.params(d, am, x.obj),
                                              function (q) { return PluginRoles.shown(d, am, x.obj, q.tag) }) } catch (er) { model = null }
     send(activeDevice, 'me' + i, sysex(0x54, i, PluginRoles.eqBytes(model)))
-    for (var sn = 0; sn < MIX_SENDS; sn++)
-        send(activeDevice, 'md' + sn + '_' + i, sysex(0x53, i, [sn].concat(ascii((sendDest[sn] || [])[i] || '', 24))))
+    mixDests(activeDevice, i)
 }
 
 // the page (re)opened, or this script was reloaded under a running bridge: everything again,
