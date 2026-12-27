@@ -332,6 +332,47 @@ def test_gain_reduction_in_any_mix_of_places():
         sslcore.get = keep
 
 
+def test_the_screens_above_the_fader():
+    """Options > Screens: over the pan and fader; the name plate is then at the strip's top or below the fader, never by the screen"""
+    order = """() => { const s = document.querySelector('.strip'), top = e => e && e.getBoundingClientRect().height ? Math.round(e.getBoundingClientRect().top) : null, q = c => s.querySelector(c);
+      const y = { plate: top(q('.tname')), screen: top(q('.lcdwrap')), inserts: top(q('.sec.ins')), knobs: top(q('.izone')), pan: top(q('.panrow')), fader: top(q('.track')) };
+      return { is: Object.keys(y).filter(k => y[k] !== null).sort((a, b) => y[a] - y[b]).join(' '), fader: Math.round(q('.track').getBoundingClientRect().height),
+               fits: Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1, plates: s.querySelectorAll('.tname').length }; }"""
+    def pick(o, v):
+        PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
+        return PAGE.evaluate(order)
+    PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    go("mixer.html")
+    wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+    first = PAGE.evaluate(order)
+    assert first["is"] == "screen inserts knobs pan fader plate", first
+    PAGE.click("#mixOptions > summary")
+    seen = {}
+    for where in ("low", "top"):
+        pick("screens", where)
+        for n in ("off", "above", "below"):
+            seen[where, n] = pick("names", n)
+        assert PAGE.inner_text('[data-opt="names"][data-val="above"]') == ("Top" if where == "low" else "Above")
+    assert {k: v["is"] for k, v in seen.items()} == {
+        ("low", "off"): "inserts knobs screen pan fader", ("low", "above"): "plate inserts knobs screen pan fader", ("low", "below"): "inserts knobs screen pan fader plate",
+        ("top", "off"): "screen inserts knobs pan fader", ("top", "above"): "screen inserts knobs plate pan fader", ("top", "below"): "screen inserts knobs pan fader plate"}, seen
+    assert all(v["fits"] and v["fader"] == first["fader"] and v["plates"] <= 1 for v in seen.values()), seen
+    pick("screens", "low")
+    PAGE.keyboard.press("Escape")
+    b = PAGE.locator(".strip .grip").first.bounding_box()         # the grip, now over the screen, still sizes the fader
+    PAGE.mouse.move(b["x"] + 70, b["y"] + 4); PAGE.mouse.down(); PAGE.mouse.move(b["x"] + 70, b["y"] - 46, steps=4); PAGE.mouse.up()
+    assert abs(PAGE.evaluate(order)["fader"] - first["fader"] - 50) <= 1, PAGE.evaluate(order)
+    PAGE.locator(".strip .grip").first.dblclick()
+    PAGE.keyboard.press("f")
+    assert PAGE.evaluate(order)["is"] == "inserts knobs screen" and not PAGE.locator(".strip .grip").first.is_visible()
+    PAGE.keyboard.press("f")
+    go("mixer.html")                                               # remembered
+    wait("low", lambda: PAGE.locator(".strip").count() == 8 and PAGE.evaluate(order)["is"] == seen["low", "below"]["is"])
+    PAGE.click("#mixOptions > summary")
+    assert pick("screens", "top") == first
+    PAGE.keyboard.press("Escape")
+
+
 def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
     """a compressor with no EQ on one strip, a whole channel strip on the next: all scroll to the end"""
     u = build()["uf8"]
@@ -504,7 +545,7 @@ def test_mixer_options():
     def state():
         return PAGE.evaluate("""() => { const s = document.querySelector('.strip'), c = document.getElementById('strips').classList, t = s.querySelector('.tname'), z = s.querySelector('.track').getBoundingClientRect();
           return { plasma: c.contains('plasma'), amber: c.contains('amber'), bars: s.querySelectorAll('.mtr .col > i').length, gas: s.querySelectorAll('.mtr .col > b').length,
-                   name: t.getBoundingClientRect().height > 0 ? t.textContent : null, fader: Math.round(z.height), below: t.getBoundingClientRect().top - z.bottom }; }""")
+                   name: t && t.getBoundingClientRect().height > 0 ? t.textContent : null, fader: Math.round(z.height), below: t ? t.getBoundingClientRect().top - z.bottom : 0 }; }""")
     def pick(o, v):
         PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
     PAGE.set_viewport_size({"width": 2400, "height": 1100})

@@ -266,6 +266,9 @@ treat it.
   **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
   (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
   knob) or nowhere. The app remembers these too.
+  **Screens** in Options puts the screens at the top of the strips or **above the fader**, over the
+  pan knob. Above the fader, the track's colour and name go to the top of the strip or below the
+  fader, so that they are never next to the screen.
   **Gain reduction** in Options shows it in any mix of four places: the dots on the strip's
   **Screen**, the **VU** and the **LEDs** in DYNAMICS, and the bar beside the **Fader**. DYNAMICS
   takes only the height it needs: the VU alone is a flatter dial across the strip, and the LEDs alone

@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.47.0: The Mixer's **screens can sit above the fader**, over the pan knob, instead of at the top of
+  the strips (Options, Screens). INSERTS then starts the strip, and the track's colour and name go to
+  the top of the strip or below the fader. The fader keeps its length. The Cubase scripts are
+  unchanged.
 - v0.46.0: **Gain reduction where you want it**: Options in the Mixer switches each of its four places on
   or off, in any mix: the dots on the strip's screen, the VU, the LEDs and the bar beside the fader.
   DYNAMICS gets shorter to match: the VU alone is a flatter dial across the strip, the LEDs alone move

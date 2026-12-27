@@ -101,9 +101,12 @@
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   if (keysFor.wide === undefined) keysFor.wide = 'w';
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
-  // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader
-  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : view.names || 'below'; }
-  function setOption(o, v) { view[o] = v; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
+  // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader;
+  // screens: 'top' of the strip (to start with) or 'low', over the pan and fader. There the screen shows the name where 'above' would, so 'above' means the top of the strip
+  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : o === 'screens' ? view.screens || 'top' : view.names || 'below'; }
+  function low() { return option('screens') === 'low'; }
+  function plateInFoot() { return option('names') === 'below' || option('names') === 'above' && !low(); }
+  function setOption(o, v) { view[o] = v; save('mixer.view', view); applyOptions(); setFoot(footWant()); paintFoldBar(); redraw(); }
   // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
   function grOn(w) { return !(view.grOff && view.grOff[w]); }
@@ -112,8 +115,9 @@
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
-    stripsEl.classList.toggle('named', option('names') !== 'off');
-    stripsEl.classList.toggle('nameup', option('names') === 'above');
+    stripsEl.classList.toggle('low', low());
+    stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
+    stripsEl.classList.toggle('nameup', option('names') === 'above' && !low());
   }
   // F: the pan and fader area at the foot of every strip hidden or shown; no heading for it
   function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
@@ -158,6 +162,8 @@
       var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
+    document.getElementById('namesLabel').textContent = low() ? 'Position' : 'By the fader';
+    foldBar.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
     foldBar.querySelectorAll('[data-grshow]').forEach(function (b) {
       var on = grOn(b.getAttribute('data-grshow'));
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -468,23 +474,25 @@
       return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(lampOf(k)) ? ' class="lit"' : '') + ' style="background-color:' + rgb(lampOf(k) || [28, 29, 32]) + ';--g:' + rgb(lampOf(k) || [0, 0, 0]) + '"></i><span>' + k.toUpperCase() + '</span></button>';
     }).join('');
     var db = plain(m.vol[1]) || '-\u221e';
-    return '<div class="lcdwrap"><div class="lcd">' +
+    var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
+    var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
+    var screen = '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
       '<div class="zone">' + esc(plug && ins ? nameOf(ins) : '') + '</div>' +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
       (grOn('screen') ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
-      '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>' +
+      '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
+    return (low() ? option('names') === 'above' ? plate : '' : screen) +
       '<div class="sec ins"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + !!view.list + '" title="' + (view.list ? 'Slot boxes' : 'The full insert list') +
       ' (' + keyName(keysFor.ins) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>INSERTS</b></button><span class="keys">' + csKey(m) + '</span></div>' + slotsHtml(m, rows) + '</div>' +
       '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
-      '<div class="foot"><div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div><div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
+      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
       '<div class="mtr"><div class="col" data-lv="0">' + lvBars() + '</div><div class="col" data-lv="1">' + lvBars() + '</div></div>' +
-      (m.gr && grOn('fader') ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' +
-      '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div></div>';
+      (m.gr && grOn('fader') ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' + (plateInFoot() ? plate : '') + '</div>';
   }
 
   // ---------------------------------------------------------------- meters, every update
@@ -683,7 +691,7 @@
   // (until you drag it: a third or so of the window, 400 px at most)
   var FOOT_MIN = 230, footMine = load('mixer.footH', null), footH = 0;
   function footWant() { return footMine || Math.min(400, stripsEl.clientHeight * 0.36); }
-  function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300 - (option('names') !== 'off' ? 24 : 0)); }   // leave the screen, inserts and some knobs
+  function footMax() { return Math.max(FOOT_MIN, stripsEl.clientHeight - 300 - (plateInFoot() ? 24 : 0)); }   // leave the screen, inserts and some knobs
   function setFoot(h, keep) {
     footH = Math.round(Math.max(FOOT_MIN, Math.min(footMax(), h)));
     stripsEl.style.setProperty('--footH', footH + 'px');

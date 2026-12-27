@@ -436,3 +436,11 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .ledline.blank .led { box-sizing: border-box; background: none; border: 1px solid #43464c; box-shadow: none; }
 .ledline.blank .led::after { display: none; }
 .nogrbar .mtr .col { width: 8px; }
+
+/* v0.47: the screens over the pan and fader (Options); the track's colour and name then go to the top of
+   the strip or below the fader */
+.low .lcdwrap { position: relative; border-bottom: 0; border-top: 1px solid #55575c; }
+.low .foot { border-top-color: #2e3034; }
+.low .strip > .tname { display: block; flex: none; box-sizing: border-box; height: 24px; padding: 0 6px; line-height: 23px; border-bottom: 1px solid #0c0d0e;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; }
+#strips.nofoot .grip { display: none; }
