@@ -26,6 +26,8 @@
      while lit (--g: its colour), and the glint on a round LED */
   --k3d: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.12) 14%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 84%, rgba(0,0,0,.36) 86%, rgba(0,0,0,.46) 100%);
   --k3dsh: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.55);
+  /* a lit key's glow, from its top and left only (raise() in look.js does the same) */
+  --g: transparent;
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
   /* the accent, your choice of seven (Options, bar.js; the same colours as look.js PALETTE). sel: the page you're on, the
      item you picked; onsel: text on it, white or, on yellow and orange, dark; selhov: it under the pointer; selbg: the ground of what's switched on; pick: the track, insert, key or row you chose; link:
@@ -34,8 +36,8 @@
   --barh: 58px;
 }
 :root[data-accent=blue] { --sel: #2563d6; --selhov: #3271e6; --selbg: #14294f; --pick: #79aaff; --link: #a9c8ff; }
-:root[data-accent=teal] { --sel: #0b7680; --selhov: #0e8591; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
-:root[data-accent=green] { --sel: #2e8443; --selhov: #35934c; --selbg: #1a4527; --pick: #6bdc86; --link: #a5e8b4; }
+:root[data-accent=teal] { --sel: #0b7680; --selhov: #0d7f8a; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
+:root[data-accent=green] { --sel: #2e8443; --selhov: #28773b; --selbg: #1a4527; --pick: #6bdc86; --link: #a5e8b4; }
 :root[data-accent=yellow] { --sel: #dcc800; --onsel: #17181a; --selhov: #ecd90f; --selbg: #38320a; --pick: #f2dc3a; --link: #f3e48c; }
 :root[data-accent=orange] { --sel: #ff8a1a; --onsel: #17181a; --selhov: #ff9a38; --selbg: #45260a; --pick: #ffa14a; --link: #ffcb99; }
 :root[data-accent=magenta] { --sel: #c02a7c; --selhov: #d03a8b; --selbg: #451a35; --pick: #ff7dbd; --link: #ffb0d6; }
@@ -65,8 +67,9 @@ button:disabled { opacity: .4; cursor: default; }
 .sections { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
 .sections a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 6px; white-space: nowrap; font-weight: 500; }
 .sections a:hover { color: #fff; background: var(--line-soft); }
-.sections a.on { color: var(--onsel); background: var(--sel); font-weight: 600; box-shadow: 0 1px 0 #00000055; }
-.sections a.on:hover { background: var(--selhov); color: var(--onsel); }
+/* the page you're on looks as a button that's switched on */
+.sections a { border: 1px solid transparent; }
+.sections a.on, .sections a.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
 .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
   color: #dcdee2; white-space: nowrap; }
 .sep { width: 1px; height: 22px; background: var(--line-strong); }
@@ -147,7 +150,7 @@ select { min-height: var(--ctlh); background: var(--field); color: var(--text); 
 input[type=checkbox], input[type=radio] { accent-color: var(--sel); width: 16px; height: 16px; }
 label { color: var(--text); }
 #bar { box-shadow: 0 2px 8px rgba(0, 0, 0, .25); position: relative; z-index: 3; }
-.sections { padding: 4px; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
+.sections { padding: 3px; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
 .sections a { padding: 8px 16px; border-radius: 7px; }
 .pill { min-height: var(--ctlh); background: var(--panel); }
 .chip { min-height: 30px; display: inline-flex; align-items: center; box-shadow: var(--sh1); }
@@ -187,20 +190,23 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .ohead h2 { font-size: 14px; margin: 0; }
 .obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 16px; }
 .obody::-webkit-scrollbar { display: none; }
-.obody b { display: block; font-size: 12px; margin: 20px 0 8px; }
+.obody b { display: block; font-size: 12px; margin: 15px 0 7px; }
 .obody > b:first-child { margin-top: 0; }
 .obody button { min-height: 30px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .obody .line, .obody .keys2 > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .obody .line + .line { margin-top: 6px; }
 .obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
-.obody .many button { padding: 0 4px; color: var(--muted); }
-.obody .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.obody .many button { padding: 0 4px; }
+/* on or off in Options: light grey or dark, never the accent (a panel full of it is too much) */
+.obody .many button[aria-pressed], .pick2 button { color: var(--muted); background: #26282c; border-color: #4a4d53; box-shadow: none; }
+.obody .many button[aria-pressed]:hover, .pick2 button:hover { background: #2f3136; }
+.obody .many button.on, .pick2 button.on, .obody .many button.on:hover, .pick2 button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
 .accents { display: inline-flex; gap: 6px; }
 .obody .accents button { width: 22px; min-width: 22px; min-height: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #ffffff2e; background: var(--c); box-shadow: none; }
 .obody .accents button.on { outline: 2px solid var(--text); outline-offset: 2px; }
-.ofold { margin-top: 20px; }
+.ofold { margin-top: 15px; }
 .ofold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 .ofold summary::-webkit-details-marker { display: none; }
 .ofold summary b { margin: 0; }
@@ -213,7 +219,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .chk input { margin: 2px 0 0; flex: none; }
 #order { display: inline-flex; gap: 6px; }
 .obody #recBtn { margin-top: 10px; }
-.obody .line.verline { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.obody .line.verline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .obody .verline span:last-child { color: var(--muted); }
 .obody .verline + .aboutrow { margin-top: 12px; padding-top: 0; border-top: 0; }
 
@@ -262,10 +268,10 @@ body.render #notices, body.render #optPanel { display: none !important; }
 
 /* a choice of two or three, side by side, in a menu */
 .pick2 { display: inline-flex; }
-.pick2 button { border-radius: 0; margin-left: -1px; color: var(--muted); }
+.pick2 button { border-radius: 0; margin-left: -1px; }
 .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
 .pick2 button:last-child { border-radius: 0 6px 6px 0; }
-.pick2 button.on { position: relative; color: var(--text); border-color: var(--sel); background: var(--selbg); }
+.pick2 button.on { position: relative; }
 
 /* the top bar at the foot of the window, on every page (bar.js): the page fills what's above it */
 body.barlow #bar { position: absolute; left: 0; right: 0; bottom: var(--noteh, 0px); box-sizing: border-box; border-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, .25); }

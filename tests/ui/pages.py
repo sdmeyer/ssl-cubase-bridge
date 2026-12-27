@@ -298,6 +298,20 @@ def test_lit_keys_glow_and_the_others_do_not():
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
 
 
+def test_lit_keys_glow_from_the_top_and_left_only():
+    """the glow sits up and left by at least what its blur adds, so none shows at the right or below"""
+    go("mixer.html")
+    wait("a lit switch", lambda: PAGE.locator(".sw.on i").count() > 0)
+    glows = """e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).filter(s => !/inset|rgba?\\(0, 0, 0/.test(s)).map(s => s.match(/-?[\\d.]+px/g).map(parseFloat))"""
+    for q in (".sw.on i", ".byp:not(.off)", ".slot:not(.none)"):
+        if PAGE.locator(q).count():
+            g = PAGE.locator(q).first.evaluate(glows)
+            assert len(g) == 1 and all(x == y < 0 and x + blur / 2 + spread <= 0 for x, y, blur, spread in g), (q, g)
+    go("mapping.html#keys")
+    wait("the drawn controllers", lambda: PAGE.locator("[style*=blur]").count() > 0)
+    assert PAGE.evaluate("""() => [...document.querySelectorAll('rect')].filter(r => /blur/.test(r.style.filter)).every(r => { const k = r.nextElementSibling.nextElementSibling; return ['x', 'y'].every(a => +r.getAttribute(a) < +k.getAttribute(a)) && r.getAttribute('width') === k.getAttribute('width'); })""")
+
+
 def test_gain_reduction_leds_light_from_the_bottom():
     from services import sslcore
     keep = sslcore.get
@@ -871,8 +885,15 @@ def test_the_accent_is_yours_and_reads_well():
         PAGE.click('[data-accent-to="%s"]' % n)
         sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
         assert PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["sel"] == sel and PAGE.evaluate("a => Look.PALETTE.filter(p => p.id === a)[0]", n)["box"] == pick, n
+        like = """([q, bg]) => { const s = getComputedStyle(document.querySelector(q)), d = document.createElement('i'); d.style.color = bg; document.body.append(d); const c = getComputedStyle(d).color; d.style.color = 'var(--sel)';
+          const e = getComputedStyle(d).color; d.remove(); return s.backgroundColor === c && s.borderTopColor === e; }"""
+        PAGE.mouse.move(700, 500)
+        for q in (".sections a.on", '#bar [data-foldall="eq"]'):       # the page you're on looks as a button that's on
+            wait("%s in %s" % (q, n), lambda: PAGE.evaluate(like, [q, bg]))
         PAGE.hover(".sections a.on")
-        assert PAGE.evaluate("h => { const s = getComputedStyle(document.querySelector('.sections a.on')), e = document.createElement('i'); e.style.color = h; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return s.backgroundColor === c; }", hov), n
+        PAGE.wait_for_timeout(200)
+        assert PAGE.evaluate(like, [".sections a.on", bg]), n         # and stays so under the pointer
+        assert PAGE.evaluate(RATIO, [ink, hov]) >= 4.5, n
         seen.add(sel)
         for a, b in ((ink, sel), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
             assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
@@ -880,10 +901,10 @@ def test_the_accent_is_yours_and_reads_well():
     PAGE.click('[data-accent-to="teal"]')
     for path in ("index.html", "mapping.html#keys", "mixer.html"):
         go(path)
-        assert PAGE.evaluate(nav) == "rgb(11, 118, 128)", path
+        assert PAGE.evaluate(nav) == "rgb(12, 50, 56)", path
     open_options()
     PAGE.click('[data-accent-to="purple"]')
-    assert PAGE.evaluate(nav) == "rgb(115, 64, 216)"
+    assert PAGE.evaluate(nav) == "rgb(42, 29, 74)"
 
 
 def test_no_purple_is_written_into_a_rule():
@@ -925,6 +946,11 @@ def test_the_sends():
         where = PAGE.evaluate("() => { const y = q => document.querySelector('.strip ' + q).getBoundingClientRect(); return [y('.izone').bottom, y('.sends').top, y('.sends').bottom, y('.foot').top].map(Math.round); }")
         assert where[0] == where[1] and where[2] == where[3], where
         assert z.locator(".sbt .prepost").all_inner_texts() == ["POST", "PRE"] and [c.get_attribute("aria-pressed") for c in z.locator(".sbt .byp").all()] == ["true", "false"]
+        # two to a row; the buttons right of the knob, the name and level below both, as wide as half the strip
+        at = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[1].querySelectorAll('.send')].map(c => ['.knob', '.byp', '.prepost', '.l', '.vw'].map(q => { const r = c.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }))""")
+        assert len({a[0][1] for a in at}) == 4 and all([b[0][1] for b in at].count(a[0][1]) == 2 for a in at), at
+        for knob, on, pre, name, level in at:
+            assert on[0] >= knob[2] and pre[0] >= knob[2] and on[3] <= pre[1] and pre[3] <= knob[3] + 1 and name[1] >= knob[3] and level[1] >= name[3] and level[2] - level[0] >= 60 and name[2] - name[0] >= 60, at
         to_cubase.clear()
         z.locator('[data-send-on="0"]').click(); z.locator('[data-send-pre="0"]').click(); z.locator('[data-send-on="2"]').click()
         wait("off, before the fader, on", lambda: [m[5:9] for m in sent(0x1F)] == [[0, 13, 0, 0], [0, 21, 127, 127], [0, 15, 127, 127]])
@@ -947,6 +973,60 @@ def test_the_sends():
     finally:
         for s in (0, 1):
             sends(s, {})
+        world()
+
+
+def test_options_show_on_and_off_without_the_accent():
+    go("mixer.html")
+    open_options()
+    look = """q => [...document.querySelectorAll('#optPanel ' + q)].map(b => { const s = getComputedStyle(b); return [s.color, s.backgroundColor, s.borderTopColor]; })"""
+    grey = lambda c: max(c) - min(c) <= 12
+    rgb = lambda t: [int(x) for x in t[t.index("(") + 1:-1].split(",")[:3]]
+    for q in (".many button", ".pick2 button"):
+        on, off = PAGE.evaluate(look, q + ".on"), PAGE.evaluate(look, q + '[aria-pressed="false"]')
+        assert len(on) > 2 and len(off) > 2 and len({str(x) for x in on}) == 1 and len({str(x) for x in off}) == 1, (q, on, off)
+        assert all(grey(rgb(c)) for c in on[0] + off[0]), (q, on[0], off[0])
+        assert sum(rgb(on[0][1])) > sum(rgb(off[0][1])) + 120, (q, on[0], off[0])
+        for c, b, _ in (on[0], off[0]):
+            assert PAGE.evaluate(RATIO, ["#%02x%02x%02x" % tuple(rgb(c)), "#%02x%02x%02x" % tuple(rgb(b))]) >= 4.5, (q, c, b)
+
+
+def test_the_filters_have_their_graph():
+    """HPF and LPF as wide as half the strip each, with one graph over both, one by each knob, or none"""
+    u = build()["uf8"]
+    def flt(hp, lp, on=1):
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T("1~300~%s~HPF|0~700~%s~LPF|2~500~0.0 dB~HF Gain" % (hp, lp))))
+        u.on_midi(sx(0x38, 0x56, 0, 1, *T("p~1|b54~%d" % on)))
+    # the curve's height at its left end, middle and right end: 0 passes, 1 gone
+    ends = """n => { const g = document.querySelectorAll('.strip .fltb .fgr')[n], h = g.viewBox.baseVal.height, y = [...g.querySelector('.ln').getAttribute('d').matchAll(/ (-?[\\d.]+)/g)].map(m => +m[1] / h);
+      return [y[0], y[20], y[40]].map(v => Math.round(v * 100) / 100); }"""
+    try:
+        PAGE.set_viewport_size({"width": 2400, "height": 1100})
+        flt("100 Hz", "5.0 kHz")
+        go("mixer.html")
+        z = PAGE.locator(".strip").first.locator(".fltb")
+        one = lambda: z.locator("svg.fgr").count() == 1 and PAGE.evaluate(ends, 0)[0] >= 1 and PAGE.evaluate(ends, 0)[1] < .3 and PAGE.evaluate(ends, 0)[2] >= .9
+        wait("one over both, to start with", one)
+        open_options()
+        PAGE.click('[data-opt="fgraph"][data-val="small"]')
+        wait("two graphs", lambda: z.locator("svg.fgr").count() == 2)
+        hp, lp = PAGE.evaluate(ends, 0), PAGE.evaluate(ends, 1)
+        assert hp[0] >= 1 and hp[2] < .3 and lp[0] < .3 and lp[2] >= 1, (hp, lp)
+        assert "at 100 Hz" in z.locator("svg.fgr").first.get_attribute("aria-label") and "at 5000 Hz" in z.locator("svg.fgr").nth(1).get_attribute("aria-label")
+        flt("400 Hz", "OUT")
+        wait("moved, and out", lambda: PAGE.evaluate(ends, 0)[1] > hp[1] and len(set(PAGE.evaluate(ends, 1))) == 1)
+        flt("400", "12.5")                                          # numbers alone: hertz for the one, kilohertz for the other
+        wait("no units", lambda: "at 400 Hz" in z.locator("svg.fgr").first.get_attribute("aria-label") and "at 12500 Hz" in z.locator("svg.fgr").nth(1).get_attribute("aria-label"))
+        assert PAGE.locator(".strip").nth(1).locator(".fltb .fgr.blank").count() == 2                      # nothing mapped: outlines
+        cols = PAGE.evaluate("() => [...document.querySelector('.strip .fltb').querySelectorAll('.duo')].map(e => Math.round(e.getBoundingClientRect().width))")
+        assert len(cols) == 2 and cols[0] == cols[1] >= 60, cols
+        PAGE.click('[data-opt="fgraph"][data-val="wide"]')
+        flt("100 Hz", "5.0 kHz")
+        wait("one over both", one)
+        PAGE.click('[data-opt="fgraph"][data-val="off"]')
+        wait("none", lambda: PAGE.locator(".fgr").count() == 0 and z.locator(".knob").count() == 2)
+    finally:
+        u.on_midi(sx(0x38, 0x56, 0, 1))
         world()
 
 

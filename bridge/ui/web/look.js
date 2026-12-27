@@ -97,11 +97,11 @@
   // Returns glow([r, g, b] or null)
   function raise(rect) {
     var svg = rect.parentNode, x = num(rect, 'x'), y = num(rect, 'y'), w = num(rect, 'width'), h = num(rect, 'height'), rx = num(rect, 'rx');
-    var u = Math.min(w, h), g = u * 0.06, id = shades(svg);
-    var halo = el('rect', { x: x - g, y: y - g, width: w + 2 * g, height: h + 2 * g, rx: rx + g, opacity: 0, 'pointer-events': 'none' }, svg, rect);
+    var u = Math.min(w, h), g = u * 0.12, id = shades(svg);           // g: how far up and left the glow sits, so it shows on those two sides
+    var halo = el('rect', { x: x - g, y: y - g, width: w, height: h, rx: rx, opacity: 0, 'pointer-events': 'none' }, svg, rect);
     halo.style.filter = 'url(#' + id + 'blur)';
     var blur = svg.querySelector('#' + id + 'blur feGaussianBlur');
-    if (!svg.__blur) { svg.__blur = u * 0.11; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
+    if (!svg.__blur) { svg.__blur = u * 0.08; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
     el('rect', { x: x - u * 0.05, y: y - u * 0.03, width: w + u * 0.1, height: h + u * 0.14, rx: rx * 1.2, fill: '#000', opacity: 0.55, 'pointer-events': 'none' }, svg, rect);
     el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'key)', 'pointer-events': 'none' }, svg, rect.nextSibling);
     return function (c) {

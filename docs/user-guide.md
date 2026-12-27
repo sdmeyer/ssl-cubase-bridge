@@ -245,7 +245,7 @@ treat it.
   - **The plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row, in sections with a bar each:
     **PRE** (input trim, and for the plug-ins that have them the preamp's gain and impedance with their
-    switches, polarity and pad; closed to start with), **FILTERS** (high and low pass), **DYNAMICS**
+    switches, polarity and pad; closed to start with), **FILTERS** (high and low pass, under a graph of what they let through), **DYNAMICS**
     (compressor and gate, each with its switches in the row below) and **EQ** (HF, HMF, LMF, LF with
     BELL keys, then output level, trim and width; E / G in the heading). IN is in each heading.
     The sections keep this order on every strip, so they line up. PRE is off until **Options** shows it. Any other plug-in uses its UC1 map, so its controls land on the same
@@ -272,7 +272,8 @@ treat it.
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - **Sends**, over the pan and fader: one knob for each send the track has in Cubase (empty send slots aren't shown),
-  with where it goes, its level, its power button and **PRE** or **POST** (before or after the fader; click to change).
+  two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
+  the knob, where it goes and its level below.
   They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
   switch **Sends in send mode only** off to have them always, or **Sends** off for never. **Send** in the top bar
   (key **S**), or their heading, folds them.
@@ -296,7 +297,9 @@ treat it.
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
-  - **Meters**: **Segmented** or **Plasma** (one glowing bar), green or amber.
+  - **Meters and graphs**: **Segmented** or **Plasma** (one glowing bar), green or amber. **Filter graph**: one **wide** one over
+    both filters, a small one **by** each **knob**, or none. It is drawn from the frequency the plug-in shows, with an SSL
+    filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: each kind of plug-in in a color of the app's palette, on the insert boxes and on the UF8's slot
     keys (the same colors as **Slot: …** in Key Mapping). **Standard** is the built-in set, with EQ and effects close
     together for red-green color blindness; **Color-blind friendly** is a set that stays apart with each common kind.

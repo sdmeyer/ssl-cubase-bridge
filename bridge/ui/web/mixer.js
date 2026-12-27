@@ -124,9 +124,9 @@
     if (w === 'cs' && !on && state && state.mixer) state.mixer.strips.forEach(function (m, i) { if (csOpen(m)) closeCs(i, m); });      // none left open out of sight
     view.show[w] = on; keepView();
   }
-  // and choices: the meters' type and colour; screens at the 'top' of the strip or 'low', over the pan and fader;
+  // and choices: the meters' type and colour; fgraph, the filters' graph: 'wide' over both knobs, 'small' beside each, or 'off'; screens at the 'top' of the strip or 'low', over the pan and fader;
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
-  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below' };
+  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide' };
   function option(o) { return view[o] || CHOICE[o]; }
   function low() { return option('screens') === 'low' && shows('scr'); }
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
@@ -266,16 +266,45 @@
   }
 
   // ---------------------------------------------------------------- pieces
-  function knobHtml(s, k, label, c, colour, useTitle) {
-    if (!c) return '<div class="cell no" title="' + esc(label) + ': not mapped"><div class="hole" aria-hidden="true"></div></div>';
+// side: what sits to the right of the knob (a cell half the strip wide, its name and value below both), or undefined
+  function knobHtml(s, k, label, c, colour, useTitle, side) {
+    var duo = side !== undefined, cls = 'cell' + (duo ? ' duo' : '');
+    if (!c) return '<div class="' + cls + ' no" title="' + esc(label) + ': not mapped">' + beside('<div class="hole" aria-hidden="true"></div>', side) + '</div>';
     var v = Math.max(0, Math.min(1, c[0])), a = (v * 270).toFixed(1), lab = useTitle && c[2] ? c[2] : label;
     var vu = valUnit(c[1], curStrip + ':' + k), hot = hotK && hotK.i === curStrip && hotK.k === String(k);
     var light = colour === 'flt' || colour === 'comp';
     // the cap's colour under fixed light from above (it stays put as the pointer turns): see .capk in mixer.css
-    return '<div class="cell"><div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
+    return '<div class="' + cls + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="' + esc(lab) + '" aria-valuetext="' + esc(c[1]) +
       '" data-knob="' + k + '" style="--a:' + a + 'deg"><div><div class="capk' + (light ? ' lt' : '') + '" style="--cap:' + CAP[colour] +
-      '"><b><i></i></b></div></div></div><div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
+      '"><b><i></i></b></div></div></div>', side) + '<div class="l" title="' + esc(c[2] || lab) + '">' + esc(lab) +
       '</div><div class="vw"><div class="v' + (hot ? ' hot' : '') + '">' + esc(vu[0]) + '</div>' + (vu[1] ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
+  }
+  function beside(knob, side) { return side === undefined ? knob : '<div class="duok">' + knob + side + '</div>'; }
+
+  // ---- the filters: two to a row, as the sends, with a graph of what each lets through
+  // a filter's corner in Hz from the value the plug-in shows; null: out, or no number there
+  function cornerOf(c, hp) {
+    var vu = c ? valUnit(c[1]) : ['', ''], n = parseFloat(vu[0]);
+    if (isNaN(n) || !/^[-+]?\d/.test(vu[0]) || n <= 0) return null;
+    return vu[1] === 'kHz' || !vu[1] && !hp && n < 100 ? n * 1000 : n;
+  }
+  // what passes, in dB: 18 dB an octave below the high pass, 12 above the low pass, as SSL's (others' slopes aren't known here)
+  function passes(f, hp, lp) { return (hp ? -10 * Math.log10(1 + Math.pow(hp / f, 6)) : 0) + (lp ? -10 * Math.log10(1 + Math.pow(f / lp, 4)) : 0); }
+  function fltSvg(hp, lp, lo, hi, w, h, off, label) {
+    var d = '', N = 40;
+    for (var n = 0; n <= N; n++) {
+      var db = passes(lo * Math.pow(hi / lo, n / N), hp, lp);
+      d += (n ? 'L' : 'M') + (w * n / N).toFixed(1) + ' ' + Math.min(h + 2, h * 0.24 - db / 24 * h * 0.76).toFixed(1);
+    }
+    return '<svg class="fgr' + (off ? ' off' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="' + label + '"><path class="fl" d="' + d + 'V' + (h + 2) + 'H0Z"/><path class="ln" d="' + d + '" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function fltRows(m, named) {
+    var how = option('fgraph'), hc = m.controls['1'], lc = m.controls['0'], hp = cornerOf(hc, true), lp = cornerOf(lc, false), off = autoOff('flt', m);
+    var no = '<div class="fgr blank" aria-hidden="true"></div>', small = how === 'small';
+    var say = function (f) { return f ? ' at ' + Math.round(f) + ' Hz' : ', out'; };
+    return (how !== 'wide' ? '' : !hc && !lc ? '<div class="fgr wide blank" aria-hidden="true"></div>' : fltSvg(hp, lp, 20, 20000, 172, 44, off, 'High pass' + say(hp) + ', low pass' + say(lp)).replace('class="fgr', 'class="fgr wide')) +
+      '<div class="ritems two">' + knobHtml(m, 1, 'HPF', hc, 'flt', named, small ? hc ? fltSvg(hp, null, 10, 1500, 27, 32, off, 'High pass' + say(hp)) : no : '') +
+      knobHtml(m, 0, 'LPF', lc, 'flt', named, small ? lc ? fltSvg(null, lp, 1000, 40000, 27, 32, off, 'Low pass' + say(lp)) : no : '') + '</div>';
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
@@ -498,7 +527,7 @@
   function block(m, i, w, title, rows, top, keys, named) {
     var fd = isFolded(i, w, m), has = anyMapped(rows, m);
     return '<div class="block ' + w + 'b' + (fd ? ' folded' : '') + (autoOff(w, m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead(w, title, has ? keys : '', fd) +
-           '<div class="brows">' + top + rowsHtml(rows, m, named) + '</div></div>';
+           '<div class="brows">' + top + (w === 'flt' ? fltRows(m, named) : rowsHtml(rows, m, named)) + '</div></div>';
   }
   // DYNAMICS, on every strip: all its places, so it and EQ sit on the same lines everywhere
   function dynBlock(m, i, rows, gr, named) {
@@ -506,21 +535,21 @@
     return '<div class="block dynb' + (fd ? ' folded' : '') + (autoOff('dyn', m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead('dyn', 'DYNAMICS', has ? headKey('22', 'IN', m.keys) : '', fd) +
            '<div class="brows">' + grRow(gr, rows !== BC_DYN) + rowsHtml(rows, m, named, grOn('leds') && !grOn('vu') ? gr : '') + '</div></div>';
   }
-  // SENDS, over the pan and fader: the ones the track has in Cubase, three to a row, each with its level, where it
-  // goes, on or off, and before or after the fader
+  // SENDS, over the pan and fader: the ones the track has in Cubase, two to a row, each with on or off and before or
+  // after the fader beside its knob, and where it goes and its level below
   function sendsHtml(m) {
     var fd = !!fold.snd, out = '', n = 0;
     m.sends.forEach(function (sd, k) {
       if (!sd[2]) return;
       n++;
       var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]);
-      out += '<div class="cell send' + (on ? '' : ' off') + '"><div class="knob" tabindex="0" role="slider" aria-label="Send ' + (k + 1) + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (2 + k) + '" style="--a:' + (v * 270).toFixed(1) +
-        'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div><div class="l" title="Send ' + (k + 1) + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' +
-        (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div><div class="sbt">' +
-        '<button type="button" class="byp' + (on ? '' : ' off') + '" data-send-on="' + k + '" aria-pressed="' + on + '" aria-label="Send ' + (k + 1) + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
-        '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-send-pre="' + k + '" aria-pressed="' + pre + '" aria-label="Send ' + (k + 1) + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div></div>';
+      out += '<div class="cell duo send' + (on ? '' : ' off') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="Send ' + (k + 1) + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (2 + k) + '" style="--a:' + (v * 270).toFixed(1) +
+        'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div>',
+        '<div class="sbt"><button type="button" class="byp' + (on ? '' : ' off') + '" data-send-on="' + k + '" aria-pressed="' + on + '" aria-label="Send ' + (k + 1) + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
+        '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-send-pre="' + k + '" aria-pressed="' + pre + '" aria-label="Send ' + (k + 1) + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
+        '<div class="l" title="Send ' + (k + 1) + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' + (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
     });
-    return '<div class="sec sends' + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead('snd', 'SENDS', '', fd) + '<div class="brows"><div class="ritems">' + (out || '<div class="znote">No sends</div>') + '</div></div></div>';
+    return '<div class="sec sends' + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead('snd', 'SENDS', '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">No sends</div>') + '</div></div></div>';
   }
   // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones, from the palette
   var KIND_COL = {}, KIND_BUILT = { strip: 'teal', eq: 'blue', comp: 'green', fx: 'purple', other: 'white' }, kindMine = null, kindSig = '';
@@ -768,8 +797,9 @@
   }
   // no scroll bar: a soft fade at the foot of a knob area says there's more below
   function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
-  function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), moreHint); }
+  function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone, .sends'), moreHint); }
   stripsEl.addEventListener('scroll', function (e) {
+    if (e.target.classList && e.target.classList.contains('sends')) { moreHint(e.target); return; }
     if (!e.target.classList || !e.target.classList.contains('izone')) return;
     var z = e.target;
     if (z.classList.contains('cszone')) { moreHint(z); return; }

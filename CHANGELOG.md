@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.54.0: In the Mixer **sends are two to a row**, their on switch and PRE or POST to the right of the knob, with twice
+  the room for the name and level below. **HPF and LPF** are laid out the same way, under a **graph** of what they let
+  through; Options has a small one by each knob, or none. The page you're on, in the menu bar, looks like the other
+  buttons that are switched on, and a lit key glows from its top and left only. What's on in the
+  Options panel is light grey, not the accent color. The Cubase scripts are unchanged.
 - v0.53.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload Scripts).
   **Sends** have a section of their own in the Mixer, over the pan and fader: a knob for each send the track has, with
   its on switch and PRE or POST. They come up, open, when the UF8 goes into send mode, or always, as you choose in
