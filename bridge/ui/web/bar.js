@@ -95,6 +95,24 @@
   });
   window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
 
+  // ---------------------------------------------------------------- the accent (the colors: mirror.css)
+  var ACCENTS = [['purple', '#7340d8', 'Purple'], ['blue', '#2563d6', 'Blue'], ['teal', '#0b7680', 'Teal'], ['green', '#2a7a3b', 'Green'], ['magenta', '#c02a7c', 'Magenta']];
+  function accent() { try { return localStorage.getItem('accent') || 'purple'; } catch (e) { return 'purple'; } }
+  function putAccent(a) {
+    if (a === 'purple') delete document.documentElement.dataset.accent; else document.documentElement.dataset.accent = a;
+    document.querySelectorAll('[data-accent-to]').forEach(function (b) {
+      var on = b.getAttribute('data-accent-to') === a;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-accent-to]');
+    if (!b) return;
+    try { localStorage.setItem('accent', b.getAttribute('data-accent-to')); } catch (x) { }
+    putAccent(b.getAttribute('data-accent-to'));
+  });
+  window.addEventListener('storage', function (e) { if (e.key === 'accent') putAccent(accent()); });
+
   // ---------------------------------------------------------------- Options, Start / Stop, the pill: the same at the right end of every page's bar
   var IN_APP = location.port !== '8760' && location.protocol === 'http:', runs = null;
   var opt = document.createElement('button'), run = document.createElement('button'), panel = document.getElementById('optPanel');
@@ -114,6 +132,14 @@
     var head = document.createElement('div'), info = document.createElement('div');
     head.className = 'ohead'; head.innerHTML = '<h2>Options</h2><button type="button" id="optClose" class="nx" aria-label="Close Options">\u00d7</button>';
     panel.insertBefore(head, panel.firstChild);
+    // for the whole app: the same on every page
+    var all = document.createElement('div');
+    all.innerHTML = '<b>On every page</b><div class="line" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2">' +
+      '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
+      '<div class="line" role="group" aria-label="Accent color"><span>Accent color</span><span class="accents">' + ACCENTS.map(function (a) {
+        return '<button type="button" data-accent-to="' + a[0] + '" style="--c:' + a[1] + '" aria-label="' + a[2] + '" title="' + a[2] + '"></button>';
+      }).join('') + '</span></div>';
+    panel.querySelector('.obody').appendChild(all);
     info.className = 'line verline'; info.innerHTML = '<span>Version</span><span id="version"></span>';
     panel.querySelector('.obody').appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
@@ -161,6 +187,7 @@
   ends();
   if (IN_APP) { poll(); setInterval(poll, 1500); }
   putBar(place());
+  putAccent(accent());
   fit();
   window.addEventListener('resize', soon);
   new MutationObserver(soon).observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });

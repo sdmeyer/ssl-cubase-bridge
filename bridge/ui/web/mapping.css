@@ -23,7 +23,7 @@ body.mapping { overflow: hidden; }
 input:not([type]), input[type=search], input[type=text], input[type=number] {
   background: var(--field); color: var(--text); border: 1px solid var(--line-strong); border-radius: 7px;
   min-height: var(--ctlh); padding: 0 10px; font: inherit; outline: none; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
-input:focus, select:focus { border-color: var(--sel); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 3px rgba(115, 64, 216, .35); }
+input:focus, select:focus { border-color: var(--sel); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 3px color-mix(in srgb, var(--sel) 35%, transparent); }
 .listtools { padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 9px; border-bottom: 1px solid var(--line-soft); }
 .searchbox { display: flex; align-items: center; gap: 7px; background: var(--field); border: 1px solid var(--ctl-hover); border-radius: 8px;
   padding: 0 9px; color: var(--muted); }
@@ -33,7 +33,7 @@ input:focus, select:focus { border-color: var(--sel); box-shadow: inset 0 1px 2p
 .chips button { padding: 3px 9px; border-radius: 999px; font-size: 13px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
 .chips button .n { color: var(--muted); margin-left: 4px; font-size: 12px; }
 .chips button.on { background: var(--selbg); border-color: var(--sel); color: #fff; }
-.chips button.on .n { color: #c9b6f2; }
+.chips button.on .n { color: var(--link); }
 .chips button:disabled { opacity: .35; }
 .sortrow { display: flex; align-items: center; gap: 7px; }
 .sortrow label { color: var(--muted); font-size: 13px; }
@@ -272,7 +272,7 @@ body.nolist #side { display: none; }
 .face .lz .tx { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cclist { align-items: start; }
 
-/* MIDI CC profiles: one button each, the one in use in purple */
+/* MIDI CC profiles: one button each, the one in use in the accent */
 .ccbar { flex-wrap: wrap; align-items: center; }
 .ccprof { display: flex; flex-wrap: wrap; gap: 6px; }
 .ccprof button { padding: 7px 14px; border-radius: 8px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
@@ -349,7 +349,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .kjog .kjd { display: flex; flex-direction: column; gap: 4px; }
 .kjog .kdir, .kjog .kdef { color: var(--muted); font-size: 12px; }
 
-/* DAW Control's tabs, beside the sections: the one you're on in a purple frame */
+/* DAW Control's tabs, beside the sections: the one you're on framed in the accent */
 .subnav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--field);
   border: 1px solid var(--line); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
 .subnav a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 7px; font-size: 14px; white-space: nowrap;
@@ -431,7 +431,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmdx { width: 34px; padding: 0; box-shadow: none; background: transparent; border-color: transparent; color: var(--muted); font-size: 15px; }
 .cmdsearch { display: flex; align-items: center; gap: 10px; margin: 4px 18px 12px; padding: 0 14px; background: var(--field);
   border: 1px solid var(--line-strong); border-radius: 10px; color: var(--muted); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4); }
-.cmdsearch:focus-within { border-color: var(--sel); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4), 0 0 0 3px rgba(115, 64, 216, .35); }
+.cmdsearch:focus-within { border-color: var(--sel); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4), 0 0 0 3px color-mix(in srgb, var(--sel) 35%, transparent); }
 .cmdsearch input { flex: 1; border: none; background: none; box-shadow: none; min-height: 46px; font-size: 16px; padding: 0; color: var(--text); }
 .cmdsearch input:focus { box-shadow: none; }
 .cmdbody { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--line-soft); }
@@ -443,7 +443,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmdcat .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .cmdcat .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cmdcat.on { background: var(--selbg); border-color: var(--sel); color: #fff; }
-.cmdcat.on .n { color: #c9b6f2; }
+.cmdcat.on .n { color: var(--link); }
 .cmdcat:active:not(:disabled) { transform: none; }
 .cmdright { min-height: 0; display: flex; flex-direction: column; }
 .cmdlist { overflow: auto; padding: 6px 8px; flex: 1; }
@@ -465,8 +465,8 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .cmddetail b { color: var(--text); font-weight: 600; }
 .cmdsteps, .cmdwarn { font-size: 12px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmdwarn { color: #f0a050; }
-.cmdlink { background: transparent; border-color: transparent; box-shadow: none; color: #c9b6f2; }
-button.primary { background: var(--sel); border-color: #8a5df0; color: #fff; font-weight: 600; }
+.cmdlink { background: transparent; border-color: transparent; box-shadow: none; color: var(--link); }
+button.primary { background: var(--sel); border-color: var(--pick); color: #fff; font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #7f4de6; }
 .cmdmanual { display: flex; gap: 6px; }
 .cmdmanual input { flex: 1; min-width: 0; }

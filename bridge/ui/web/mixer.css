@@ -5,10 +5,11 @@
 body.mixer { overflow: hidden; }
 @font-face { font-family: "DSEG7"; src: url("fonts/DSEG7Classic-Bold.woff2") format("woff2"); font-display: block; }
 /* the transport: as tall as the section tabs beside it (mixer.js sets the height from the tabs) */
-#mixTransport { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border-radius: 10px; background: #121315;
+#mixTransport { display: inline-flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 10px; background: #121315;
   border: 1px solid var(--line); white-space: nowrap; height: 43px; box-sizing: border-box; }
-#mixTransport .tk { display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: 11px; color: #5b5e64; letter-spacing: -2px; }
-#mixTransport .tk.sm svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#mixTransport .tk { display: inline-grid; place-items: center; width: 27px; height: 28px; color: #6a6d74; }
+#mixTransport .tk svg { width: 21px; height: 21px; fill: currentColor; }
+#mixTransport .tk.sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #mixTransport .tk.on { color: #e9eaec; }
 #mixTransport .tk[data-t="PLAY"].on { color: #46d36a; }
 #mixTransport .tk.rec.on { color: #ff4a3d; }
@@ -30,16 +31,16 @@ body.mixer { overflow: hidden; }
 /* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 240 px at most */
 #strips { --footH: 400px; display: flex; gap: 3px; min-width: 1221px; align-items: stretch; height: 100%; }
 .foldbar { display: inline-flex; align-items: center; gap: 6px; }
-.foldbar > button { min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.foldbar > button { min-height: var(--ctlh); padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .foldbar kbd { font: 600 10px/1 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
 @media (min-width: 1550px) { body.optsopen #mixer { right: 320px; } }
 
 .strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
-/* the selected track and the shown insert: a lighter violet than --sel, with a soft glow, so they
+/* the selected track and the shown insert: a lighter shade of the accent than --sel, with a soft glow, so they
  read at a glance on the dark strips */
-:root { --ring: var(--pick); --ringglow: rgba(168, 124, 255, .5); }
+:root { --ring: var(--pick); --ringglow: color-mix(in srgb, var(--pick) 50%, transparent); }
 .strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
 .strip.empty { opacity: .45; }
@@ -352,7 +353,6 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
   box-shadow: 0 0 3px rgba(240, 150, 70, .55), 0 0 6px rgba(240, 150, 70, .3); }
 .byp.off { background-color: #2a2b2e; border-color: #4a4c51; color: #8f939a; }
 /* the transport's signs glow while lit */
-#mixTransport .tk.on { text-shadow: 0 0 5px currentColor; }
 #mixTransport .tk.on svg { filter: drop-shadow(0 0 2px currentColor); }
 
 /* v0.43: every knob's place on every strip; a dashed outline where nothing is mapped (a square one
@@ -465,5 +465,8 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .route .ln { fill: none; stroke: #8a8d93; stroke-width: 1.2; }
 .route .cut { stroke: #2e3034; }
 .route .tip { fill: #c8cacd; }
-.route .no rect { stroke: #55575c; } .route .no text, .route text.none { fill: #8a8d93; }
+/* the plug-in's own parts filled, white on each 5.3 to 1 or more; off, an outline as the others */
+.route .p-F rect { fill: #a0397a; stroke: #cf6bab; } .route .p-D rect { fill: #2a7a3b; stroke: #58b06c; } .route .p-E rect { fill: #2b60c2; stroke: #6d9bee; }
+.route g[class^=p-] text { fill: #fff; }
+.route .no rect { fill: #17181a; stroke: #55575c; } .route .no text, .route text.none { fill: #8a8d93; }
 .route text.sc { text-anchor: start; font-size: 7px; fill: #abafb7; }

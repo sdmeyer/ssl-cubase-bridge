@@ -21,17 +21,22 @@
   --ctlh: 34px;           /* the height of buttons, text boxes and menus */
   --graph: #c8f03c;       /* screens: the EQ graph, the time and the UF1's lettering, nothing else (look.js) */
   --on: #f3bb80;          /* on: lit buttons, power keys (their sign orange), a knob's level */
-  --pick: #b08cff;        /* picked: the track, insert, key or row you chose, lighter than --sel */
   --mine: #ff9f43;        /* yours: something you changed; nothing else is orange */
   /* depth, as look.js draws it in the SVGs: a key cap's bevels, the recess it sits in, its glow
      while lit (--g: its colour), and the glint on a round LED */
   --k3d: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.12) 14%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 84%, rgba(0,0,0,.36) 86%, rgba(0,0,0,.46) 100%);
   --k3dsh: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.55);
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
-  --sel: #7340d8;        /* the page you're on, the item you picked */
-  --selbg: #2a1d4a;
+  /* the accent, your choice of five (Options, bar.js). sel: the page you're on, the item you picked, white text on it
+     (5.3 to 1 or more); selbg: the ground of what's switched on; pick: the track, insert, key or row you chose; link:
+     text in the accent. tests/ui/pages.py checks each one's contrast */
+  --sel: #7340d8; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
   --barh: 58px;
 }
+:root[data-accent=blue] { --sel: #2563d6; --selbg: #14294f; --pick: #79aaff; --link: #a9c8ff; }
+:root[data-accent=teal] { --sel: #0b7680; --selbg: #0c3238; --pick: #3fc9d6; --link: #8fdfe7; }
+:root[data-accent=green] { --sel: #2a7a3b; --selbg: #143520; --pick: #62d17c; --link: #9fe3ae; }
+:root[data-accent=magenta] { --sel: #c02a7c; --selbg: #451a35; --pick: #ff7dbd; --link: #ffb0d6; }
 * { box-sizing: border-box; }
 /* no scroll bars drawn anywhere (as the Mixer's strips since v0.30): lists and panels still
    scroll with the wheel, trackpad and keys. */
@@ -96,10 +101,10 @@ svg .lbl { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font
 .sessRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 0; border-top: 1px solid var(--line-soft); }
 .sessRow:first-child { border-top: 0; padding-top: 0; }
 .sessName { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.sessRow a { color: #c9b6f2; }
+.sessRow a { color: var(--link); }
 .sessRow button { padding: 4px 10px; border-radius: 7px; white-space: nowrap; }
 .sessMsg { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.sessMsg a { color: #c9b6f2; }
+.sessMsg a { color: var(--link); }
 .sessFoot { color: var(--muted); font-size: 12px; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--line-soft); word-break: break-all; }
 
 /* session playback */
@@ -113,7 +118,7 @@ body.playback #rig, body.playback #offline { bottom: calc(56px + var(--noteh, 0p
 #tpTime { text-align: right; }
 .tpName { color: var(--muted); white-space: nowrap; }
 #tpExportMsg { color: var(--muted); font-size: 13px; white-space: nowrap; }
-#tpExportMsg a, #tpLive { color: #c9b6f2; white-space: nowrap; }
+#tpExportMsg a, #tpLive { color: var(--link); white-space: nowrap; }
 
 /* frame-by-frame export: the controllers alone */
 body.render #bar, body.render #offline, body.render #transport { display: none !important; }
@@ -190,6 +195,9 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .many button { padding: 0 4px; color: var(--muted); }
 .obody .many button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.accents { display: inline-flex; gap: 8px; }
+.obody .accents button { width: 24px; min-width: 24px; min-height: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #ffffff2e; background: var(--c); box-shadow: none; }
+.obody .accents button.on { outline: 2px solid var(--text); outline-offset: 2px; }
 .obody p.hint { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .obody .aboutrow { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .obody .aboutrow button { width: 100%; }
@@ -218,10 +226,10 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
   background: #26282c; border-top: 1px solid var(--line-strong); font-size: 13px; line-height: 1.4; }
 .notice .nic { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: #8f939a; }
 .notice.warn { border-color: #b8862e; } .notice.warn .nic { background: #f0a030; }
-.notice.update { border-color: var(--sel); } .notice.update .nic { background: #b08cff; }
+.notice.update { border-color: var(--sel); } .notice.update .nic { background: var(--pick); }
 .notice .ntext { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; }
 .notice .nhelp { color: var(--muted); font-size: 12px; }
-.notice .nlink, #about a { color: #c2a8ff; }
+.notice .nlink, #about a { color: var(--link); }
 .nx { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; box-shadow: none; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .nx:hover { color: var(--text); background: var(--hover); }
 #about { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }

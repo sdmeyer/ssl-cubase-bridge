@@ -443,8 +443,8 @@
   // Two lines. The track: its inserts and Cubase's channel strip, in the order Cubase has them. The shown plug-in:
   // its filters, EQ and dynamics in the order it's routed (what ROUTING shows on the UC1), a part that feeds the
   // dynamics' side-chain on a line of its own below, up into DYN. Grey: switched off, or nothing in it in use
-  function routeBox(x, y, w, t, on) {
-    return '<g' + (on ? '' : ' class="no"') + '><rect x="' + (x - w / 2) + '" y="' + (y - 7) + '" width="' + w + '" height="14" rx="2"/><text x="' + x + '" y="' + (y + 3) + '">' + t + '</text></g>';
+  function routeBox(x, y, w, t, on, part) {
+    return '<g class="' + (!on ? 'no' : part ? 'p-' + part : '') + '"><rect x="' + (x - w / 2) + '" y="' + (y - 7) + '" width="' + w + '" height="14" rx="2"/><text x="' + x + '" y="' + (y + 3) + '">' + t + '</text></g>';
   }
   function routeHtml(m, ins) {
     var c = cubeOf(m), y = 12, d = '', out = '', say = '', o = ins && !ins.pending ? m.order : '', sc = m.sc || '';
@@ -462,7 +462,7 @@
       if (sc) d += 'M' + (X[at - sc.length] - 20) + ' 34V54H' + X[at] + 'V41';
       o.split('').forEach(function (p, n) {
         var side = sc.indexOf(p) >= 0;
-        out += routeBox(X[n], side ? 54 : 34, 30, N[p][0], !autoOff(N[p][1], m));
+        out += routeBox(X[n], side ? 54 : 34, 30, N[p][0], !autoOff(N[p][1], m), p);
         said.push(N[p][2] + (side ? ' (side-chain)' : ''));
       });
       if (sc) out += '<path class="tip" d="M' + (X[at] - 3) + ' 46L' + X[at] + ' 41.5L' + (X[at] + 3) + ' 46Z"/><text class="sc" x="' + (X[at] + 4) + '" y="57">S/C</text>';

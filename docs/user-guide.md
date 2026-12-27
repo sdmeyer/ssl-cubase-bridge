@@ -115,7 +115,8 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   explains each one.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
-  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom, for the whole app), the
+  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (purple, blue, teal, green or
+  magenta), both for the whole app, the
   **version** and **About SSL Bridge**: the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
@@ -237,7 +238,8 @@ treat it.
 - **Routing** (off until **Options** shows it) is a second screen, under the inserts, with two lines. The first is the
   track: its **inserts** and **Cubase CS**, in the order Cubase has them. The second is the shown plug-in: its
   filters, EQ and dynamics in the order they are routed, as ROUTING on the UC1 has it. A part that feeds the
-  dynamics' side-chain is on a line below, up into DYN, marked S/C. Grey is switched off, or not in use. A
+  dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's parts are filled: FILT magenta, DYN
+  green, EQ blue. Grey is switched off, or not in use. A
   plug-in that doesn't say how it is routed shows NO ROUTING.
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
@@ -292,8 +294,7 @@ treat it.
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
   - **Meters**: **Segmented** or **Plasma** (one glowing bar), green or amber.
-  - **Position**: the **menu bar** at the top or the bottom of the window, on every page; the **screens** at the top of
-    the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
+  - **Position**: the **screens** at the top of the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
     top of the strip, so that they are never next to the screen).
   - **In the menu bar**: the **plug-in colors** (the key to the insert boxes' colours) and the **shortcut keys** on the
     buttons. In a narrow window these give way first; the keys are in the buttons' tips too.

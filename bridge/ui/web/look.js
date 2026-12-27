@@ -5,7 +5,7 @@
 //   a key lamp       lit: its colour. At rest: its own colour dimmed (white: a mid grey)
 //   on               peach (--on): lit buttons, power keys, a knob's level, the UC1's LEDs
 //   screens          yellow (--graph): the EQ graph, the time and the UF1's lettering only
-//   picked           purple (--pick): the track, insert, key or list row you chose
+//   picked           your accent (--pick, purple to start with): the track, insert, key or list row you chose
 //   keys and knobs   raised, lit from above; a lit key or LED glows a little in its colour
 //   yours            orange (--mine): changed by you; nothing else is orange
 (function () {

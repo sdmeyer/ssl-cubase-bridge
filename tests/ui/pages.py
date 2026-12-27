@@ -850,6 +850,55 @@ def test_options_start_stop_and_the_light_are_the_same_everywhere():
     PAGE.unroute("**/api/st*")
 
 
+RATIO = """([a, b]) => { const c = document.createElement('canvas').getContext('2d');
+  const L = v => { c.fillStyle = v; c.fillRect(0, 0, 1, 1); const d = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+    return .2126 * d[0] + .7152 * d[1] + .0722 * d[2]; }, x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }"""
+
+
+def test_the_accent_is_yours_and_reads_well():
+    """five accents, one choice for every page; text on each and in each at least 4.5 to 1"""
+    names = ["purple", "blue", "teal", "green", "magenta"]
+    var = "n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()"
+    nav = "() => getComputedStyle(document.querySelector('.sections a.on')).backgroundColor"
+    go("mixer.html")
+    open_options()
+    assert PAGE.evaluate("() => [...document.querySelectorAll('[data-accent-to]')].map(b => b.dataset.accentTo)") == names
+    assert PAGE.get_attribute('[data-accent-to="purple"]', "aria-pressed") == "true" and PAGE.evaluate(var, "--sel") == "#7340d8"
+    seen = set()
+    for n in names:
+        PAGE.click('[data-accent-to="%s"]' % n)
+        sel, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--selbg", "--pick", "--link"))
+        seen.add(sel)
+        for a, b in (("#fff", sel), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
+            assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
+    assert len(seen) == 5
+    PAGE.click('[data-accent-to="teal"]')
+    for path in ("index.html", "mapping.html#keys", "mixer.html"):
+        go(path)
+        assert PAGE.evaluate(nav) == "rgb(11, 118, 128)", path
+    open_options()
+    PAGE.click('[data-accent-to="purple"]')
+    assert PAGE.evaluate(nav) == "rgb(115, 64, 216)"
+
+
+def test_the_bars_buttons_are_one_height():
+    PAGE.set_viewport_size({"width": 2400, "height": 900})
+    mixer(pre=True, cs=True, rt=True)
+    h = PAGE.evaluate("() => [...document.querySelectorAll('#foldBar > button, #optBtn, #barRun, #status')].filter(e => e.offsetWidth).map(e => e.offsetHeight)")
+    assert len(h) == 11 and set(h) == {34}, h
+    assert PAGE.evaluate("() => Math.min(...[...document.querySelectorAll('#mixTransport .tk svg')].map(e => e.getBoundingClientRect().width))") >= 20
+    # the routing screen: the track's two in outline, the plug-in's three filled, white on each
+    u = build()["uf8"]
+    u.on_midi(sx(0x38, 0x56, 0, 1, *T("p~1|o~EFD~|b54~1")))
+    try:
+        wait("three parts", lambda: PAGE.locator(".strip").first.locator(".route g[class^=p-]").count() == 3)
+        fills = PAGE.evaluate("() => [...document.querySelector('.route').querySelectorAll('g')].map(g => [g.textContent, getComputedStyle(g.querySelector('rect')).fill, getComputedStyle(g.querySelector('text')).fill])")
+        assert [f[0] for f in fills] == ["INSERTS", "CUBASE CS", "EQ", "FILT", "DYN"] and fills[0][1] == fills[1][1] and len({f[1] for f in fills}) == 4, fills
+        assert all(PAGE.evaluate(RATIO, f[1:]) >= 4.5 for f in fills), fills
+    finally:
+        u.on_midi(sx(0x38, 0x56, 0, 1))
+
+
 def test_the_controllers_options():
     """the controllers beside the light; order, record, sessions and the version in Options"""
     PAGE.set_viewport_size({"width": 1920, "height": 1000})

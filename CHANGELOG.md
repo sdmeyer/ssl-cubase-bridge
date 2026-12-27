@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.52.0: **Your accent color**: purple, blue, teal, green or magenta, for every page (Options, Accent color); white text
+  and small print read well on each. On the **routing screen** FILT, DYN and EQ are filled, each in a color of its own,
+  beside the outlined INSERTS and CUBASE CS. The transport's signs in the Mixer are larger, and its section buttons are
+  as tall as the bar's others. The Cubase scripts are unchanged.
 - v0.51.0: The **right end of the menu bar is the same on every page**: Options, one button that says Start or Stop,
   and Bridge Running in green or Bridge Stopped in red. **Options is the same panel everywhere**, with the version;
   on Controllers it also holds the controllers' order, hiding the bar, **Record and Sessions** (while it records, a
