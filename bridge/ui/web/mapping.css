@@ -106,16 +106,18 @@ body.full #side, body.full #picker { display: none; }
   cursor: pointer; color: var(--muted); user-select: none; display: flex; gap: 7px; align-items: baseline; }
 .tab .n { font-size: 11.5px; font-weight: 700; color: #e6a8e6; }
 .tab.sel { background: var(--ctl); border-color: var(--line); color: var(--text); margin-bottom: -1px; }
-.pagebar .tab.sel { background: var(--sel); border-color: var(--sel); color: var(--onsel); }
-.pagebar .tab.sel .n, .pagebar .tab.sel .cnt { color: #e6dcff; }
+/* what's picked or on: one look, as the page's name in the menu bar */
+.pagebar .tab.sel { color: var(--text); background: var(--selbg); border-color: var(--sel); }
+.pagebar .tab.sel .n, .pagebar .tab.sel .cnt { color: var(--link); }
 .tab input { width: 90px; padding: 1px 4px; }
 .tab .cnt { font-size: 11.5px; color: var(--muted); }
 
 .opts { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; color: var(--muted); }
 .opts > span:first-child, .seg button { white-space: nowrap; }
-.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
-.seg button { border: none; border-radius: 0; background: var(--ctl); }
-.seg button.on { background: var(--sel); color: var(--onsel); }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -1px; background: var(--ctl); }
+.seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button.on, .seg button.on:hover { position: relative; color: var(--text); background: var(--selbg); border-color: var(--sel); }
 
 /* faceplates (faces.js): the controllers drawn to scale, controls laid over them */
 .face { position: relative; width: 100%; container-type: inline-size; user-select: none; }
@@ -247,8 +249,9 @@ body.full #side, body.full #picker { display: none; }
 /* MIDI CC layer */
 .ccedit .row input[type=number] { width: 90px; font-family: "SF Mono", Menlo, Monaco, monospace; }
 .ccedit .hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 6px 0 12px; }
-.ccedit .common { display: flex; flex-wrap: wrap; gap: 6px; }
-.ccedit .common button { font-size: 12.5px; padding: 3px 8px; }
+.ccedit .curp { font-size: 12px; font-weight: 700; color: var(--text); margin-top: 18px; }
+.ccedit .common { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ccedit .common button { font-size: 12px; min-height: 28px; min-width: 0; padding: 0; white-space: nowrap; }
 body.nolist #app { grid-template-columns: calc(280px + var(--mainw)) 320px minmax(0, 1fr); }
 /* Key Mapping, UF1: the jog wheel's modes beside it when there's room */
 .uf1row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; --ar: .776; }
@@ -277,7 +280,7 @@ body.nolist #side { display: none; }
 .ccprof { display: flex; flex-wrap: wrap; gap: 6px; }
 .ccprof button { padding: 7px 14px; border-radius: 8px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
 .ccprof button:hover { color: #fff; }
-.ccprof button.on { background: var(--sel); border-color: var(--sel); color: var(--onsel); font-weight: 600; }
+.ccprof button.on, .ccprof button.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
 .ccbar > button { border-style: dashed; padding: 7px 14px; border-radius: 8px; margin-left: 4px; }
 
 /* Keys (keys.js): the UF8 / UF1 key colours and commands */
@@ -293,11 +296,12 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .psec h3 { margin: 0; font-size: 14px; }
 .psec .sub { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .psec .skname, .psec .skkind { width: 100%; box-sizing: border-box; }
-.psec > .mini { align-self: flex-start; }
-.skpills { display: flex; flex-wrap: wrap; gap: 4px; }
-.skpills button { min-height: 28px; padding: 0 10px; font-size: 12px; border-radius: 999px; color: var(--muted); }
-.skpills.small button { min-height: 24px; padding: 0 8px; font-size: 11.5px; }
-.skpills button.on { color: var(--onsel); background: var(--sel); border-color: var(--sel); }
+.psec > .mini, .kpick > button { width: 100%; min-height: 28px; font-size: 12px; }
+/* in the panel at the right, on and off as in Options: light grey and dark, all one size */
+.skpills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.skpills button { min-height: 28px; min-width: 0; padding: 0; font-size: 12px; white-space: nowrap; color: var(--muted); background: #26282c; border-color: #4a4d53; box-shadow: none; }
+.skpills button:hover { background: #2f3136; }
+.skpills button.on, .skpills button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .sklist { display: flex; flex-direction: column; gap: 4px; }
 .skrowkey { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 7px;
   background: var(--tile); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
@@ -309,7 +313,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .skrowkey .skt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .skrowkey .skt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "SF Mono", Menlo, monospace; }
 .skrowkey .skt span { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.psec h4.skh { margin: 4px 0 -2px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.psec h4.skh { margin: 8px 0 -2px; font-size: 12px; font-weight: 700; }
 .skvpot { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 8px; border-radius: 7px;
   background: var(--tile); border: 1px solid var(--line); }
 .skvpot.sel { border-color: var(--pick); box-shadow: inset 0 0 0 1px var(--pick); }
@@ -335,8 +339,8 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .krole .kt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
 .krole .kt span { color: var(--muted); }
 .kshared { flex-basis: 100%; font-size: 12px; color: var(--muted); padding-left: 36px; }
-.kpick { padding: 0 14px 14px; }
-.kpick h4 { margin: 14px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.kpick { padding: 0 16px 16px; }
+.kpick h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 700; }
 .kcmd select, .kcmd input { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
 .kpair { display: flex; gap: 6px; }
 .kpair input { flex: 1; min-width: 0; }
@@ -350,7 +354,7 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .subnav { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--field);
   border: 1px solid var(--line); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
 .subnav a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 7px; font-size: 14px; white-space: nowrap;
-  border: 2px solid transparent; }
+  border: 1px solid transparent; }
 .subnav a:hover { color: #fff; background: var(--hover); }
 .subnav a.on, .subnav a.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
 
@@ -401,6 +405,8 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .tab { padding: 8px 16px 9px; }
 .pagebar .tab { background: var(--ctl); box-shadow: var(--sh1); }
 #picker .ph { padding: 16px 16px 12px; }
+#picker .ph h3 { font-size: 14px; margin: 0 0 4px; } #picker .ph .sub { font-size: 12px; color: var(--muted); }
+#picker .empty { padding: 16px; font-size: 13px; line-height: 1.45; }
 .kpick { padding: 0 16px 16px; }
 .kpick h4 { font-size: 12.5px; margin: 18px 0 8px; }
 .kpick > button { margin-top: 12px; }

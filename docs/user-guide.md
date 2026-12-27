@@ -117,13 +117,13 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
   with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (click
   its swatch for any color; **Default** is purple; the text on it and its shades are worked out so they stay readable), both for the whole app, the
-  **version** and **About SSL Bridge**: the once-a-day check for new versions (on by default; it asks GitHub and
+  **version** and **About**: the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
   - **Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).
   - **Hide the menu bar** (or press H) for a clean recording; move the pointer to its edge of the window to bring it
     back.
-  - **Record** and **Sessions** (below).
+  - **Sessions**: Record, play back and export (below).
 - Display only for now: clicking the on-screen controls does nothing.
 
 The bridge serves the mirror on this Mac only, at `http://127.0.0.1:8760`, so a
@@ -290,23 +290,24 @@ treat it.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
-  - **Show on the strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
+  - **Strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
     **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **Routing**, **Pre**,
-    **Cubase CS** and **Names** (the track's colour and name). A section that is off has no button in the bar.
+    **Cubase CS** and **Names** (the track's color and name). A section that is off has no button in the bar. **Sends in send
+    mode only**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
-  - **Meters and graphs**: **Segmented** or **Plasma** (one glowing bar), green or amber. **Filter graph**: one **wide** one over
-    both filters, a small one **by** each **knob**, or none. It is drawn from the frequency the plug-in shows, with an SSL
+  - **Meters and graphs**: meters as an **LED** ladder or **Plasma** (one glowing bar), green or amber. **Filter graphs**:
+    **one** over both filters, **two** (a small one by each knob), or none. It is drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
-  - **Position**: the **screens** at the top of the strips or above the fader; the **names** below or above the fader (with the screens above the fader, at the
-    top of the strip, so that they are never next to the screen).
-  - **In the menu bar**: the **plug-in colors** (the key to the insert boxes' colours) and the **shortcut keys** on the
+  - **Position**: the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
+    the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
+  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors) and the **shortcut keys** on the
     buttons. In a narrow window these give way first; the keys are in the buttons' tips too.
-  - **Shortcut keys** (folded; click the heading): click a key, then press the new one.
+  - **Change shortcut keys** (folded; click the heading): click a key, then press the new one.
 
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.

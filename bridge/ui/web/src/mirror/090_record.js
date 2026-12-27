@@ -32,7 +32,7 @@
           n.textContent = s.name + (s.duration ? '  ·  ' + fmt(s.duration).replace(/\.\d$/, '') : s.recording ? '  ·  recording' : '');
           row.appendChild(n);
           if (!s.recording) {
-            var p = document.createElement('a'); p.href = 'index.html?session=' + encodeURIComponent(s.name); p.textContent = 'Play';
+            var p = document.createElement('button'); p.type = 'button'; p.textContent = 'Play'; p.onclick = function () { location.href = 'index.html?session=' + encodeURIComponent(s.name); };
             var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Export video';
             var m = document.createElement('span'); m.className = 'sessMsg';
             row.appendChild(p); row.appendChild(b); row.appendChild(m);

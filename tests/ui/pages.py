@@ -392,7 +392,6 @@ def test_the_screens_above_the_fader():
         pick("screens", where)
         for n in ("off", "above", "below"):
             seen[where, n] = pick("names", n)
-        assert PAGE.inner_text('[data-opt="names"][data-val="above"]') == ("Top" if where == "low" else "Above")
     assert {k: v["is"] for k, v in seen.items()} == {
         ("low", "off"): "inserts knobs screen pan fader", ("low", "above"): "plate inserts knobs screen pan fader", ("low", "below"): "inserts knobs screen pan fader plate",
         ("top", "off"): "screen inserts knobs pan fader", ("top", "above"): "screen inserts knobs plate pan fader", ("top", "below"): "screen inserts knobs pan fader plate"}, seen
@@ -1071,6 +1070,30 @@ def test_the_bars_buttons_are_one_height():
         u.on_midi(sx(0x38, 0x56, 0, 1))
 
 
+def test_buttons_in_a_group_are_one_size():
+    """the Mixer's section buttons, and each group in the panels at the right, on every page; one spelling of color"""
+    groups = """() => ['#foldBar', '.obody .many', '.obody .pick2', '#order', '.skpills', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
+      [q, [...new Set([...g.querySelectorAll('button')].filter(b => b.offsetWidth).map(b => Math.round(b.getBoundingClientRect().width) + 'x' + b.offsetHeight))], [...g.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent)]))"""
+    for size in (1280, 1920, 2560):
+        PAGE.set_viewport_size({"width": size, "height": 1200})
+        for path in ("mixer.html", "index.html", "mapping.html#keys", "mapping.html#keys/uf1", "mapping.html#midicc", "mapping.html#instruments"):
+            go(path)
+            if path == "mixer.html":
+                wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+            for opened in (False, True):
+                if opened:
+                    open_options()
+                    PAGE.wait_for_timeout(150)
+                for q, sizes, cut in PAGE.evaluate(groups):
+                    w = [int(x.split("x")[0]) for x in sizes]
+                    assert not w or max(w) - min(w) <= 1 and len({x.split("x")[1] for x in sizes}) == 1, (size, path, q, sizes)
+                    assert not cut, (size, path, q, cut)
+            text = PAGE.inner_text("body")
+            assert "olour" not in text, (path, re.findall(r".{20}olour.{20}", text)[:3])
+            assert PAGE.evaluate("() => [...document.querySelectorAll('.obody .line > span:first-child')].every(e => e.offsetHeight < 24)"), path
+            assert len(set(PAGE.evaluate("() => [...document.querySelectorAll('.obody .pick2')].map(e => e.offsetWidth)"))) <= 1, path
+
+
 def test_the_controllers_options():
     """the controllers beside the light; order, record, sessions and the version in Options"""
     PAGE.set_viewport_size({"width": 1920, "height": 1000})
@@ -1081,7 +1104,7 @@ def test_the_controllers_options():
     open_options()
     assert PAGE.evaluate(rig) == 1600
     text = PAGE.inner_text("#optPanel")
-    assert re.search(r"Version\s+v\S+", text) and all(t in text for t in ("UF8", "UF1", "UC1", "Record", "Sessions", "About SSL Bridge")), text
+    assert re.search(r"Version\s+v\S+", text) and all(t in text for t in ("UF8", "UF1", "UC1", "Record", "Sessions", "About")), text
     wait("the list", lambda: "None yet" in PAGE.inner_text("#sessPanel") or PAGE.locator(".sessRow").count())
     PAGE.click("#optClose")
     assert PAGE.evaluate(rig) == 1920

@@ -207,7 +207,6 @@
       var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
-    panel.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
     document.getElementById('legend').hidden = !shows('legend');
     inBoth('[data-show]').forEach(function (b) {
       var is = b.getAttribute('data-is'), on = shows(b.getAttribute('data-show')) === (is !== '0');      // data-is: one of an Off / On pair

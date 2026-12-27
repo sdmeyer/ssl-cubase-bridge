@@ -178,8 +178,8 @@
     m.innerHTML = '';
     var head = el('div', 'head'), h = el('div');
     h.appendChild(el('h1', '', 'Key Mapping'));
-    h.appendChild(el('div', 'meta', 'Your key colours and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 V-Pots and keys') +
-      '. Click a key. Colours, labels and shortcuts reach the controllers within seconds; ' +
+    h.appendChild(el('div', 'meta', 'Your key colors and commands, and the ' + (surface === 'uf8' ? 'UF8\u2019s soft-key banks' : 'UF1\u2019s USER 1\u20133 V-Pots and keys') +
+      '. Click a key. Colors, labels and shortcuts reach the controllers within seconds; ' +
       'a Cubase command needs Cubase to reload its scripts (Studio \u203a MIDI Remote Manager \u203a Reload Scripts).'));
     head.appendChild(h);
     var tabs = el('div', 'seg ktabs');
@@ -219,7 +219,7 @@
   }
 
   function swatch(r, onPick) {
-    var w = Look.swatch(hex(shown(r)), 'Choose a colour', function (c) { r.mine = c; onPick(); save(); });
+    var w = Look.swatch(hex(shown(r)), 'Choose a color', function (c) { r.mine = c; onPick(); save(); });
     if (r.mine) w.classList.add('mine');
     return w;
   }
@@ -239,8 +239,8 @@
   }
   function coloursPanel() {
     var c = el('div', 'psec');
-    c.appendChild(el('h3', '', 'All colours'));
-    c.appendChild(el('div', 'sub', 'Every colour the ' + surface.toUpperCase() + ' shows apart from track colours. A colour shared by several keys changes on all of them.'));
+    c.appendChild(el('h3', '', 'All colors'));
+    c.appendChild(el('div', 'sub', 'Every color the ' + surface.toUpperCase() + ' shows apart from track colors. A color shared by several keys changes on all of them.'));
     S().roles.forEach(function (r) { c.appendChild(colourRow(r)); });
     return c;
   }
@@ -347,7 +347,7 @@
     var k = selKey && keyOf(selKey);
     if (!k) {
       if (window.SoftKeysPage && SoftKeysPage.selected()) { SoftKeysPage.editor(box); return; }
-      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colours' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or one of the bank\u2019s keys above for its label, colour and commands. SOFT 1\u20135 on the drawing pick a bank, here and on the UF8.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
+      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colors' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or one of the bank\u2019s keys above for its label, color and commands. SOFT 1\u20135 on the drawing pick a bank, here and on the UF8.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
       return;
     }
     var ph = el('div', 'ph');
@@ -355,8 +355,8 @@
     ph.appendChild(el('div', 'sub', k.group));
     box.appendChild(ph);
     var c = el('div', 'kpick');
-    c.appendChild(el('h4', '', 'Colours'));
-    if (!k.roles.length) c.appendChild(el('div', 'khint', 'Its lamp shows the track\u2019s colour, or nothing: no colour of its own to set.'));
+    c.appendChild(el('h4', '', 'Colors'));
+    if (!k.roles.length) c.appendChild(el('div', 'khint', 'Its lamp shows the track\u2019s color, or nothing: no color of its own to set.'));
     k.roles.forEach(function (id) {
       var r = role(id);
       if (!r) return;
@@ -376,7 +376,7 @@
       c.appendChild(plain);
     } else {
       if (k.name === 'Fine') c.appendChild(el('div', 'khint', 'Without a UF1 connected, hold FINE for SHIFT. With one, or on a short tap, it does what you gave it in Cubase\u2019s MIDI Remote Mapping Assistant.'));
-      else c.appendChild(el('div', 'khint', 'This key has a job of its own in the bridge (layers, modes, selection\u2026), so only its colours change here. Any key can also be given a command in Cubase\u2019s MIDI Remote Mapping Assistant.'));
+      else c.appendChild(el('div', 'khint', 'This key has a job of its own in the bridge (layers, modes, selection\u2026), so only its colors change here. Any key can also be given a command in Cubase\u2019s MIDI Remote Mapping Assistant.'));
     }
     box.appendChild(c);
   }

@@ -200,9 +200,9 @@
     lb.onchange = function () { k.label = lb.value.trim(); save(where); };
     c.appendChild(lb);
     setTimeout(function () { lb.focus(); }, 0);
-    c.appendChild(el('h4', '', 'Colour'));
+    c.appendChild(el('h4', '', 'Color'));
     var crow = el('div', 'krole');
-    var sw = Look.swatch(hex(rgb(k.colour) || [255, 255, 255]), 'Choose a colour', function (c) { k.colour = c; save(where); });
+    var sw = Look.swatch(hex(rgb(k.colour) || [255, 255, 255]), 'Choose a color', function (c) { k.colour = c; save(where); });
     if (k.colour) sw.classList.add('mine');
     crow.appendChild(sw);
     crow.appendChild(el('span', 'kt', k.colour ? 'yours' : 'white'));

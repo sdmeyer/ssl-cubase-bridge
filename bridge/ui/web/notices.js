@@ -114,11 +114,11 @@
   function addButton() {
     var bar = document.getElementById('bar');
     if (!bar || document.getElementById('aboutBtn')) return;
-    var menu = document.querySelector('#optPanel .obody');
+    var menu = document.querySelector('#optPanel .verline');           // beside the version
     if (!menu) return;
-    var row = el('div', 'aboutrow'), b = el('button', '', 'About SSL Bridge'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
+    var b = el('button', '', 'About'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'About SSL Bridge: updates and diagnostics';
     b.onclick = openAbout;
-    row.appendChild(b); menu.appendChild(row);
+    menu.appendChild(b);
   }
 
   function start() {

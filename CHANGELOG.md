@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.56.0: **Tidier panels**: Options has room between its sections, every choice in it is the same width, and its words are
+  shorter (Filter graphs: Off, One, Two; Screens and Names: Top, Bottom). The section buttons in the Mixer's menu bar are
+  all one size. On every page what's picked looks alike, buttons in a group line up, and **Default** shows only once
+  there's something to go back from. The Cubase scripts are unchanged.
 - v0.55.0: The Mixer said **No sends** for tracks that have some. Where a send goes is now read from the track's own send
   slots, so each one shows with its name, and the UF8's screens name it in send mode too. A send you add, change or
   remove in Cubase follows within a few seconds. The UF8's Cubase script changed: Reload Scripts.

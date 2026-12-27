@@ -132,14 +132,14 @@
     panel.insertBefore(head, panel.firstChild);
     // for the whole app: the same on every page
     var all = document.createElement('div');
-    all.innerHTML = '<b>On every page</b><div class="line" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2">' +
+    all.innerHTML = '<b>App</b><div class="line" role="group" aria-label="Menu bar position"><span>Menu bar position</span><span class="pick2">' +
       '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
       '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to purple">Default</button></span></div>';
     acc = Look.swatch(accent(), 'Accent color', function (c, h) { keepAccent(h); }, putAccent);
     acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(PURPLE); };
     acc.back.parentNode.appendChild(acc);
     panel.querySelector('.obody').appendChild(all);
-    info.className = 'line verline'; info.innerHTML = '<span>Version</span><span id="version"></span>';
+    info.className = 'line verline'; info.innerHTML = '<span>Version <span id="version"></span></span>';
     panel.querySelector('.obody').appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
     head.lastChild.onclick = function () { options(false); opt.focus({ preventScroll: true }); };

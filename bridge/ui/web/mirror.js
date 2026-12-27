@@ -797,15 +797,16 @@
   var hide = document.getElementById('hideBar');
   function applyHide(on) {
     document.body.classList.toggle('barHidden', on);
-    hide.checked = on;
+    hide.querySelectorAll('button').forEach(function (b) { var is = !!b.dataset.hide === on; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)); });
     try { localStorage.setItem('mirrorHideBar', on ? '1' : ''); } catch (e) { }
     setTimeout(fit, 200);
   }
-  hide.addEventListener('change', function () { applyHide(hide.checked); });
+  hide.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) applyHide(!!b.dataset.hide); });
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey) applyHide(!document.body.classList.contains('barHidden'));
   });
-  try { if (localStorage.getItem('mirrorHideBar')) applyHide(true); } catch (e) { }
+  var hid = false; try { hid = !!localStorage.getItem('mirrorHideBar'); } catch (e) { }
+  applyHide(hid);
 
   Object.keys(builders).forEach(function (n) { panels[n] = builders[n](); });
 
@@ -998,7 +999,7 @@
           n.textContent = s.name + (s.duration ? '  ·  ' + fmt(s.duration).replace(/\.\d$/, '') : s.recording ? '  ·  recording' : '');
           row.appendChild(n);
           if (!s.recording) {
-            var p = document.createElement('a'); p.href = 'index.html?session=' + encodeURIComponent(s.name); p.textContent = 'Play';
+            var p = document.createElement('button'); p.type = 'button'; p.textContent = 'Play'; p.onclick = function () { location.href = 'index.html?session=' + encodeURIComponent(s.name); };
             var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Export video';
             var m = document.createElement('span'); m.className = 'sessMsg';
             row.appendChild(p); row.appendChild(b); row.appendChild(m);

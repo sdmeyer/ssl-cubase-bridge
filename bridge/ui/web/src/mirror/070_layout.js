@@ -55,15 +55,16 @@
   var hide = document.getElementById('hideBar');
   function applyHide(on) {
     document.body.classList.toggle('barHidden', on);
-    hide.checked = on;
+    hide.querySelectorAll('button').forEach(function (b) { var is = !!b.dataset.hide === on; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)); });
     try { localStorage.setItem('mirrorHideBar', on ? '1' : ''); } catch (e) { }
     setTimeout(fit, 200);
   }
-  hide.addEventListener('change', function () { applyHide(hide.checked); });
+  hide.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) applyHide(!!b.dataset.hide); });
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey) applyHide(!document.body.classList.contains('barHidden'));
   });
-  try { if (localStorage.getItem('mirrorHideBar')) applyHide(true); } catch (e) { }
+  var hid = false; try { hid = !!localStorage.getItem('mirrorHideBar'); } catch (e) { }
+  applyHide(hid);
 
   Object.keys(builders).forEach(function (n) { panels[n] = builders[n](); });
 

@@ -101,7 +101,8 @@ svg .lbl { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font
 .sessRow:first-child { border-top: 0; padding-top: 0; }
 .sessName { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .sessRow a { color: var(--link); }
-.sessRow button { padding: 4px 10px; border-radius: 7px; white-space: nowrap; }
+.sessRow button { padding: 4px 10px; border-radius: 7px; white-space: nowrap; flex: 1 1 0; }
+.sessMsg:empty { display: none; }
 .sessMsg { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .sessMsg a { color: var(--link); }
 .sessFoot { color: var(--muted); font-size: 12px; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--line-soft); word-break: break-all; }
@@ -159,6 +160,8 @@ label { color: var(--text); }
 #status { min-width: 152px; box-sizing: border-box; } #status b { font-weight: 600; }
 #status.on b { color: #6fdc82; } #status.off b { color: #ff7d74; } #status:not(.on):not(.off) b, #status:not(.on):not(.off) i { visibility: hidden; }
 #barRun { min-width: 62px; }
+#optBtn, #barRun { min-width: 78px; justify-content: center; }
+body.tight2 #optBtn, body.tight2 #barRun { min-width: 0; }
 #optBtn.on { border-color: var(--sel); background: var(--selbg); }
 body.tight2 .pill > :not(#dot) { display: none; } body.tight2 #status { min-width: 0; }
 body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13px; }
@@ -168,7 +171,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #moreMenu .menu .barmenu { width: 100%; }
 #moreMenu .menu .barmenu .menu { position: static; margin-top: 8px; width: auto; box-shadow: none; }
 #moreMenu .menu #legend { margin: 0; flex-wrap: wrap; max-width: 300px; }
-#moreMenu .menu .foldbar { flex-wrap: wrap; }
+#moreMenu .menu .foldbar { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
 .sections a { padding: 8px 12px; }
 @media (max-width: 2250px) { .sections a { padding: 8px 10px; } }
 #bar .chk { white-space: nowrap; }
@@ -182,15 +185,16 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 @media (max-width: 1549px) { .optpanel { box-shadow: -6px 0 24px rgba(0, 0, 0, .5); } }
 .ohead { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line-soft); }
 .ohead h2 { font-size: 14px; margin: 0; }
-.obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 16px; }
+.obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 12px; }
 .obody::-webkit-scrollbar { display: none; }
-.obody b { display: block; font-size: 12px; margin: 13px 0 6px; }
-.obody > b:first-child { margin-top: 0; }
-.obody button { min-height: 30px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+.obody b { display: block; font-size: 12px; margin: 22px 0 8px; }        /* a section: its heading, with room over it */
+.obody > b:first-child, .obody > div:first-child > b:first-child { margin-top: 0; }
+.obody button { min-height: 28px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .obody .line, .obody .keys2 > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .obody .line + .line { margin-top: 6px; }
 .obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.obody .line.under { margin-top: 8px; }
+.obody .many + .line { margin-top: 8px; }
+.obody .line { min-height: 28px; } .obody .line > span:first-child { white-space: nowrap; }
 .obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
 .obody .many button { padding: 0 4px; }
 /* on or off in Options: light grey or dark, never the accent (a panel full of it is too much) */
@@ -198,22 +202,19 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .many button[aria-pressed]:hover, .pick2 button:hover { background: #2f3136; }
 .obody .many button.on, .pick2 button.on, .obody .many button.on:hover, .pick2 button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
-.ofold { margin-top: 13px; }
+.ofold { margin-top: 22px; }
 .ofold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 .ofold summary::-webkit-details-marker { display: none; }
 .ofold summary b { margin: 0; }
 .ofold summary::after { content: ""; width: 6px; height: 6px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 .ofold[open] summary { margin-bottom: 8px; } .ofold[open] summary::after { transform: rotate(45deg); }
 .obody p.hint { margin: 9px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
-.obody .aboutrow { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.obody .aboutrow button { width: 100%; }
 .obody .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; line-height: 1.35; white-space: normal; }
 .obody .chk input { margin: 2px 0 0; flex: none; }
-#order { display: inline-flex; gap: 6px; }
-.obody #recBtn { margin-top: 10px; }
-.obody .line.verline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.obody .verline span:last-child { color: var(--muted); }
-.obody .verline + .aboutrow { margin-top: 12px; padding-top: 0; border-top: 0; }
+#order { display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.obody #recBtn { margin: 10px 0 12px; width: 100%; justify-content: center; }
+.obody .line.verline { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+.obody #version { color: var(--muted); margin-left: 4px; } .obody #aboutBtn { width: 120px; }
 
 /* the bar's menu: More (bar.js) */
 .barmenu { position: relative; }
@@ -259,8 +260,8 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 body.render #notices, body.render #optPanel { display: none !important; }
 
 /* a choice of two or three, side by side, in a menu */
-.pick2 { display: inline-flex; }
-.pick2 button { border-radius: 0; margin-left: -1px; }
+.pick2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: 120px; }      /* each the same width, so that they line up */
+.pick2 button { border-radius: 0; margin-left: -1px; padding: 0; min-width: 0; }
 .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
 .pick2 button:last-child { border-radius: 0 6px 6px 0; }
 .pick2 button.on { position: relative; }
@@ -291,4 +292,4 @@ body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
 .colrow > span:last-child { display: inline-flex; align-items: center; gap: 10px; }
 .colrow .kswatch { width: 46px; height: 20px; border-radius: 5px; }
 .obody .colrow + .colrow { margin-top: 5px; }
-.obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled { visibility: hidden; }
+.obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled, .krole button:disabled { visibility: hidden; }      /* Default: only once there's something to go back from */
