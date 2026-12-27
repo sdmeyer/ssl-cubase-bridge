@@ -77,11 +77,11 @@ def mixer(**show):
 
 
 def open_options():
-    """the page's Options: the Mixer's panel at the right, a menu on the others (its button may be in More); what opened"""
-    if PAGE.locator("#moreMenu #mixOptions, #moreMenu #aboutBtn").count():
-        PAGE.locator("#moreMenu > summary").click()
-    PAGE.locator("#mixOptions, #viewMenu > summary, #optMenu > summary").click()
-    return "#mixPanel" if PAGE.locator("#mixPanel").count() else "#moreMenu > div" if PAGE.locator("#moreMenu #aboutBtn").count() else "#viewMenu > div, #optMenu > div"
+    """Options, at the right end of every page's bar: the panel at the right"""
+    if not PAGE.locator("#optPanel").is_visible():                 # (it stays open from one tab of a page to the next)
+        PAGE.click("#optBtn")
+    assert PAGE.locator("#optPanel").is_visible()
+    return "#optPanel"
 
 
 def about():
@@ -474,9 +474,9 @@ def test_the_routing_screen_and_the_sections():
         wait("and on none", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 3]])
         world()
         open_options()
-        order = "() => ['mixOptions', 'legend', 'status'].map(i => document.getElementById(i).getBoundingClientRect().left)"
+        order = "() => ['foldBar', 'legend', 'optBtn', 'status'].map(i => document.getElementById(i).getBoundingClientRect().left)"
         L = PAGE.evaluate(order)
-        assert L == sorted(L), L                                    # the plug-in colors right after Options
+        assert L == sorted(L), L                                    # the plug-in colors right after the buttons
         PAGE.click('[data-show="legend"]')
         wait("no colors", lambda: not PAGE.locator("#legend").is_visible())
         PAGE.click('[data-show="legend"]')
@@ -506,7 +506,7 @@ def test_every_part_can_be_switched_off():
     assert PAGE.evaluate(look, parts) == [k for k in parts if k not in off], PAGE.evaluate(look, parts)
     height = PAGE.evaluate("() => document.querySelector('.track').offsetHeight")
     open_options()
-    r = PAGE.evaluate("""() => { const r = document.querySelector('#mixPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
+    r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
       return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight <= b.clientHeight]; }""")
     assert r == [True, 320, 0, True, True], r                       # beside the strips, all of it in sight
     for k in off:
@@ -529,7 +529,7 @@ def test_every_part_can_be_switched_off():
     kbd = "() => [...document.querySelectorAll('#foldBar > button kbd')].some(k => k.offsetWidth)"
     PAGE.keyboard.press("Escape")
     mixer()
-    assert PAGE.evaluate(kbd) and PAGE.locator("#mixOptions").is_visible() and not PAGE.locator("#moreMenu #mixOptions").count()
+    assert PAGE.evaluate(kbd) and PAGE.locator("#optBtn").is_visible()
     open_options()
     PAGE.click('[data-show="kbd"]')
     wait("no keys", lambda: not PAGE.evaluate(kbd))
@@ -557,11 +557,8 @@ def test_the_bar_is_at_the_foot_on_every_page():
         menu = open_options()
         PAGE.locator('[data-bar="%s"]' % p).click()
         r = PAGE.evaluate("m => { const r = document.querySelector(m).getBoundingClientRect(); return [r.top, r.bottom]; }", menu)
-        if menu == "#mixPanel":
-            PAGE.keyboard.press("Escape")
-        else:
-            PAGE.mouse.click(300, 500 if p == "bottom" else 700)
-        wait("closed", lambda: PAGE.locator("#bar details[open], #mixPanel:not([hidden])").count() == 0)
+        PAGE.keyboard.press("Escape")
+        wait("closed", lambda: PAGE.locator("#optPanel:not([hidden])").count() == 0)
         return r
     go("index.html")
     choose("bottom")
@@ -697,7 +694,7 @@ def test_the_bar_below_the_mixer():
         wait("strips", lambda: PAGE.locator(".strip").count() == 8)
         assert PAGE.evaluate(where) == low
         open_options()
-        box = PAGE.evaluate("() => { const e = document.querySelector('#mixPanel'), r = e.getBoundingClientRect(); return [r.top, r.bottom, document.getElementById('bar').getBoundingClientRect().top]; }")
+        box = PAGE.evaluate("() => { const e = document.querySelector('#optPanel'), r = e.getBoundingClientRect(); return [r.top, r.bottom, document.getElementById('bar').getBoundingClientRect().top]; }")
         assert box[0] >= 0 and box[1] <= box[2] + 6, box
         PAGE.click('[data-bar="top"]')
         assert PAGE.evaluate(where) == top
@@ -820,17 +817,73 @@ def test_the_bar_never_cuts_anything_off():
             PAGE.wait_for_timeout(200)
             assert not PAGE.evaluate(CUT_OFF), (path, w, PAGE.evaluate(CUT_OFF))
         assert PAGE.locator("#aboutBtn").count() == 1
-        about()                                                   # what moved still works from the menu
+        about()
         wait("About", lambda: PAGE.locator("#about").count() == 1)
         PAGE.keyboard.press("Escape")
         PAGE.set_viewport_size({"width": 1920, "height": 900})
-        wait("back in the bar", lambda: PAGE.locator("#moreMenu #aboutBtn").count() == 0)
+        wait("back in the bar", lambda: PAGE.locator("#moreMenu nav, #moreMenu #foldBar").count() == 0)
 
 
-def test_start_and_stop_are_on_every_page():
-    for path in ("index.html", "mixer.html", "mapping.html#keys"):
+def test_options_start_stop_and_the_light_are_the_same_everywhere():
+    """at the right end of every page's bar: Options, one button that says Start or Stop, Bridge Running in green or Bridge Stopped in red"""
+    end = """() => { const L = [...document.querySelectorAll('#bar > *')].filter(e => e.getClientRects().length).slice(-3);
+      return [L.map(e => e.id + ': ' + e.innerText.trim()).join(' | '), getComputedStyle(document.querySelector('#statusText')).color, ...L.map(e => Math.round(e.getBoundingClientRect().left))]; }"""
+    pages = ("index.html", "mixer.html", "mapping.html#keys", "mapping.html#instruments", "mapping.html#midicc")
+    asked, seen = [], {}
+    for up in (True, False):
+        PAGE.unroute("**/api/st*")
+        PAGE.route("**/api/status", lambda r: r.fulfill(json={"running": up, "agent": False, "message": ""}))
+        for w in ("stop", "start"):
+            PAGE.route("**/api/" + w, lambda r: (asked.append(r.request.url.rsplit("/", 1)[1]), r.fulfill(json={"running": up, "message": ""})))
+        for path in pages:
+            for w in (1920, 1000):
+                PAGE.set_viewport_size({"width": w, "height": 900})
+                go(path)
+                want = "optBtn: Options | barRun: Stop | status: Bridge Running" if up else "optBtn: Options | barRun: Start | status: Bridge Stopped"
+                wait("%s at %d: %s" % (path, w, want), lambda: PAGE.evaluate(end)[0] == want or (w == 1000 and PAGE.evaluate(end)[0].startswith(want.split(" | status")[0])))
+                if w == 1920:
+                    seen.setdefault(up, set()).add(tuple(PAGE.evaluate(end)[1:]))
+        PAGE.click("#barRun")
+    assert asked == ["stop", "start"] and len(seen[True]) == len(seen[False]) == 1, (asked, seen)      # in one place on every page
+    (a,), (b,) = seen[True], seen[False]
+    assert a[0] == "rgb(111, 220, 130)" and b[0] == "rgb(255, 125, 116)", (a, b)
+    PAGE.unroute("**/api/st*")
+
+
+def test_the_controllers_options():
+    """the controllers beside the light; order, record, sessions and the version in Options"""
+    PAGE.set_viewport_size({"width": 1920, "height": 1000})
+    go("index.html")
+    wait("controllers", lambda: re.match(r"\d of 3 controllers", PAGE.inner_text("#ctlStatus")))
+    assert not PAGE.locator("#recNow").is_visible() and "Record" not in PAGE.inner_text("#bar")
+    rig = "() => document.getElementById('rig').getBoundingClientRect().right"
+    open_options()
+    assert PAGE.evaluate(rig) == 1600
+    text = PAGE.inner_text("#optPanel")
+    assert re.search(r"Version\s+v\S+", text) and all(t in text for t in ("UF8", "UF1", "UC1", "Record", "Sessions", "About SSL Bridge")), text
+    wait("the list", lambda: "None yet" in PAGE.inner_text("#sessPanel") or PAGE.locator(".sessRow").count())
+    PAGE.click("#optClose")
+    assert PAGE.evaluate(rig) == 1920
+    # recording: a red button with the time in the bar, which stops it
+    on = [True]
+    PAGE.route("**/record", lambda r: r.fulfill(json={"recording": on[0], "elapsed": 12.3}))
+    PAGE.route("**/record/stop", lambda r: (on.__setitem__(0, False), r.fulfill(json={"recording": False})))
+    wait("recording", lambda: PAGE.locator("#recNow").is_visible() and "0:12" in PAGE.inner_text("#recNow"))
+    PAGE.click("#recNow")
+    wait("stopped", lambda: not PAGE.locator("#recNow").is_visible())
+    PAGE.unroute("**/record")
+    for path in ("mapping.html#keys", "mapping.html#instruments", "mixer.html"):
         go(path)
-        wait("Start or Stop", lambda: any(b.is_visible() for b in PAGE.locator("#bar button").all() if b.inner_text() in ("Start bridge", "Stop bridge")))
+        open_options()
+        if path != "mixer.html":                                   # the page's own editing panel stays in sight beside it
+            edge = PAGE.evaluate("() => [document.querySelector('#picker').getBoundingClientRect().right, document.querySelector('#app').scrollWidth - document.querySelector('#app').clientWidth]")
+            assert edge[0] <= 1600 and edge[1] <= 0, (path, edge)
+        wait("version", lambda: re.search(r"Version\s+v\S+", PAGE.inner_text("#optPanel")))
+        if path == "mixer.html":                                   # Esc while it waits for a key keeps Options open
+            PAGE.click('[data-setkey="eq"]'); PAGE.keyboard.press("Escape"); PAGE.wait_for_timeout(50)
+            assert PAGE.locator("#optPanel").is_visible() and PAGE.inner_text('[data-setkey="eq"]') == "E"
+        PAGE.keyboard.press("Escape")
+        wait("closed", lambda: not PAGE.locator("#optPanel").is_visible())
 
 
 # values whose box meets the next one, or whose number and unit don't fit in their box
@@ -879,6 +932,7 @@ def test_mixer_options():
     def pick(o, v):
         PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
     PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    PAGE.route("**/api/notices", lambda r: r.fulfill(json={"notices": []}))        # a note at the foot would make the faders shorter
     mixer(name=True)
     a = state()
     assert not a["plasma"] and not a["amber"] and a["bars"] == 48 and a["name"] == PAGE.inner_text(".strip .lcd .name") and a["below"] > 0, a
@@ -887,7 +941,7 @@ def test_mixer_options():
     PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("g")
     assert PAGE.inner_text('[data-setkey="wide"]') == "G"
     PAGE.keyboard.press("Escape")
-    assert not PAGE.locator("#mixPanel").is_visible()
+    wait("closed", lambda: not PAGE.locator("#optPanel").is_visible())
     go("mixer.html")
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
     b = state()
@@ -902,14 +956,13 @@ def test_mixer_options():
     pick("names", "below")
     PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("w")
     PAGE.mouse.click(1700, 600)                                    # a click beside it leaves it open
-    assert PAGE.locator("#mixPanel").is_visible() and state() == a
-    PAGE.click("#mixPanelClose")
-    assert not PAGE.locator("#mixPanel").is_visible()
-    PAGE.set_viewport_size({"width": 1240, "height": 900})       # folded into More, it still works
-    wait("in More", lambda: PAGE.locator("#moreMenu #mixOptions").count() == 1)
+    assert PAGE.locator("#optPanel").is_visible() and state() == a
+    PAGE.click("#optClose")
+    assert not PAGE.locator("#optPanel").is_visible()
+    PAGE.set_viewport_size({"width": 1240, "height": 900})       # in a narrow window it lies over the strips
     open_options()
     pick("meter", "plasma")
-    assert state()["plasma"] and PAGE.locator('#mixPanel [data-val="plasma"].on').count() == 1
+    assert state()["plasma"] and PAGE.locator('#optPanel [data-val="plasma"].on').count() == 1
     PAGE.click('[data-setkey="eq"]'); PAGE.keyboard.press("q")
     assert PAGE.inner_text('[data-setkey="eq"]') == "Q"
     PAGE.click('[data-setkey="eq"]'); PAGE.keyboard.press("e")
@@ -983,7 +1036,6 @@ def test_about_and_diagnostics():
     go("index.html")
     assert PAGE.locator(".brand").count() == 0 and not PAGE.locator("#aboutBtn").is_visible()     # the window's title says SSL Bridge
     about()
-    assert PAGE.locator("details[open]").count() == 0
     wait("diagnostics", lambda: "bridge v" in PAGE.inner_text("#about .adiag"), 8)
     text = PAGE.inner_text("#about .adiag")
     assert "Errors caught" in text and "USB UF8" in text

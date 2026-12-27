@@ -241,7 +241,7 @@ def at_launch():
             refresh_scripts()
     except Exception as e:                       # the Start button is still there
         print("couldn't start the bridge at launch: %s" % e, flush=True)
-        _message = "The bridge couldn't start by itself (%s). Press Start bridge, or run ./setup.sh." % type(e).__name__
+        _message = "The bridge couldn't start by itself (%s). Press Start, or run ./setup.sh." % type(e).__name__
 
 
 def notices():

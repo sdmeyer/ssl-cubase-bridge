@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.51.0: The **right end of the menu bar is the same on every page**: Options, one button that says Start or Stop,
+  and Bridge Running in green or Bridge Stopped in red. **Options is the same panel everywhere**, with the version;
+  on Controllers it also holds the controllers' order, hiding the bar, **Record and Sessions** (while it records, a
+  red button with the time shows in the bar). Controllers says beside Options how many controllers are connected and
+  when Cubase isn't open. The Cubase scripts are unchanged.
 - v0.50.0: The Mixer's sections are back in **one order on every strip**: PRE, FILTERS, DYNAMICS, EQ, Cubase CS.
   The signal's order has a **routing screen** of its own instead, under the inserts: the inserts and Cubase CS as
   Cubase has them for the track, and the plug-in's filters, EQ and dynamics as the UC1's ROUTING has them, with

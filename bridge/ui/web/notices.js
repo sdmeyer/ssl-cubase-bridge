@@ -24,7 +24,7 @@
   function draw(list) {
     lastList = list;
     if (!box) { box = el('div'); box.id = 'notices'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); if (window.SSLBar) SSLBar.room(box); }
-    // Cubase closed isn't a problem to solve: it's said in the status pill (bar.js)
+    // Cubase closed isn't a problem to solve: it's said beside the controllers (bar.js)
     if (window.SSLBar) SSLBar.note(list.filter(function (n) { return n.id === 'nocubase'; })[0] || null);
     var shown = list.filter(function (n) { return n.id !== 'nocubase' && !hidden[n.id + '|' + n.text] && !(n.dismissable && dismissed(n.id)); });
     var sig = JSON.stringify(shown);
@@ -110,22 +110,19 @@
     }).catch(function () { body.appendChild(el('p', 'anote', 'About is shown in the SSL Bridge app.')); });
   }
 
-  // About, at the end of the page's Options menu
+  // About, at the end of the page's Options
   function addButton() {
     var bar = document.getElementById('bar');
     if (!bar || document.getElementById('aboutBtn')) return;
-    var menu = document.querySelector('#mixPanel .obody, #viewMenu .menu, #optMenu .menu');
+    var menu = document.querySelector('#optPanel .obody');
     if (!menu) return;
     var row = el('div', 'aboutrow'), b = el('button', '', 'About SSL Bridge'); b.id = 'aboutBtn'; b.type = 'button'; b.title = 'Version, updates and diagnostics';
-    b.onclick = function () {
-      document.querySelectorAll('#bar details[open]').forEach(function (m) { m.open = false; });
-      openAbout();
-    };
+    b.onclick = openAbout;
     row.appendChild(b); menu.appendChild(row);
   }
 
   function start() {
-    get('/api/about').then(function () { addButton(); poll(); setInterval(poll, POLL); }).catch(function () { });
+    get('/api/about').then(function (a) { if (window.SSLBar) SSLBar.version(a.version); addButton(); poll(); setInterval(poll, POLL); }).catch(function () { });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.SSLNotices = { about: openAbout };

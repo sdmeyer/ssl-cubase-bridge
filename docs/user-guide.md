@@ -93,7 +93,8 @@ app says the link is broken: run `./setup.sh` once to link them again.
 ![Controllers page](images/controllers.png)
 
 `./setup.sh` installs **SSL Bridge** in `~/Applications` (open it from Finder or
-Spotlight). Its window has **Start bridge** / **Stop bridge** (on every page) and draws the UF8,
+Spotlight). The right end of its menu bar is the same on every page: **Options**, one
+button that says **Start** or **Stop**, and **Bridge Running** in green or **Bridge Stopped** in red. **Controllers** draws the UF8,
 UF1 and UC1 side by side, mirroring them live: screens, key lamps, V-Pot and knob
 rings, meters, the bus-comp needle, and the faders (motor moves and your hand).
 A key you hold is outlined and a knob you turn flashes, so screen recordings show
@@ -107,18 +108,21 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
   background agent if it's installed (`./agent.sh install`), otherwise as part of
   the app (it stops when you quit the app).
 - **Stop** stops the bridge, whichever way it was started.
+- Beside **Options**, Controllers says how many of the three controllers are connected, and when Cubase isn't open.
 - **Notes** in a line along the bottom of every page say when something needs you: SSL 360° running,
   a controller unplugged, Cubase running older copies of the scripts (reload them), Cubase open
   without the scripts, a new version. × hides a note. [Troubleshooting](troubleshooting.md)
   explains each one.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
-- **Options** (on every page) puts the **menu bar** at the top or the bottom of the window, for the whole
-  app, and has **About SSL Bridge**: the version, the once-a-day check for new versions (on by default; it
-  asks GitHub and sends nothing about you), and **Copy diagnostics** for a bug report, which
-  shows exactly what it copies.
-- **Options > Order** (Controllers): drag UF8 / UF1 / UC1 to rearrange them (remembered).
-- **Options > Hide this bar** (Controllers; or press H) for a clean recording; move the pointer to
-  its edge of the window to bring it back.
+- **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
+  with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom, for the whole app), the
+  **version** and **About SSL Bridge**: the once-a-day check for new versions (on by default; it asks GitHub and
+  sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
+- On Controllers it also has:
+  - **Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).
+  - **Hide the menu bar** (or press H) for a clean recording; move the pointer to its edge of the window to bring it
+    back.
+  - **Record** and **Sessions** (below).
 - Display only for now: clicking the on-screen controls does nothing.
 
 The bridge serves the mirror on this Mac only, at `http://127.0.0.1:8760`, so a
@@ -131,13 +135,13 @@ The Controllers page can record what the controllers do while you work, so a dem
 needs only one screen recording of Cubase: the controllers are added afterwards,
 lined up to the moment.
 
-1. **Record a session.** Start the bridge, click **Record** in the bar (it turns into
-   a blinking **Stop m:ss**), then start a macOS screen recording of Cubase
+1. **Record a session.** Start the bridge, click **Record** in **Options** (it turns into
+   a blinking **Stop m:ss**, and the bar shows a red button with the time, which stops it too), then start a macOS screen recording of Cubase
    (Cmd-Shift-5). Play your demo, stop the screen recording, click **Stop**. Start
    the session first and stop it last, so it covers the whole screen recording.
    The window can be closed while it records: recording runs in the bridge. From
    a script: `curl -X POST http://127.0.0.1:8760/record/start` and `/record/stop`.
-2. **Play it back.** **Sessions** lists the recordings (saved in `sessions/`, a
+2. **Play it back.** **Sessions**, in Options, lists the recordings (saved in `sessions/`, a
    few KB a minute). **Play** shows it in the mirror with a transport bar: play /
    pause (space), drag to any moment, 0.5x / 1x / 2x, **Back to live**.
 3. **Make it a video.** **Export video** (in the list or the transport bar) draws

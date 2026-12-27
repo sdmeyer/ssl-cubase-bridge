@@ -1,21 +1,14 @@
   // ---- the app's Start / Stop (only inside the SSL Bridge app)
   if (IN_APP && PLAY_NAME) document.getElementById('sections').hidden = false;
   if (IN_APP && !PLAY_NAME) {
-    document.getElementById('appControls').hidden = false;
     document.getElementById('sections').hidden = false;
-    var startBtn = document.getElementById('startBtn'), stopBtn = document.getElementById('stopBtn');
     function api(path, method) { return fetch(path, { method: method || 'GET' }).then(function (r) { return r.json(); }); }
-    function poll() {
-      api('/api/status').then(function (s) {
-        appRuns = !!s.running;
-        startBtn.disabled = s.running; stopBtn.disabled = !s.running;
-        startBtn.hidden = !!s.running; stopBtn.hidden = !s.running;   // one button: the one that applies
-        if (!s.running && s.message) { status(false, 'Bridge stopped'); offlineText.textContent = s.message; }
-      }).catch(function () { });
-    }
-    startBtn.onclick = function () { startBtn.disabled = true; api('/api/start', 'POST').then(function (s) { if (s.message) offlineText.textContent = s.message; poll(); setTimeout(connect, 1500); }); };
-    stopBtn.onclick = function () { stopBtn.disabled = true; api('/api/stop', 'POST').then(poll); };
-    setInterval(poll, 1500); poll();
+    // Start and Stop are the bar's (bar.js): connect as soon as it's up, say why when it isn't
+    window.addEventListener('bridge', function (e) {
+      appRuns = e.detail.running;
+      if (appRuns && e.detail.changed && (!es || es.readyState !== 1)) setTimeout(connect, 1200);
+      if (!appRuns) { offline.hidden = false; sayControllers(''); if (e.detail.message) offlineText.textContent = e.detail.message; }
+    });
     api('/api/prefs').then(function (pf) { if (valid(pf.order)) { order = pf.order; layout(); } }).catch(function () { });
     // UF8 LAYER 1-3: which function each holds (one key each; a choice swaps with the key that had it)
     var LF = [['daw', 'DAW'], ['instruments', 'Instruments'], ['midicc', 'MIDI CC']];
@@ -39,7 +32,7 @@
         lab.appendChild(sel);
         lbox.appendChild(lab);
       });
-      lbox.hidden = false; document.getElementById('layersSep').hidden = false;
+      lbox.hidden = false;
     }
     api('/api/layers').then(drawLayers).catch(function () { });
   }

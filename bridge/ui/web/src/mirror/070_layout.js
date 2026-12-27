@@ -79,11 +79,18 @@
   // knob highlights fade on their own
   setInterval(function () { if (state) render(); }, 120);
 
-  var dot = document.getElementById('dot'), statusText = document.getElementById('statusText');
+  // beside the bridge's own light (bar.js): how many controllers it has, and whether Cubase is open
+  var ctl = document.getElementById('ctlStatus'), said = '';
   var offline = document.getElementById('offline'), offlineText = document.getElementById('offlineText');
+  function sayControllers(t) {
+    if (t !== undefined) said = t;
+    var all = [said, PLAY_NAME ? '' : ctl.dataset.note].filter(Boolean).join(' \u00b7 ');
+    if (ctl.textContent !== all) ctl.textContent = all;
+  }
+  window.addEventListener('ctlnote', function () { sayControllers(); });
   function status(on, msg) {
-    dot.className = on ? 'on' : 'off';
-    statusText.textContent = msg;
+    if (!PLAY_NAME) SSLBar.running(on);
+    sayControllers(msg);
     offline.hidden = on;
   }
 
@@ -95,15 +102,15 @@
       try { state = JSON.parse(e.data); } catch (err) { return; }
       var n = ['uf8', 'uf1', 'uc1'].filter(function (k) { return state[k].online; }).length;
       var lt = state.bridge && state.bridge.lights;
-      status(true, 'Bridge running · ' + n + ' of 3 controllers' +
+      status(true, n + ' of 3 controllers' +
              (lt === 'dimmed' ? ' · dimmed' : lt === 'asleep' ? ' · asleep (touch a control to wake)' : ''));
-      document.getElementById('version').textContent = state.bridge && state.bridge.version ? 'v' + state.bridge.version : '';
+      if (state.bridge) SSLBar.version(state.bridge.version);
       render();
     };
     es.onerror = function () {
       if (es.readyState === 2) setTimeout(connect, 2000);          // given up: try again
-      if (appRuns) { status(false, 'Starting\u2026'); offlineText.textContent = 'Starting the bridge\u2026'; return; }
-      status(false, 'Bridge stopped');
-      offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start bridge.' : 'The bridge isn\u2019t running.';
+      if (appRuns) { status(false, ''); offlineText.textContent = 'Starting the bridge\u2026'; return; }
+      status(false, '');
+      offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start.' : 'The bridge isn\u2019t running.';
     };
   }

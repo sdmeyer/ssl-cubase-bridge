@@ -821,11 +821,18 @@
   // knob highlights fade on their own
   setInterval(function () { if (state) render(); }, 120);
 
-  var dot = document.getElementById('dot'), statusText = document.getElementById('statusText');
+  // beside the bridge's own light (bar.js): how many controllers it has, and whether Cubase is open
+  var ctl = document.getElementById('ctlStatus'), said = '';
   var offline = document.getElementById('offline'), offlineText = document.getElementById('offlineText');
+  function sayControllers(t) {
+    if (t !== undefined) said = t;
+    var all = [said, PLAY_NAME ? '' : ctl.dataset.note].filter(Boolean).join(' \u00b7 ');
+    if (ctl.textContent !== all) ctl.textContent = all;
+  }
+  window.addEventListener('ctlnote', function () { sayControllers(); });
   function status(on, msg) {
-    dot.className = on ? 'on' : 'off';
-    statusText.textContent = msg;
+    if (!PLAY_NAME) SSLBar.running(on);
+    sayControllers(msg);
     offline.hidden = on;
   }
 
@@ -837,16 +844,16 @@
       try { state = JSON.parse(e.data); } catch (err) { return; }
       var n = ['uf8', 'uf1', 'uc1'].filter(function (k) { return state[k].online; }).length;
       var lt = state.bridge && state.bridge.lights;
-      status(true, 'Bridge running · ' + n + ' of 3 controllers' +
+      status(true, n + ' of 3 controllers' +
              (lt === 'dimmed' ? ' · dimmed' : lt === 'asleep' ? ' · asleep (touch a control to wake)' : ''));
-      document.getElementById('version').textContent = state.bridge && state.bridge.version ? 'v' + state.bridge.version : '';
+      if (state.bridge) SSLBar.version(state.bridge.version);
       render();
     };
     es.onerror = function () {
       if (es.readyState === 2) setTimeout(connect, 2000);          // given up: try again
-      if (appRuns) { status(false, 'Starting\u2026'); offlineText.textContent = 'Starting the bridge\u2026'; return; }
-      status(false, 'Bridge stopped');
-      offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start bridge.' : 'The bridge isn\u2019t running.';
+      if (appRuns) { status(false, ''); offlineText.textContent = 'Starting the bridge\u2026'; return; }
+      status(false, '');
+      offlineText.textContent = IN_APP ? 'The bridge isn\u2019t running. Press Start.' : 'The bridge isn\u2019t running.';
     };
   }
   // ---- session playback: the recorded state, frame by frame
@@ -959,23 +966,23 @@
 
   // ---- Record and Sessions (live view): recording runs in the bridge, so the app can be closed
   function recorder() {
-    var bar = document.getElementById('bar'), ver = document.getElementById('version');
-    var rec = document.createElement('button'); rec.type = 'button'; rec.id = 'recBtn'; rec.dataset.fold = '59'; rec.title = 'Record what the controllers show, to play back or export as video';
-    var list = document.createElement('button'); list.type = 'button'; list.id = 'sessBtn'; list.dataset.fold = '60'; list.textContent = 'Sessions';
-    var panel = document.createElement('div'); panel.id = 'sessPanel'; panel.hidden = true;
-    bar.insertBefore(rec, ver); bar.insertBefore(list, ver); document.body.appendChild(panel);
+    // in Options; while it records, a red button in the bar too
+    var rec = document.getElementById('recBtn'), now = document.getElementById('recNow'), panel = document.getElementById('sessPanel');
+    document.getElementById('recBox').hidden = false;
     var on = false;
     function show(s) {
       on = !!(s && s.recording);
       rec.classList.toggle('on', on);
-      rec.innerHTML = on ? '<i></i>Stop ' + fmt(s.elapsed || 0).replace(/\.\d$/, '') : '<i></i>Record';
+      var t = on ? fmt(s.elapsed || 0).replace(/\.\d$/, '') : '';
+      rec.innerHTML = on ? '<i></i>Stop ' + t : '<i></i>Record';
+      now.hidden = !on; now.lastChild.textContent = t;
     }
     function poll() { fetch(BRIDGE + '/record').then(function (r) { return r.json(); }).then(show).catch(function () { show(null); }); }
-    rec.onclick = function () {
-      rec.disabled = true;
+    rec.onclick = now.onclick = function () {
+      rec.disabled = now.disabled = true;
       fetch(BRIDGE + '/record/' + (on ? 'stop' : 'start'), { method: 'POST' }).then(function (r) { return r.json(); })
-        .then(function (s) { show(s); if (!on && !panel.hidden) fill(); })
-        .catch(function () { }).then(function () { rec.disabled = false; });
+        .then(function (s) { show(s); if (!on) fill(); })
+        .catch(function () { }).then(function () { rec.disabled = now.disabled = false; });
     };
     setInterval(poll, 1000); poll();
     function fill() {
@@ -983,8 +990,8 @@
       fetch(SBASE + '/sessions').then(function (r) { return r.json(); }).then(function (x) {
         panel.textContent = '';
         var head = document.createElement('div'); head.className = 'sessHead';
-        head.textContent = x.sessions.length ? 'Recorded sessions' : 'No sessions yet. Press Record, play your demo, press Stop.';
-        panel.appendChild(head);
+        head.textContent = x.sessions.length ? '' : 'None yet. Press Record, play your demo, press Stop.';
+        if (head.textContent) panel.appendChild(head);
         x.sessions.forEach(function (s) {
           var row = document.createElement('div'); row.className = 'sessRow';
           var n = document.createElement('span'); n.className = 'sessName';
@@ -1003,15 +1010,14 @@
         panel.appendChild(foot);
       }).catch(function () { panel.textContent = 'The session list isn\u2019t available (is the bridge running?)'; });
     }
-    list.onclick = function () { panel.hidden = !panel.hidden; if (!panel.hidden) fill(); };
+    window.addEventListener('options', function (e) { if (e.detail) fill(); });
   }
 
   if (PLAY_NAME) {
     if (RENDER) { document.body.classList.add('render'); document.body.classList.add('barHidden'); }
     loadSession(PLAY_NAME).then(function () {
       offline.hidden = true;
-      status(true, 'Playing back ' + PLAY.name);
-      document.getElementById('version').textContent = PLAY.head.version ? 'recorded with v' + PLAY.head.version : '';
+      status(true, 'Playing back ' + PLAY.name + (PLAY.head.version ? ' (recorded with v' + PLAY.head.version + ')' : ''));
       if (!RENDER) transport();
       seek(0);
       window.__session = { started: PLAY.started, duration: PLAY.duration, frames: PLAY.frames.length,
@@ -1026,21 +1032,14 @@
   // ---- the app's Start / Stop (only inside the SSL Bridge app)
   if (IN_APP && PLAY_NAME) document.getElementById('sections').hidden = false;
   if (IN_APP && !PLAY_NAME) {
-    document.getElementById('appControls').hidden = false;
     document.getElementById('sections').hidden = false;
-    var startBtn = document.getElementById('startBtn'), stopBtn = document.getElementById('stopBtn');
     function api(path, method) { return fetch(path, { method: method || 'GET' }).then(function (r) { return r.json(); }); }
-    function poll() {
-      api('/api/status').then(function (s) {
-        appRuns = !!s.running;
-        startBtn.disabled = s.running; stopBtn.disabled = !s.running;
-        startBtn.hidden = !!s.running; stopBtn.hidden = !s.running;   // one button: the one that applies
-        if (!s.running && s.message) { status(false, 'Bridge stopped'); offlineText.textContent = s.message; }
-      }).catch(function () { });
-    }
-    startBtn.onclick = function () { startBtn.disabled = true; api('/api/start', 'POST').then(function (s) { if (s.message) offlineText.textContent = s.message; poll(); setTimeout(connect, 1500); }); };
-    stopBtn.onclick = function () { stopBtn.disabled = true; api('/api/stop', 'POST').then(poll); };
-    setInterval(poll, 1500); poll();
+    // Start and Stop are the bar's (bar.js): connect as soon as it's up, say why when it isn't
+    window.addEventListener('bridge', function (e) {
+      appRuns = e.detail.running;
+      if (appRuns && e.detail.changed && (!es || es.readyState !== 1)) setTimeout(connect, 1200);
+      if (!appRuns) { offline.hidden = false; sayControllers(''); if (e.detail.message) offlineText.textContent = e.detail.message; }
+    });
     api('/api/prefs').then(function (pf) { if (valid(pf.order)) { order = pf.order; layout(); } }).catch(function () { });
     // UF8 LAYER 1-3: which function each holds (one key each; a choice swaps with the key that had it)
     var LF = [['daw', 'DAW'], ['instruments', 'Instruments'], ['midicc', 'MIDI CC']];
@@ -1064,7 +1063,7 @@
         lab.appendChild(sel);
         lbox.appendChild(lab);
       });
-      lbox.hidden = false; document.getElementById('layersSep').hidden = false;
+      lbox.hidden = false;
     }
     api('/api/layers').then(drawLayers).catch(function () { });
   }

@@ -107,15 +107,6 @@
     return (first[0] || items[0]).cid;
   }
   function rememberPick(c) { try { localStorage.setItem('lastPicked.' + sec, c); } catch (e) { } }
-  // the bridge light in the bar, as on the Controllers page
-  function runPoll() {
-    fetch('/api/status').then(function (r) { return r.json(); }).then(function (st) {
-      $('dot').className = st.running ? 'on' : 'off';
-      $('runText').textContent = st.running ? 'Bridge running' : 'Bridge stopped';
-    }).catch(function () { $('dot').className = ''; $('runText').textContent = 'App not reachable'; });
-  }
-  runPoll(); setInterval(runPoll, 3000);
-
   function loadList() {
     return api(sec === 'plugins' ? '/api/plugins' : '/api/instruments').then(function (l) { lib = l; drawList(); })
       .catch(function () {

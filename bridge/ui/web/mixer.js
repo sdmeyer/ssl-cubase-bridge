@@ -173,7 +173,7 @@
   if (!view.ins) view.ins = view.list ? 'list' : 'boxes';
   function nextIns() { view.ins = { boxes: 'list', list: 'off', off: 'boxes' }[view.ins] || 'boxes'; save('mixer.view', view); paintFoldBar(); redraw(); }
   var INS_NEXT = { boxes: 'Every slot in a list', list: 'Only the heading', off: 'The slot boxes' };
-  var foldBar = document.getElementById('bar'), panel = document.getElementById('mixPanel'), optBtn = document.getElementById('mixOptions');
+  var foldBar = document.getElementById('bar'), panel = document.getElementById('optPanel');
   function inBoth(q) { return Array.prototype.concat.apply([], [foldBar, panel].map(function (r) { return Array.prototype.slice.call(r.querySelectorAll(q)); })); }      // in the bar and in Options
   // a section taken off the strips takes its button in the bar with it
   function offered(w) { return SHOW[w] === undefined || shows(w); }
@@ -233,21 +233,7 @@
     });
   });
   paintFoldBar();
-  // Options: a panel at the right, as the mapping pages', which stays open while the strips change beside it. In a
-  // window too narrow for both it lies over the last strips (mixer.css)
-  function openPanel(on) {
-    panel.hidden = !on; document.body.classList.toggle('opts', on);
-    optBtn.classList.toggle('on', on); optBtn.setAttribute('aria-expanded', String(on));
-    if (!on && capturing) { capturing = null; paintFoldBar(); }
-    window.dispatchEvent(new Event('resize'));
-  }
-  optBtn.addEventListener('click', function () {
-    var on = panel.hidden;
-    openPanel(on);
-    document.querySelectorAll('#bar details[open]').forEach(function (d) { d.open = false; });       // it was in More
-    if (on) document.getElementById('mixPanelClose').focus({ preventScroll: true });
-  });
-  document.getElementById('mixPanelClose').addEventListener('click', function () { openPanel(false); optBtn.focus({ preventScroll: true }); });
+  window.addEventListener('options', function (e) { if (!e.detail && capturing) { capturing = null; paintFoldBar(); } });
   document.addEventListener('keydown', function (e) {
     if (capturing) {
       e.preventDefault();
@@ -259,7 +245,6 @@
       capturing = null; paintFoldBar();
       return;
     }
-    if (e.key === 'Escape' && !panel.hidden && !document.querySelector('.modal:not([hidden]), #about')) { openPanel(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('.modal:not([hidden])')) return;
     var t = e.target;
@@ -1154,10 +1139,9 @@
   }
 
   // ---------------------------------------------------------------- connection
-  var dot = document.getElementById('dot'), stText = document.getElementById('statusText'), off = document.getElementById('offline');
+  var off = document.getElementById('offline');
   function online(on) {
-    dot.className = on ? 'on' : 'off';
-    stText.textContent = on ? 'Bridge running' : 'Bridge stopped';
+    SSLBar.running(on);
     off.hidden = on;
   }
   var es = null;
@@ -1166,6 +1150,7 @@
     es.onmessage = function (ev) {
       try { state = JSON.parse(ev.data); } catch (e) { return; }
       online(true);
+      if (state.bridge) SSLBar.version(state.bridge.version);
       render();
       paintTransport();
       watchLoad();

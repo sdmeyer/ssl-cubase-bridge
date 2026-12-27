@@ -2,9 +2,10 @@
 //   - Nothing is ever cut off: when the window is too narrow, the parts marked data-fold move
 //     into a More menu, the highest number first, and come back when there's room.
 //   - At the top or the foot of the window (Options), the same on every page.
-//   - Start / Stop on every page (the Controllers page has its own: mirror.js).
-//   - "Cubase isn't open" sits in the status pill; other notes take a line at the bottom, and the
-//     page above makes room for them (--noteh), so they never cover a control.
+//   - At its right end, always: Options (the panel at the right), Start or Stop, and the light:
+//     Bridge Running or Bridge Stopped.
+//   - "Cubase isn't open" is beside the controllers on the Controllers page; other notes take a line at
+//     the bottom, and the page above makes room for them (--noteh), so they never cover a control.
 (function () {
   'use strict';
   var bar = document.getElementById('bar');
@@ -19,7 +20,7 @@
     menu = more.lastChild;
     bar.insertBefore(more, pill);
     var gap = document.createElement('span'); gap.className = 'bargap';      // what follows sits at the right
-    bar.insertBefore(gap, document.getElementById('version') || document.getElementById('saveState') || more);
+    bar.insertBefore(gap, document.getElementById('ctlStatus') || document.getElementById('saveState') || more);
     more.addEventListener('toggle', function () { if (!more.open) soon(); });
     // a click anywhere else, or Esc, closes the bar's menus
     var shut = function (e) { document.querySelectorAll('.barmenu[open]').forEach(function (d) { if (!e || !d.contains(e.target)) d.open = false; }); };
@@ -63,8 +64,8 @@
   // what the bar's width depends on (not the clock, which changes many times a second)
   function now() {
     var t = [window.innerWidth, bar.className, pill ? pill.textContent : ''];
-    document.querySelectorAll('[data-fold], #appControls button, #barRun, #subnav').forEach(function (e) {
-      t.push(e.id + (e.hidden ? 'h' : '') + (e.id === 'recBtn' || e.id === 'layers' ? e.textContent.replace(/\d/g, '0') : ''));
+    document.querySelectorAll('[data-fold], #barRun, #recNow, #subnav').forEach(function (e) {
+      t.push(e.id + (e.hidden ? 'h' : '') + (e.id === 'recNow' || e.id === 'ctlStatus' || e.id === 'layers' ? e.textContent.replace(/\d/g, '0') : ''));
     });
     return t.sort().join('|');
   }
@@ -94,32 +95,59 @@
   });
   window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
 
-  // ---------------------------------------------------------------- Start / Stop
-  function runButton() {
-    if (location.port === '8760' || location.protocol !== 'http:' || document.getElementById('appControls')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'barRun'; b.hidden = true;
-    bar.insertBefore(b, more);
-    var on = null;
-    function poll() {
-      return fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-        b.hidden = false; b.disabled = false; on = !!s.running;
-        b.textContent = on ? 'Stop bridge' : 'Start bridge';
-      }).catch(function () { b.hidden = true; });
-    }
-    b.onclick = function () { b.disabled = true; fetch(on ? '/api/stop' : '/api/start', { method: 'POST' }).then(poll, poll); };
-    poll(); setInterval(poll, 2000);
+  // ---------------------------------------------------------------- Options, Start / Stop, the pill: the same at the right end of every page's bar
+  var IN_APP = location.port !== '8760' && location.protocol === 'http:', runs = null;
+  var opt = document.createElement('button'), run = document.createElement('button'), panel = document.getElementById('optPanel');
+  // Options: the panel at the right. It stays open while the page changes beside it; its x, Esc or the button closes it
+  function options(on) {
+    if (!panel || panel.hidden === !on) return;
+    panel.hidden = !on; document.body.classList.toggle('optsopen', on);
+    opt.classList.toggle('on', on); opt.setAttribute('aria-expanded', String(on));
+    window.dispatchEvent(new CustomEvent('options', { detail: on }));
+    window.dispatchEvent(new Event('resize'));
   }
+  function ends() {
+    opt.type = run.type = 'button'; opt.id = 'optBtn'; run.id = 'barRun'; run.hidden = true;
+    opt.textContent = 'Options'; opt.setAttribute('aria-controls', 'optPanel'); opt.setAttribute('aria-expanded', 'false');
+    bar.insertBefore(opt, pill); bar.insertBefore(run, pill);
+    if (!panel) { opt.hidden = true; return; }
+    var head = document.createElement('div'), info = document.createElement('div');
+    head.className = 'ohead'; head.innerHTML = '<h2>Options</h2><button type="button" id="optClose" class="nx" aria-label="Close Options">\u00d7</button>';
+    panel.insertBefore(head, panel.firstChild);
+    info.className = 'line verline'; info.innerHTML = '<span>Version</span><span id="version"></span>';
+    panel.querySelector('.obody').appendChild(info);
+    opt.onclick = function () { options(panel.hidden); };
+    head.lastChild.onclick = function () { options(false); opt.focus({ preventScroll: true }); };
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || document.querySelector('.modal:not([hidden]), #about')) return;
+      setTimeout(function () { if (!e.defaultPrevented) options(false); }, 0);      // (Esc while the Mixer waits for a new key is for that)
+    });
+  }
+  function light(on) {                            // true, false; the bridge itself, whatever page asks
+    if (!pill) return;
+    pill.classList.toggle('on', on); pill.classList.toggle('off', !on);
+    var d = pill.querySelector('#dot'), t = pill.querySelector('#statusText'), say = on ? 'Bridge Running' : 'Bridge Stopped';
+    d.className = on ? 'on' : 'off';
+    if (t.textContent !== say) t.textContent = say;
+  }
+  function poll() {
+    return fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      var was = runs; runs = !!s.running;
+      run.hidden = run.disabled = false; run.textContent = runs ? 'Stop' : 'Start'; run.title = runs ? 'Stop the bridge' : 'Start the bridge';
+      light(runs);
+      window.dispatchEvent(new CustomEvent('bridge', { detail: { running: runs, changed: was !== runs, message: s.message || '' } }));
+    }).catch(function () { run.hidden = true; light(false); });
+  }
+  run.onclick = function () { run.disabled = true; fetch(runs ? '/api/stop' : '/api/start', { method: 'POST' }).then(poll, poll); };
 
-  // ---------------------------------------------------------------- the pill's note, the notes line's height
+  // ---------------------------------------------------------------- for the pages
   window.SSLBar = {
-    note: function (n) {                          // the "Cubase isn't open" notice, or null
-      if (!pill) return;
-      var s = pill.querySelector('.pnote');
-      pill.classList.toggle('noted', !!n);
-      if (!n) { if (s) s.remove(); pill.title = ''; return; }
-      if (!s) { s = document.createElement('span'); s.className = 'pnote'; pill.appendChild(s); }
-      if (s.textContent !== 'Cubase isn\u2019t open') s.textContent = 'Cubase isn\u2019t open';
-      pill.title = n.text;
+    running: function (on) { if (!IN_APP) light(on); },      // a page opened from the bridge's own port: its stream says so
+    version: function (v) { var e = document.getElementById('version'); if (e && v && e.textContent !== 'v' + v) e.textContent = 'v' + v; },
+    note: function (n) {                          // the "Cubase isn't open" notice, or null: beside the controllers, and in the pill's tip
+      var c = document.getElementById('ctlStatus');
+      if (pill) pill.title = n ? n.text : '';
+      if (c) { c.dataset.note = n ? 'Cubase isn\u2019t open' : ''; window.dispatchEvent(new Event('ctlnote')); }
     },
     room: function (box) {
       var set = function () {
@@ -130,8 +158,9 @@
     }
   };
   make();
+  ends();
+  if (IN_APP) { poll(); setInterval(poll, 1500); }
   putBar(place());
-  runButton();
   fit();
   window.addEventListener('resize', soon);
   new MutationObserver(soon).observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });

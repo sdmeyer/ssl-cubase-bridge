@@ -16,14 +16,8 @@
   <nav class="subnav" id="subnav" aria-label="DAW Control" hidden>
     <a data-sub="keys" href="#keys">Key Mapping</a><a data-sub="plugins" href="#plugins">Plugins</a>
   </nav>
-  <details id="optMenu" class="barmenu" data-fold="80">
-    <summary title="This bar, About">Options</summary>
-    <div class="menu">
-      <div class="mrow" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2"><button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>
-    </div>
-  </details>
   <span id="saveState"></span>
-  <span class="pill" id="runPill"><i id="dot"></i><span id="runText">Bridge…</span></span>
+  <span id="status" class="pill"><i id="dot"></i><b id="statusText"></b></span>
 </header>
 <div id="app">
   <aside id="side">
@@ -50,6 +44,12 @@
   <section id="main"></section>
   <aside id="picker"></aside>
 </div>
+<aside id="optPanel" class="optpanel" aria-label="Options" hidden>
+  <div class="obody">
+    <b>Position</b>
+    <div class="line" role="group" aria-label="Menu bar"><span>Menu bar</span><span class="pick2"><button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>
+  </div>
+</aside>
 <script src="look.js"></script>
 <script src="bar.js"></script>
 <script src="autofill.js"></script>

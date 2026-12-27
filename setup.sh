@@ -33,7 +33,7 @@ if [ "$1" = "demo" ]; then
       exit 1
     fi
   fi
-  echo "Demo video tools ready: sessions can be exported from the Controllers page (Sessions > Export video),"
+  echo "Demo video tools ready: sessions can be exported from the Controllers page (Options, Sessions, Export video),"
   echo "and  .venv/bin/python tools/demo_compose.py <screen recording> <session>  makes a demo clip."
   exit 0
 fi

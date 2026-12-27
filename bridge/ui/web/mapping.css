@@ -3,7 +3,6 @@
 body.mapping { overflow: hidden; }
 .title { font-weight: 600; }
 #saveState { color: var(--muted); white-space: nowrap; }
-#runPill #dot { width: 8px; height: 8px; }
 #saveState.err { color: #e06060; }
 
 /* list | the controller | the panel that edits it. The panel is in the same place on every page:
@@ -13,6 +12,8 @@ body.mapping { overflow: hidden; }
 #app { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); display: grid;
   --mainw: min(calc(100vw - 600px), calc((100vh - 250px) * 1.629 + 36px));
   grid-template-columns: 280px minmax(0, var(--mainw)) 320px minmax(0, 1fr); }
+/* Options open (bar.js): everything beside it, the drawing a little smaller */
+@media (min-width: 1550px) { body.optsopen #app { right: 320px; --mainw: min(calc(100vw - 920px), calc((100vh - 250px) * 1.629 + 36px)); } }
 #side, #picker { background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
 #side { border-right: 1px solid var(--line-soft); }
 #picker { border-left: 1px solid var(--line-soft); }

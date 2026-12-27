@@ -29,16 +29,14 @@
     <button type="button" data-foldall="cs" aria-label="Cubase CS" aria-pressed="false" title="Cubase CS: Cubase’s own channel on every strip">CS <kbd>C</kbd></button>
     <button type="button" data-foldall="fader" aria-label="Faders" aria-pressed="true" title="Faders: the faders and pan at the foot of every strip">Fader <kbd>F</kbd></button>
     <button type="button" data-foldall="wide" aria-pressed="false" title="Strips as wide as the window allows; off, the UF8's square screens">Wide <kbd>W</kbd></button>
-    <button type="button" id="mixOptions" data-fold="90" aria-expanded="false" aria-controls="mixPanel" title="What the strips show, meters, layout, shortcut keys, About">Options</button>
   </span>
   <span id="legend" data-fold="100" aria-label="Plug-in kinds">
     <span><i class="k-strip"></i>Channel strip</span><span><i class="k-eq"></i>EQ</span><span><i class="k-comp"></i>Compressor</span><span><i class="k-fx"></i>Effects</span><span><i class="k-other"></i>Other</span>
   </span>
-  <span id="status" class="pill"><i id="dot"></i><b id="statusText">Connecting…</b></span>
+  <span id="status" class="pill"><i id="dot"></i><b id="statusText"></b></span>
 </header>
 <main id="mixer"><div id="strips"></div></main>
-<aside id="mixPanel" class="optpanel" aria-label="Options" hidden>
-  <div class="ohead"><h2>Options</h2><button type="button" id="mixPanelClose" class="x" aria-label="Close Options">×</button></div>
+<aside id="optPanel" class="optpanel" aria-label="Options" hidden>
   <div class="obody">
       <b>Show on the strips</b>
       <div class="many" role="group" aria-label="Show on the strips"><button type="button" data-show="scr">Screens</button><button type="button" data-show="ins">Inserts</button><button type="button" data-show="rt" title="Inserts and Cubase CS in Cubase’s order; filters, EQ and dynamics in the plug-in’s">Routing</button><button type="button" data-show="pre">Pre</button><button type="button" data-show="flt">Filters</button><button type="button" data-show="dyn">Dynamics</button><button type="button" data-show="eq">EQ</button><button type="button" data-show="eqg">EQ graph</button><button type="button" data-show="cs">Cubase CS</button><button type="button" data-show="pan">Pan</button><button type="button" data-show="fader">Faders</button><button type="button" data-show="name" title="The track’s color and name">Names</button></div>
