@@ -58,10 +58,13 @@ BURST = 3.0
 _lock = threading.Lock()
 
 
+NONE = 127                     # "shown": no insert
+
+
 def _strip():
     return {"name": "", "colour": [0, 0, 0], "number": "",
             "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", ""] for _ in range(SENDS)],
-            "inserts": [], "shown": 0, "controls": {}, "keys": {}, "eq": None,
+            "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
 
@@ -124,8 +127,10 @@ def on_script(cmd, s, data):
                     short = plugin_names.short_for(name)
                 except Exception:
                     short = None
-                ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] == "1",
+                ins.append({"slot": int(f[0]), "kind": f[1], "on": f[2] == "1", "mapped": f[3] in ("1", "2"),
                             "name": name, "short": short or name, "cid": cid.upper()})
+                if ins[-1]["slot"] == 0:        # Cubase's own channel: before the inserts, or after them
+                    ins[-1]["before"] = f[3] == "2"
         _scan_unknown(s, ins)
 
     def apply(st):
@@ -348,8 +353,11 @@ def _act(act, a):
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
     elif not 0 <= s < 8:
         return 400, "application/json", b'{"message":"strip"}'
-    elif act == "pick":
-        _send(0x1D, s, _b(a.get("slot", 0)), 0)
+    elif act == "pick":                 # slot 0: Cubase's own channel; 127: back to the first plug-in
+        n = _b(a.get("slot", 0))
+        _send(0x1D, s, n, 0)
+        if 1 <= n <= 16 and s == _selected():
+            _uc1(0x12, n)               # the UC1 goes to it too, as when the UF8 opens it
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
     elif act == "turn":
@@ -379,6 +387,40 @@ def _act(act, a):
     return 200, "application/json", b'{"ok":true}'
 
 
+def _uc1(cmd, value):
+    u = (getattr(_uf8, "peers", None) or {}).get("uc1")
+    if u is not None:
+        try:
+            u.midi([0xF0, 0x7D, 0x55, 0x43, cmd, value & 0x7F, 0xF7])
+        except Exception:
+            oops.note()
+
+
+def _selected():
+    """the strip of the selected track (its SEL lamp), or None"""
+    if _uf8 is None:
+        return None
+    return next((s for s in range(8) if _uf8.leds.get((s, 2))), None)
+
+
+_held, _held_t = False, 0.0
+
+
+def _hold_uc1(now):
+    """the UC1's knobs stay on Cubase's own channel while the page is open with the selected
+    track's Cubase CS open; told again now and then, for a script Cubase has just reloaded"""
+    global _held, _held_t
+    want = False
+    s = _selected() if _on else None
+    if s is not None:
+        with mirror._lock:
+            m = mirror.STATE["mixer"]["strips"][s]
+            want = m["shown"] == 0 and any(i["slot"] == 0 for i in m["inserts"])
+    if want != _held or (want and now - _held_t >= KEEP_ON):
+        _held, _held_t = want, now
+        _uc1(0x28, 1 if want else 0)
+
+
 def tick(force=False):
     """from the UF8's tick (~30 Hz): the feed on / off as the page comes and goes;
     names, colours, levels and gain reduction ~15 times a second while it is open"""
@@ -398,6 +440,7 @@ def tick(force=False):
         # off and would never hear that the page is open
         _last_on = now
         _send(0x1C, 0, 1, 0)
+    _hold_uc1(now)
     if not _on or _uf8 is None or now < _next_meter:
         return
     _next_meter = now + 1 / 15.0

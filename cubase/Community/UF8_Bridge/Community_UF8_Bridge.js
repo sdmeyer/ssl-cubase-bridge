@@ -3879,7 +3879,7 @@ function cubeBypass(activeDevice, i) {
 // ---- the app's Mixer view (bridge services/mixer.py)
 // Every strip's volume, pan and sends 1-8 go to the bridge whatever the UF8 shows (0x50).
 // While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
-// (0x51: slot~kind~on~mapped~name~class ID) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
+// (0x51: slot~kind~on~mapped~name~class ID; slot 0, Cubase Channel, says 2 for mapped when it comes before the inserts) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
 // whether PLUGIN mode is on (0x55: the app shows plug-in controls then, else the sends).
@@ -3887,7 +3887,10 @@ function cubeBypass(activeDevice, i) {
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
 var mixOn = false
-var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1: the first mapped; 0: Cubase Channel
+var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped; 0: Cubase Channel
+var mixPickFor = []                              // strip -> the track that pick is for: banks move tracks, the picks go with them
+var mixPicks = {}                                // track -> its pick, while it's on no strip
+var TAG_STRIP_PRE = 4120                         // the channel's "channelStripsPreInserts": Cubase's strip before the inserts
 var mixShown = []                                // strip -> the insert shown: { slot, name, obj, e, keys }
 var mixVars = []                                 // strip -> [volume, pan, sends 1-8] variables
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
@@ -3938,12 +3941,27 @@ function mixKind(i, d, am, ins, e) {
     return kind
 }
 
+// the strip's track may be another since the last pick: that one's pick goes with it
+function mixTrack(i) {
+    var t = chTitle[i] || ''
+    if (mixPickFor[i] === t) return
+    if (mixPickFor[i]) mixPicks[mixPickFor[i]] = mixPick[i]
+    mixPick[i] = mixPicks.hasOwnProperty(t) ? mixPicks[t] : -1
+    mixPickFor[i] = t
+}
+// does this channel have its strip before the inserts? (Cubase's setting, a track's own)
+function stripBefore(d, am) {
+    if (!d || !am) return false
+    try { return d.getParameterProcessValue(am, d.getBaseObjectID(am), TAG_STRIP_PRE) > 0.5 } catch (x) { return false }
+}
+
 // an insert picked on the UF8 (slot keys, its window opened in Cubase): the Mixer page shows
 // that one on the track's strip, as if picked there
 function mixFollow(activeDevice, ins) {
     var am = gMapping, byName = -1
     for (var i = 0; i < 8; i++) {
         if (byName < 0 && selName && chTitle[i] === selName) byName = i
+        mixTrack(i)
         var d = chTitle[i] ? stripAccess(i) : null, list = []
         if (!d || !am) continue
         try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
@@ -3962,12 +3980,13 @@ function mixFollow(activeDevice, ins) {
 }
 
 function mixStrip(activeDevice, i) {
+    mixTrack(i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
     if (cubeHas(i)) {                                     // slot 0: Cubase's own pre-filter and EQ
         cubeIt = { slot: 0, name: 'Cubase Channel', cubase: true, kind: 'cubase' }
-        rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~1~Cubase Channel~')
+        rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~' + (stripBefore(d, am) ? 2 : 1) + '~Cubase Channel~')
         if (mixPick[i] === 0) shown = cubeIt
     }
     for (var n = 0; n < list.length; n++) {
@@ -3981,7 +4000,7 @@ function mixStrip(activeDevice, i) {
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it
     }
-    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : cubeIt)
+    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : null)     // Cubase's own channel only when asked for
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
@@ -4030,7 +4049,7 @@ function mixControls(activeDevice, i) {
             items.push('b' + b + '~' + on)
         }
     }
-    send(activeDevice, 'mc' + i, sysex(0x52, i, [x ? x.slot : 0].concat(ascii(items.join('|'), 600))))
+    send(activeDevice, 'mc' + i, sysex(0x52, i, [x ? x.slot : 127].concat(ascii(items.join('|'), 600))))
     var model = null
     if (x && d && am && (x.kind === 'eq' || x.kind === 'strip'))
         try { model = PluginRoles.eqModelFor(x.name, PluginRoles.cid(d, am, x.obj), PluginRoles.params(d, am, x.obj),
@@ -4069,6 +4088,7 @@ function mixMessage(activeDevice, cmd, message) {
         return
     }
     if (!(i < 8)) return
+    mixTrack(i)
     if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
         else if (b === 1) {
@@ -4207,7 +4227,7 @@ function pmLoad(activeDevice, i, slot, uid) {
     }
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, ok].concat(ascii(text, 80))))
     forget('pml' + i)                                    // the next result goes out even if it reads the same
-    mixPick[i] = slot                                    // show it in the strip once it's there
+    mixTrack(i); mixPick[i] = slot                                    // show it in the strip once it's there
     mixStrip(activeDevice, i)
 }
 

@@ -210,3 +210,46 @@ def test_quick_rereads_after_a_load():
         mixer._burst_until = 0.0
     finally:
         u8.midi = was
+
+
+def test_cubase_cs_holds_the_uc1():
+    """the selected track's Cubase CS open, with the page open: the UC1 stays on Cubase's channel"""
+    S = build()
+    u8, to_uc1, to_uf8 = S["uf8"], [], []
+    u8.midi = lambda m: to_uf8.append(list(m))
+    u8.peers = {"uc1": type("U", (), {"midi": lambda s, m: to_uc1.append(list(m[4:6]))})()}
+    keep = (mixer._on, mixer._last_open, mixer._held)
+    try:
+        for s in (1, 2):
+            u8.on_midi(sx(0x38, 0x51, s, *T("0~cubase~1~%d~Cubase Channel~|2~strip~1~1~Strip~AA" % s)))
+            u8.on_midi(sx(0x38, 0x52, s, 2, *T("")))
+        assert [_strip(s)["inserts"][0]["before"] for s in (1, 2)] == [False, True] and "before" not in _strip(1)["inserts"][1]
+        assert _strip(2)["inserts"][0]["mapped"] is True
+        u8.leds = {(1, 2): True}
+        mixer._on, mixer._held = True, False
+        mixer._hold_uc1(100.0)
+        assert to_uc1 == []
+        u8.on_midi(sx(0x38, 0x52, 2, 0, *T("")))           # another track's: nothing
+        mixer._hold_uc1(100.1)
+        assert to_uc1 == []
+        u8.on_midi(sx(0x38, 0x52, 1, 0, *T("")))
+        mixer._hold_uc1(100.2); mixer._hold_uc1(100.3)
+        assert to_uc1 == [[0x28, 1]]
+        mixer._hold_uc1(104.0)                             # again, for a script just reloaded
+        assert to_uc1 == [[0x28, 1]] * 2
+        to_uf8.clear()
+        mixer._act("pick", {"strip": 1, "slot": 2})        # closed: the plug-in, on the UC1 too
+        assert to_uf8[-1][4:8] == [0x1D, 1, 2, 0] and to_uc1[-1] == [0x12, 2]
+        mixer._act("pick", {"strip": 2, "slot": 2})        # not the selected track: the UC1 stays
+        mixer._act("pick", {"strip": 1, "slot": 127})
+        assert len(to_uc1) == 3
+        u8.on_midi(sx(0x38, 0x52, 1, 2, *T("")))
+        mixer._hold_uc1(104.1)
+        assert to_uc1[-1] == [0x28, 0]
+        u8.on_midi(sx(0x38, 0x52, 1, 0, *T("")))
+        mixer._hold_uc1(104.2)
+        mixer._on = False                                  # the page closed: let go
+        mixer._hold_uc1(104.3)
+        assert to_uc1[-2:] == [[0x28, 1], [0x28, 0]]
+    finally:
+        mixer._on, mixer._last_open, mixer._held = keep

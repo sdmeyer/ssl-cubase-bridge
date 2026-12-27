@@ -103,15 +103,19 @@
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
   // Options, kept in view: meter 'plasma' (else segmented), meterCol 'amber' (else green), names: the track's colour and name 'off', 'above' or (to start with) 'below' the fader;
   // screens: 'top' of the strip (to start with) or 'low', over the pan and fader. There the screen shows the name where 'above' would, so 'above' means the top of the strip
-  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : o === 'screens' ? view.screens || 'top' : view.names || 'below'; }
+  function option(o) { return o === 'meter' ? view.meter || 'seg' : o === 'meterCol' ? view.meterCol || 'green' : o === 'bar' ? view.bar || 'top' : o === 'cs' ? view.cs || 'show' : o === 'eqg' ? view.eqg || 'show' : o === 'screens' ? view.screens || 'top' : view.names || 'below'; }
   function low() { return option('screens') === 'low'; }
   function plateInFoot() { return option('names') === 'below' || option('names') === 'above' && !low(); }
-  function setOption(o, v) { view[o] = v; save('mixer.view', view); applyOptions(); setFoot(footWant()); paintFoldBar(); redraw(); }
+  function setOption(o, v) {
+    if (o === 'cs' && v === 'hide') state.mixer.strips.forEach(function (m, i) { if (csOpen(m)) closeCs(i, m); });      // none left open out of sight
+    view[o] = v; save('mixer.view', view); applyOptions(); setFoot(footWant()); paintFoldBar(); redraw();
+  }
   // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
   function grOn(w) { return !(view.grOff && view.grOff[w]); }
   function setGr(w, on) { view.grOff = view.grOff || {}; view.grOff[w] = !on; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
   function applyOptions() {
+    document.body.classList.toggle('barlow', option('bar') === 'bottom');
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
@@ -142,12 +146,15 @@
     for (var k in openAnyway) if (k.slice(1) === which) delete openAnyway[k];
     paintFoldBar(); redraw();
   }
-  function setList(on) { view.list = on; save('mixer.view', view); paintFoldBar(); redraw(); }
+  // INSERTS, one press after another: the slot boxes with the shown insert, every slot in a list, its bar alone
+  if (!view.ins) view.ins = view.list ? 'list' : 'boxes';
+  function nextIns() { view.ins = { boxes: 'list', list: 'off', off: 'boxes' }[view.ins] || 'boxes'; save('mixer.view', view); paintFoldBar(); redraw(); }
+  var INS_NEXT = { boxes: 'Every slot in a list', list: 'Only the heading', off: 'The slot boxes' };
   var foldBar = document.getElementById('bar');     // the whole bar: Options moves into its More menu in a narrow window
   function paintFoldBar() {
     if (!foldBar) return;
     foldBar.querySelectorAll('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.list : w === 'fader' ? !view.noFoot : w === 'wide' ? !!view.wide : !fold[w];
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'fader' ? !view.noFoot : w === 'wide' ? !!view.wide : !fold[w];
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
@@ -162,7 +169,6 @@
       var on = option(b.getAttribute('data-opt')) === b.getAttribute('data-val');
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
-    document.getElementById('namesLabel').textContent = low() ? 'Position' : 'By the fader';
     foldBar.querySelector('[data-opt="names"][data-val="above"]').textContent = low() ? 'Top' : 'Above';
     foldBar.querySelectorAll('[data-grshow]').forEach(function (b) {
       var on = grOn(b.getAttribute('data-grshow'));
@@ -181,7 +187,7 @@
         paintFoldBar();
         return;
       }
-      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') setList(!view.list); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide); else setFold(w, !fold[w]); }
+      if (b) { var w = b.getAttribute('data-foldall'); if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide); else setFold(w, !fold[w]); }
     });
     paintFoldBar();
     // a click anywhere else, or Esc, closes Options (inside the More menu it stays part of it)
@@ -206,14 +212,14 @@
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     ['dyn', 'eq'].forEach(function (w) { if (keysFor[w] && key === keysFor[w]) { e.preventDefault(); setFold(w, !fold[w]); } });
-    if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); setList(!view.list); }
+    if (keysFor.ins && key === keysFor.ins) { e.preventDefault(); nextIns(); }
     if (keysFor.wide && key === keysFor.wide) { e.preventDefault(); setWide(!view.wide); }
     if (keysFor.fader && key === keysFor.fader) { e.preventDefault(); setFootHidden(!view.noFoot); }
   });
 
   var SW_FIELD = { cut: 10, solo: 11, sel: 12 };                 // the script's mute / solo / select values
   var SW_TIP = { solo: 'Solo', cut: 'Cut (mute)', sel: 'Select the track' };
-  function nameOf(it) { return it ? it.short || it.name : ''; }      // your name for the plug-in, if any
+  function nameOf(it) { return it && it.slot === 0 ? 'Cubase CS' : it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
     return '<button type="button" class="hk' + (keys[id] ? ' on' : '') + '" data-key="' + id + '" aria-pressed="' + !!keys[id] + '"><i></i><span>' + esc(label) + '</span></button>';
@@ -309,6 +315,7 @@
     if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
     return m.gr[which] || 0;
   }
+  function eqGraph(m) { return option('eqg') === 'hide' ? '' : m.eq ? curveSvg(m.eq) : BLANK; }     // (an outline where a strip has no curve)
   function curveSvg(pts) {
     var d = '', f = 'M0 35';
     pts.forEach(function (db, i) {
@@ -365,14 +372,38 @@
       (bare ? '' : (side ? '<div class="lv">' : '') + '<div class="l" title="' + esc(label) + '">' + esc(label) + '</div><div class="v">' + esc(text) + '</div>' + (side ? '</div>' : '')) + '</div>';
   }
 
+  // ---------------------------------------------------------------- Cubase CS
+  // Cubase's own channel (slot 0 of the script's list): its pre-filter and EQ under a bar of its own, before
+  // or after the inserts as the track has it in Cubase. Closed, it is one bar, always in sight. Open, its
+  // knobs take the plug-in's place, whose sections stay as bars, and the UC1 is on it (services/mixer.py)
+  function cubeOf(m) { for (var i = 0; i < m.inserts.length; i++) if (m.inserts[i].slot === 0) return m.inserts[i]; return null; }
+  function csOpen(m) { return m.shown === 0 && !!cubeOf(m); }
+  // the plug-in the strip goes back to: the one shown before, else the first the UC1 knows, else the first
+  function plugBehind(m) {
+    var L = m.inserts.filter(function (x) { return x.slot > 0; }), last = lastPlug[m.name];
+    return L.filter(function (x) { return x.slot === last; })[0] || L.filter(function (x) { return x.mapped; })[0] || L[0] || null;
+  }
+  function openCs(i, m) {
+    if (!m.sel) post('set', { strip: i, field: SW_FIELD.sel, value: 1 });      // the UC1 follows the selected track
+    post('pick', { strip: i, slot: 0 });
+  }
+  function closeCs(i, m) { var p = plugBehind(m); post('pick', { strip: i, slot: p ? p.slot : 127 }); }
+  var CHEV = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  function csBar(m, open) {
+    var c = cubeOf(m);
+    return '<div class="sec csb' + (open ? '' : ' folded') + (c ? '' : ' none') + '"><div class="bhead"><button type="button" class="fold" data-cs="1"' + (c ? '' : ' disabled') + ' aria-expanded="' + open +
+      '" title="' + (!c ? 'This track has none' : open ? 'Back to the plug-in' : 'Cubase\u2019s own pre-filter and EQ, on the UC1 too') + '">' + CHEV + '<b>CUBASE CS</b></button><span class="keys">' + (open ? headKey('10', 'IN', m.keys) : '') + '</span></div></div>';
+  }
+  function csZone(m) { return '<div class="sec izone cszone"><div class="block"><div class="brows">' + eqGraph(m) + rowsHtml(CUBE, m, false) + '</div></div></div>'; }
+  function shutBars() {
+    return '<div class="sec shut">' + ['DYNAMICS', 'EQ'].map(function (t) {
+      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + t + '</b></button></div>';
+    }).join('') + '</div>';
+  }
+
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
-    if (ins && ins.kind === 'cubase') {           // no dynamics to give: their places stay
-      var fc = isFolded(i, 'eq', m), ce = rowsHtml(CUBE, m, false);
-      return dynBlock(m, i, CS_DYN, 'blank', false) + '<div class="block eqb' + (fc ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + '">' + foldHead('eq', 'EQ', headKey('10', 'IN', m.keys), fc) +
-             '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + ce + '</div></div>';
-    }
     if (!ins) return '<div class="znote">Click a slot above to add a plug-in.</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
@@ -388,7 +419,7 @@
     var fe = isFolded(i, 'eq', m), hasEq = anyMapped(EQ, m);
     var tk = hasEq ? headKey('9', m.keys['9'] ? 'G' : 'E', m.keys) + headKey('10', 'IN', m.keys) : '';
     return out + '<div class="block eqb' + (fe ? ' folded' : '') + (autoOff('eq', m) ? ' out' : '') + (hasEq ? '' : ' none') + '">' + foldHead('eq', named ? 'UC1 MAP' : 'EQ', tk, fe) +
-           '<div class="brows">' + (m.eq ? curveSvg(m.eq) : BLANK) + rowsHtml(EQ, m, named) + '</div></div>';
+           '<div class="brows">' + eqGraph(m) + rowsHtml(EQ, m, named) + '</div></div>';
   }
   // DYNAMICS, on every strip: all its places, so it and EQ sit on the same lines everywhere
   function dynBlock(m, i, rows, gr, named) {
@@ -420,19 +451,6 @@
     }
     return out + '</div>';
   }
-  // CS on the INSERTS heading line: Cubase's own channel (pre-filter and EQ), a switch like DYN
-  // IN; lit while it's shown
-  function csKey(m) {
-    var has = m.inserts.some(function (x) { return x.slot === 0; });
-    return has ? '<button type="button" class="hk cs' + (m.shown === 0 ? ' on' : '') + '" data-slot="0" aria-pressed="' + (m.shown === 0) +
-      '" title="Cubase\u2019s own channel strip: its pre-filter and EQ"><i></i><span>CS</span></button>' : '';
-  }
-  function cubeRow(m, it, cls) {                  // Cubase Channel: no replace or remove; power = EQ in, if Cubase offers it
-    var byp = m.keys && m.keys['10'] !== undefined && it.slot === m.shown ? bypassBtn(it) : '';
-    if (cls === 'li') return '<div class="li cube' + (it.slot === m.shown ? ' on' : '') + '"><button type="button" class="pick" data-slot="0" title="Cubase\u2019s own pre-filter and EQ">' +
-      '<span class="n">C</span><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span></button>' + byp + '</div>';
-    return '<div class="slot on cube' + (it.on ? '' : ' off') + '" title="Cubase\u2019s own pre-filter and EQ"><span class="dot k-cubase"></span><span class="nm">Cubase Channel</span>' + byp + '</div>';
-  }
   function replaceBtn(it) {
     return '<button type="button" class="rep" data-replace="' + it.slot + '" aria-label="Replace ' + esc(nameOf(it)) + '" title="Replace with another plug-in">' +
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></button>';
@@ -446,7 +464,8 @@
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>';
   }
   function slotsHtml(m, rows) {
-    if (view.list) return listHtml(m, rows);
+    if (view.ins === 'off') return '';
+    if (view.ins === 'list') return listHtml(m, rows);
     var by = {}, ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
     var out = '<div class="boxes">';
@@ -458,7 +477,6 @@
     }
     out += '</div>';
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
-    if (ins.slot === 0) return out + cubeRow(m, ins, 'slot');
     return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
       replaceBtn(ins) + removeBtn(ins) + bypassBtn(ins) + '</div>';
   }
@@ -477,16 +495,19 @@
     var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
     var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
     var screen = '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
-      '<div class="zone">' + esc(plug && ins ? nameOf(ins) : '') + '</div>' +
+      '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>' +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
       (grOn('screen') ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
-    return (low() ? option('names') === 'above' ? plate : '' : screen) +
-      '<div class="sec ins"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + !!view.list + '" title="' + (view.list ? 'Slot boxes' : 'The full insert list') +
-      ' (' + keyName(keysFor.ins) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>INSERTS</b></button><span class="keys">' + csKey(m) + '</span></div>' + slotsHtml(m, rows) + '</div>' +
-      '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>' +
+    var open = csOpen(m), cs = open || option('cs') !== 'hide', back = m;
+    if (open) { var pb = plugBehind(m); back = Object.create(m); back.shown = pb ? pb.slot : 127; }
+    var insBox = '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
+      (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>INSERTS</b></button></div>' + slotsHtml(back, rows) + '</div>';
+    var plugs = insBox + (open ? shutBars() : '<div class="sec izone">' + (plug ? zoneHtml(m, i) : sendsHtml(m, nSends)) + '</div>');
+    var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '', c0 = cubeOf(m);
+    return (low() ? option('names') === 'above' ? plate : '' : screen) + (c0 && c0.before ? own + plugs : plugs + own) +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
@@ -553,7 +574,8 @@
       v.inserts.sort(function (a, b) { return a.slot - b.slot; });
       v.shown = p.slot;
     } else if (m.shown === p.slot) {
-      v.shown = v.inserts.length ? v.inserts[0].slot : 0;
+      var left = v.inserts.filter(function (it) { return it.slot > 0; });
+      v.shown = left.length ? left[0].slot : 127;
     }
     return v;
   }
@@ -576,17 +598,17 @@
         wire(built[i], i);
         stripsEl.appendChild(built[i]);
       }
-      ['dyn', 'eq'].forEach(function (w) {
+      if (!csOpen(m)) ['dyn', 'eq'].forEach(function (w) {       // (Cubase CS open: its own IN, not the plug-in's; DYNAMICS and EQ come back as they were)
         var now = autoOff(w, m);
         if (lastIn[i + w] !== undefined && lastIn[i + w] !== now) delete openAnyway[i + w];
         lastIn[i + w] = now;
       });
       settle(i, m);
       noteHot(i, m);
-      if (m.shown > 0) lastPlug[i] = m.shown;
+      if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
       var mv = viewOf(i, m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.inserts, m.shown, m.controls, m.keys, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, nSends, view.list ? rows : 0, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
+                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, nSends, view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         // update the strip in place: only what changed (a value, a lamp, a name), never emptied and
@@ -603,7 +625,7 @@
     moreHints();
   }
   // the parameter last turned, from the hardware or here: its value in peach
-  var hotK = null, curStrip = 0, lastCtl = [], lastPlug = [];
+  var hotK = null, curStrip = 0, lastCtl = [], lastPlug = {};
   function noteHot(i, m) {
     var was = lastCtl[i], now = {};
     for (var k in m.controls) {
@@ -619,6 +641,7 @@
   stripsEl.addEventListener('scroll', function (e) {
     if (!e.target.classList || !e.target.classList.contains('izone')) return;
     var z = e.target;
+    if (z.classList.contains('cszone')) { moreHint(z); return; }
     // a scroll this page set to keep them together isn't a hand's: following it would stop the
     // strip being scrolled in the middle of its (smooth) scroll
     if (z._mine !== undefined && Math.abs(z.scrollTop - z._mine) < 1.5) { delete z._mine; moreHints(); return; }
@@ -657,7 +680,7 @@
   // the knob areas line up across the strips: every DYNAMICS block as tall as the tallest, so the EQ
   // headings share a line, and every area as tall to scroll, so they scroll together
   function fitZones() {
-    var dyn = stripsEl.querySelectorAll('.izone .dynb'), zones = stripsEl.querySelectorAll('.izone'), h = 0, sh = 0;
+    var dyn = stripsEl.querySelectorAll('.izone .dynb'), zones = stripsEl.querySelectorAll('.izone:not(.cszone)'), h = 0, sh = 0;
     var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)
     Array.prototype.forEach.call(dyn, function (d) { d.style.minHeight = ''; });
     Array.prototype.forEach.call(dyn, function (d) { h = Math.max(h, d.offsetHeight); });
@@ -682,7 +705,7 @@
   function syncScroll(from, top) {
     if (syncing) return;
     syncing = true;
-    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
+    Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone:not(.cszone)'), function (z) { if (z !== from && Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
     syncing = false;
   }
 
@@ -749,7 +772,7 @@
         return;
       }
       var ia = e.target.closest('[data-foldall="ins"]');
-      if (ia) { setList(!view.list); return; }
+      if (ia) { nextIns(); return; }
       var fb = e.target.closest('[data-fold]');
       if (fb) {
         var w = fb.getAttribute('data-fold'), mm = m();
@@ -781,15 +804,12 @@
         Browser.open({ strip: i, slot: sl, onPick: function (p) { loadPlugin(i, sl, p); } });
         return;
       }
+      if (e.target.closest('[data-cs]')) { if (csOpen(m())) closeCs(i, m()); else openCs(i, m()); return; }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
       if (t.hasAttribute('data-slot')) {
         var sl = +t.getAttribute('data-slot');
-        if (sl === 0 && m().shown === 0 && !e.altKey) {          // CS again: back to the plug-in shown before (or the first)
-          var back = lastPlug[i], ins0 = m().inserts.filter(function (x) { return x.slot > 0; });
-          if (!ins0.some(function (x) { return x.slot === back; })) back = ins0.length ? ins0[0].slot : 0;
-          if (back) post('pick', { strip: i, slot: back });
-        } else post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: sl });
+        post(e.altKey ? 'bypass' : 'pick', { strip: i, slot: sl });
       }
       else if (t.hasAttribute('data-bypass')) post('bypass', { strip: i, slot: +t.getAttribute('data-bypass') });
       else post('key', { strip: i, key: +t.getAttribute('data-key') });

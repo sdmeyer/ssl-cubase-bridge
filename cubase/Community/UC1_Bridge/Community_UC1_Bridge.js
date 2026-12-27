@@ -1747,6 +1747,7 @@ var area = page.makeSubPageArea('Mode')
 var subSSL = area.makeSubPage('SSL plug-in')
 var subCubase = area.makeSubPage('Cubase channel')
 var mode = 'SSL'
+var cubeHeld = false        // the app's Mixer has the selected track's Cubase CS open: the knobs stay on Cubase's channel
 var gMapping = null
 var fine = false
 var lastTurn = { k: -1, t: 0 }
@@ -1907,8 +1908,8 @@ function bcAccess(am) {
         try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { oops('bus_comp.bcAccess', e) }
         if (bcda) bcda.mOnParameterChange = function (activeDevice, am2, objID, tag) {
             var e = found.bc
-            if (!bcLock || !e || e.da !== bcda || mode !== 'SSL') return
-            if (e.obj === objID || e.byObj === objID) paintSSL(activeDevice, am2)
+            if (!bcLock || !e || e.da !== bcda || (mode !== 'SSL' && !cubeHeld)) return
+            if (e.obj === objID || e.byObj === objID) { if (mode === 'SSL') paintSSL(activeDevice, am2); else paintCubase(activeDevice) }
         }
     }
     return bcda || null
@@ -1982,11 +1983,18 @@ function paintSSL(activeDevice, am) {
 
 function paintCubase(activeDevice) {
     send(activeDevice, 'label', sysex(0x05, ascii('Cubase', 12)))
-    for (var i = 0; i < KNOB_IDS.length; i++)
-        if (!cubaseKnobs[KNOB_IDS[i]]) ringOff(activeDevice, KNOB_IDS[i])
+    var bc = cubeHeld && gMapping ? found.bc : null, bcOff = bc ? bypassed(bc, gMapping) : false      // the bus compressor keeps its own section
+    for (var i = 0; i < KNOB_IDS.length; i++) {
+        var k = KNOB_IDS[i]
+        if (cubaseKnobs[k]) continue
+        if (bc && isBcKnob(k) && k in bc.knob) {
+            var v = (bc.da || da).getParameterProcessValue(gMapping, bc.obj, bc.knob[k])
+            ring(activeDevice, k, bc.invert[k] ? 1 - v : v, bcOff)
+        } else ringOff(activeDevice, k)
+    }
     for (var j = 0; j < PLUGIN_KEYS.length; j++) led(activeDevice, PLUGIN_KEYS[j], 0)
     led(activeDevice, BTN_CHANNEL_IN, 0)
-    led(activeDevice, BTN_BC_IN, 0)
+    led(activeDevice, BTN_BC_IN, bc && !bcOff ? 1 : 0)
 }
 
 var trackName = ''
@@ -1994,13 +2002,13 @@ function refresh(activeDevice, am) {
     gMapping = am
     findPlugins(am)
     send(activeDevice, 'bcname', sysex(0x0A, found.bc ? ascii(bcLock ? bcTitle : trackName, 24) : []))
-    send(activeDevice, 'csplug', sysex(0x0C, found.cs ? ascii(found.cs.name, 48) : []))
+    send(activeDevice, 'csplug', sysex(0x0C, found.cs && !cubeHeld ? ascii(found.cs.name, 48) : []))
     send(activeDevice, 'bcplug', sysex(0x0D, found.bc ? ascii(found.bc.name, 48) : []))
     if (da) try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am)) + 1
         send(activeDevice, 'num', sysex(0x09, [(idx >> 7) & 0x7F, idx & 0x7F]))
     } catch (e) { oops('bus_comp.refresh', e) }
-    if (found.cs || found.bc) {
+    if (!cubeHeld && (found.cs || found.bc)) {
         if (mode !== 'SSL') subSSL.mAction.mActivate.trigger(am)
         mode = 'SSL'
         paintSSL(activeDevice, am)
@@ -2067,7 +2075,10 @@ function wireDirectAccess() {
                 readout(activeDevice, 0x12, 'LEARN: turn a knob', t)
             }
         }
-        if (mode !== 'SSL') return
+        if (mode !== 'SSL') {
+            if (cubeHeld && found.bc && found.bc.da === da && (found.bc.obj === objID || found.bc.byObj === objID)) paintCubase(activeDevice)
+            return
+        }
         var kinds = ['cs', 'bc']
         for (var i = 0; i < 2; i++) {
             var e = found[kinds[i]]
@@ -2129,7 +2140,7 @@ function turn(activeDevice, k, d) {
             return
         }
     }
-    if (mode !== 'SSL' || !gMapping) return
+    if ((mode !== 'SSL' && !(cubeHeld && isBcKnob(k))) || !gMapping) return
     var e = entryForKnob(k)
     if (!e || !(k in e.knob)) return
     var am = gMapping, tag = e.knob[k]
@@ -2153,6 +2164,12 @@ function press(activeDevice, b) {
     if (b === BTN_FINE) {
         fine = !fine
         led(activeDevice, BTN_FINE, fine ? 1 : 0)
+        return
+    }
+    if (cubeHeld && mode !== 'SSL' && b === BTN_BC_IN && gMapping && found.bc) {
+        lastOwnWrite = now()
+        toggleParam(gMapping, found.bc.byObj, found.bc.byTag, '', found.bc.da)
+        paintCubase(activeDevice)
         return
     }
     if (mode !== 'SSL' || !gMapping) return
@@ -2367,6 +2384,12 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x12 && message.length >= 7) {
         // the UF8 opened insert slot N (relayed by the bridge): follow it
         focusSlot = message[5]
+        if (gMapping) refresh(activeDevice, gMapping)
+    } else if (cmd === 0x28 && message.length >= 7) {
+        // the app's Mixer opened (1) or closed (0) the selected track's Cubase CS
+        var held = message[5] === 1
+        if (held === cubeHeld) return
+        cubeHeld = held
         if (gMapping) refresh(activeDevice, gMapping)
     }
 }

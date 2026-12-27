@@ -49,5 +49,7 @@ require(process.argv[2]); LOADING=false;
 for (const [p,h] of handlers) if(/mOnActivate$/.test(p) && /makePage\(\)\.mOnActivate$/.test(p)) h(ad,am);
 for (const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track A');
 const dec=m=>m[0]===0xF0?('sx '+m.slice(4,-1).map((x,i)=>i>1&&x>=32&&x<127?String.fromCharCode(x):x.toString(16)).join(' ')):m.map(x=>x.toString(16)).join(' ');
-module.exports={pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
+// Cubase's "channel strip before the inserts" (a channel's own); absent until a case sets it, as on a Cubase without it
+const stripPre=v=>{const ps=O[bases[cur]].params, p=ps.find(p=>p.tag===4120); if(p) p.v=v; else ps.push(mkp('channelStripsPreInserts',4120,v));};
+module.exports={stripPre,pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
 const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

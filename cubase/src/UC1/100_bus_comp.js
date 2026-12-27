@@ -22,8 +22,8 @@ function bcAccess(am) {
         try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { oops('bus_comp.bcAccess', e) }
         if (bcda) bcda.mOnParameterChange = function (activeDevice, am2, objID, tag) {
             var e = found.bc
-            if (!bcLock || !e || e.da !== bcda || mode !== 'SSL') return
-            if (e.obj === objID || e.byObj === objID) paintSSL(activeDevice, am2)
+            if (!bcLock || !e || e.da !== bcda || (mode !== 'SSL' && !cubeHeld)) return
+            if (e.obj === objID || e.byObj === objID) { if (mode === 'SSL') paintSSL(activeDevice, am2); else paintCubase(activeDevice) }
         }
     }
     return bcda || null
@@ -97,11 +97,18 @@ function paintSSL(activeDevice, am) {
 
 function paintCubase(activeDevice) {
     send(activeDevice, 'label', sysex(0x05, ascii('Cubase', 12)))
-    for (var i = 0; i < KNOB_IDS.length; i++)
-        if (!cubaseKnobs[KNOB_IDS[i]]) ringOff(activeDevice, KNOB_IDS[i])
+    var bc = cubeHeld && gMapping ? found.bc : null, bcOff = bc ? bypassed(bc, gMapping) : false      // the bus compressor keeps its own section
+    for (var i = 0; i < KNOB_IDS.length; i++) {
+        var k = KNOB_IDS[i]
+        if (cubaseKnobs[k]) continue
+        if (bc && isBcKnob(k) && k in bc.knob) {
+            var v = (bc.da || da).getParameterProcessValue(gMapping, bc.obj, bc.knob[k])
+            ring(activeDevice, k, bc.invert[k] ? 1 - v : v, bcOff)
+        } else ringOff(activeDevice, k)
+    }
     for (var j = 0; j < PLUGIN_KEYS.length; j++) led(activeDevice, PLUGIN_KEYS[j], 0)
     led(activeDevice, BTN_CHANNEL_IN, 0)
-    led(activeDevice, BTN_BC_IN, 0)
+    led(activeDevice, BTN_BC_IN, bc && !bcOff ? 1 : 0)
 }
 
 var trackName = ''
@@ -109,13 +116,13 @@ function refresh(activeDevice, am) {
     gMapping = am
     findPlugins(am)
     send(activeDevice, 'bcname', sysex(0x0A, found.bc ? ascii(bcLock ? bcTitle : trackName, 24) : []))
-    send(activeDevice, 'csplug', sysex(0x0C, found.cs ? ascii(found.cs.name, 48) : []))
+    send(activeDevice, 'csplug', sysex(0x0C, found.cs && !cubeHeld ? ascii(found.cs.name, 48) : []))
     send(activeDevice, 'bcplug', sysex(0x0D, found.bc ? ascii(found.bc.name, 48) : []))
     if (da) try {
         var idx = da.getMixerChannelIndex(am, da.getBaseObjectID(am)) + 1
         send(activeDevice, 'num', sysex(0x09, [(idx >> 7) & 0x7F, idx & 0x7F]))
     } catch (e) { oops('bus_comp.refresh', e) }
-    if (found.cs || found.bc) {
+    if (!cubeHeld && (found.cs || found.bc)) {
         if (mode !== 'SSL') subSSL.mAction.mActivate.trigger(am)
         mode = 'SSL'
         paintSSL(activeDevice, am)
@@ -182,7 +189,10 @@ function wireDirectAccess() {
                 readout(activeDevice, 0x12, 'LEARN: turn a knob', t)
             }
         }
-        if (mode !== 'SSL') return
+        if (mode !== 'SSL') {
+            if (cubeHeld && found.bc && found.bc.da === da && (found.bc.obj === objID || found.bc.byObj === objID)) paintCubase(activeDevice)
+            return
+        }
         var kinds = ['cs', 'bc']
         for (var i = 0; i < 2; i++) {
             var e = found[kinds[i]]

@@ -21,7 +21,7 @@ function turn(activeDevice, k, d) {
             return
         }
     }
-    if (mode !== 'SSL' || !gMapping) return
+    if ((mode !== 'SSL' && !(cubeHeld && isBcKnob(k))) || !gMapping) return
     var e = entryForKnob(k)
     if (!e || !(k in e.knob)) return
     var am = gMapping, tag = e.knob[k]
@@ -45,6 +45,12 @@ function press(activeDevice, b) {
     if (b === BTN_FINE) {
         fine = !fine
         led(activeDevice, BTN_FINE, fine ? 1 : 0)
+        return
+    }
+    if (cubeHeld && mode !== 'SSL' && b === BTN_BC_IN && gMapping && found.bc) {
+        lastOwnWrite = now()
+        toggleParam(gMapping, found.bc.byObj, found.bc.byTag, '', found.bc.da)
+        paintCubase(activeDevice)
         return
     }
     if (mode !== 'SSL' || !gMapping) return

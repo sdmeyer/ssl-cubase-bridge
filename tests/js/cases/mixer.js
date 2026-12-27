@@ -24,6 +24,11 @@ module.exports=function(M){
   msg(0x1D,0,0,0); console.log('strip 1 shows Cubase Channel ->', sx(/^sx 52 0 /).slice(0,60));
   { const n=M.spv.length; msg(0x1E,0,12,64+4); msg(0x1E,0,64+40,64);
     console.log('Cubase Channel: Pre Gain +4, polarity ->', M.spv.slice(n).map(x=>+x[1].toFixed(3)).join(' ')); }
+  msg(0x1D,0,127,0); console.log('no slot asked for: the first plug-in ->', sx(/^sx 52 0 /).slice(0,12));
+  // the pick goes with the track: strip 1 gets another track, then the first one back
+  msg(0x1D,0,2,0); sx(/./); title[0](M.ad,M.am,'Keys'); msg(0x1C,0,1); console.log('another track on strip 1 ->', sx(/^sx 52 0 /).slice(0,12));
+  title[0](M.ad,M.am,'Vocal'); msg(0x1C,0,1); console.log('Vocal back on strip 1 ->', sx(/^sx 52 0 /).slice(0,12));
+  M.stripPre(1); msg(0x1C,0,1); console.log('strip before the inserts ->', sx(/^sx 51 0 /).slice(0,60)); M.stripPre(0);
   msg(0x1D,0,2,0); sx(/./);
   { const n=M.spv.length; msg(0x1F,0,11,127,127); msg(0x1F,0,10,0,0); msg(0x1F,0,13,127,127);
     console.log('solo on, cut off, field 13 ignored ->', M.spv.slice(n).map(x=>+x[1].toFixed(2)).join(' ')); }

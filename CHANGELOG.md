@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.48.0: **Reload the scripts in Cubase after this update** (Studio > MIDI Remote Manager > Reload
+  Scripts). In the Mixer, Cubase's own channel has **a bar of its own, Cubase CS**, instead of a switch on
+  INSERTS. It is closed to start with and sits before or after the inserts as each track has it in Cubase.
+  Open, it puts the UC1 on Cubase's channel and folds DYNAMICS and EQ to their bars; closed, the last
+  insert is back, with the sections as they were. **Inserts** (key I) goes round three views: boxes, list,
+  heading alone. Options has **Top bar** (top or bottom of the Mixer), **Cubase CS** and **EQ graphs**
+  (show or hide). The insert each strip shows now belongs to the track, so it stays with it when banking,
+  and picking an insert on the selected track takes the UC1 to it.
 - v0.47.0: The Mixer's **screens can sit above the fader**, over the pan knob, instead of at the top of
   the strips (Options, Screens). INSERTS then starts the strip, and the track's colour and name go to
   the top of the strip or below the fader. The fader keeps its length. The Cubase scripts are

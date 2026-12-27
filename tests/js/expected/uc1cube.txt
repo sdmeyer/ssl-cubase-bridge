@@ -1,0 +1,10 @@
+start -> sx c 53 S L   N a t i v e   C h a n n e l   S t r i p   2 | sx 5 43 S   2 + B C   2
+Cubase CS open -> sx 5 43 u b a s e
+comp Thresh turned: nothing
+bus comp Thresh turned: SSL Native Bus Compressor 2 Threshold 1
+bus comp IN: SSL Native Bus Compressor 2 Comp Bypass 1 | DYN IN: nothing
+told again -> -
+another track, still held -> -
+closed -> sx c 53 S L   N a t i v e   C h a n n e l   S t r i p   2 | sx 5 43 S   2 + B C   2
+comp Thresh turned: SSL Native Channel Strip 2 Compressor Threshold 0.98
+errors caught: -

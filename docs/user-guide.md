@@ -215,13 +215,17 @@ treat it.
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
   × twice); they appear to the left of the power button, which stays where it is.
-- **CS** (a switch on the INSERTS heading line, as IN is on DYNAMICS) shows the track's own Cubase channel:
-  its pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its
-  four-band EQ (gain, frequency and Q, each band with its on switch), with the EQ curve. It shows
-  by itself on a track with no plug-ins; CS again goes back to the plug-in. (Cubase gives scripts its channel EQ and pre-filter, not the channel strip's gate, compressor
-  or other modules.) Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading
-  (like DYNAMICS and EQ, with a chevron), **Insert list** in the bar or key **I** shows the full
-  list instead: every slot up to the fullest track's last, each with its power button.
+  Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, **Inserts** in the
+  bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
+  (each with its power button), and the heading alone.
+- **Cubase CS** is the track's own Cubase channel, under a bar of its own, closed to start with: its
+  pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its four-band EQ (gain,
+  frequency and Q, each band with its on switch), with the EQ curve. The bar sits after the inserts, or
+  before them on a track whose channel strip is set to pre-inserts in Cubase. Opening it selects the track
+  and puts the **UC1** on Cubase's channel (the bus compressor's section stays on the bus compressor);
+  DYNAMICS and EQ fold to their bars meanwhile. Closing it, clicking one of those bars or picking an insert
+  goes back to the plug-in shown before, on the UC1 too, with DYNAMICS and EQ as they were. (Cubase gives
+  scripts its channel EQ and pre-filter, not the channel strip's gate, compressor or other modules.)
 - Then, as the UF8's **PLUGIN** key says:
   - **PLUGIN on: the shown plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row:
@@ -266,6 +270,8 @@ treat it.
   **Options** in the bar has the meters' type (**Segmented** or **Plasma**, one glowing bar) and colour
   (green or amber), and puts each **track's colour and name** below the fader, above it (over the pan
   knob) or nowhere. The app remembers these too.
+  Under **Layout**, Options also puts the **top bar** at the top or the bottom of the Mixer, and shows or
+  hides **Cubase CS** and the **EQ graphs**.
   **Screens** in Options puts the screens at the top of the strips or **above the fader**, over the
   pan knob. Above the fader, the track's colour and name go to the top of the strip or below the
   fader, so that they are never next to the screen.

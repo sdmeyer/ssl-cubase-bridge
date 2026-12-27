@@ -62,9 +62,9 @@ def world():
         u.on_midi(sx(0x38, 0x39, s, *T(n)))
         u.on_midi(sx(0x38, 0x02, s, 127, 20 + 10 * s, 10, 1))
         u.on_midi(sx(0x38, 0x50, s, 0, 96, 0, *T("-3.0")))
-        rows = ["0~strip~1~1~Cubase Channel~", "1~strip~1~1~Strip One~AA", "2~eq~0~1~Second EQ~BB"]
+        rows = ["0~cubase~1~1~Cubase Channel~", "1~strip~1~1~Strip One~AA", "2~eq~0~1~Second EQ~BB"]
         u.on_midi(sx(0x38, 0x51, s, *T("|".join(rows))))
-        u.on_midi(sx(0x38, 0x52, s, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|26~300~-12.0 dB~Gate Range|25~200~-22.0 dB~Gate Threshold|23~150~-88.8 ms~Gate Release|b20~1")))
+        u.on_midi(sx(0x38, 0x52, s, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|26~300~-12.0 dB~Gate Range|25~200~-22.0 dB~Gate Threshold|23~150~-88.8 ms~Gate Release|b20~1|b21~0")))
     u.on_midi(sx(0x38, 0x55, 0, 1))
 
 
@@ -263,9 +263,9 @@ def test_one_colour_for_on_power_and_picked():
 
 def test_lit_keys_glow_and_the_others_do_not():
     go("mixer.html")
-    wait("switches", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".hk:not(.on) i").count() > 0)
+    wait("switches", lambda: PAGE.locator(".sw.on i").count() > 0 and PAGE.locator(".sw:not(.on) i").count() > 0)
     shadow = "e => getComputedStyle(e).boxShadow.split('rgb').length"
-    assert PAGE.locator(".sw.on i").first.evaluate(shadow) > PAGE.locator(".hk:not(.on) i").first.evaluate(shadow)
+    assert PAGE.locator(".sw.on i").first.evaluate(shadow) > PAGE.locator(".sw:not(.on) i").first.evaluate(shadow)
     u = build()["uf8"]
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0, 127, 0, 0xF7])
     for path in ("mapping.html#keys", "mapping.html#midicc"):
@@ -371,6 +371,135 @@ def test_the_screens_above_the_fader():
     PAGE.click("#mixOptions > summary")
     assert pick("screens", "top") == first
     PAGE.keyboard.press("Escape")
+
+
+def test_eq_graphs_can_be_hidden():
+    """Options > EQ graphs: on every strip or none, and the room goes to the EQ's knobs"""
+    state = "() => [document.querySelectorAll('.eqb .scope').length, Math.round(document.querySelector('.eqb .row').getBoundingClientRect().top - document.querySelector('.eqb').getBoundingClientRect().top)]"
+    PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    go("mixer.html")
+    wait("graphs", lambda: PAGE.evaluate(state)[0] == 8)
+    first = PAGE.evaluate(state)
+    PAGE.click("#mixOptions > summary")
+    PAGE.click('[data-opt="eqg"][data-val="hide"]')
+    go("mixer.html")
+    wait("none", lambda: PAGE.locator(".strip").count() == 8 and PAGE.evaluate(state)[0] == 0)
+    assert PAGE.evaluate(state)[1] < first[1] - 40, (first, PAGE.evaluate(state))
+    PAGE.click("#mixOptions > summary")
+    PAGE.click('[data-opt="eqg"][data-val="show"]')
+    assert PAGE.evaluate(state) == first
+    PAGE.keyboard.press("Escape")
+
+
+def test_inserts_go_round_three_views():
+    """I: the slot boxes, every slot in a list, the heading alone, and round again; the button says Inserts"""
+    PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    go("mixer.html")
+    wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+    b = PAGE.locator('#bar [data-foldall="ins"]')
+    assert b.inner_text().split() == ["Inserts", "I"], b.inner_text()
+    def now():
+        n = PAGE.evaluate("() => { const s = document.querySelector('.sec.ins'); return [s.querySelectorAll('.boxes').length, s.querySelectorAll('.list').length, s.offsetHeight]; }")
+        return "boxes" if n[0] else "list" if n[1] else "bar" if n[2] == 28 else n
+    seen = [now()]
+    for press in (lambda: PAGE.keyboard.press("i"), b.click, lambda: PAGE.locator('.strip [data-foldall="ins"]').first.click(), lambda: PAGE.keyboard.press("i")):
+        press()
+        PAGE.wait_for_timeout(120)
+        seen.append(now())
+        assert b.get_attribute("aria-pressed") == str(seen[-1] != "bar").lower(), seen
+    assert seen == ["boxes", "list", "bar", "boxes", "list"], seen
+    go("mixer.html")                                               # remembered
+    wait("the list", lambda: PAGE.locator(".sec.ins .list").count() == 8)
+    PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
+    wait("boxes", lambda: now() == "boxes")
+
+
+def test_cubase_cs_has_its_own_bar():
+    """closed to start with, after the inserts or before them as the track has it; open: its controls, the UC1 told by
+    way of the selected track; closed: the plug-in shown before"""
+    u = build()["uf8"]
+    cube = "|".join("%d~400~1.0~C%d" % (k, k) for k in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 32, 33)) + "|b10~1|b40~0|b45~1"
+    order = """i => [...document.querySelectorAll('.strip')[i].children].map(e => e.matches('.lcdwrap') ? 'screen' : e.matches('.csb') ? 'cs' : e.matches('.cszone') ? 'cs controls' : e.matches('.ins') ? 'inserts' :
+      e.matches('.shut') ? 'bars' : e.matches('.izone') ? 'plug-in' : 'fader').join(' ')"""
+    def look(i): return PAGE.evaluate(order, i)
+    def bar(i): return PAGE.locator(".strip").nth(i).locator(".csb [data-cs]")
+    try:
+        PAGE.set_viewport_size({"width": 2400, "height": 1100})
+        u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        assert look(0) == "screen inserts plug-in cs fader" and look(1) == "screen cs inserts plug-in fader", (look(0), look(1))
+        assert "CS" not in PAGE.locator(".strip").first.locator(".ins .bhead").inner_text() and bar(0).inner_text() == "CUBASE CS"
+        pos = PAGE.evaluate("() => { const s = document.querySelector('.strip'); return [s.querySelector('.csb').getBoundingClientRect().bottom, s.querySelector('.foot').getBoundingClientRect().top]; }")
+        assert abs(pos[0] - pos[1]) <= 1, pos                       # always in sight, whatever is scrolled above it
+        to_cubase.clear()
+        bar(0).click()
+        wait("asked", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 0]])
+        assert [m[5:7] for m in sent(0x1F)] == [[0, 12]], sent(0x1F)   # the track selected too
+        for s in (0, 1):
+            u.on_midi(sx(0x38, 0x52, s, 0, *T(cube)))
+        wait("open", lambda: look(0) == "screen inserts bars cs cs controls fader" and look(1) == "screen cs cs controls inserts bars fader")
+        z = PAGE.locator(".strip").first
+        assert z.locator(".cszone .knob").count() == 15 and "Strip One" in z.locator(".ins").inner_text() and z.locator(".lcd .zone").inner_text() == "Cubase CS"
+        for close in (lambda: bar(0).click(), lambda: z.locator(".shut [data-cs]").first.click(), lambda: z.locator('.ins [data-slot="1"]').click()):
+            to_cubase.clear()
+            close()
+            wait("back to slot 1", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 1, 0]])
+        # DYNAMICS and EQ come back as they were: DYNAMICS folded, and the EQ, whose IN is off, opened by hand
+        plug = "28~450~-12.0 dB~Comp Threshold|2~500~0.0 dB~HF Gain|b22~1|b10~0"
+        folds = "() => ['dynb', 'eqb'].map(c => document.querySelector('.strip .' + c).classList.contains('folded'))"
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(plug)))
+        wait("the EQ folds by itself", lambda: look(0).startswith("screen inserts plug-in") and PAGE.evaluate(folds) == [False, True])
+        z.locator('[data-fold="eq"]').click()
+        PAGE.keyboard.press("d")
+        wait("as set", lambda: PAGE.evaluate(folds) == [True, False])
+        u.on_midi(sx(0x38, 0x52, 0, 0, *T(cube)))
+        wait("bars", lambda: z.locator(".shut .bhead").count() == 2 and z.locator(".dynb, .eqb").count() == 0)
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(plug)))
+        wait("as they were", lambda: z.locator(".dynb").count() == 1 and PAGE.evaluate(folds) == [True, False])
+        PAGE.keyboard.press("d")
+        u.on_midi(sx(0x38, 0x52, 0, 0, *T(cube)))
+        wait("open again", lambda: z.locator(".cszone").count() == 1)
+        PAGE.click("#mixOptions > summary")
+        to_cubase.clear()
+        PAGE.click('[data-opt="cs"][data-val="hide"]')             # hidden: none stays open
+        wait("both closed", lambda: sorted(m[5:8] for m in sent(0x1D)) == [[0, 1, 0], [1, 1, 0]])
+        world()
+        wait("gone", lambda: PAGE.locator(".csb").count() == 0 and look(0) == "screen inserts plug-in fader")
+        PAGE.click('[data-opt="cs"][data-val="show"]')
+        wait("back", lambda: PAGE.locator(".csb").count() == 8)
+        PAGE.keyboard.press("Escape")
+    finally:
+        world()
+
+
+def test_the_bar_below_the_mixer():
+    """Options > Top bar: at the foot of the window, its menus opening upwards and all in sight; the other pages keep theirs on top"""
+    where = "() => ['bar', 'mixer'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })"
+    for w, h in ((2400, 1100), (1240, 820)):
+        PAGE.set_viewport_size({"width": w, "height": h})
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        top = PAGE.evaluate(where)
+        assert top[0][0] == 0 and abs(top[1][0] - top[0][1]) <= 1 and top[1][1] == h - PAGE.evaluate("() => { const n = document.getElementById('notices'); return n ? n.offsetHeight : 0; }"), top
+        def options():
+            if PAGE.locator("#moreMenu #mixOptions").count():
+                PAGE.click("#moreMenu > summary")
+            PAGE.click("#mixOptions > summary")
+        options()
+        PAGE.click('[data-opt="bar"][data-val="bottom"]')
+        low = PAGE.evaluate(where)
+        assert low[1][0] == 0 and abs(low[0][0] - low[1][1]) <= 1 and low[0][1] == top[1][1], (top, low)
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        assert PAGE.evaluate(where) == low
+        options()
+        box = PAGE.evaluate("() => { const e = document.querySelector('#moreMenu[open] .menu') || document.querySelector('#mixOptions .pop'), r = e.getBoundingClientRect(); return [r.top, r.bottom, document.getElementById('bar').getBoundingClientRect().top]; }")
+        assert box[0] >= 0 and box[1] <= box[2] + 6, box
+        PAGE.screenshot(path="/tmp/sess/low%d.png" % w)
+        PAGE.click('[data-opt="bar"][data-val="top"]')
+        assert PAGE.evaluate(where) == top
+    PAGE.set_viewport_size({"width": 1900, "height": 1100})
 
 
 def test_the_knobs_scroll_to_the_end_beside_a_short_strip():
@@ -528,7 +657,7 @@ def test_values_show_their_unit_in_the_box():
                 got = PAGE.evaluate("k => [...document.querySelector('.strip [data-knob=\"' + k + '\"]').closest('.cell').querySelector('.vw').children].map(e => e.textContent).join('|')", k)
                 assert got == want, (k, got, want)
             assert not PAGE.evaluate(CLASH), (wide, PAGE.evaluate(CLASH))
-            bars = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.bhead')].map(h => { const r = h.getBoundingClientRect(), b = h.querySelector('b').getBoundingClientRect();
+            bars = PAGE.evaluate("""() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.ins .bhead, .izone .bhead')].map(h => { const r = h.getBoundingClientRect(), b = h.querySelector('b').getBoundingClientRect();
               return [b.top - r.top, r.bottom - b.bottom, h.nextElementSibling.getBoundingClientRect().top - r.bottom, r.width]; })""")
             assert len(bars) == 3, bars
             for top, under, gap, w in bars:

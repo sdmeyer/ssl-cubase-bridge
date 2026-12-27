@@ -193,5 +193,11 @@ midiInput.mOnSysex = function (activeDevice, message) {
         // the UF8 opened insert slot N (relayed by the bridge): follow it
         focusSlot = message[5]
         if (gMapping) refresh(activeDevice, gMapping)
+    } else if (cmd === 0x28 && message.length >= 7) {
+        // the app's Mixer opened (1) or closed (0) the selected track's Cubase CS
+        var held = message[5] === 1
+        if (held === cubeHeld) return
+        cubeHeld = held
+        if (gMapping) refresh(activeDevice, gMapping)
     }
 }

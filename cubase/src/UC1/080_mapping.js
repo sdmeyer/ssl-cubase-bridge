@@ -7,6 +7,7 @@ var area = page.makeSubPageArea('Mode')
 var subSSL = area.makeSubPage('SSL plug-in')
 var subCubase = area.makeSubPage('Cubase channel')
 var mode = 'SSL'
+var cubeHeld = false        // the app's Mixer has the selected track's Cubase CS open: the knobs stay on Cubase's channel
 var gMapping = null
 var fine = false
 var lastTurn = { k: -1, t: 0 }
