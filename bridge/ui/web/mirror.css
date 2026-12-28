@@ -290,5 +290,5 @@ body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
 .kswatch:focus-within { outline: 2px solid var(--pick); outline-offset: 2px; }
 .colrow > span:last-child { display: inline-flex; align-items: center; gap: 10px; }
 .colrow .kswatch { width: 46px; height: 20px; border-radius: 5px; }
-.obody .colrow { min-height: 26px; } .obody .colrow + .colrow { margin-top: 4px; }
+.obody .colrow { min-height: 25px; } .obody .colrow + .colrow { margin-top: 3px; }
 .obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled, .krole button:disabled { visibility: hidden; }      /* Default: only once there's something to go back from */

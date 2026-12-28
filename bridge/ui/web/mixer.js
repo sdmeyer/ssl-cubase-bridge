@@ -138,7 +138,7 @@
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', sharing the window;
   // drawCol: the EQ and filter graphs and the transport's clock, here only: 'yellow' as on the UF1's screen, 'amber' as a lit key, 'green' as the meters
-  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on', plate: 'gray' };
+  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on', plate: 'gray', finish: 'smooth' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   function option(o) { return view[o] || CHOICE[o]; }
   function low() { return option('screens') === 'low' && shows('scr'); }
@@ -154,6 +154,8 @@
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
     ['dark', 'gray', 'light'].forEach(function (c) { stripsEl.classList.toggle('plate-' + c, option('plate') === c); });      // the fader area's ground
+    var finish = option('finish');                               // finish.css: painted, then a panel for each function, then in color
+    stripsEl.classList.toggle('paint', finish !== 'smooth'); stripsEl.classList.toggle('panels', finish === 'panels' || finish === 'color'); stripsEl.classList.toggle('tinted', finish === 'color');
     ['amber', 'green'].forEach(function (c) { document.body.classList.toggle('draw-' + c, option('drawCol') === c); });      // the graphs and the clock
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
@@ -383,7 +385,7 @@
       else out.push({ label: r[0], colour: r[1], items: html, knobs: knobs });
     });
     return out.map(function (r) {
-      return '<div class="row' + (/^(comp|gate)$/.test(r.colour) || r.label === 'MORE' || !r.label || r.side ? '' : ' inl') + '">' +
+      return '<div class="row fn-' + (r.colour || 'none') + (/^(comp|gate)$/.test(r.colour) || r.label === 'MORE' || !r.label || r.side ? '' : ' inl') + '">' +
         (r.label ? '<div class="rlab"><i' + (DOT[r.colour] === '#17181a' ? ' class="dk"' : '') + ' style="background:' + DOT[r.colour] + '"></i>' + esc(r.label) + (leds && /^(comp|gate)$/.test(r.colour) ? ledLine(r.colour, leds === 'blank') : '') + '</div>' : '') +
         '<div class="rgrp' + (r.side ? ' side' : '') + '">' + r.items + '</div></div>';
     }).join('');

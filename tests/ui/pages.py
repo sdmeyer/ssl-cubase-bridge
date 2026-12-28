@@ -594,7 +594,7 @@ def test_every_part_can_be_switched_off():
     open_options()
     PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = false; })")      # as it opens
     r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
-      return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight - b.clientHeight < 90 && b.classList.contains('more') === b.scrollHeight - b.clientHeight > 4]; }""")
+      return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight - b.clientHeight < 130 && b.classList.contains('more') === b.scrollHeight - b.clientHeight > 4]; }""")
     assert r == [True, 320, 0, True, True], (r, PAGE.evaluate("() => { const b = document.querySelector('.obody'); return [b.scrollHeight, b.clientHeight]; }"))                       # beside the strips, nearly all of it in sight, a fade where there's more
     for k in off:
         PAGE.click('[data-show="%s"]' % k)
@@ -978,7 +978,7 @@ def test_no_purple_is_written_into_a_rule():
     """a purple in the pages' own rules is the accent's, by its name (but CYCLE, which is purple on the UF1)"""
     import colorsys
     web = os.path.join(ROOT, "bridge", "ui", "web")
-    for f in ("mirror.css", "mapping.css", "mixer.css"):
+    for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css"):
         for line in open(os.path.join(web, f), encoding="utf-8"):
             if "--sel: #7340d8" in line or "CYCLE" in line:
                 continue
@@ -1424,6 +1424,33 @@ def test_the_fader_area_is_a_plate_of_its_own():
     lines = PAGE.evaluate("() => [...document.querySelectorAll('.obody > b, .obody > div > b:first-child')].map(b => parseFloat(getComputedStyle(b).borderTopWidth))")
     assert lines[0] == 0 and len(lines) >= 5 and all(lines[1:]), lines
     PAGE.click('[data-opt="plate"][data-val="gray"]')
+
+
+def test_the_finish_changes_no_size():
+    """Options > Finish: smooth to start with; paint, panels and color look different, but every part of a strip stays where it was"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1300})
+    boxes = """() => [...document.querySelectorAll('.strip:nth-child(-n+3) :is(.bhead, .row, .cell, .knob, .vw, .foot, .fcap)')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' ')"""
+    look = """() => { const r = document.querySelector('.strip .row'), a = r && getComputedStyle(r, '::after');
+      return [getComputedStyle(document.querySelector('.strip')).backgroundImage.includes('grain.png'), !!a && a.content !== 'none', a ? a.backgroundColor + a.backgroundImage : '']; }"""
+    try:
+        for width in ("normal", "narrow"):
+            mixer(); open_options()
+            PAGE.click('[data-opt="width"][data-val="%s"]' % width)
+            assert width == "narrow" or PAGE.locator('[data-opt="finish"].on').get_attribute("data-val") == "smooth"
+            PAGE.click('[data-opt="finish"][data-val="smooth"]')
+            was, seen = PAGE.evaluate(boxes), []
+            assert len(was) > 200
+            for f in ("smooth", "paint", "panels", "color"):
+                PAGE.click('[data-opt="finish"][data-val="%s"]' % f)
+                assert PAGE.evaluate(boxes) == was, (width, f)
+                seen.append(PAGE.evaluate(look))
+            assert [x[0] for x in seen] == [False, True, True, True], seen
+            if width == "normal":
+                assert [x[1] for x in seen] == [False, False, True, True], seen
+            r = PAGE.evaluate("() => fetch('grain.png').then(r => [r.status, r.headers.get('content-type')])")
+            assert r == [200, "image/png"], r
+    finally:
+        PAGE.click('[data-opt="finish"][data-val="smooth"]'); PAGE.click('[data-opt="width"][data-val="normal"]')
 
 
 def test_section_icons():

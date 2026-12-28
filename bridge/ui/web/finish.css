@@ -1,0 +1,30 @@
+/* The mixer's finish (Options > Layout > Finish), over mixer.css. Paint: a fine grain and longer, softer shadows. Panels: each
+   function on a panel of its own, with a thin light edge and one corner cut. Color: the panels in muted colors, and ribbed
+   knobs. Nothing here changes a size, so a strip holds the same in each. */
+#strips.paint { --grain: url(grain.png) 0 0 / 80px; }
+.paint .strip { background: var(--grain), linear-gradient(180deg, #3b3e45, #2b2d32); }
+.paint .bhead { background: var(--grain), linear-gradient(180deg, #666a74, #4a4d55); }
+.paint .lcdwrap, .paint .route { background: var(--grain), #31333a; }
+.paint .foot { background: var(--grain), linear-gradient(170deg, var(--p1), var(--p2) 42%, var(--p3)); }
+.paint .knob > div::before { box-shadow: 0 4px 5px rgba(0,0,0,.55), 2px 7px 8px rgba(0,0,0,.35), 0 0 0 .75px #0c0d0e; }
+.paint .track .fcap { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 5px 6px rgba(0,0,0,.5), 3px 10px 12px rgba(0,0,0,.35); }
+
+/* a panel reaches out of its row into the space around it */
+.panels .brows > .row, .panels :is(.ritems.two, .brows > .tk) { position: relative; isolation: isolate; }
+.panels .brows > .row::before, .panels :is(.ritems.two, .brows > .tk)::before, .panels .brows > .row::after, .panels :is(.ritems.two, .brows > .tk)::after { content: ""; position: absolute; inset: -3px -4px; z-index: -2; pointer-events: none;
+  background: rgba(255,255,255,.22); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); border-radius: 4px; }
+.panels .brows > .row::after, .panels :is(.ritems.two, .brows > .tk)::after { inset: -2px -3px; z-index: -1; border-radius: 3px; background: var(--grain), linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.08)), var(--pan, #44474d); }
+.slim .ritems.two::before { left: -3px; right: -3px; } .slim .ritems.two::after { left: -2px; right: -2px; }      /* (a narrow strip) */
+.panels .brows > .tk::before { left: -3px; right: -3px; } .panels .brows > .tk::after { left: -2px; right: -2px; }
+.panels .dynb .tk { --pan: #4a4b50; } .panels .eqb .tk { --pan: #3b4f63; }
+.panels .cell .l, .panels .rlab { color: #e6e7ea; }
+.panels .fn-comp { --pan: #4a4b50; } .panels .fn-gate { --pan: #3b3d43; }
+.panels .fn-hf, .panels .fn-lmf { --pan: #474a51; } .panels .fn-hmf, .panels .fn-lf { --pan: #3b4f63; }
+.panels .none .brows > *::before, .panels .none .brows > *::after { opacity: .3; }
+.panels .vca .brows > *::before, .panels .vca .brows > *::after, .panels .ritems.two:has(.znote)::before, .panels .ritems.two:has(.znote)::after { display: none; }
+
+.tinted { --pan: #53565d; }
+.tinted .brows > .row::before, .tinted :is(.ritems.two, .brows > .tk)::before { background: rgba(255,255,255,.32); }
+.tinted :is(.fn-comp, .dynb .tk) { --pan: #625e55; } .tinted .fn-gate { --pan: #484b52; }
+.tinted .fn-hf, .tinted .fn-lmf { --pan: #53575f; } .tinted :is(.fn-hmf, .fn-lf, .eqb .tk) { --pan: #41637c; }
+.tinted .knob > div::before { background: repeating-conic-gradient(rgba(0,0,0,.3) 0deg 7deg, rgba(255,255,255,.14) 7deg 15deg), linear-gradient(180deg, #a3a7ae, #55585f); }

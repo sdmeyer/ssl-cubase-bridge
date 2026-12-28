@@ -6,6 +6,7 @@
 <title>SSL Bridge · Mixer</title>
 <link rel="stylesheet" href="mirror.css">
 <link rel="stylesheet" href="mixer.css">
+<link rel="stylesheet" href="finish.css">
 <link rel="icon" href="data:,">
 </head>
 <body class="mixer">
@@ -44,6 +45,9 @@
       <b>Strips</b>
       <div class="many" role="group" aria-label="Strips"><button type="button" data-show="scr">Screens</button><button type="button" data-show="rt" title="Where the track comes from and goes; inserts and Cubase CS in Cubase’s order; filters, EQ and dynamics in the plug-in’s">Routing</button><button type="button" data-show="ins">Inserts</button><button type="button" data-show="pre">Pre</button><button type="button" data-show="flt">Filters</button><button type="button" data-show="dyn">Dynamics</button><button type="button" data-show="eq">EQ</button><button type="button" data-show="eqg">EQ graph</button><button type="button" data-show="cs">Cubase CS</button><button type="button" data-show="snd">Sends</button><button type="button" data-show="cue" title="Cue sends: the Control Room’s cue mixes">Cues</button><button type="button" data-show="pan">Pan</button><button type="button" data-show="fader">Faders</button><button type="button" data-show="name" title="The track’s color and name">Names</button></div>
       <div class="line" role="group" aria-label="Auto-show sends" title="On: the sends show while the UF8 is in send mode (PLUGIN off), and open then. Off: always"><span>Auto-show sends</span><span class="pick2"><button type="button" data-show="sndAuto" data-is="0">Off</button><button type="button" data-show="sndAuto" data-is="1">On</button></span></div>
+      <b>Finish</b>
+      <div class="many four" role="group" aria-label="Finish" title="Smooth; painted metal; a panel for each function; the panels in color"><button type="button" data-opt="finish" data-val="smooth">Smooth</button><button type="button" data-opt="finish" data-val="paint">Paint</button><button type="button" data-opt="finish" data-val="panels">Panels</button><button type="button" data-opt="finish" data-val="color">Color</button></div>
+      <div class="line" role="group" aria-label="Fader area" title="What the pan, the keys and the fader sit on"><span>Fader area</span><span class="pick2"><button type="button" data-opt="plate" data-val="dark">Dark</button><button type="button" data-opt="plate" data-val="gray">Gray</button><button type="button" data-opt="plate" data-val="light">Light</button></span></div>
       <b>Gain reduction</b>
       <div class="many four" role="group" aria-label="Gain reduction"><button type="button" data-grshow="screen" title="The dots on the strip’s screen">Screen</button><button type="button" data-grshow="vu" title="The VU meter in DYNAMICS">VU</button><button type="button" data-grshow="leds" title="The compressor and gate LEDs in DYNAMICS">LEDs</button><button type="button" data-grshow="fader" title="The bar beside the fader">Fader</button></div>
       <b>Meters and graphs</b>
@@ -58,7 +62,6 @@
       <b>Layout</b>
       <div class="line" role="group" aria-label="Strip width" title="Narrow: graphs, lights and levels; the knobs are on the selected track’s strip"><span>Strip width</span><span class="pick2"><button type="button" data-opt="width" data-val="narrow">Narrow</button><button type="button" data-opt="width" data-val="normal">Normal</button><button type="button" data-opt="width" data-val="wide">Wide</button></span></div>
       <div class="line" id="selFull" role="group" aria-label="Selected track in full" title="In Narrow, the selected track’s strip at its normal width with all its knobs"><span>Selected in full</span><span class="pick2"><button type="button" data-opt="selFull" data-val="off">Off</button><button type="button" data-opt="selFull" data-val="on">On</button></span></div>
-      <div class="line" role="group" aria-label="Fader area" title="What the pan, the keys and the fader sit on"><span>Fader area</span><span class="pick2"><button type="button" data-opt="plate" data-val="dark">Dark</button><button type="button" data-opt="plate" data-val="gray">Gray</button><button type="button" data-opt="plate" data-val="light">Light</button></span></div>
       <div class="line" role="group" aria-label="Screens" title="At the top of the strips, or down over the fader"><span>Screens</span><span class="pick2"><button type="button" data-opt="screens" data-val="top">Top</button><button type="button" data-opt="screens" data-val="low">Bottom</button></span></div>
       <div class="line" role="group" aria-label="Names" title="Over the fader, or under it"><span>Names</span><span class="pick2"><button type="button" data-opt="names" data-val="above">Top</button><button type="button" data-opt="names" data-val="below">Bottom</button></span></div>
       <b>Menu bar</b>

@@ -742,7 +742,7 @@ class _Handler(httpsec.Handler):
                 self._send(404, "text/plain", b"not found")
                 return
             ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript",
-                     "css": "text/css", "svg": "image/svg+xml", "woff2": "font/woff2"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
+                     "css": "text/css", "svg": "image/svg+xml", "png": "image/png", "woff2": "font/woff2"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
             with open(full, "rb") as fh:
                 self._send(200, ctype, fh.read())
 

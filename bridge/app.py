@@ -689,7 +689,7 @@ class Handler(httpsec.Handler):
                 self.send_error(404)
                 return
             ctype = {"html": "text/html; charset=utf-8", "js": "text/javascript",
-                     "css": "text/css", "woff2": "font/woff2", "txt": "text/plain; charset=utf-8"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
+                     "css": "text/css", "png": "image/png", "woff2": "font/woff2", "txt": "text/plain; charset=utf-8"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
             with open(full, "rb") as fh:
                 body = fh.read()
             self.send_response(200)

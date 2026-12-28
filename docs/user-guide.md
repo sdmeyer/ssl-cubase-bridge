@@ -298,7 +298,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
   switch **Auto-show sends** off to have them always, or **Sends** off for never. The icon in the menu bar
   (key **S**), or their heading, folds them.
-- On a plate of its own (**Options > Layout > Fader area**: dark, gray or light): **pan** (its value is on the screen above), then as on the UF8
+- On a plate of its own (**Options > Finish > Fader area**: dark, gray or light): **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
   cut or select the track) with the dB
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
@@ -322,6 +322,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with:
     **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off keeps its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show
     sends**: see above.
+  - **Finish**: **Smooth**, **Paint** (a fine grain, softer shadows), **Panels** (each function on a painted panel of its own)
+    or **Color** (the panels in muted colors, ribbed knobs); and the **Fader area**, dark, gray or light.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
@@ -333,7 +335,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
-  - **Layout**: **strip width** and **selected in full** (above); the **fader area** dark, gray or light; the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
+  - **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
     the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
   - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window) and the
     **shortcut keys**, a small letter on each icon. Each icon's name, key and what a click does show under the pointer.

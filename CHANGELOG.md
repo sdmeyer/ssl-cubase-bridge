@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.66.0: **Finishes for the Mixer** (Options > **Finish**). **Smooth** is as it was. **Paint** gives the strips a fine grain and the
+  knobs and fader caps longer, softer shadows. **Panels** puts each function on a painted panel of its own with a thin light edge:
+  filters, compressor, gate, each EQ band, sends. **Color** is the same in muted colors, with ribbed knobs. None of them moves or
+  resizes anything. **Fader area** is there too now.
 - v0.65.0: **The Mixer's parts stand apart.** Strips are panels in a darker gutter, with a lit edge; screens, meters, graphs and
   values are sunk into them; headings cast a shadow; and the fader area is a plate of its own, **dark, gray or light** (Options >
   Layout > **Fader area**). **Spill is quicker**: with the MixConsole closed it is opened first, instead of after a try that can't
