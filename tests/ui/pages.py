@@ -415,6 +415,40 @@ def test_gain_reduction_leds_light_from_the_bottom():
         sslcore.get = keep
 
 
+def test_meters_glide():
+    """level and gain reduction move on every frame between the bridge's updates, up fast and down slower, get there, and
+    stay when the strip is drawn again"""
+    u = build()["uf8"]
+    look = """() => { const s = document.querySelector('.strip'), t = getComputedStyle(s.querySelector('.grm i')).transform; return [[...s.querySelectorAll('.mtr .col')[0].children].reduce((n, e) => { const c = getComputedStyle(e).backgroundColor; return n + (c === 'rgb(22, 23, 24)' ? 0 : 1); }, 0), t === 'none' ? 1 : +t.split(',')[3]]; }"""
+    watch = "async n => { const look = " + look + ", out = []; for (let i = 0; i < n; i++) { await new Promise(requestAnimationFrame); out.push(look()); } return out; }"
+    # (the page's own stream is kept, its levels are set here)
+    PAGE.add_init_script("""(() => { const E = window.EventSource; window.EventSource = function (u) { const e = new E(u), me = this; this.close = () => e.close();
+      window.__put = (lv, gr) => { window.__lv = [lv, gr]; if (window.__last) me.onmessage({ data: window.__last }); };
+      e.onmessage = ev => { const s = JSON.parse(ev.data); window.__last = ev.data; send(s); }; const send = s => { if (window.__lv && s.mixer) { s.mixer.strips[0].level = window.__lv[0]; s.mixer.strips[0].gr = { comp: window.__lv[1], gate: 0 }; } real({ data: JSON.stringify(s) }); };
+      let real = () => {}; Object.defineProperty(this, 'onmessage', { set: f => { real = f; }, get: () => ev => send(JSON.parse(ev.data)) }); e.onerror = x => me.onerror && me.onerror(x); }; })()""") if not PAGE.evaluate("() => !!window.__put") else None
+    try:
+        mixer(sndAuto=True)
+        PAGE.evaluate("() => { const v = JSON.parse(localStorage.getItem('mixer.view')); v.grOff = { fader: false }; localStorage.setItem('mixer.view', JSON.stringify(v)); }")
+        go("mixer.html")
+        wait("the stream", lambda: PAGE.evaluate("() => !!window.__last"))
+        PAGE.evaluate("() => __put(-60, 0)")
+        wait("still", lambda: PAGE.evaluate(look) == [0, 0])
+        PAGE.evaluate("() => __put(-10, 10)")
+        up = PAGE.evaluate(watch, 40)
+        assert len({r[1] for r in up}) >= 5 and len({r[0] for r in up}) >= 4 and up == sorted(up), up
+        wait("there", lambda: PAGE.evaluate(look) == [20, 0.5])
+        u.on_midi(sx(0x38, 0x50, 0, 0, 80, 0, *T("-9.0")))          # the fader moves: the strip is drawn again
+        PAGE.wait_for_timeout(300)
+        assert PAGE.evaluate(look) == [20, 0.5]
+        PAGE.evaluate("() => __put(-60, 0)")
+        down = PAGE.evaluate(watch, 90)
+        assert len({r[1] for r in down}) > len({r[1] for r in up}) and down == sorted(down, reverse=True), down
+        wait("dark", lambda: PAGE.evaluate(look) == [0, 0])
+    finally:
+        PAGE.evaluate("() => { window.__lv = null; localStorage.clear(); }")
+        build()
+
+
 def test_gain_reduction_in_any_mix_of_places():
     """Options > Gain reduction: all sixteen mixes, live, and DYNAMICS only as tall as what it shows"""
     from services import sslcore
@@ -431,6 +465,12 @@ def test_gain_reduction_in_any_mix_of_places():
         PAGE.set_viewport_size({"width": 2400, "height": 1100})
         go("mixer.html")
         wait("live", lambda: PAGE.evaluate(look)["comp"] == 3)
+        # the screen: a level meter of 16 bars, one over the other, and dots in the colors of the LEDs
+        uf8 = PAGE.evaluate("""() => { const z = document.querySelector('.strip'), c = q => { const e = z.querySelector(q); return e && getComputedStyle(e).backgroundColor; };
+          const bars = [...z.querySelector('.meters > div').children].map(e => e.getBoundingClientRect()); z.querySelector('.meters i').className = 'on';
+          return { n: bars.length, up: bars.every((b, i) => !i || b.bottom <= bars[i - 1].top), wide: bars.every(b => b.width >= 5 && b.height >= 1.5),
+                   lit: c('.meters i.on'), comp: c('[data-dots=comp] i.on'), gate: c('[data-dots=gate] i.on') }; }""")
+        assert uf8 == {"n": 16, "up": True, "wide": True, "lit": "rgb(240, 138, 28)", "comp": "rgb(255, 154, 46)", "gate": "rgb(61, 220, 95)"}, uf8
         open_options()
         now = set(places)
         for n in range(16):

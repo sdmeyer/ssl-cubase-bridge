@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.71.1: **The level meters on the Mixer's screens work again**: since v0.68.0 their bars were squeezed until nothing showed. The
+  **gain-reduction dots** beside them (Options > Show > Gain reduction > Screen) are in the colors of the LEDs in DYNAMICS: the
+  compressor's amber, then red, the gate's green. **Meters move smoothly**: level and gain reduction glide on every frame of the screen
+  instead of jumping about 15 times a second, up fast and down slower, and the LED ladder's top segment fades in and out.
 - v0.71.0: **One section open** (Mixer: Options > Show, off to start with) keeps one part of the strips open at a time: opening Pre, Filters,
   Dynamics, EQ, Cubase CS, Sends or Cues folds the others. The inserts, routing, screens and faders stay as they are. **Lit keys on the
   drawn controllers glow softly**: the light is wider, fades out without an edge and leans up and to the left.

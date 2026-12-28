@@ -853,7 +853,7 @@
     var screen = !screensOn() ? '' : '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
       (thin ? '' : '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>') +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
-      '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
+      '<div class="mid"><div class="meters"><div class="lvl" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="lvl" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
       (grOn('screen') && !thin ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + (isVca(m) ? '' : esc(pan)) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
@@ -881,33 +881,59 @@
     var c = Look.rgbOf(meterOn);           // the step before red: yellow, or orange over a yellow or an amber of yours
     return c[0] > 150 && c[1] > c[0] * 0.45 && c[2] < c[1] * 0.75 ? '#f2702c' : '#e0b030';
   }
+  // The bridge sends levels about 15 times a second. A meter glides from one to the next on every frame of the screen:
+  // up fast, down slower. An LED is dimmer while the level is only partway through it, so the ladder doesn't jump
+  var UP = 40, DOWN = 130, STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, gliding = 0, frameAt = 0;
   function meters(el, m) {
-    var lv = Math.max(0, Math.min(1, (m.level + 60) / 60));
-    el.querySelectorAll('.seg').forEach(function (s) {
-      var n = Math.round(lv * 16), c = s.children;
-      for (var k = 0; k < c.length; k++) c[k].className = k < n ? 'on' : '';
+    var g = m.gr || {}, bus = Math.max(0, Math.min(20, grOf(m, 'bus')));
+    el._to = { lv: Math.max(0, Math.min(1, (m.level + 60) / 60)), comp: g.comp != null ? g.comp : g.bus || 0, gate: g.gate || 0, bus: bus };
+    if (!el._at || el._who !== m.name || STILL) { el._who = m.name; el._at = Object.assign({}, el._to); }
+    el._mt = null;                                 // (parts of it may be new)
+    paintMeters(el);
+    if (!gliding && moving(el)) { frameAt = performance.now(); gliding = requestAnimationFrame(glide); }
+  }
+  function moving(el) { return el._to && Object.keys(el._to).some(function (k) { return el._at[k] !== el._to[k]; }); }
+  function glide(now) {
+    var dt = Math.min(100, Math.max(0, now - frameAt)), up = 1 - Math.exp(-dt / UP), down = 1 - Math.exp(-dt / DOWN), more = false;
+    frameAt = now;
+    built.forEach(function (el) {
+      if (!el || !moving(el)) return;
+      Object.keys(el._to).forEach(function (k) {
+        var to = el._to[k], d = to - el._at[k];
+        el._at[k] = Math.abs(d) < (k === 'lv' ? 0.002 : 0.05) ? to : el._at[k] + d * (d > 0 ? up : down);
+      });
+      paintMeters(el); more = more || moving(el);
     });
-    el.querySelectorAll('.mtr .col').forEach(function (s, j) {
-      var n = Math.round(lv * 24) - j, c = s.children;
-      if (c[0].nodeName === 'B') { c[0].style.transform = 'scaleY(' + lv.toFixed(3) + ')'; return; }
-      for (var k = 0; k < c.length; k++) c[k].style.background = k < n ? lvColour(k, 24) : '#161718';
+    gliding = more ? requestAnimationFrame(glide) : 0;
+  }
+  var DARK = [22, 23, 24];
+  function paintMeters(el) {
+    var at = el._at, q = el._mt = el._mt || {
+      seg: el.querySelectorAll('.lvl'), col: el.querySelectorAll('.mtr .col'), comp: el.querySelector('[data-dots="comp"]'), gate: el.querySelector('[data-dots="gate"]'),
+      grm: el.querySelector('[data-grm]'), led: el.querySelectorAll('[data-gr]'), needle: el.querySelector('.needle') };
+    function once(e, v, set) { v += '|' + (el._drawn || 0); if (e._v !== v) { e._v = v; set(e, v.slice(0, v.lastIndexOf('|'))); } }      // only what changed is touched
+    q.seg.forEach(function (s) {
+      var n = Math.round(at.lv * 16);
+      for (var k = 0; k < s.children.length; k++) once(s.children[k], k < n ? 'on' : '', function (e, v) { e.className = v; });
+    });
+    q.col.forEach(function (s, j) {
+      var c = s.children;
+      if (c[0].nodeName === 'B') { once(c[0], 'scaleY(' + at.lv.toFixed(4) + ')', function (e, v) { e.style.transform = v; }); return; }
+      for (var k = 0; k < c.length; k++) {
+        var part = Math.round(Math.max(0, Math.min(1, at.lv * 24 - j - k)) * 10) / 10;
+        once(c[k], part + meterOn, function (e) { e.style.background = !part ? '#161718' : part === 1 ? lvColour(k, 24) : Look.hexOf(Look.mix(DARK, Look.rgbOf(lvColour(k, 24)), part)); });
+      }
     });
     ['comp', 'gate'].forEach(function (w) {
-      var d = el.querySelector('[data-dots="' + w + '"]'), db = m.gr ? (w === 'comp' ? (m.gr.comp != null ? m.gr.comp : m.gr.bus) : m.gr.gate) : 0;
-      if (!d) return;
-      var n = !db ? 0 : db < 1 ? 1 : db < 3 ? 2 : db < 6 ? 3 : db < 10 ? 4 : 5;
-      for (var k = 0; k < 5; k++) d.children[k].className = k < n ? 'on' : '';
+      var d = q[w], db = at[w], n = db < 0.1 ? 0 : db < 1 ? 1 : db < 3 ? 2 : db < 6 ? 3 : db < 10 ? 4 : 5;
+      if (d) for (var k = 0; k < 5; k++) once(d.children[k], k < n ? 'on' : '', function (e, v) { e.className = v; });
     });
-    var g = el.querySelector('[data-grm]');
-    if (g) g.style.height = (Math.max(0, Math.min(20, grOf(m, 'bus'))) / 20 * 98).toFixed(1) + '%';
-    el.querySelectorAll('[data-gr]').forEach(function (d) {      // each LED comes up over the step below it
+    if (q.grm) once(q.grm, 'scaleY(' + (at.bus / 20).toFixed(4) + ')', function (e, v) { e.style.transform = v; });
+    q.led.forEach(function (d) {                   // each LED comes up over the step below it
       var n = +d.getAttribute('data-db'), lo = GR_DB[n + 1] || 0;
-      var v = !m.gr ? 0 : d.getAttribute('data-gr') === 'gate' ? m.gr.gate || 0 : m.gr.comp != null ? m.gr.comp : m.gr.bus || 0;
-      var b = Math.max(0, Math.min(1, (v - lo) / (GR_DB[n] - lo))).toFixed(2);
-      if (d._b !== b || !d.style.length) { d._b = b; d.style.setProperty('--b', b); }
+      once(d, Math.max(0, Math.min(1, (at[d.getAttribute('data-gr')] - lo) / (GR_DB[n] - lo))).toFixed(2), function (e, v) { e.style.setProperty('--b', v); });
     });
-    var nd = el.querySelector('.needle');
-    if (nd) nd.setAttribute('transform', 'rotate(' + (40 - Math.max(0, Math.min(20, grOf(m, 'bus'))) * 4).toFixed(1) + ' ' + (nd.getAttribute('data-pivot') || '86 66') + ')');
+    if (q.needle) once(q.needle, 'rotate(' + (40 - at.bus * 4).toFixed(1) + ' ' + (q.needle.getAttribute('data-pivot') || '86 66') + ')', function (e, v) { e.setAttribute('transform', v); });
   }
 
   // ---------------------------------------------------------------- pending loads and removals
@@ -1065,6 +1091,7 @@
         curStrip = i;
         tmpl.innerHTML = stripHtml(i, mv, u, rows, plug);
         morphKids(built[i], tmpl);
+        built[i]._drawn = (built[i]._drawn || 0) + 1;      // its meters are bare again: painted whole (paintMeters)
       }
       meters(built[i], m);
     }

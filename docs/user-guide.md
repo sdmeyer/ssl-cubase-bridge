@@ -334,7 +334,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     icon, key or heading, folds the others. Inserts, Routing, Screens and Faders stay as they are. Cubase CS opens track by
     track, so on a strip where it's open the others are folded, and they come back when it closes. When send mode opens the sends,
     the section they replaced comes back with PLUGIN.
-  - **Gain reduction**, in any mix of four places (the VU and the LEDs to start with): the dots on the strip's **Screen**, the **VU** and the **LEDs** in
+  - **Gain reduction**, in any mix of four places (the VU and the LEDs to start with): the dots on the strip's **Screen** (compressor amber and red, gate green), the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).

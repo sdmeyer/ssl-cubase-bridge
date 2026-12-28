@@ -59,13 +59,16 @@ body.mixer { overflow: hidden; }
 .lcd .band i { font-style: normal; font-size: 9.5px; font-weight: 700; }
 .lcd .mid { flex: 1; display: flex; padding: 6px 6px 4px; gap: 4px; min-height: 0; }
 .lcd .meters { display: flex; gap: 3px; }
-.seg { display: flex; flex-direction: column-reverse; gap: 1px; width: 6px; }
-.seg i { flex: 1; background: #161718; }
-.seg i.on { background: #f08a1c; }
+.lvl { display: flex; flex-direction: column-reverse; gap: 1px; width: 6px; }
+.lvl i { flex: 1; background: #161718; }
+.lvl i.on { background: #f08a1c; }
 .grdots { display: flex; gap: 5px; align-items: flex-end; padding: 0 2px; }
 .grdots div { display: flex; flex-direction: column-reverse; gap: 3px; }
 .grdots i { width: 5px; height: 5px; border-radius: 50%; border: 1px solid #8a8d93; }
-.grdots i.on { background: #f4f4f4; box-shadow: 0 0 3px rgba(255,255,255,.7); }
+/* in the colors of the LEDs in DYNAMICS: the compressor's amber, then red; the gate's green */
+.grdots i.on { background: #ff9a2e; border-color: #ff9a2e; box-shadow: 0 0 3px rgba(255,154,46,.7); }
+.grdots i.on:nth-child(n + 4) { background: #ff4a3d; border-color: #ff4a3d; box-shadow: 0 0 3px rgba(255,74,61,.7); }
+.grdots [data-dots="gate"] i.on { background: #3ddc5f; border-color: #3ddc5f; box-shadow: 0 0 3px rgba(61,220,95,.7); }
 .lcd .right { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
 .lcd .name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lcd .ro { display: flex; align-items: baseline; gap: 3px; }
@@ -215,7 +218,7 @@ body.resizing, body.resizing * { cursor: ns-resize !important; user-select: none
 .mtr .col { width: 5px; display: flex; flex-direction: column-reverse; gap: 1px; }
 .mtr .col i { flex: 1; background: #161718; }
 .grm { width: 7px; background: #0b0c0d; border: 1px solid #2e3034; position: relative; }
-.grm i { position: absolute; left: 1px; right: 1px; top: 1px; background: #f0a030; }
+.grm i { position: absolute; inset: 1px; transform: scaleY(0); transform-origin: 50% 0; background: #f0a030; }
 .dbro { text-align: center; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; background: #0b0c0d;
   border: 1px solid #2e3034; border-radius: 3px; padding: 2px 0; white-space: nowrap; overflow: hidden; }
 .dbro small { font-size: 9px; font-weight: 500; color: #abafb7; }
@@ -341,7 +344,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .grled span { font-size: 9px; line-height: 9px; color: #c3c6cc; font-variant-numeric: tabular-nums; }
 .led { --b: 0; width: 8px; height: 8px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 28%, rgba(255,255,255,.4) 0, rgba(255,255,255,0) 32%), var(--off);
   box-shadow: 0 0 0 1px #0c0d0e, inset 0 -1px 1px rgba(0,0,0,.4); }
-.led::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: var(--b); transition: opacity 60ms linear;
+.led::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: var(--b);
   background: radial-gradient(circle at 50% 38%, #fff 0, var(--c) 58%); box-shadow: 0 0 3px var(--c), 0 0 6px var(--c); }
 .led.r { --c: #ff3a4a; --off: #3a1214; } .led.o { --c: #ffa23a; --off: #3a2410; } .led.g { --c: #3cf05a; --off: #12301a; }
 @media (prefers-reduced-motion: reduce) { .led::after { transition: none; } }
@@ -389,9 +392,8 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* plasma meters: a bar of glowing gas behind dark glass, brightest along its middle, one colour */
 .plasma .mtr { gap: 3px; padding: 1px 2px; background: #060607; }
 .plasma .mtr .col { display: block; position: relative; background: linear-gradient(90deg, #060607, var(--gas0) 50%, #060607); }
-.plasma .mtr .col b { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%; transition: transform 70ms linear;
+.plasma .mtr .col b { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%; will-change: transform;
   background: linear-gradient(90deg, var(--gas), var(--gas2) 50%, var(--gas)); box-shadow: 0 0 4px var(--gas); }
-@media (prefers-reduced-motion: reduce) { .plasma .mtr .col b { transition: none; } }
 /* the track's colour and name along the foot of the strip, or the top of the fader area; the fader
    keeps its length */
 .tname { display: none; }
@@ -518,7 +520,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .narrow .strip.slim { flex-basis: 86px; }
 .slim .lcdwrap { padding: 4px; } .slim .lcd { height: 82px; }
 .slim .band i { font-size: 9px; } .slim .lcd .mid { padding: 4px 3px 2px; gap: 2px; }
-.slim .meters { width: 10px; gap: 1px; } .slim .meters .seg { width: 4px; }
+.slim .meters { width: 10px; gap: 1px; } .slim .meters .lvl { width: 4px; }
 .slim .right { min-width: 0; } .slim .right .name { font-size: 9.5px; letter-spacing: -.03em; margin-left: -6px; max-width: calc(100% + 6px); line-height: 12px; max-height: 24px; white-space: normal; overflow: hidden; text-align: right; overflow-wrap: anywhere; }
 .slim .ro b { font-size: 11.5px; } .slim .ro span, .slim .lcd .low > div:first-child, .slim .dbro small { display: none; }
 .slim .route { padding: 5px 4px; } .slim .route .ends { padding: 4px 4px 3px; font-size: 10px; } .slim .route .ends span { display: none; }
