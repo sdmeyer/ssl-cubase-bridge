@@ -5,7 +5,7 @@
   function drawPicker() {
     var box = $('picker');
     box.innerHTML = '';
-    if (!pick || !cur) { box.appendChild(el('div', 'empty', sec === 'plugins' ? 'Click a UC1 control or an EQ band field to assign a parameter.'
+    if (!pick || !cur) { var none = el('div', 'empty'), qc = sec !== 'plugins' && cur && cur.map && cur.map.faders_qc; box.appendChild(none); none.appendChild(el('h3', '', qc ? 'Quick Controls' : 'Pick a control')); none.appendChild(el('div', '', sec === 'plugins' ? 'Click a UC1 control or an EQ band field to assign a parameter.'
                                                                                : cur && cur.map && cur.map.faders_qc
                                                                                ? 'The faders and V-Pots hold the track\u2019s Quick Controls (set them in Cubase\u2019s Quick Controls tab). Pick Parameters beside \u201cFaders hold\u201d to map this instrument\u2019s own; your map is kept.'
                                                                                : 'Click a soft key, V-Pot or fader to assign a parameter.')); return; }

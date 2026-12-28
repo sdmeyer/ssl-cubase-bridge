@@ -432,7 +432,7 @@ your own maps.
   the selected one; the arrow keys move between them.
 - The **label** is what the UF8 shows: up to 8 characters for faders and soft
   keys, 10 for V-Pots. It's filled in from the parameter's name; type your own.
-- Soft keys list the plug-in's On / Off switches (untick the box for all).
+- Soft keys list the plug-in's On / Off switches (turn the switch off for all).
   Parameters already used elsewhere show where (F2·1 = fader 2 on page 1).
 - **Faders hold: Parameters / Quick Controls** switches the faders between
   the parameters and the track's QCs.
@@ -526,9 +526,9 @@ is only read, when the browser opens; nothing of it is copied.
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
 drawn as on the Instruments page (the UF8's strips show your tracks' colors), and right
-beside it one panel, top to bottom: for the UF8 its **soft-key banks** first, then the editor
-of the key you picked; for the UF1 the editor, then its **USER 1–3** (eight V-Pots and four keys
-each); then **all colors**. Click a key on the drawing, a soft key or a USER key. On the UF8
+beside it a panel with three tabs: **Key**, the editor of the key you picked; **Soft keys**, the UF8's banks (for the UF1
+**USER**, its USER 1–3 with eight V-Pots and four keys each), with the editor of the one you pick there under them; and **Colors**,
+all of them. A click on the drawing, or a key you press on the controller, opens the right one. On the UF8
 drawing, **SOFT 1–5** light as the UF8 lights them (the bank it has on, in the "chosen"
 color); clicking one, or a bank's SOFT button in the panel, shows that bank and puts it on the
 UF8 too (while the UF8 is on DAW Control). (Older links to the Keys or
@@ -542,7 +542,7 @@ wide the window.
 time, for as long as the app is open. Each page has its own. Only what you changed goes back: what you taught with learn
 mode meanwhile stays. **Clear this bank** (Key Mapping) and **Clear page** (Instruments) empty one in one go.
 
-**Follow the controller** (a tick box beside each page's title, on unless you untick it):
+**Follow the controller** (a switch beside each page's title, on unless you turn it off):
 touch a UF8 fader, turn a V-Pot or press a soft key and the page picks that control, so you
 don't have to find it on the drawing. On Instruments, SOFT 1–5 also pick the page. On Key
 Mapping, any key you press on the UF8 or UF1 is picked (switching to that controller), SOFT
@@ -608,7 +608,7 @@ shows. Click a key:
 - **Colors:** every color that key shows, each with a swatch to change it and
   **Default** to go back. A color can belong to one key (TOUCH's blue) or to a group
   (the four insert-slot colors on SEND 1–8, the UF1's EQ-slot green on the keys above
-  the screen, the white of every key with a job). **All colors**, under the panel, lists
+  the screen, the white of every key with a job). The **Colors** tab lists
   them all, including the LAYER keys, the UF1's MODE menu and its USER bank colors.
   Track colors (SEL, the UF8's top soft keys) stay the track's. Colors reach the
   controllers within a couple of seconds, with no restart.

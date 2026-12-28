@@ -158,7 +158,33 @@
   // a line or a light of yours on black: nearly black ones made light enough to see
   function seen(hex) { var c = rgbOf(hex), r = c, k; for (k = 0.05; contrast(r, [11, 12, 13]) < 3 && k < 1; k += 0.05) r = mix(c, [255, 255, 255], k); return hexOf(r); }
 
+  // ---- tabs (.tabbar, system.css): the arrow keys step through them
+  function tabKeys(bar) {
+    bar.addEventListener('keydown', function (e) {
+      var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], all = Array.prototype.slice.call(bar.children), n = all.indexOf(e.target);
+      if (!d || n < 0) return;
+      e.preventDefault(); e.stopPropagation();
+      var to = all[(n + d + all.length) % all.length], id = to.id;
+      to.click(); (document.getElementById(id) || to).focus();     // (the page may have drawn them anew)
+    });
+  }
+  // a row of tabs: items [[id, name]], the one that's on, pick(id)
+  function tabs(items, on, pick, label) {
+    var bar = document.createElement('div');
+    bar.className = 'tabbar'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', label);
+    items.forEach(function (t) {
+      var b = document.createElement('button'), is = t[0] === on;
+      b.type = 'button'; b.id = 'tabof-' + t[0]; b.textContent = t[1]; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(is)); b.tabIndex = is ? 0 : -1;
+      if (is) b.className = 'on';
+      b.onclick = function () { pick(t[0]); };
+      bar.appendChild(b);
+    });
+    tabKeys(bar);
+    return bar;
+  }
+
   window.Look = {
+    tabs: tabs, tabKeys: tabKeys,
     seen: seen, mix: mix, swatch: swatch, shadesOf: shadesOf, hexOf: hexOf, rgbOf: rgbOf,
     knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)

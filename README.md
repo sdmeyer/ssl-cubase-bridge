@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colors and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.67.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.68.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -114,6 +114,7 @@ Don't delete `cubase/Live/`: it's how the app updates the scripts in Cubase's fo
 | [Security and privacy](docs/privacy.md) | What stays on your Mac, the update check, diagnostics |
 | [Beta testing](docs/beta-testing.md) | Trying it on your setup: what to check and how to report |
 | [Developing and releasing](docs/developing.md) | Files, tests, versions, releases, contributing |
+| [Design system](docs/design-system.md) | What the app's pages are made of, and which part is for what |
 | [Cubase protocol](docs/cubase-protocol.md) | The SysEx between the bridge and the Cubase scripts |
 | [Changelog](CHANGELOG.md) | Every version's changes |
 

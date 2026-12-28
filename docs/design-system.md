@@ -1,0 +1,37 @@
+# Design system
+
+What every page of the app is made of. The parts are drawn once, in `bridge/ui/web/system.css`; a page's own style sheet
+(`mirror.css`, `mapping.css`, `mixer.css`) places them and doesn't restyle them. The tokens they share are at the top of
+`system.css` and `mirror.css`. To see them all on one page, start the app's server and open `system.html`.
+
+![Every part of the design system](images/design-system.png)
+
+## Three rules
+
+1. **The accent says where you are and what you picked**: the page in the menu bar, the selected track and its insert, the plug-in
+   in a list, a key on a drawing, the UF8's bank over the Mixer. A **setting that's on is gray, light and raised**, never in the
+   accent. Orange is something you changed; amber a lit key; yellow a screen's lettering and graphs.
+2. **What you press stands up, what holds something is sunk in.** A button has light on its top edge and a shadow under it; a
+   track, a field, a screen or a value box is dark with a shadow inside.
+3. **Four sizes of text**: a page's title (22), a section's heading (15), a label (13), a note (12), and a 13 px bold heading inside a
+   section. A heading is always larger or heavier than what it's over.
+
+## Which part for what
+
+| For | Use | In the code |
+| --- | --- | --- |
+| One part of a panel or a page at a time | Tabs, underlined | `.tabbar` (`Look.tabs`), `.pagebar .tabs`, `.ccprof` |
+| One of two to four, all in sight | Choice | `.pick2` (Options), `.seg` (pages) |
+| One of more than that | A menu | `select` |
+| On or off | Switch | `.toggle` with `.on`, or a checkbox |
+| Several on at once, or one of many with short names | Tiles, with an icon where there is one | `.many`, `.sico`, `.skpills`, the Mixer's menu bar |
+| What a list shows | Filter pills | `.chips` |
+| A color of your own | Swatch, with Default once it's yours | `Look.swatch` |
+| Something that happens once | Button; `.primary`, in the accent, only for a dialog's answer | `button` |
+| A group of settings | Section: heading, then its rows, a line before the next | `.obody b`, `.psec h3` |
+| A group on a page | Card | `.card` |
+
+A section on the Mixer's strips (screens, knobs, meters, panels) is the console's own look, in `mixer.css` and `finish.css`;
+the controllers are drawn as the hardware is (`faces.js`, `mirror.js`).
+
+`test_the_design_system` in `tests/ui/pages.py` compares the parts across the pages.

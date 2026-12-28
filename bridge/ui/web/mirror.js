@@ -797,11 +797,11 @@
   var hide = document.getElementById('hideBar');
   function applyHide(on) {
     document.body.classList.toggle('barHidden', on);
-    hide.querySelectorAll('button').forEach(function (b) { var is = !!b.dataset.hide === on; b.classList.toggle('on', is); b.setAttribute('aria-pressed', String(is)); });
+    hide.classList.toggle('on', on); hide.setAttribute('aria-pressed', String(on));
     try { localStorage.setItem('mirrorHideBar', on ? '1' : ''); } catch (e) { }
     setTimeout(fit, 200);
   }
-  hide.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) applyHide(!!b.dataset.hide); });
+  hide.addEventListener('click', function () { applyHide(!hide.classList.contains('on')); });
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey) applyHide(!document.body.classList.contains('barHidden'));
   });

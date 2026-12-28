@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.68.0: **One look for the whole app**, after the Mixer and its Options. Section headings are larger. A choice (LED or Plasma, UF8 or
+  UF1) is raised where it stands in a sunken track; what's on or off is a **switch**, in place of Off / On pairs and tick boxes. The mapping
+  pages, Controllers and About have the same headings, choices, switches, tabs, tiles and cards, on the Mixer's dark ground. The accent
+  now only says where you are and what you picked: settings that are on, the list's filters and the sections' icons in the Mixer's menu bar
+  are light gray. **Key Mapping's panel is in tabs**: Key, Soft keys (USER on the UF1) and Colors; a click on the drawing opens the right one.
+  The UF1's jog-wheel commands no longer run out of their card. The parts are drawn once, in `system.css`, and described in
+  [Design system](docs/design-system.md).
 - v0.67.0: **The Mixer's Options are in four tabs**: **Show** (the strips' parts, now with the menu bar's icons, and gain reduction),
   **Look**, **Layout** and **App** (menu bar, shortcut keys, version). It opens at the tab you had last, and each of the first three has a
   **Reset to defaults**. **The finish is three settings now**: **Texture** (smooth or textured), **Panels** (none, gray, muted colors

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Bridge · Design system</title>
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="mapping.css">
+<link rel="stylesheet" href="system.css">
+<link rel="icon" href="data:,">
+<style>
+/* the reference page (docs/design-system.md): every part as the pages use it. Not in the app's menu */
+html, body { overflow: auto; height: auto; }
+#sheet { max-width: 1120px; margin: 0 auto; padding: 28px 24px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+#sheet > .head { grid-column: 1 / -1; margin: 0; } #sheet .card { margin: 0; } #sheet .card .sub { margin: 4px 0 14px; }
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .demo + .demo { margin-top: 12px; }
+.obody.in { padding: 0; overflow: visible; } .sheetpanel { background: var(--panel); border-radius: 8px; border: 1px solid #1a1b1f; overflow: hidden; }
+.tok { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .tok div { font: var(--t-note); color: var(--muted); } .tok i { display: block; height: 34px; border-radius: 6px; border: 1px solid #15161a; margin-bottom: 4px; }
+.type > div { margin-bottom: 9px; } .type span { font: var(--t-note); color: var(--muted); margin-left: 10px; }
+</style>
+</head>
+<body class="mapping">
+<div id="sheet">
+  <div class="head"><div><h1>Design system</h1><div class="meta">The accent says where you are and what you picked. A setting that’s on is light gray and raised. What you press stands up; what holds something is sunk in.</div></div></div>
+  <div class="card type"><h3>Text</h3><div class="sub">Four sizes, and a small heading inside a section.</div>
+    <div><b style="font: var(--t-title)">Page title</b><span>--t-title, 22</span></div><div><b style="font: var(--t-head)">Section heading</b><span>--t-head, 15</span></div>
+    <div><b style="font: var(--t-sub)">Heading inside a section</b><span>--t-sub, 13</span></div><div style="font: var(--t-label)">Label<span>--t-label, 13</span></div><div style="font: var(--t-note); color: var(--muted)">Note<span>--t-note, 12</span></div></div>
+  <div class="card"><h3>Surfaces</h3><div class="sub">Dark ground, panels and cards standing on it, wells sunk into them.</div>
+    <div class="tok"><div><i style="background: var(--bg)"></i>--bg ground</div><div><i style="background: var(--panel)"></i>--panel</div><div><i style="background: var(--card)"></i>--card</div><div><i style="background: var(--well)"></i>--well</div>
+    <div><i style="background: var(--ctl)"></i>--ctl button</div><div><i style="background: var(--up), var(--up-on)"></i>--up-on: on</div><div><i style="background: var(--sel)"></i>--sel accent</div><div><i style="background: var(--mine)"></i>--mine: yours</div></div></div>
+  <div class="card"><h3>Tabs</h3><div class="sub">One part of a panel or a page at a time. Arrow keys step through them.</div>
+    <div class="sheetpanel"><div class="tabbar"><button class="on">Show</button><button>Look</button><button>Layout</button><button>App</button></div></div>
+    <div class="demo" style="margin-top: 14px"><div class="ccprof"><button class="on">Spitfire</button><button>General</button><button>Cinematic</button></div></div></div>
+  <div class="card"><h3>Choice</h3><div class="sub">One of two to four, all in sight. More than that: a menu.</div>
+    <div class="demo"><span class="seg"><button class="on">Automatic</button><button>Channel strip</button><button>Bus compressor</button></span></div>
+    <div class="demo"><div class="obody in"><span class="pick2"><button class="on">LED</button><button>Plasma</button></span></div><select><option>A menu</option></select></div></div>
+  <div class="card"><h3>Switch</h3><div class="sub">On or off, at once.</div>
+    <div class="demo"><button class="toggle on" aria-label="On"></button><button class="toggle" aria-label="Off"></button><label class="follow"><input type="checkbox" checked>With its label</label></div></div>
+  <div class="card"><h3>Tiles</h3><div class="sub">Any number on at once, or one of many. With an icon where there is one.</div>
+    <div class="obody in"><div class="many four"><button class="on" aria-pressed="true">Screen</button><button class="on" aria-pressed="true">VU</button><button aria-pressed="false">LEDs</button><button aria-pressed="false">Fader</button></div></div></div>
+  <div class="card"><h3>Buttons</h3><div class="sub">The primary one, in the accent, only where a dialog waits for an answer.</div>
+    <div class="demo"><button>Rename</button><button disabled>Reset</button><button class="primary">Assign</button></div></div>
+  <div class="card"><h3>Filters and lists</h3><div class="sub">Filters are settings, so gray; the item you picked is in the accent.</div>
+    <div class="chips"><button class="on">All <span class="n">176</span></button><button>EQ <span class="n">44</span></button><button disabled>Yours <span class="n">0</span></button></div>
+    <div style="margin-top: 12px"><div class="item sel"><div class="nm2"><span class="nm">The one you picked</span><span class="sub">85 controls</span></div><span class="badge sw">EQ</span></div><div class="item"><div class="nm2"><span class="nm">Another</span><span class="sub">12 controls</span></div></div></div></div>
+</div>
+</body>
+</html>

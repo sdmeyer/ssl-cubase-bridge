@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark;
   /* a medium-dark theme: each layer a step lighter than the one under it, with a soft shadow */
-  --bg: #44474e;          /* the page: between the side columns and the lines */
+  --bg: #26282c;          /* the page: the dark ground everything stands on */
   --panel: #33363b;       /* the side columns */
   --bar: #3a3d43;         /* the top bar */
   --card: #393c42;        /* cards on the page */
@@ -139,7 +139,6 @@ select { min-height: var(--ctlh); background: var(--field); color: var(--text); 
   padding: 0 30px 0 10px; font: inherit; appearance: none; -webkit-appearance: none; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c4c7ce' stroke-width='1.6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; cursor: pointer; }
-input[type=checkbox], input[type=radio] { accent-color: var(--sel); width: 16px; height: 16px; }
 label { color: var(--text); }
 #bar { box-shadow: 0 2px 8px rgba(0, 0, 0, .25); position: relative; z-index: 3; }
 .sections { padding: 3px; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
@@ -196,15 +195,8 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .line { min-height: 28px; } .obody .line > span:first-child { white-space: nowrap; }
 .obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
 .obody .many button { padding: 0 4px; }
-/* on or off in Options: light grey or dark, never the accent (a panel full of it is too much) */
-.obody .many button[aria-pressed], .pick2 button { color: var(--muted); background: #26282c; border-color: #4a4d53; box-shadow: none; }
-.obody .many button[aria-pressed]:hover, .pick2 button:hover { background: #2f3136; }
-.obody .many button.on, .pick2 button.on, .obody .many button.on:hover, .pick2 button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
-/* the Mixer's Options: tabs under its heading */
-.otabs { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: rgba(0,0,0,.16); border-bottom: 1px solid var(--line-soft); }
-.otabs button { min-height: 36px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font-size: 13px; color: #bcc0c8; }
-.otabs button:hover { color: #fff; background: rgba(255,255,255,.05); } .otabs button.on { color: #fff; border-bottom-color: #c8ccd3; }
+/* the Mixer's Options, in tabs (system.css) */
 .otab[hidden] { display: none; } #accentAt { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--rule); box-shadow: 0 -1px 0 rgba(0,0,0,.28); }
 .obody .many.sico { grid-template-columns: repeat(5, 1fr); } .obody .sico button { height: 48px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; letter-spacing: -.1px; }
 .obody .oreset { width: 100%; margin-top: 16px; justify-content: center; }
@@ -260,14 +252,8 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #about .asaid { color: var(--muted); font-size: 12.5px; }
 body.render #notices, body.render #optPanel { display: none !important; }
 
-/* a choice of two or three, side by side, in a menu */
-.pick2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: 150px; }      /* each the same width, so that they line up */
-.pick2 button { border-radius: 0; margin-left: -1px; padding: 0; min-width: 0; }
 .obody .line[hidden] { display: none; }
 .obody.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }      /* there's more below */
-.pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-.pick2 button:last-child { border-radius: 0 6px 6px 0; }
-.pick2 button.on { position: relative; }
 
 /* the top bar at the foot of the window, on every page (bar.js): the page fills what's above it */
 body.barlow #bar { position: absolute; left: 0; right: 0; bottom: var(--noteh, 0px); box-sizing: border-box; border-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0, 0, 0, .25); }

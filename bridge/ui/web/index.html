@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SSL Bridge</title>
 <link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="system.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
@@ -23,7 +24,7 @@
   <div class="obody">
     <b>Controllers</b>
     <div class="line" title="Drag to change the order"><span>Order</span><span id="order"></span></div>
-    <div class="line" role="group" aria-label="Hide the menu bar" title="Or press H. It comes back when the pointer reaches its edge of the window"><span>Hide the menu bar</span><span class="pick2" id="hideBar"><button type="button" data-hide="">Off</button><button type="button" data-hide="1">On</button></span></div>
+    <div class="line" role="group" aria-label="Hide the menu bar" title="Or press H. It comes back when the pointer reaches its edge of the window"><span>Hide the menu bar</span><button type="button" class="toggle" id="hideBar" aria-label="Hide the menu bar"></button></div>
     <div id="recBox" hidden>
       <b>Sessions</b>
       <p class="hint">Record what the controllers show, to play back or export as a video.</p>

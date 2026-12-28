@@ -1,0 +1,97 @@
+/* The design system: the parts every page is made of, drawn once here and nowhere else. Loaded after a page's own style sheet,
+   which places these parts but doesn't restyle them. docs/design-system.md says what each is for; system.html shows them all.
+
+   Three rules
+   - The accent (purple, or your color) says where you are and what you picked: the page, a track, an insert, a plug-in in a list,
+     a key on a drawing. A setting that's on is never in the accent: it is light gray, raised.
+   - What you press stands up (light on its top edge, a shadow under it); what holds something is sunk in (dark, a shadow inside).
+   - Four sizes of text: a page's title, a section's heading, a label, a note. */
+:root {
+  --t-title: 650 22px/1.2 var(--face); --t-head: 600 15px/1.25 var(--face); --t-sub: 600 13px/1.3 var(--face); --t-label: 400 13px/1.35 var(--face); --t-note: 400 12px/1.45 var(--face);
+  --face: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --well: #1f2125; --well-line: #15161a; --well-sh: inset 0 1px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.07);
+  --up: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 55%, rgba(0,0,0,.1)); --up-on: #60646b; --up-rest: #474a52; --up-line: #82868e;
+  --up-sh: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(0,0,0,.45);
+}
+
+/* ---- buttons (first: the parts below are buttons too) */
+button:not([class]), button.mini, .obody .oreset, .obody #recBtn, .btnlink { background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 60%); }
+
+/* ---- text */
+.head h1 { font: var(--t-title); }
+.obody b:not(.x), .psec > h3, .card > h3, #picker .ph h2, #picker .ph h3, .empty > h3, #about h3 { font: var(--t-head); color: #fff; letter-spacing: 0; }
+.kpick h4, .psec h4.skh, .ccedit .curp, .sysh { font: var(--t-sub); color: var(--text); }
+.obody .line, .obody .keys2 > div { font: var(--t-label); color: #d9dbdf; }
+.obody p.hint, .psec .sub, .card .sub, .khint, .ccedit .hint, #picker .ph .sub, #picker .empty, .legend { font: var(--t-note); color: var(--muted); }
+.legend, .card .sub { font-size: 13px; }
+
+#picker .ph h2, #picker .ph h3 { margin: 0 0 4px; } .psec > h3 { margin: 0 0 -2px; } .empty > h3 { margin: 0 0 6px; }
+
+/* ---- sections: in Options, one under the other with a line between them */
+.obody { padding: 16px 16px 14px; }
+.obody b { margin: 16px 0 10px; }
+.obody > b, .otab > b, .obody > div:not(.otab) > b:first-child, .otab > div > b:first-child { padding-top: 15px; }
+.obody > b:first-child, .otab > b:first-child, .obody > div:first-child > b:first-child, .otab > div:first-child > b:first-child { margin-top: 0; padding-top: 0; }
+#accentAt { margin-top: 15px; padding-top: 14px; }
+.obody .line + .line { margin-top: 6px; } .obody .line { min-height: 30px; }
+
+/* ---- a choice of two to four: raised where it stands, in a sunken track */
+.pick2, .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 8px; background: var(--well); border: 1px solid var(--well-line); box-shadow: var(--well-sh); }
+.seg { grid-auto-columns: auto; }
+.obody .pick2 { width: 156px; }
+.pick2 button, .pick2 button:first-child, .pick2 button:last-child, .seg button, .seg button:first-child, .seg button:last-child { margin: 0; min-width: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; box-shadow: none; color: var(--muted); }
+.obody .pick2 button { min-height: 24px; padding: 0; } .seg button { min-height: 28px; padding: 0 14px; }
+.pick2 button:hover:not(.on), .seg button:hover:not(.on):not(:disabled) { color: #fff; background: rgba(255,255,255,.06); }
+.pick2 button.on, .pick2 button.on:hover, .seg button.on, .seg button.on:hover { color: #fff; background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); }
+.pick2 button:active, .seg button:active { transform: none; }
+
+/* ---- on or off: a switch. A button that has .on, or a checkbox */
+.toggle, input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; min-height: 0; min-width: 0; margin: 0; padding: 0; border-radius: 11px; cursor: pointer;
+  background: var(--well); border: 1px solid var(--well-line); box-shadow: var(--well-sh); transition: background .12s; }
+.obody .toggle { width: 38px; min-width: 38px; min-height: 22px; padding: 0; }
+.toggle::after, input[type=checkbox]::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(180deg, #9a9fa8, #6d727b); box-shadow: 0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.3); transition: transform .12s; }
+.toggle:hover:not(.on), input[type=checkbox]:hover:not(:checked) { background: #2a2d32; }
+.toggle.on, .toggle.on:hover:not(:disabled), input[type=checkbox]:checked { background: #868d98; border-color: #9aa1ac; }
+.toggle.on::after, input[type=checkbox]:checked::after { transform: translateX(16px); background: linear-gradient(180deg, #fff, #d5d8dd); }
+.toggle:active { transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .toggle, .toggle::after, input[type=checkbox], input[type=checkbox]::after { transition: none; } }
+label.follow, .pfilters label, #about .achk { display: inline-flex; align-items: center; gap: 8px; font: var(--t-label); color: #d9dbdf; }
+
+/* ---- tiles: any number on at once (the strips' parts), or one of many (a bank). With an icon or without */
+.obody .many:not(.ptiles) button[aria-pressed], .skpills button { background: var(--well); border: 1px solid #3f4249; border-radius: 7px; box-shadow: none; color: #a9adb5; }
+.obody .many:not(.ptiles) button[aria-pressed]:hover:not(.on), .skpills button:hover:not(.on) { background: #2a2d32; color: #fff; }
+.obody .many:not(.ptiles) button.on, .obody .many:not(.ptiles) button.on:hover, .skpills button.on, .skpills button.on:hover { background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); color: #fff; }
+.obody .many:not(.sico):not(.ptiles) button { min-height: 30px; } .skpills button { min-height: 30px; min-width: 0; padding: 0; font: 500 12px/1 var(--face); }
+
+/* the same icons in the Mixer's menu bar, and Options while its panel is open */
+#bar .foldbar.icons > button.on, #bar .foldbar.icons > button.on:hover, #optBtn.on, #optBtn.on:hover { background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); color: #fff; }
+#bar .foldbar.icons > button:not(.on):not(.off) { background: var(--well); border-color: #3f4249; box-shadow: none; } #bar .foldbar.icons > button:not(.on):not(.off):hover { background: #2a2d32; }
+
+/* ---- tabs: one part of a panel or a page at a time */
+.tabbar, .pagebar .tabs, .ccprof { background: rgba(0,0,0,.2); }
+.tabbar { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line-soft); }
+.pagebar .tabs, .ccprof { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #2b2d32; border-radius: 8px; overflow: hidden; }
+.tabbar button, .pagebar .tab, .ccprof button { min-height: 36px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; font: 500 13px/1 var(--face); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.tabbar button { padding: 0; }
+.tabbar button:hover:not(.on), .pagebar .tab:hover:not(.sel), .ccprof button:hover:not(.on) { color: #fff; background: rgba(255,255,255,.05); }
+.tabbar button.on, .tabbar button.on:hover, .pagebar .tab.sel, .ccprof button.on, .ccprof button.on:hover { color: #fff; background: rgba(255,255,255,.07); border-bottom-color: #c8ccd3; }
+.tabbar button:active, .ccprof button:active { transform: none; }
+.pagebar .tab .n, .pagebar .tab.sel .n { font: 600 11px/1 var(--face); color: var(--muted); } .pagebar .tab .cnt, .pagebar .tab.sel .cnt { color: var(--muted); }
+
+/* ---- the filters over a list: settings, so gray too */
+.chips button { border-color: #4a4d55; background: var(--well); color: var(--muted); }
+.chips button:hover:not(.on):not(:disabled) { background: #2a2d32; color: #fff; }
+.chips button.on, .chips button.on:hover, .sortrow button[aria-pressed=true] { background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); color: #fff; }
+.chips button.on .n { color: #dfe1e5; }
+
+/* ---- rows and fields you can pick: a key of a bank, a V-Pot, a parameter's place */
+.skrowkey, .skvpot, .uf8pot, .ccmaker { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0)), #3f424a; border-color: #23252a; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.35); }
+.skrowkey:hover:not(.sel), .uf8pot:hover { border-color: #70757f; }
+
+.krole button:disabled { display: none; }
+
+/* ---- surfaces: a dark ground, panels and cards standing on it with a lit top edge */
+.optpanel, #side, #picker { background: var(--panel); }
+.card { border: 1px solid #1a1b1f; border-radius: 10px; background: linear-gradient(180deg, #3a3d44, #33363b 120px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.4); }
+#picker .ph { border-bottom-color: #2a2c31; }
+.kjog { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); } .kjog .kjd { min-width: 0; }

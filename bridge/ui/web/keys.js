@@ -95,8 +95,8 @@
     if (F.ICONS && F.ICONS[key.icon]) b.insertAdjacentHTML('beforeend', F.ICONS[key.icon]);   // drawn: cycle, metronome
     else if (key.icon) { p.fs(b, key.size || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(key.icon)); }
     b.onclick = bankN && window.SoftKeysPage
-      ? function (e) { selKey = null; SoftKeysPage.pickBank(bankN - 1 + (e.shiftKey ? 5 : 0), true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
-      : function () { selKey = k.name; scrollToEd = true; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
+      ? function (e) { selKey = null; tab = 'soft'; SoftKeysPage.pickBank(bankN - 1 + (e.shiftKey ? 5 : 0), true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
+      : function () { selKey = k.name; tab = 'key'; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
     if (bankN) b.title = 'SOFT ' + bankN + ': show this bank (and put it on the UF8); Shift-click: the one with SHIFT';
     if (key.label) p.label(key.x, p.below(key.y + key.h / 2), key.label);
     return b;
@@ -113,7 +113,7 @@
                       empty: !k.label && !k.press, sel: k.sel,
                       wire: function (node) {
                         if ((k.label || k.press) && node.classList.contains('fkey')) node.style.backgroundColor = hex(k.colour || [230, 230, 230]);
-                        node.onclick = function () { selKey = null; SoftKeysPage.pickKey('uf8', 0, i); draw(); };
+                        node.onclick = function () { selKey = null; tab = 'soft'; scrollToEd = true; SoftKeysPage.pickKey('uf8', 0, i); draw(); };
                       } },
                vpot: fixed, fader: fixed };
     });
@@ -210,7 +210,7 @@
       foot.appendChild(el('span', 'cclbl', 'Footswitches'));
       ['Foot 1', 'Foot 2'].forEach(function (n) {
         var k = keyOf(n), b = el('button', (selKey === n ? 'on' : '') + (changed(k) ? ' custom' : ''), k.label);
-        b.type = 'button'; b.onclick = function () { selKey = n; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
+        b.type = 'button'; b.onclick = function () { selKey = n; tab = 'key'; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
         foot.appendChild(b);
       });
       m.appendChild(foot);
@@ -255,7 +255,7 @@
         var f = el('div', 'kjd');
         f.appendChild(el('span', 'kdir', d === 'ccw' ? '\u21ba turn left' : '\u21bb turn right'));
         f.appendChild(CmdPicker.button(j.mine[d] || null, {
-          placeholder: 'As built: ' + j[d][0] + ' \u203a ' + j[d][1], api: opts.api,
+          placeholder: 'As built: ' + (/ /.test(j[d][1]) ? '' : j[d][0] + ' ') + j[d][1], api: opts.api,
           title: 'Jog wheel, ' + j.name + ' mode: ' + (d === 'ccw' ? 'turning left' : 'turning right'),
           onPick: function (v) { j.mine[d] = v; save(); },
           onClear: function () { delete j.mine[d]; save(); }
@@ -324,30 +324,32 @@
       if (host && host.isConnected && surface === 'uf8') draw();
     }).catch(function () { });
   }
+  // the panel: the key you picked, the soft-key banks (the UF1's USER modes) with the editor of the one you picked there, every color
+  var tab = 'soft';
   function drawPicker() {
-    var panel = opts.picker, top = panel.firstChild ? panel.firstChild.scrollTop : 0;
+    var panel = opts.picker, was = panel.querySelector('.pscroll'), top = was && was.dataset.tab === tab ? was.scrollTop : 0;
     panel.innerHTML = '';
-    var scroll = el('div', 'pscroll');
-    panel.appendChild(scroll);
-    var ed = el('div', 'pedit');
-    // the UF8: its soft-key banks always first, the key you picked and all colours below them
-    if (surface === 'uf8' && window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
-    scroll.appendChild(ed);
-    keyEditor(ed);
-    if (surface !== 'uf8' && window.SoftKeysPage) scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks));
-    scroll.appendChild(coloursPanel());
+    panel.appendChild(Look.tabs([['key', 'Key'], ['soft', surface === 'uf8' ? 'Soft keys' : 'USER'], ['colors', 'Colors']], tab, function (t) { tab = t; drawPicker(); }, 'Key Mapping'));
+    var scroll = el('div', 'pscroll'), ed = el('div', 'pedit');
+    scroll.dataset.tab = tab; panel.appendChild(scroll);
+    if (tab === 'colors') scroll.appendChild(coloursPanel());
+    else if (tab === 'key') { scroll.appendChild(ed); keyEditor(ed); }
+    else if (window.SoftKeysPage) { scroll.appendChild(SoftKeysPage.section(surface, opts, softHooks)); if (SoftKeysPage.selected()) { scroll.appendChild(ed); SoftKeysPage.editor(ed); } }
     scroll.scrollTop = top;
-    if (surface === 'uf8' && selKey && scrollToEd) {               // a key picked on the drawing: its editor into view
-      scrollToEd = false;
+    if (tab === 'soft' && scrollToEd && ed.firstChild) {          // a soft key picked: its editor into view
       var r = ed.getBoundingClientRect(), pr = scroll.getBoundingClientRect();
-      if (r.top < pr.top || r.top > pr.bottom - 60) scroll.scrollTop += r.top - pr.top - 8;
+      if (r.top < pr.top || r.bottom > pr.bottom) scroll.scrollTop += Math.min(r.top - pr.top, r.bottom - pr.bottom);
     }
+    scrollToEd = false;
   }
   function keyEditor(box) {
     var k = selKey && keyOf(selKey);
     if (!k) {
       if (window.SoftKeysPage && SoftKeysPage.selected()) { SoftKeysPage.editor(box); return; }
-      box.appendChild(el('div', 'empty', 'Click a key on the ' + surface.toUpperCase() + ' to set its colors' + (surface === 'uf8' ? ' and, for TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad and the footswitches, what it does; or one of the bank\u2019s keys above for its label, color and commands. SOFT 1\u20135 on the drawing pick a bank, here and on the UF8.' : ' and, for the arrows, keys 1 and 2 and the NAV cross, what it does; or a USER V-Pot or key below. With Follow the controller on, press a key or turn a USER V-Pot to pick it.')));
+      var none = el('div', 'empty');
+      none.appendChild(el('h3', '', 'Pick a key'));
+      none.appendChild(el('div', '', 'Click a key on the drawing' + (window.Faces && Faces.followToggle ? ', or press it on the ' + surface.toUpperCase() + ' with Follow the controller on,' : '') + ' to set its colors and, for the ones with a blue dot, what it does.'));
+      box.appendChild(none);
       return;
     }
     var ph = el('div', 'ph');
@@ -390,23 +392,23 @@
     var uf1User = h.dev === 'uf1' && h.user;
     if (h.kind === 'pot' && uf1User && h.id >= 1 && h.id <= 4) {
       if (surface !== 'uf1') { surface = 'uf1'; selKey = null; }
-      if (window.SoftKeysPage) SoftKeysPage.pickVpot(h.user[0], h.user[1] * 4 + h.id - 1);
+      tab = 'soft'; if (window.SoftKeysPage) SoftKeysPage.pickVpot(h.user[0], h.user[1] * 4 + h.id - 1);
       draw(); return;
     }
     if (h.kind !== 'key') return;
     if (uf1User && h.id >= 0x19 && h.id <= 0x1C && window.SoftKeysPage) {
-      surface = 'uf1'; selKey = null; SoftKeysPage.pickKey('uf1', h.user[0], h.id - 0x19); draw(); return;
+      surface = 'uf1'; selKey = null; tab = 'soft'; scrollToEd = true; SoftKeysPage.pickKey('uf1', h.user[0], h.id - 0x19); draw(); return;
     }
     if (h.dev === 'uf8' && h.id >= 0x69 && h.id <= 0x6D && window.SoftKeysPage) {   // SOFT 1-5: that bank, on the strips
-      surface = 'uf8'; selKey = null; SoftKeysPage.pickBank(h.id - 0x69); draw();
+      surface = 'uf8'; selKey = null; tab = 'soft'; SoftKeysPage.pickBank(h.id - 0x69); draw();
       setTimeout(syncBank, 200);                  // pressed again, the UF8 gave the keys back: none lit
       return;
     }
     var k = data.surfaces[h.dev] && data.surfaces[h.dev].keys.filter(function (x) { return x.id === h.id; })[0];
     if (k) {
-      surface = h.dev; selKey = k.name; if (window.SoftKeysPage) SoftKeysPage.clear(); draw();
+      surface = h.dev; selKey = k.name; tab = 'key'; if (window.SoftKeysPage) SoftKeysPage.clear(); draw();
     } else if (h.dev === 'uf8' && h.id >= 0x18 && h.id <= 0x1F && window.SoftKeysPage) {
-      surface = 'uf8'; selKey = null; SoftKeysPage.pickKey('uf8', 0, h.id - 0x18); draw();   // a soft key: the bank shown
+      surface = 'uf8'; selKey = null; tab = 'soft'; scrollToEd = true; SoftKeysPage.pickKey('uf8', 0, h.id - 0x18); draw();   // a soft key: the bank shown
     }
   }
   window.KeysPage = {

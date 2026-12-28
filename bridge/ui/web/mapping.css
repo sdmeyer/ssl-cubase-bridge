@@ -32,14 +32,11 @@ input:focus, select:focus { border-color: var(--sel); box-shadow: inset 0 1px 2p
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chips button { padding: 3px 9px; border-radius: 999px; font-size: 13px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
 .chips button .n { color: var(--muted); margin-left: 4px; font-size: 12px; }
-.chips button.on { background: var(--selbg); border-color: var(--sel); color: #fff; }
-.chips button.on .n { color: var(--link); }
 .chips button:disabled { opacity: .35; }
 .sortrow { display: flex; align-items: center; gap: 7px; }
 .sortrow label { color: var(--muted); font-size: 13px; }
 .sortrow select { flex: 1; min-width: 0; }
 .sortrow button { padding: 4px 9px; font-size: 13px; white-space: nowrap; }
-.sortrow button[aria-pressed=true] { background: var(--selbg); border-color: var(--sel); color: #fff; }
 
 #list { overflow: auto; flex: 1; padding: 0 6px 8px; }
 .item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
@@ -101,18 +98,11 @@ body.full #side, body.full #picker { display: none; }
   cursor: pointer; color: var(--muted); user-select: none; display: flex; gap: 7px; align-items: baseline; }
 .tab .n { font-size: 11.5px; font-weight: 700; color: #e6a8e6; }
 .tab.sel { background: var(--ctl); border-color: var(--line); color: var(--text); margin-bottom: -1px; }
-/* what's picked or on: one look, as the page's name in the menu bar */
-.pagebar .tab.sel { color: var(--text); background: var(--selbg); border-color: var(--sel); }
-.pagebar .tab.sel .n, .pagebar .tab.sel .cnt { color: var(--link); }
 .tab input { width: 90px; padding: 1px 4px; }
 .tab .cnt { font-size: 11.5px; color: var(--muted); }
 
 .opts { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; color: var(--muted); }
 .opts > span:first-child, .seg button { white-space: nowrap; }
-.seg { display: inline-flex; }
-.seg button { border-radius: 0; margin-left: -1px; background: var(--ctl); }
-.seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
-.seg button.on, .seg button.on:hover { position: relative; color: var(--text); background: var(--selbg); border-color: var(--sel); }
 
 /* faceplates (faces.js): the controllers drawn to scale, controls laid over them */
 .face { position: relative; width: 100%; container-type: inline-size; user-select: none; }
@@ -212,7 +202,6 @@ body.full #side, body.full #picker { display: none; }
 .pagebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .pagebar .tabs { border-bottom: none; margin-bottom: 0; }
 .pagebar .tab { border: 1px solid var(--line); border-radius: 7px; }
-.pagebar .tab.sel { margin-bottom: 0; }
 .pagebar .opts { margin: 0 0 0 12px; }
 
 .legend { color: var(--muted); font-size: 13px; margin-top: 12px; line-height: 1.5; }
@@ -272,31 +261,20 @@ body.nolist #side { display: none; }
 
 /* MIDI CC profiles: one button each, the one in use in the accent */
 .ccbar { flex-wrap: wrap; align-items: center; }
-.ccprof { display: flex; flex-wrap: wrap; gap: 6px; }
-.ccprof button { padding: 7px 14px; border-radius: 8px; background: var(--ctl); color: #dcdee2; white-space: nowrap; }
-.ccprof button:hover { color: #fff; }
-.ccprof button.on, .ccprof button.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
 .ccbar > button { border-style: dashed; padding: 7px 14px; border-radius: 8px; margin-left: 4px; }
 
 /* Keys (keys.js): the UF8 / UF1 key colours and commands */
 .head .ktabs { margin-left: 0; align-self: center; }
 .titlerow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-label.follow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; }
-label.follow input { margin: 0; accent-color: var(--sel); }
 /* Key Mapping's right-hand panel: the editor, the soft-key banks or USER keys, all colours */
 .pscroll { flex: 1; min-height: 0; overflow-y: auto; }
 .pedit { border-bottom: 1px solid var(--line-soft); }
 .pedit .empty { padding: 16px; }
 .psec { padding: 14px 16px 16px; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; }
-.psec h3 { margin: 0; font-size: 14px; }
 .psec .sub { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .psec .skname, .psec .skkind { width: 100%; box-sizing: border-box; }
 .psec > .mini, .kpick > button { width: 100%; min-height: 28px; font-size: 12px; }
-/* in the panel at the right, on and off as in Options: light grey and dark, all one size */
 .skpills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.skpills button { min-height: 28px; min-width: 0; padding: 0; font-size: 12px; white-space: nowrap; color: var(--muted); background: #26282c; border-color: #4a4d53; box-shadow: none; }
-.skpills button:hover { background: #2f3136; }
-.skpills button.on, .skpills button.on:hover { color: #fff; background: #5f636b; border-color: #878b93; }
 .sklist { display: flex; flex-direction: column; gap: 4px; }
 .skrowkey { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 7px;
   background: var(--tile); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
@@ -370,16 +348,11 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 #side, #picker { box-shadow: 0 0 12px rgba(0, 0, 0, .18); z-index: 1; }
 #main { padding: 18px 22px 24px; }
 .card { background: var(--card); border-color: var(--line-soft); box-shadow: 0 2px 10px rgba(0, 0, 0, .22), 0 1px 2px rgba(0, 0, 0, .2); padding: 16px 18px 18px; }
-.card h3 { font-size: 15px; margin-bottom: 6px; }
 .item { padding: 8px 10px; }
 .chips { gap: 6px; }
 .chips button { min-height: 30px; padding: 0 12px; box-shadow: none; }
 .sortrow select, .sortrow button { min-height: var(--ctlh); }
 .item .mini, .ccrowi button, .krole button, .sessRow button { min-height: 28px; padding: 0 10px; }
-.seg { border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--sh1); }
-.seg button { min-height: var(--ctlh); box-shadow: none; border-right: 1px solid var(--line); padding: 0 14px; }
-.seg button:last-child { border-right: none; }
-.seg button:active { transform: none; }
 .tab { padding: 8px 16px 9px; }
 .pagebar .tab { background: var(--ctl); box-shadow: var(--sh1); }
 #picker .ph { padding: 16px 16px 12px; }
@@ -388,7 +361,6 @@ label.follow input { margin: 0; accent-color: var(--sel); }
 .kpick { padding: 0 16px 16px; }
 .kpick h4 { font-size: 12.5px; margin: 18px 0 8px; }
 .kpick > button { margin-top: 12px; }
-.ccprof button { min-height: var(--ctlh); }
 .group, .ccmaker { box-shadow: var(--sh1); }
 
 /* ---- the Cubase command browser (cmdpicker.js) */

@@ -287,7 +287,7 @@
     document.getElementById('legend').hidden = !shows('legend');
     document.getElementById('selFull').hidden = option('width') !== 'narrow';
     inBoth('[data-show]').forEach(function (b) {
-      var is = b.getAttribute('data-is'), on = shows(b.getAttribute('data-show')) === (is !== '0');      // data-is: one of an Off / On pair
+      var on = shows(b.getAttribute('data-show'));
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
     inBoth('[data-grshow]').forEach(function (b) {
@@ -313,14 +313,8 @@
     var body = panel.querySelector('.obody'); body.scrollTop = 0; body.dispatchEvent(new Event('scroll'));
     save('mixer.optTab', t);
   }
-  tabs.forEach(function (b, n) {
-    b.onclick = function () { openTab(b.getAttribute('data-totab')); };
-    b.onkeydown = function (e) {
-      var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!d) return;
-      e.preventDefault(); var to = tabs[(n + d + tabs.length) % tabs.length]; openTab(to.getAttribute('data-totab')); to.focus();
-    };
-  });
+  tabs.forEach(function (b) { b.onclick = function () { openTab(b.getAttribute('data-totab')); }; });
+  Look.tabKeys(panel.querySelector('.tabbar'));
   // a tab's settings as they came: asked twice, since there is no way back
   var RESETS = {
     show: function () { if (shows('cs')) setShow('cs', false); var was = view.show; view.show = {}; ['legend', 'kbd'].forEach(function (w) { if (was[w] !== undefined) view.show[w] = was[w]; }); delete view.grOff; },
@@ -346,9 +340,9 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-foldall]'), k = e.target.closest('[data-setkey]'), o = e.target.closest('[data-opt]'), g = e.target.closest('[data-grshow]');
       var sh = e.target.closest('[data-show]');
-      if (sh) { var so = sh.getAttribute('data-show'), is = sh.getAttribute('data-is'); setShow(so, is ? is === '1' : !shows(so)); return; }
+      if (sh) { var so = sh.getAttribute('data-show'); setShow(so, !shows(so)); return; }
       if (g) { var gw = g.getAttribute('data-grshow'); setGr(gw, !grOn(gw)); return; }
-      if (o) { setOption(o.getAttribute('data-opt'), o.getAttribute('data-val')); return; }
+      if (o) { setOption(o.getAttribute('data-opt'), o.classList.contains('toggle') && o.classList.contains('on') ? 'off' : o.getAttribute('data-val')); return; }      // a choice, or a switch
       if (k) {
         e.stopPropagation();
         capturing = k.getAttribute('data-setkey');

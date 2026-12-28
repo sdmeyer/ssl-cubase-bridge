@@ -962,7 +962,7 @@ def test_the_accent_is_yours_and_reads_well():
         PAGE.evaluate(PICK, [q, n, False])
         sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
         assert sel == n or n in ("#000000", "#3a1010"), (n, sel)
-        for a in (".sections a.on", '#bar [data-foldall="eq"]'):       # the page you're on looks as a button that's on
+        for a in (".sections a.on",):                                  # the page you're on
             wait("%s in %s" % (a, n), lambda: PAGE.evaluate("q => { const s = getComputedStyle(document.querySelector(q)); return [s.backgroundColor, s.borderTopColor]; }", a) == [rgb(bg), rgb(sel)])
         for a, b in ((ink, sel), (ink, hov), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
             assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
@@ -981,7 +981,7 @@ def test_no_purple_is_written_into_a_rule():
     """a purple in the pages' own rules is the accent's, by its name (but CYCLE, which is purple on the UF1)"""
     import colorsys
     web = os.path.join(ROOT, "bridge", "ui", "web")
-    for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css"):
+    for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css", "system.css"):
         for line in open(os.path.join(web, f), encoding="utf-8"):
             if "--sel: #7340d8" in line or "CYCLE" in line:
                 continue
@@ -1036,8 +1036,8 @@ def test_the_sends():
         wait("open again", lambda: PAGE.locator(".sends").count() == 8 and PAGE.locator(".sends.folded").count() == 0)
         u.on_midi(sx(0x38, 0x55, 0, 1))
         open_options()
-        assert PAGE.get_attribute('[data-show="sndAuto"][data-is="1"]', "aria-pressed") == "true"
-        PAGE.click('[data-show="sndAuto"][data-is="0"]')
+        assert PAGE.get_attribute('[data-show="sndAuto"]', "aria-pressed") == "true"
+        PAGE.click('[data-show="sndAuto"]')
         wait("always", lambda: PAGE.locator(".sends").count() == 8)
         PAGE.click('[data-show="snd"]')
         wait("never", lambda: PAGE.locator(".sends").count() == 0)
@@ -1115,6 +1115,7 @@ def test_the_kinds_of_plug_in_have_your_colours():
         wait("orange", lambda: PAGE.evaluate(box)[0] == "rgb(255, 161, 74)" and PAGE.evaluate("() => getComputedStyle(document.querySelector('#legend .k-strip')).backgroundColor") == "rgb(255, 161, 74)")
         wait("kept", lambda: ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours") == {"Slot: channel strip": [255, 161, 74]})
         go("mapping.html#keys")                                    # Key Mapping has the same one, and the same picker
+        PAGE.click("#tabof-colors")
         wait("the slot colour", lambda: PAGE.locator(".kswatch.mine input").count() >= 1)
         assert PAGE.locator(".kswatch.mine input").first.input_value() == "#ffa14a"
         PAGE.evaluate(PICK, [".kswatch.mine input", "#123456", False])
@@ -1292,7 +1293,7 @@ def test_narrow_strips():
         select(4)                                   # the full one follows the selection
         wait("moved", lambda: PAGE.evaluate(widths) == [86] * 4 + [150] + [86] * 3)
         open_options()
-        PAGE.click('[data-opt="selFull"][data-val="off"]')
+        PAGE.click('[data-opt="selFull"]')
         wait("all alike", lambda: PAGE.evaluate(widths) == [86] * 8)
         PAGE.click('[data-opt="width"][data-val="normal"]')
         wait("normal", lambda: PAGE.evaluate(widths) == [150] * 8)
@@ -1442,8 +1443,9 @@ def test_texture_and_panels_change_no_size():
     boxes = """() => [...document.querySelectorAll('.strip:nth-child(-n+3) :is(.bhead, .row, .cell, .knob, .vw, .foot, .fcap)')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' ')"""
     look = """() => { const r = document.querySelector('.strip .fn-comp'), f = r && getComputedStyle(r, '::after'), e = r && getComputedStyle(r, '::before');
       return [getComputedStyle(document.querySelector('.strip')).backgroundImage.includes('grain.png'), !!f && f.content !== 'none' && f.backgroundColor, !!e && e.content !== 'none' && e.backgroundColor !== 'rgba(0, 0, 0, 0)']; }"""
-    pick = lambda o, v: PAGE.click('[data-opt="%s"][data-val="%s"]' % (o, v))
-    on = lambda: [PAGE.locator('[data-opt="%s"].on' % o).get_attribute("data-val") for o in ("texture", "panels", "lines")]
+    lined = lambda: "on" if PAGE.locator('[data-opt="lines"].on').count() else "off"       # (a switch, the others a choice)
+    pick = lambda o, v: PAGE.click('[data-opt="%s"][data-val="%s"]' % (o, v)) if o != "lines" else lined() == v or PAGE.click('[data-opt="lines"]')
+    on = lambda: [PAGE.locator('[data-opt="%s"].on' % o).get_attribute("data-val") for o in ("texture", "panels")] + [lined()]
     try:
         for width in ("normal", "narrow"):
             mixer(); open_options()
@@ -1471,6 +1473,55 @@ def test_texture_and_panels_change_no_size():
             assert on() == new, (old, on())
     finally:
         pick("texture", "smooth"); pick("panels", "off"); pick("lines", "on"); pick("width", "normal")
+
+
+def test_the_design_system():
+    """a heading, a choice, a switch, a tab and a tile look the same wherever they are; only where you are and what you picked is in the accent"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1100})
+    css = "([q, ps]) => { const e = [...document.querySelectorAll(q)].find(e => e.offsetWidth); if (!e) return null; const s = getComputedStyle(e); return ps.map(p => s[p]); }"
+    font, face = ["fontSize", "fontWeight", "color"], ["color", "backgroundColor", "borderTopColor", "boxShadow"]
+    parts = {"heading": (font, [("mixer.html", ".otab b"), ("index.html", ".obody > b"), ("mapping.html#keys", ".psec > h3"), ("mapping.html#plugins", ".card > h3"), ("mapping.html#plugins", "#picker .empty > h3")]),
+             "choice": (face, [("mixer.html", ".pick2 .on"), ("index.html", ".pick2 .on"), ("mapping.html#keys", ".seg .on"), ("mapping.html#plugins", ".seg .on"), ("mapping.html#instruments", ".seg .on")]),
+             "switch": (["width", "height", "backgroundColor"], [("mapping.html#keys", "label.follow input:checked"), ("mapping.html#midicc", "label.follow input:checked"), ("mapping.html#instruments", "label.follow input:checked")]),
+             "tab": (["color", "borderBottomColor", "backgroundColor"], [("mixer.html", ".tabbar .on"), ("mapping.html#keys", ".tabbar .on"), ("mapping.html#instruments", ".pagebar .tab.sel"), ("mapping.html#midicc", ".ccprof .on")]),
+             "tile": (face, [("mixer.html", ".sico .on"), ("mixer.html", "#bar .foldbar .on"), ("mapping.html#keys", ".skpills .on"), ("mapping.html#plugins", ".chips .on")])}
+    sel = None
+    for part, (ps, where) in parts.items():
+        seen = {}
+        for path, q in where:
+            PAGE.goto("about:blank"); go(path)
+            if "mapping" not in path:
+                open_options()
+            wait("%s on %s" % (q, path), lambda: PAGE.evaluate(css, [q, ps]) is not None)
+            PAGE.mouse.move(5, 5); PAGE.wait_for_timeout(200)
+            seen[path + " " + q] = str(PAGE.evaluate(css, [q, ps]))
+            sel = sel or PAGE.evaluate("() => getComputedStyle(document.querySelector('.sections .on')).backgroundColor")
+        assert len(set(seen.values())) == 1, (part, seen)
+        assert sel not in str(seen), (part, "in the accent")
+    go("mapping.html#plugins")
+    wait("the picked one", lambda: PAGE.locator(".item.sel").count() == 1)
+    assert PAGE.evaluate(css, [".item.sel", ["backgroundColor"]]) == [sel]
+    PAGE.goto(PAGE.url.rsplit("/", 1)[0] + "/system.html")         # the reference page has them all
+    assert PAGE.locator(".card h3").all_inner_texts() == ["Text", "Surfaces", "Tabs", "Choice", "Switch", "Tiles", "Buttons", "Filters and lists"]
+
+
+def test_key_mapping_in_tabs():
+    """the key you picked, the soft-key banks, every color: one at a time; a click on the drawing opens the right one"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1100})
+    PAGE.goto("about:blank"); go("mapping.html#keys")
+    on = lambda: PAGE.locator("#picker .tabbar .on").inner_text()
+    wait("the banks", lambda: on() == "Soft keys" and PAGE.locator(".skrowkey").count() == 8)
+    PAGE.locator(".skrowkey").nth(1).click()
+    wait("its editor below", lambda: PAGE.locator("#picker .sklbl").count() == 1 and on() == "Soft keys")
+    PAGE.click("#tabof-key")
+    wait("and on Key", lambda: PAGE.locator("#picker .sklbl").count() == 1 and PAGE.locator(".skrowkey").count() == 0)
+    PAGE.click("#tabof-colors")
+    wait("the colors", lambda: PAGE.locator("#picker .krole").count() > 10 and PAGE.locator(".skrowkey").count() == 0)
+    PAGE.locator(".face .kkey.cmd").first.click()
+    wait("the key", lambda: on() == "Key" and PAGE.locator("#picker .kpick select").count() >= 1)
+    PAGE.keyboard.press("Escape")
+    PAGE.locator("#tabof-key").focus(); PAGE.keyboard.press("ArrowRight")
+    wait("by the arrow", lambda: on() == "Soft keys" and PAGE.evaluate("() => document.activeElement.id") == "tabof-soft")
 
 
 def test_the_tabs_of_options():
@@ -1550,7 +1601,7 @@ def test_every_channel_of_the_mixconsole():
         wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
         assert not PAGE.locator('[data-chan]:visible').count()
         bar = PAGE.evaluate("""() => { const r = e => e.getBoundingClientRect(), b = document.querySelector('#u8bar'), u = [...document.querySelectorAll('.strip.u8')].map(r), m = r(document.querySelector('#mixer')), q = r(b);
-          return [q.height, getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#foldBar .on')).borderTopColor, Math.abs(q.left - u[0].left) < 1, Math.abs(q.right - u[7].right) < 1, q.top >= m.top && q.bottom <= u[0].top, r(document.querySelector('#strips')).bottom <= m.bottom + 1]; }""")
+          return [q.height, getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('.sections .on')).borderTopColor, Math.abs(q.left - u[0].left) < 1, Math.abs(q.right - u[7].right) < 1, q.top >= m.top && q.bottom <= u[0].top, r(document.querySelector('#strips')).bottom <= m.bottom + 1]; }""")
         assert bar[0] == 9 and all(bar[1:]), bar              # the accent color, over the eight and no more
         select(25)                                   # further on: it comes into the window
         wait("in view", lambda: PAGE.evaluate("() => { const r = document.querySelector('.strip.sel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.querySelector('.strip.sel').children.length > 0; }"))
