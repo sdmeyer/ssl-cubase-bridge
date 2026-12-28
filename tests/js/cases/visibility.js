@@ -2,6 +2,7 @@
 // Here: a console whose places hold other channels at once, while titles, colors and values come only after a parameter
 // is written, as Cubase 16 does. Spill and back, with the Mixer page open.
 module.exports=function(M){
+  const RealDate=Date; let clock=RealDate.now(); global.Date=class extends RealDate { constructor(...a){ if(a.length) super(...a); else super(clock); } static now(){ return clock; } };      // 35 ms a call-back
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
   const mk=(name,type,ins,mute)=>{ const id=1000+Object.keys(all).length; all[id]={ id, name, type, ins, v:{4013:0,4014:0,4000:0,1025:0.75,1027:mute||0,1028:0} }; return id; };
   const all={}, order=[['Main','GroupChannel',0],['Vox','AudioChannel',1,1],['Guitar','AudioChannel',1],['Bass','AudioChannel',1],['Piano','AudioChannel',1],['A','AudioChannel',1],['B','AudioChannel',1],['Band VCA','VCAChannel',0],['Track 1','AudioChannel',0],['Reeds','GroupChannel',1]].map(x=>mk(...x));
@@ -17,7 +18,7 @@ module.exports=function(M){
   M.DA.getParameterProcessValue=(am,o,t)=>t===4013?0:get0(am,o,t); M.DA.setParameterProcessValue=(am,o,t,v)=>{ if(t!==4013) return set0(am,o,t,v); wrote.push('the selected track '+t+'='+v); if(followsNudge&&wakes('write')) say(); };
   const wrote=[], uf8=H(/chTitle\[i\] !== String/), title=H(/mixTitle\[i\] = String\(title/), col=H(/isActive \? mixTitle/);
   const say=()=>{ told=vis.slice(); for(let n=0;n<8;n++) uf8[n](M.ad,M.am,vis[at+n]?all[vis[at+n]].name:''); for(let n=0;n<48;n++){ const o=vis[n]; title[n](M.ad,M.am,o?all[o].name:''); col[n](M.ad,M.am,o?(o-1000)/10:0,0,0,1,!!o); } };
-  const msg=(...b)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]);
+  const msg=(...b)=>{ if (b[0]===0x37&&b[2]===0x7C) clock+=35; return M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]); };
   const cubase=()=>{ for(const c of M.pressed.splice(0)){ if(/ShowConnected/.test(c)){ was=vis; vis=['Main','A','B','Band VCA','Reeds'].map(id); } if(/OrganizerUndo/.test(c)&&was){ vis=was; was=null; } } M.acted.splice(0); };
   // what the bridge knows: the last name, number and type, CUT of each place
   const names={}, types={}, cuts={}; let read=0;

@@ -21,13 +21,15 @@ things that should work but don't.
   can't reorder plug-ins (as far as is known), create tracks or set routing.
 - The Mixer page shows gain reduction only for SSL's plug-ins (Cubase doesn't give scripts
   any other plug-in's gain reduction).
-- FOCUS and timeline scrolling send mouse-wheel events, which needs macOS Accessibility
-  permission for the program running the bridge.
+- **Spill (VCAs, groups, FX channels) is experimental.** Cubase has no command for it that a script can use whichever window is
+  active, so the bridge brings the MixConsole to the front for a moment, which macOS has to allow. Its limits are in the
+  [User guide](user-guide.md#spill-experimental).
+- FOCUS, timeline scrolling, keyboard shortcuts and spill need macOS's permission for the program running the bridge:
+  Accessibility, or Device Control and Data Access on macOS 27.
 
 ## The app
 
-- Without a UF8 the Mixer page stays on the first eight tracks: the UF8's BANK and PAGE keys are
-  what moves it.
+- The Mixer page takes 48 channels at a time; **Next channels ›** goes on to the next ones.
 - The app tells when Cubase is open, but the bridge can't tell when Cubase stops talking to it
   (a script disabled in the MIDI Remote Manager while Cubase stays open): the controllers just
   stop updating. Reload Scripts brings them back.

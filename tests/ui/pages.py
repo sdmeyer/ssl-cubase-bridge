@@ -1348,9 +1348,17 @@ def test_copy_paste_and_spill():
         PAGE.click("[data-spill]")
         wait("spill", lambda: asked(0x2F) == [[6]])
         u.on_midi(sx(0x38, 0x5E, 0, 1, *T("Drum VCA")))
-        wait("the line", lambda: PAGE.inner_text("#spillBar span") == "Only Drum VCA and what is connected to it")
-        box = PAGE.evaluate("() => [document.querySelector('#spillBar').getBoundingClientRect().bottom, document.querySelector('#strips').getBoundingClientRect().top, document.querySelector('#strips').getBoundingClientRect().bottom, document.querySelector('#mixer').getBoundingClientRect().bottom]")
-        assert box[0] <= box[1] + 1 and box[2] <= box[3] + 1, box
+        name = PAGE.evaluate("() => document.querySelectorAll('.strip')[6].querySelector('.lcd .name').textContent")
+        u.on_midi(sx(0x38, 0x5E, 0, 1, *T(name)))
+        wait("the way back on its strip", lambda: PAGE.locator("[data-spill].on").inner_text() == "Show all")
+        assert not PAGE.locator("#spillBar").is_visible()          # nothing said twice
+        size = PAGE.evaluate("() => [document.querySelector('[data-spill]').offsetHeight, document.querySelector('.strip:not(.vca) .slot').offsetHeight]")
+        assert size[0] == size[1], size
+        to_cubase.clear()
+        PAGE.click("[data-spill]")
+        wait("back", lambda: asked(0x2F) == [[6]])
+        u.on_midi(sx(0x38, 0x5E, 0, 1, *T("A group")))             # one with no button of its own: a line over the strips
+        wait("the line", lambda: PAGE.locator("#spillBar button").is_visible() and "A group" in PAGE.inner_text("#spillBar span"))
         to_cubase.clear()
         PAGE.click("#spillBar button")
         wait("back", lambda: asked(0x2F) == [[126]])
@@ -1396,6 +1404,26 @@ def test_a_vca_shows_only_what_it_has():
         PAGE.evaluate("() => localStorage.removeItem('mixer.view')")
         M.hello()
         world()
+
+
+def test_the_fader_area_is_a_plate_of_its_own():
+    """gray to start with; dark or light in Options, its text readable on each; lines between the sections of Options"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1000})
+    mixer()
+    look = """() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const grounds = getComputedStyle(document.querySelector('.foot')).backgroundImage.match(/rgb[^)]*\\)/g).map(lum), t = lum(getComputedStyle(document.querySelector('.lamp span')).color);
+      return [grounds[0], Math.min(...grounds.map(g => (Math.max(g, t) + .05) / (Math.min(g, t) + .05)))]; }"""
+    seen = {}
+    open_options()
+    assert PAGE.locator('[data-opt="plate"].on').get_attribute("data-val") == "gray"
+    for p in ("dark", "gray", "light"):
+        PAGE.click('[data-opt="plate"][data-val="%s"]' % p)
+        seen[p] = PAGE.evaluate(look)
+        assert seen[p][1] >= 4.5, (p, seen[p])
+    assert seen["dark"][0] < seen["gray"][0] < seen["light"][0], seen
+    lines = PAGE.evaluate("() => [...document.querySelectorAll('.obody > b, .obody > div > b:first-child')].map(b => parseFloat(getComputedStyle(b).borderTopWidth))")
+    assert lines[0] == 0 and len(lines) >= 5 and all(lines[1:]), lines
+    PAGE.click('[data-opt="plate"][data-val="gray"]')
 
 
 def test_section_icons():
@@ -1446,9 +1474,9 @@ def test_every_channel_of_the_mixconsole():
         assert d[0] == 0 and 9 <= len(d) <= 12, d
         wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
         assert not PAGE.locator('[data-chan]:visible').count()
-        bar = PAGE.evaluate("""() => { const e = document.querySelector('.strip.u8'), c = getComputedStyle(e, '::before'), r = e.getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect();
-          return [c.height, c.backgroundColor, getComputedStyle(document.querySelector('#foldBar .on')).borderTopColor, r.top + parseFloat(c.top) >= m.top, document.querySelector('#strips').getBoundingClientRect().bottom <= m.bottom + 1]; }""")
-        assert bar[0] == "9px" and bar[1] == bar[2] and bar[3] and bar[4], bar        # the accent color, whole, over the strips
+        bar = PAGE.evaluate("""() => { const r = e => e.getBoundingClientRect(), b = document.querySelector('#u8bar'), u = [...document.querySelectorAll('.strip.u8')].map(r), m = r(document.querySelector('#mixer')), q = r(b);
+          return [q.height, getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('#foldBar .on')).borderTopColor, Math.abs(q.left - u[0].left) < 1, Math.abs(q.right - u[7].right) < 1, q.top >= m.top && q.bottom <= u[0].top, r(document.querySelector('#strips')).bottom <= m.bottom + 1]; }""")
+        assert bar[0] == 9 and all(bar[1:]), bar              # the accent color, over the eight and no more
         select(25)                                   # further on: it comes into the window
         wait("in view", lambda: PAGE.evaluate("() => { const r = document.querySelector('.strip.sel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.querySelector('.strip.sel').children.length > 0; }"))
         u.track_names[:] = ["Track %d" % n for n in range(1, 9)]

@@ -450,7 +450,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             return
         if cmd == 0x37 and data:             # call the script back in ~150 ms (it has no timer)
             token = data[0] & 0x7F
-            self.callbacks.append((time.monotonic() + (0.06 if token == 0x7C else 0.15), token))      # 7C: a spill, which you wait for
+            self.callbacks.append((time.monotonic() + (0.0 if token == 0x7C else 0.15), token))      # 7C: a spill, which you wait for
             return
         if cmd == 0x38 and len(data) >= 2:   # FLIP: the UF1's fader flips too
             uf1 = self.peers.get("uf1")

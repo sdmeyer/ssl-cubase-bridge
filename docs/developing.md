@@ -23,7 +23,7 @@ bridge/
                      UF1 key colours and commands), plugin_library,
                      instrument_maps (LAYER 2), plugin_names, plugin_kinds, vst3_inventory,
                      sslcore (SSL plug-ins' own meters), ssl_presets, eq_curve,
-                     mixer (the Mixer page's state, its actions to the UF8 script, the
+                     cubase_window (the MixConsole made Cubase's active window, for spill), mixer (the Mixer page's state, its actions to the UF8 script, the
                      plug-in browser's list)
   ui/                mirror.py (state decoded from the frames, served on 127.0.0.1:8760),
                      session.py (recording sessions; exports)
@@ -46,7 +46,8 @@ library/             plugins/ (each plug-in's controls, by class ID), instrument
                      graph do by themselves), cc_presets.json (MIDI CC profiles), baseline/
                      (default plug-in names, kinds and links), scans/ (scans to add: see its README)
 tests/               run.py runs everything (see Tests)
-assets/              SSLBridge.icns, the app's icon (four strips: tools/make_icon.py)
+assets/              SSLBridge.icns, the app's icon (four strips: tools/make_icon.py); launcher.c, the app's program
+                     (setup.sh builds it, so macOS lists the app by its name)
 tools/               build_scripts.py (joins the script and page parts), gen_protocol_doc.py, make_icon.py,
                      build_library.py + auto_defaults.js + run_engine.js (the library),
                      import_installed.py (another copy's scans and settings into the library),

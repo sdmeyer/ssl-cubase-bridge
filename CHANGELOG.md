@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.65.0: **The Mixer's parts stand apart.** Strips are panels in a darker gutter, with a lit edge; screens, meters, graphs and
+  values are sunk into them; headings cast a shadow; and the fader area is a plate of its own, **dark, gray or light** (Options >
+  Layout > **Fader area**). **Spill is quicker**: with the MixConsole closed it is opened first, instead of after a try that can't
+  work, and nothing waits longer than Cubase needs. The **Spill** button is the size of an insert's
+  row, and while a VCA is spilled its **Show all** is the way back: no line over the strips says so as well. Lines between the
+  sections of the **Options** panel. The guide has a part on spill, which is **experimental**, with its limits, and is brought up
+  to date throughout, with new pictures. The UF8's Cubase script changed: Reload Scripts.
 - v0.64.0: **Spill and Show all take one click, and are quicker.** Cubase did it at the first click, but the banks its scripts see
   stayed where they were until its window got a new focus, so the bridge waited, tried again and said it had failed. The
   script now asks Cubase itself which channels it shows, sends nothing more once it has done it, and wakes the banks. The log

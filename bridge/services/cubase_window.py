@@ -11,6 +11,7 @@ permission macOS is asked once to offer it, and Cubase is only brought to the fr
 
 import ctypes
 import ctypes.util
+import os
 import re
 import subprocess
 import sys
@@ -41,7 +42,8 @@ class Mac:
         P, ax, cf = ctypes.c_void_p, self.ax, self.cf
         for lib, name, res, args in (
                 (ax, "AXIsProcessTrusted", ctypes.c_bool, []), (ax, "AXIsProcessTrustedWithOptions", ctypes.c_bool, [P]),
-                (ax, "AXUIElementCreateApplication", P, [ctypes.c_int32]),
+                (ax, "AXUIElementCreateApplication", P, [ctypes.c_int32]), (ax, "AXUIElementCreateSystemWide", P, []),
+                (ax, "AXUIElementGetPid", ctypes.c_int32, [P, ctypes.POINTER(ctypes.c_int32)]),
                 (ax, "AXUIElementCopyAttributeValue", ctypes.c_int32, [P, P, ctypes.POINTER(P)]),
                 (ax, "AXUIElementSetAttributeValue", ctypes.c_int32, [P, P, P]),
                 (ax, "AXUIElementPerformAction", ctypes.c_int32, [P, P]),
@@ -56,7 +58,9 @@ class Mac:
             f.restype, f.argtypes = res, args
         self.true = P.in_dll(cf, "kCFBooleanTrue")
         self.false = P.in_dll(cf, "kCFBooleanFalse")
+        self.system = ax.AXUIElementCreateSystemWide()
         self.names = {}
+        self.pid = None
 
     def _s(self, text):
         if text not in self.names:
@@ -88,13 +92,28 @@ class Mac:
 
     def cubase(self):
         """its process number"""
+        if self.pid:
+            try:
+                os.kill(self.pid, 0)             # still there (asking costs a program of its own)
+                return self.pid
+            except OSError:
+                self.pid = None
         for line in _run("pgrep", "-il", "cubase").splitlines():
             pid, _, name = line.partition(" ")
             if re.match(r"cubase( \w+)*$", name.rsplit("/", 1)[-1].strip(), re.I) and "bridge" not in name.lower():
-                return int(pid)
+                self.pid = int(pid)
+                return self.pid
         return None
 
     def front(self):
+        """the process number of the app in front: from Accessibility, which is quick, else from lsappinfo"""
+        el = self._get(self.system, "AXFocusedApplication") if self.trusted() else None
+        if el:
+            pid = ctypes.c_int32()
+            ok = self.ax.AXUIElementGetPid(el, ctypes.byref(pid)) == 0
+            self.cf.CFRelease(el)
+            if ok and pid.value > 0:
+                return pid.value
         m = re.search(r'"?pid"?\s*=\s*(\d+)', _run("lsappinfo", "info", "-only", "pid", _run("lsappinfo", "front").strip()))
         return int(m.group(1)) if m else None
 
@@ -152,7 +171,7 @@ def _until(what, seconds):
         got = what()
         if got or time.monotonic() > end:
             return got
-        time.sleep(0.05)
+        time.sleep(0.02)
 
 
 def is_mix(title):
@@ -216,7 +235,7 @@ def mixconsole_front(open_it, mac=None):
     log("MixConsole to the front: Cubase %s, the window %s, focus %s, %d ms" % (
         "in front" if here else "NOT in front", "was open" if had else "opened", "on it" if ok else "on %r" % m.focused(pid), (time.monotonic() - began) * 1000))
     if ok:
-        time.sleep(0.15)                         # Cubase takes notice in its own time
+        time.sleep(0.1)                          # Cubase takes notice in its own time
     return bool(ok and here), ""
 
 
@@ -236,6 +255,26 @@ def refocus(mac=None):
         _until(lambda: is_mix(m.focused(pid)), 0.5)
     m.let_go(ws)
     log("MixConsole: focus away and back%s" % ("" if mix and other else ": no other window for it"))
+
+
+def closed(mac=None):
+    """True: Cubase has no MixConsole window (nothing shown or hidden there then); False: it has, or it can't be told"""
+    m = mac or _mac
+    if m is None and sys.platform == "darwin":
+        mixer_mac()
+        m = _mac
+    pid = m.cubase() if m and m.trusted() else None
+    if not pid:
+        return False
+    ws = m.windows(pid)
+    m.let_go(ws)
+    return bool(ws) and not any(is_mix(t) for _, t in ws)
+
+
+def mixer_mac():
+    global _mac
+    if _mac is None:
+        _mac = Mac()
 
 
 def go_back(mac=None):

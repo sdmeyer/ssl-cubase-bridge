@@ -4877,11 +4877,14 @@ function cpStep(activeDevice) {                  // from the poll, until all of 
 //   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work, 3 the MixConsole to the front, please,
 //                               4 the focus once away from it and back: Cubase wakes up> <the track>
 //   UF1 -> bridge -> here: its Spill key (own_commands.js)
-var TOKEN_SPILL = 0x7C                           // the bridge's call-back, ~70 ms
-var SPILL_WAIT = 16                              // call-backs until nothing seen means nothing happened (~1.2 s)
-var MIX_OPENS = -8                               // and for the MixConsole to open or close: longer, ~1.8 s (it takes its time in a big project)
+var TOKEN_SPILL = 0x7C                           // the bridge's call-back, at once: ~30 ms
+// how long nothing seen means nothing happened, in ms: Cubase says itself which channels it shows (183_visibility.js), so a
+// moment does; where it can't say, the banks have to follow first
+var SPILL_KNOWS = 350, SPILL_GUESS = 1200
+var SPILL_PICK = 300                             // at most, for Cubase to take the selection
+var SPILL_OPENS = 1800                           // for the MixConsole to open or close, in a big project
+var SPILL_FRONT = 13000                          // for the bridge to answer that the MixConsole is in front
 var spills = [], spillJob = null
-var FRONT_WAIT = 180                             // for the bridge to answer that the MixConsole is in front (~13 s)
 function spillVar(id, category, name) {
     var v = surface.makeCustomValueVariable(id)
     try { page.makeCommandBinding(v, category, name) } catch (e) { oops('spill.' + id, e) }
@@ -4902,6 +4905,11 @@ function spillSelected() {
     for (var k = MIX0; i < 0 && k < MIX_END; k++) if (mixSel[k] && chTitle[k]) i = k
     return i
 }
+function spillClock() { return new Date().getTime() }
+function spillPicked(track) {                      // the channel spilled is the one selected, and the only one
+    for (var i = MIX0, n = 0; i < MIX_END; i++) if (mixSel[i]) { if (chTitle[i] !== track) return false; n++ }
+    return n > 0
+}
 function spill(activeDevice, i) {
     if (i === 125) { pressCommand(activeDevice, spillMixVar); return }
     if (i === 124 || i === 123) { spillFronted(activeDevice, i === 124); return }
@@ -4912,9 +4920,9 @@ function spill(activeDevice, i) {
     if (i !== 126 && !(i >= 0 && i < MIX_END && chTitle[i])) return
     if (i === 126 || (top && top.track === chTitle[i])) {
         if (!top) return
-        spillJob = { back: true, track: top.track, t: new Date().getTime() }
+        spillJob = { back: true, track: top.track, t: spillClock() }
     } else {
-        spillJob = { back: false, track: chTitle[i], at: Math.max(0, uf8At()), t: new Date().getTime() }
+        spillJob = { back: false, track: chTitle[i], at: Math.max(0, uf8At()), t: spillClock() }
         for (var o = MIX0; o < MIX_END; o++) if (mixSel[o] !== (chTitle[o] === chTitle[i])) spillJob.pick = true
         if (spillJob.pick) {                                       // the command goes by the selection: that first
             if (i < 8) selectStrip(activeDevice, i)
@@ -4924,12 +4932,12 @@ function spill(activeDevice, i) {
     }
     spillJob.was = spillNow()
     spillJob.shown = shownChannels()
-    spillJob.seen = spillJob.waits = 0
+    spillJob.wakes = 0
+    spillJob.until = spillClock() + SPILL_PICK
     spillJob.steps = spillJob.back ? [] : [spillShowVar]
     spillJob.mix = 0
-    if (spillJob.pick) spillJob.waits = SPILL_WAIT - 4             // a moment for the selection
-    else if (spillJob.back) { if (!spillThere()) spillAsk(activeDevice) }
-    else spillPress(activeDevice)
+    if (spillJob.back) { if (!spillThere()) spillAsk(activeDevice) }
+    else if (!spillJob.pick) spillPress(activeDevice)
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
 function spillThere() {                            // every channel is back already, seen here or not
@@ -4943,7 +4951,7 @@ function spillBefore(s) {                          // what is shown is what was 
 }
 function spillAsk(activeDevice) {                  // the bridge: the MixConsole to the front
     spillJob.asked = true
-    spillJob.waits = -FRONT_WAIT
+    spillJob.until = spillClock() + SPILL_FRONT
     spillJob.did = (spillJob.did ? spillJob.did + ' ' : '') + 'front'
     spillSay(activeDevice, 3, '')
 }
@@ -4957,7 +4965,7 @@ function spillFronted(activeDevice, sure) {        // its answer
     j.steps = !j.back ? (sure ? [spillShowVar, spillShowVar] : [spillMixVar, spillShowVar, spillMixVar, spillShowVar]) :
         sure ? [spillBackVar, spillAllVar] : [spillBackVar, spillRedoVar, spillMixVar, spillBackVar, spillRedoVar, spillMixVar, spillBackVar, spillRedoVar]
     if (j.back) spillPress(activeDevice)
-    else j.waits = SPILL_WAIT - 4                  // (a new focus alone may show that it had worked)
+    else j.until = spillClock() + (j.shown === null ? 300 : 0)      // (a new focus alone may show that it had worked)
 }
 function spillPress(activeDevice) {
     var v = spillJob.steps.shift()
@@ -4965,7 +4973,7 @@ function spillPress(activeDevice) {
     spillJob.last = v
     if (v === spillMixVar) spillJob.mix++
     if (v === spillAllVar || v === spillBackVar) spillJob.way = (spillJob.sure ? 'with the MixConsole in front, ' : '') + (v === spillAllVar ? 'Show All' : 'its undo')
-    spillJob.waits = v === spillRedoVar ? SPILL_WAIT - 1 : v === spillMixVar ? MIX_OPENS : 0
+    spillJob.until = spillClock() + (v === spillRedoVar ? 100 : v === spillMixVar ? SPILL_OPENS : spillJob.shown === null ? SPILL_GUESS : SPILL_KNOWS)
     spillJob.did = (spillJob.did ? spillJob.did + ' ' : '') + (v === spillMixVar ? 'mix' : v === spillBackVar ? 'undo' : v === spillRedoVar ? 'redo' : v === spillAllVar ? 'all' : 'show')
 }
 function spillDone(activeDevice, told) {           // told: the strips here follow already
@@ -4978,40 +4986,39 @@ function spillDone(activeDevice, told) {           // told: the strips here foll
     }
     if (j.last === spillAllVar) spills = []
     spillJob = null
-    how += ', ' + (new Date().getTime() - j.t) + ' ms' + (told ? '' : ', but the banks have not moved')
+    how += ', ' + (spillClock() - j.t) + ' ms' + (told ? '' : ', but the banks have not moved')
     try { bridgeMsg(activeDevice, 0x1A, ascii((j.back ? 'spill: back by ' : 'spill: by ') + how, 100)) } catch (e) { oops('spill.log', e) }
     spillTell(activeDevice)
     bankGo(activeDevice, at)
 }
 function spillCallback(activeDevice) {
-    var j = spillJob
+    var j = spillJob, t = spillClock()
     if (!j) return
-    checkChannels(activeDevice, true)                              // Cubase doesn't say so by itself (183_visibility.js)
-    var sent = j.last && j.last !== spillMixVar && j.last !== spillRedoVar, now = spillNow(), top = spills[spills.length - 1]
+    var sent = j.last && j.last !== spillMixVar && j.last !== spillRedoVar, top = spills[spills.length - 1]
+    var shown = sent && j.shown !== null ? shownChannels() : null, did = j.there || (shown !== null && shown !== j.shown)
+    if (did || j.shown === null || j.asked) checkChannels(activeDevice, true)      // (reads every name: only when there may be news)
+    var now = spillNow()
     if ((sent && now !== j.was) || (j.there && (now !== j.was || (top && now === top.before)))) { spillDone(activeDevice, true); return }
-    var shown = sent && j.shown !== null ? shownChannels() : null
-    if (j.there || (shown !== null && shown !== j.shown)) {        // Cubase has done it; the banks are behind: no more commands
-        if (++j.seen >= 40) { spillDone(activeDevice, false); return }
-        wake(activeDevice, j.seen - 1)
-        if (j.seen === 8) spillSay(activeDevice, 4, '')
-        bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
-        return
-    }
-    if (sent && j.waits % 3 === 1) wake(activeDevice, (j.waits - 1) / 3)
-    if (++j.waits >= SPILL_WAIT) {
-        if (sent && shown === null && j.sure && j.awake !== j.did) {           // can't be told: a look with a new focus before anything else is sent
+    if (did) {                                                     // Cubase has done it; the banks are behind: no more commands
+        if (!j.did0) { j.did0 = t; j.woke = 0 }
+        if (t - j.did0 > 2500) { spillDone(activeDevice, false); return }
+        if (t - j.woke >= 60) { wake(activeDevice, j.wakes++); j.woke = t }
+        if (!j.focus && t - j.did0 > 400) { j.focus = true; spillSay(activeDevice, 4, '') }
+    } else if (!j.last && !j.asked && spillPicked(j.track)) spillPress(activeDevice)      // selected: no need to wait longer
+    else if (t >= j.until) {
+        if (sent && j.shown === null && j.sure && j.awake !== j.did) {         // can't be told: a look with a new focus before anything else is sent
             j.awake = j.did
-            j.waits = SPILL_WAIT - 8
+            j.until = t + 600
             spillSay(activeDevice, 4, '')
         } else if (!j.steps.length && !j.asked) spillAsk(activeDevice)
         else if (!j.steps.length && !j.answered) spillFronted(activeDevice, false)      // an older bridge, or none that can
         else if (!j.steps.length) {                                // it won't: say so, and keep what is known
             spillJob = null
-            try { bridgeMsg(activeDevice, 0x1A, ascii('spill: nothing changed by ' + j.did + (shown === null ? ' (and Cubase does not say)' : ''), 120)) } catch (e) { oops('spill.log', e) }
+            try { bridgeMsg(activeDevice, 0x1A, ascii('spill: nothing changed by ' + j.did + (j.shown === null ? ' (and Cubase does not say)' : ''), 120)) } catch (e) { oops('spill.log', e) }
             spillSay(activeDevice, 2, j.back ? '' : j.track)
             return
         } else spillPress(activeDevice)
-    }
+    } else if (sent && j.shown === null && t - (j.woke || 0) >= 150) { wake(activeDevice, j.wakes++); j.woke = t }
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
 // from the poll: other channels shown again in Cubase itself: not spilled any more. Whether the track is among those

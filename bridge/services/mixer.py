@@ -38,6 +38,7 @@ import json
 import math
 import os
 import re
+import sys
 import threading
 import time
 
@@ -148,14 +149,15 @@ def _spilled(what, track):
 _why = ""                       # what the user can do about a spill that failed
 
 
-def _front():
+def _front(tell=True):
     global _why
     sure = False
     _why = ""
     try:
         sure, _why = cubase_window.mixconsole_front(lambda: _send(0x2F, 125))
     finally:
-        _send(0x2F, 124 if sure else 123)
+        if tell:
+            _send(0x2F, 124 if sure else 123)
 
 
 def track_type(s, text):
@@ -171,8 +173,18 @@ def _to(s):
 
 def spill(strip):
     """only this strip's track and what's connected to it, or back; 127: the selected one, 126: back.
-    0-7 are the UF8's strips, the page's channels start at FIRST"""
-    _send(0x2F, strip)
+    0-7 are the UF8's strips, the page's channels start at FIRST. With no MixConsole window Cubase does nothing: it is
+    opened first, so the script needn't find that out"""
+    def go():
+        try:
+            if strip < 126 and cubase_window.closed():
+                _front(tell=False)
+        finally:
+            _send(0x2F, strip)
+    if sys.platform == "darwin":
+        cubase_window.in_thread(go)
+    else:
+        _send(0x2F, strip)
 
 
 def _named(st, s, data):

@@ -540,7 +540,9 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .toast button { margin-left: 14px; min-height: 26px; padding: 0 12px; }
 #spillBar { height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 6px 3px; font-size: 13px; color: #d9dbdf; }
 #spillBar[hidden] { display: none; } #spillBar b { color: #fff; } #spillBar button { min-height: 28px; padding: 0 12px; }
-.spl { width: 100%; min-height: 30px; padding: 0; font-size: 12px; } .spl.on { color: #1c1d20; background: #ffd84a; border-color: #8a7426; }
+/* the size of the row it stands in for: the shown insert's, or one of the list's */
+.strip .spl { width: 100%; box-sizing: border-box; height: 26px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; line-height: 1; } .strip .spl.row { height: 24px; border-radius: 5px; }
+.spl.on, .spl.on:hover { color: #fff; background: var(--selbg); border-color: var(--ring); }
 .slim .tk { margin-left: -7px; margin-right: -7px; } .slim .tk .l { overflow: visible; letter-spacing: -.1px; } .slim .tk .u.db { display: none; } .slim .tk .v { font-size: 9px; }
 .slim .route .lcd { height: auto; } .route svg { flex: none; }
 .sends { max-height: min(45%, var(--sendMax, 45%)); } .short .route svg { display: none; } .short .route .ends { border: 0; }
@@ -576,9 +578,33 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 #bar:not(.nokbd) .foldbar.icons > button:not(.off) svg { transform: translate(-2px, -2px); }
 #tip { position: fixed; z-index: 60; max-width: 300px; padding: 7px 10px 8px; border-radius: 7px; background: #111214; border: 1px solid #55585f; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; font-size: 12px; line-height: 16px; color: #c3c6cc; }
 #tip[hidden] { display: none; } #tip b { display: block; color: #fff; font-size: 13px; white-space: pre; } #tip span, #tip i { display: block; font-style: normal; } #tip span:empty, #tip i:empty { display: none; } #tip i { color: #9da1a9; }
-/* the UF8's eight: one bar in the accent color over them, their fader area lighter */
+/* the UF8's eight: one bar in the accent color over them */
 #strips { box-sizing: border-box; } #strips.lane { padding-top: 12px; }
-.strip.u8 { overflow: visible; clip-path: inset(-12px -6px 0 -1px); } .strip.u8::before { content: ""; position: absolute; top: -12px; left: -1px; right: -5px; height: 9px; background: var(--sel); pointer-events: none; }
-.strip:not(.u8) + .strip.u8::before, .strip.u8:first-child::before { border-radius: 4px 0 0 4px; } .strip.u8.u8z::before { right: -1px; border-radius: 0 4px 4px 0; }
-.strip.u8 > .foot { background: #2a2c31; } .strip.u8 .panrow { border-color: #44474d; }
+#u8bar { position: absolute; height: 9px; border-radius: 4px; background: var(--sel); pointer-events: none; } #u8bar[hidden] { display: none; }
 body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg { transform: none; }
+
+/* v0.65: parts set apart by light and depth instead of by color. A strip is a panel with a lit left and top edge in a darker
+   gutter; screens, meters, graphs and values are sunk into it (dark inside, a light lip under them); headings stand up a
+   little and cast a shadow; the fader area is a plate of its own (Options: dark, gray, light) */
+#mixer { background: #1d1e21; }
+.strip { border-color: #0d0e10; background: linear-gradient(180deg, #363940, #2a2c31); box-shadow: 0 2px 5px rgba(0,0,0,.55); }
+.strip::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: 5px; pointer-events: none; box-shadow: inset 1px 0 0 rgba(255,255,255,.13), inset -1px 0 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2); }
+.strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow); } .strip.sel::after { box-shadow: none; }
+.lcdwrap, .route { background: #2f3136; border-top: 0; border-bottom: 1px solid #131417; } .route { box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.lcd { border-color: #050506; box-shadow: inset 0 2px 6px #000, 0 1px 0 rgba(255,255,255,.16); }
+.bhead { position: relative; background: linear-gradient(180deg, #5d616a, #464951); border-top: 1px solid #7a7e87; border-bottom: 1px solid #131417; box-shadow: 0 3px 5px -1px rgba(0,0,0,.45); }
+.scope, .vw, .dbro { box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); } .scope, .dbro { border-color: #0b0c0d; }
+.knob .capk { filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.mtr, .grm { border-color: #000; box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.14), 1px 0 0 rgba(255,255,255,.07); }
+.track .slotline { border-color: #000; box-shadow: 1px 0 0 rgba(255,255,255,.16), inset 1px 0 2px #000; }
+.track .fcap { background: linear-gradient(180deg, var(--c1), var(--c2) 46%, var(--c3) 54%, var(--c4)); border-color: #101113; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 7px rgba(0,0,0,.6); }
+.track .fcap i { background: rgba(0,0,0,.35); } .track .fcap i.c { background: #fff; }
+#strips { --p1: #2b2d32; --p2: #26282c; --p3: #222428; --rule: #0b0c0d; --lip: rgba(255,255,255,.1); --edge: rgba(255,255,255,.28); --ink: #c8cacd; --c1: #6b6f77; --c2: #3c3f45; --c3: #34373c; --c4: #4a4d54; }
+#strips.plate-gray { --p1: #5b606a; --p2: #4b4f58; --p3: #444851; --rule: #2a2d33; --lip: rgba(255,255,255,.16); --edge: rgba(255,255,255,.34); --ink: #f1f2f4; --c1: #a2a6ae; --c2: #6a6e77; --c3: #5d616a; --c4: #7f848d; }
+#strips.plate-light { --p1: #a9adb4; --p2: #979ba3; --p3: #8d919a; --rule: #6c7078; --lip: rgba(255,255,255,.35); --edge: rgba(255,255,255,.6); --ink: #131417; --c1: #5a5e66; --c2: #33363c; --c3: #2c2f34; --c4: #474b52; }
+.foot { background: linear-gradient(180deg, var(--p1), var(--p2) 35%, var(--p3)); border-top: 1px solid #0b0c0d; box-shadow: inset 0 1px 0 var(--edge), 0 -3px 5px -1px rgba(0,0,0,.5); }
+.foot .panrow { border-bottom-color: var(--rule); box-shadow: 0 1px 0 var(--lip); }
+.foot .lamp span, .foot .track .tick, .foot .pot .l { color: var(--ink); } .foot .track .tick i { background: var(--ink); }
+.grip::before { background: #7a7e87; }
+.plate-light .foot .lamp span, .plate-light .foot .track .tick { font-weight: 600; } .plate-light .foot .pot .l { text-shadow: none; } .plate-light .foot .hole, .plate-light .vca .foot * { border-color: #4a4d54; }
+.plate-gray .foot .hole { border-color: #9095a0; }

@@ -27,11 +27,11 @@ shorter; when something doesn't work, see [Troubleshooting](troubleshooting.md).
 The bridge opens whichever controllers are connected and paints demo content
 on each, using the same code paths Cubase will use:
 
-- **UF8:** names, colours, faders stepped left to right, and moving meters.
+- **UF8:** names, colors, faders stepped left to right, and moving meters.
 - **UC1:** "Lead Vocal" / "Drum Bus", "SELF TEST", a purple bar, all rings at
   12 o'clock, a 7 on the number display, moving I/O meters, and a moving
   compressor needle.
-- **UF1:** name, colour, pan bar, four "Quick n" readouts, a running clock,
+- **UF1:** name, color, pan bar, four "Quick n" readouts, a running clock,
   and the fader at about 60%.
 
 Touch, turn and press things. Each action is printed in the Terminal, and the
@@ -179,7 +179,7 @@ The app has a medium-dark look with larger controls. The top bar has four sectio
 **Layers** on the Controllers bar sets what the UF8's LAYER 1, 2 and 3 keys hold: DAW
 Control (the mixer), Instruments (LAYER 2 below) or MIDI CC (LAYER 3 below). Each one sits on
 exactly one key: picking a function for a key swaps it with the key that had it. Saved in
-`settings.json` (`layers`); the keys light in their function's colour.
+`settings.json` (`layers`); the keys light in their function's color.
 
 Instruments and Plugins list every plug-in the library
 has a scan of, by the plug-in's own name. **Set a name** (or **Rename**) above a
@@ -219,21 +219,21 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
   Strip width. Lit: open on the strips; plain: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
-- **The UF8's eight** have a bar in your accent color over them and a lighter fader area. When you bank the UF8 or select a track,
+- **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
   out of view can take a moment to show when you scroll to it.
 
-- **The UF8's screen** at the top: name, track colour, fader readout, level and, for SSL's
+- **The UF8's screen** at the top: name, track color, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
-- **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category colour (dim
-  when bypassed); the one shown in the strip has a purple outline. Click a box to show that
+- **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category color (dim
+  when bypassed); the one shown in the strip has an outline in your accent color. Click a box to show that
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
   × twice); they appear in place of the name, to the left of the power button, which stays where it is.
-  Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, **Ins** in the
-  bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
+  Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, its icon in the
+  menu bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
   (each with its power button), and the heading alone.
 - **Cubase CS** (off until **Options** shows it) is the track's own Cubase channel, under a bar of its own, closed to start with: its
   pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its four-band EQ (gain,
@@ -242,29 +242,24 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   and puts the **UC1** on Cubase's channel (the bus compressor's section stays on the bus compressor);
   the other sections fold to their bars meanwhile. **IN** on the bar switches all of Cubase's channel on or off
   (its pre-filter, channel strip and EQ together); it is dark while nothing in it is in use, and pressing it
-  then switches the EQ's four bands on. **CS** in the top bar (key **C**) opens or closes it on every
+  then switches the EQ's four bands on. Its icon in the menu bar (key **C**) opens or closes it on every
   strip. Closing it, clicking one of those bars or picking an insert
   goes back to the plug-in shown before, on the UC1 too, with the sections as they were. (Cubase gives
   scripts its channel EQ and pre-filter, not the channel strip's gate, compressor or other modules.)
-- **Routing**, at the top of every strip under its screen, or alone where the screens are at the bottom. **Route** in the
+- **Routing**, at the top of every strip under its screen, or alone where the screens are at the bottom. Its icon in the
   menu bar (key **R**) hides or shows it. First where the track comes from and goes, **IN** and **OUT**, as Cubase names
   them (to look at only: Cubase doesn't let a script change them). Then the track: its **inserts** and **Cubase CS**, in the
   order Cubase has them. Then the shown plug-in: its filters, EQ and dynamics in the order they are routed, as ROUTING on
   the UC1 has it. A part that feeds the dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's
-  parts are filled: FILT orange, DYN green, EQ blue. Grey is switched off, or not in use. A plug-in that doesn't say how
+  parts are filled: FILT orange, DYN green, EQ blue. Gray is switched off, or not in use. A plug-in that doesn't say how
   it is routed shows NO ROUTING.
 - **Copy a plug-in's settings**: point at the insert shown (or one in the list) and click its copy button. Every insert
   shown that is the same plug-in then has a yellow **paste** button. All its settings go over, the paste buttons go, and **Undo**
   in the message puts back what was there. **⌘C** and **⌘V** do the same for the plug-in shown on the selected track, **⌘Z**
   undoes the last paste. ⌘V keeps working after a paste, for the next track.
-- **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
-  to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
-  others back. For that the bridge brings Cubase's MixConsole to the front for a moment (Cubase
-  gives its visibility undo to whichever of its windows is active), then the app you were in. macOS has to allow it:
-  **System Settings > Privacy & Security > Accessibility** (macOS 27: **Device Control and Data Access**), **SSL Bridge**. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
-  (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
-  UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
-  is open, so the bridge opens it if need be.
+- **Spill** (experimental) shows only a VCA, group or FX channel and what is connected to it: see [Spill](#spill-experimental)
+  below. What a VCA doesn't have (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed on its strip, with a
+  **Spill** button where the others have their insert.
 - Then the shown insert:
   - **The plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row, in sections with a bar each:
@@ -285,7 +280,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     printing for others (Cubase gives scripts no gain reduction). The gate's knobs are black,
     as on the UC1.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
-    below always shows. The **icons** in the top bar (or a click on a
+    below always shows. The **icons** in the menu bar (or a click on a
     section's heading) open or fold that section on every strip; keys **P**, **T**,
     **D** and **E** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (its IN out) folds by itself and opens again when it's switched on;
@@ -301,17 +296,17 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
   the knob, where it goes and its level below.
   They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
-  switch **Auto-show sends** off to have them always, or **Sends** off for never. **Send** in the top bar
+  switch **Auto-show sends** off to have them always, or **Sends** off for never. The icon in the menu bar
   (key **S**), or their heading, folds them.
-- On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
+- On a plate of its own (**Options > Layout > Fader area**: dark, gray or light): **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
   cut or select the track) with the dB
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
-  **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
-  **Fader** in the top bar (key **F**) hides or shows the faders and pan on every strip.
-  **Size** (key **W**) changes the strips' width, one press after another; the app remembers it:
+  **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to center it.
+  The faders' icon in the menu bar (key **F**) hides or shows the faders and pan on every strip.
+  The last icon, **strip width** (key **W**), changes the strips' width, one press after another; the app remembers it:
   - **Normal**: 150 px with square screens, as on the UF8.
   - **Wide**: they widen to fill the window.
   - **Narrow**: 86 px, for a small window or a corner of the screen. Each strip keeps its screen, routing, insert boxes,
@@ -319,13 +314,13 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
     in dB there without saying so. Everything else, **Pre** among it, is on
     the **selected track's** strip, which stays at its normal width and follows the selection. **Options > Layout >
-    Selected in full** switches that off, so all eight are narrow.
+    Selected in full** switches that off, so all of them are narrow.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
   - **Strips**: each part on or off. On to start with: **Screens**, **Routing**, **Inserts**, **Filters**, **Dynamics**,
     **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with:
-    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off has no button in the bar. **Auto-show
+    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off keeps its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show
     sends**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
@@ -338,7 +333,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
-  - **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
+  - **Layout**: **strip width** and **selected in full** (above); the **fader area** dark, gray or light; the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
     the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
   - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window) and the
     **shortcut keys**, a small letter on each icon. Each icon's name, key and what a click does show under the pointer.
@@ -346,6 +341,37 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.
+
+#### Spill (experimental)
+
+![A VCA spilled in the Mixer](images/mixer-spill.png)
+
+**Spill** shows only a VCA fader, group or FX channel and the tracks connected to it, on the strips, on the UF8 and in Cubase's
+MixConsole. Any of these does it, and does it again to bring the others back:
+
+- the **Spill** button on a VCA's strip, or **SEL twice** on the strip of a VCA, group or FX channel, here or on the UF8;
+- the **Spill** command on any UF8 or UF1 key, or on the **Views** soft-key bank, for the selected track.
+
+While a VCA is spilled its button says **Show all**. A group or FX channel has no such button: for those, **Show all again**
+shows over the strips.
+
+It is experimental: Cubase has no command for a script to do this, so the bridge works Cubase's own windows. That has limits:
+
+- **macOS has to allow it.** Cubase gives its visibility commands to whichever of its windows is active, so the bridge brings the
+  MixConsole to the front for a moment and then the app you were in. Turn on **SSL Bridge** under **System Settings > Privacy &
+  Security > Accessibility** (macOS 27: **Device Control and Data Access**). Without it spill mostly works, but the way back may
+  not; choose **Show All Channels** in the MixConsole then.
+- **You see Cubase come to the front** for part of a second. If the MixConsole was closed, it is opened and stays open.
+- **What is connected is Cubase's choice**: it is its *Show Channels that are Connected to the First Selected Channel*. Channels
+  in the MixConsole's left and right zones stay in view, so they are on the strips as well.
+- **The way back is one step of Cubase's visibility undo**, or Show All when there is nothing to undo. Then channels you had
+  hidden before show as well.
+- **One at a time**: spill one, go back, then spill the next. If you change what the MixConsole shows meanwhile, the bridge
+  takes that as the end of the spill.
+- Tested with Cubase 16 Pro in English only, with one MixConsole window. Not on a VCA inside another, nor with *Sync Project and
+  MixConsole* on.
+
+When it fails, a message says so; [Troubleshooting](troubleshooting.md) has what to do.
 
 **Adding and replacing plug-ins** (Cubase 15.0.20 or later, whose scripts can put a plug-in in a
 slot through Cubase's Plugin Manager): click an empty slot box (or an Empty row in the insert
@@ -482,12 +508,12 @@ is only read, when the browser opens; nothing of it is copied.
 ![DAW Control > Key Mapping, UF8](images/daw-control-key-mapping.png)
 
 One page for each controller's keys, with **UF8 / UF1** beside the title: the controller
-drawn as on the Instruments page (the UF8's strips show your tracks' colours), and right
+drawn as on the Instruments page (the UF8's strips show your tracks' colors), and right
 beside it one panel, top to bottom: for the UF8 its **soft-key banks** first, then the editor
 of the key you picked; for the UF1 the editor, then its **USER 1–3** (eight V-Pots and four keys
-each); then **all colours**. Click a key on the drawing, a soft key or a USER key. On the UF8
+each); then **all colors**. Click a key on the drawing, a soft key or a USER key. On the UF8
 drawing, **SOFT 1–5** light as the UF8 lights them (the bank it has on, in the "chosen"
-colour); clicking one, or a bank's SOFT button in the panel, shows that bank and puts it on the
+color); clicking one, or a bank's SOFT button in the panel, shows that bank and puts it on the
 UF8 too (while the UF8 is on DAW Control). (Older links to the Keys or
 Soft keys tab land here.)
 
@@ -510,7 +536,7 @@ one to edit it), and the USER mode shown on the UF1's screen.
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
 strips, and **SHIFT + SOFT 1–5** one of five more (the second row in the panel; Shift-click SOFT on the drawing); the same SOFT key again, or **V-POT**, gives them back their own job (open the
 track's instrument). The bank shown is lit amber. In a bank of commands each key has a
-label (the top of its strip's screen), a colour, and what a press and SHIFT (UF1) + press
+label (the top of its strip's screen), a color, and what a press and SHIFT (UF1) + press
 do: a Cubase command or a keyboard shortcut. The starting banks:
 
 | SOFT | Bank | Keys |
@@ -547,27 +573,27 @@ it does), and **four keys** above the screen. You give a V-Pot its job in Cubase
 MIDI Remote Mapping Assistant, pick UF1 Bridge, put the UF1 in that USER mode and turn the
 V-Pot, then click any parameter (a plug-in's, a send, a Quick Control …). The UF1's screen
 then shows its name and value; the panel lists all eight per mode, says which are mapped, and
-takes a shorter name to show instead. Each key has a label, a colour, and a Cubase command or
+takes a shorter name to show instead. Each key has a label, a color, and a Cubase command or
 a shortcut, with SHIFT; keys with nothing on them stay free for the Mapping Assistant.
 (Before v0.27 each USER mode had five banks of keys and no V-Pots; bank 1 carries over, banks
 2–5 are gone.)
 
 Saved in `settings.json`: the UF8's banks under `surfaces.uf8.banks` (**Starting
-banks** forgets yours), the UF1's under `user_keys`. Labels, colours and shortcuts
+banks** forgets yours), the UF1's under `user_keys`. Labels, colors and shortcuts
 apply within seconds; Cubase commands are written into the installed scripts, which Cubase
 then reloads (Studio > MIDI Remote Manager > Reload Scripts).
 
-**Key colours and commands** (the controller drawing above)
+**Key colors and commands** (the controller drawing above)
 
-The UF8 or the UF1 (switch at the top right), drawn with every key in the colour its lamp
+The UF8 or the UF1 (switch at the top right), drawn with every key in the color its lamp
 shows. Click a key:
 
-- **Colours:** every colour that key shows, each with a swatch to change it and
-  **Default** to go back. A colour can belong to one key (TOUCH's blue) or to a group
-  (the four insert-slot colours on SEND 1–8, the UF1's EQ-slot green on the keys above
-  the screen, the white of every key with a job). **All colours**, under the panel, lists
-  them all, including the LAYER keys, the UF1's MODE menu and its USER bank colours.
-  Track colours (SEL, the UF8's top soft keys) stay the track's. Colours reach the
+- **Colors:** every color that key shows, each with a swatch to change it and
+  **Default** to go back. A color can belong to one key (TOUCH's blue) or to a group
+  (the four insert-slot colors on SEND 1–8, the UF1's EQ-slot green on the keys above
+  the screen, the white of every key with a job). **All colors**, under the panel, lists
+  them all, including the LAYER keys, the UF1's MODE menu and its USER bank colors.
+  Track colors (SEL, the UF8's top soft keys) stay the track's. Colors reach the
   controllers within a couple of seconds, with no restart.
 - **Press** and **SHIFT + press** (blue dot on the key): for the keys that fire a fixed
   command (UF8: TOUCH, LATCH, TRIM, QUICK 2 and 3, the zoom pad, the footswitches; UF1:
@@ -576,9 +602,9 @@ shows. Click a key:
   ones, or type any) or **A keyboard shortcut** (sent by the bridge to the app in front;
   same syntax as the USER keys). SHIFT is the UF1's SHIFT key, or FINE held on a UF8 without a UF1. On a key with no SHIFT job
   of its own, SHIFT left alone does what the press does. The zoom pad and NAV cross keys
-  change only while their centre key is lit (zoom); unlit they still select tracks and
+  change only while their center key is lit (zoom); unlit they still select tracks and
   scroll. The drawing shows each key as the controller has it now; a key whose lamp is off
-  shows its own colour, dimmed. An orange dot marks a key you changed; **Back to as built** undoes it.
+  shows its own color, dimmed. An orange dot marks a key you changed; **Back to as built** undoes it.
 - **Jog wheel modes** (UF1): the commands for turning left and right in each mode SCRUB
   steps through.
 
@@ -618,7 +644,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 
 | UF8 | Cubase |
 |---|---|
-| Faders, touch, scribble strips, colours, SEL colour, meters | As in v0.1. Names now use Rea-Sixty's smart abbreviation ("Background Vocals" → "BckgrVcl"). |
+| Faders, touch, scribble strips, colors, SEL color, meters | As in v0.1. Names now use Rea-Sixty's smart abbreviation ("Background Vocals" → "BckgrVcl"). |
 | V-Pots | **PAN** key: pan. On stereo tracks with Cubase's **Stereo Combined Panner** the strip shows both edges as numbers, -100 (left) to +100 (right) (*-30 +50*; nothing at full width); turning moves the whole image left / right keeping its width, a **push** switches the V-Pot to the width (*W 60%*, the ring fills from the left as far as the width) and back. **Send/Plugin 1–8** (PLUG-IN off): send 1–8 on all eight strips. The active mode key is lit. In a SEND mode the top line shows the send's destination and the lower line its level (**OFF** when the send is off, **P** in front when it's pre-fader); **push a V-Pot** to switch that send on / off, **SHIFT (UF1) + push** for pre / post. |
 | BANK ◄ ► / PAGE ◄ ► | Bank by 8 / shift by 1 |
 | Channel encoder | **SHIFT** (UF1) + turn: previous / next track in the project window's list (disabled / hidden tracks too). Without SHIFT: select previous / next **mixer channel on the UF8's strips** (the channels the MixConsole shows, not the project window's track list); at either end of the eight the bank shifts by one and the new channel is selected. **NAV**: move the project cursor. **NUDGE**: move the selected events. **FOCUS**: scroll whatever is under the mouse, like a mouse wheel (plug-in knobs, lists). The mode key is lit; press it again, or press the encoder, to go back to track select. Push: back to track select. |
@@ -635,13 +661,13 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | **TRIM** | Opens / closes the selected track's instrument window (medium blue, like TOUCH). |
 | **CHANNEL** | Linked plug-in **and instrument** window on / off (lit = on; **off at start**), see below |
 | **FLIP** | The faders take what the V-Pots had (pan, or the send level in SEND mode) and the V-Pots take the volume. Lit while on. Not with effects on the V-Pots, and off (dark) on LAYER 2 and 3. |
-| Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's colour, lit while its window is open, dark over empty strips. With a soft-key bank on (SOFT 1–5): the bank's commands; with a plug-in's pages on the V-Pots: the pages. |
+| Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's color, lit while its window is open, dark over empty strips. With a soft-key bank on (SOFT 1–5): the bank's commands; with a plug-in's pages on the V-Pots: the pages. |
 | **QUICK 1** | Learn mode (lit red), see *Learning plug-in maps* |
 | **QUICK 2** | Undo; SHIFT (UF1) + QUICK 2: Redo |
 | **QUICK 3** | Save; SHIFT (UF1) + QUICK 3: Save New Version |
-| Zoom pad | As in SSL 360: centre key **lit** = zoom in/out horizontally and vertically. Press the centre key (unlit) for **navigate**: up/down select the previous/next track, left/right scroll the timeline under the mouse pointer |
-| Key lamps | Keys with a job are dim white; keys without one are dark. Keys bound to a Cubase on/off light up. Colours: LAYER 1 / 2 / 3 three close blues, very light to deeper (dark until Cubase connects), TOUCH medium blue, READ green, WRITE red, PLUGIN and CHANNEL dim green when on. Insert slot keys: channel strip light teal, EQ light blue, compressor light green, reverb / delay / modulation light purple, anything else white. |
-| Strip keys | SEL in the track's colour (lit when selected). SOLO and CUT dim white, yellow / red when on. **SHIFT + SOLO** solos that channel alone (again: off), **SHIFT + CUT** takes every mute in the project off; the same on the UF1 and UC1, and with Shift-click in the app's Mixer. |
+| Zoom pad | As in SSL 360: center key **lit** = zoom in/out horizontally and vertically. Press the center key (unlit) for **navigate**: up/down select the previous/next track, left/right scroll the timeline under the mouse pointer |
+| Key lamps | Keys with a job are dim white; keys without one are dark. Keys bound to a Cubase on/off light up. Colors: LAYER 1 / 2 / 3 three close blues, very light to deeper (dark until Cubase connects), TOUCH medium blue, READ green, WRITE red, PLUGIN and CHANNEL dim green when on. Insert slot keys: channel strip light teal, EQ light blue, compressor light green, reverb / delay / modulation light purple, anything else white. |
+| Strip keys | SEL in the track's color (lit when selected). SOLO and CUT dim white, yellow / red when on. **SHIFT + SOLO** solos that channel alone (again: off), **SHIFT + CUT** takes every mute in the project off; the same on the UF1 and UC1, and with Shift-click in the app's Mixer. |
 
 The remaining keys (Quick 1–3, Layer, Flip, Nav/Nudge/Focus, Norm/Rec/Auto,
 Trim/Latch, footswitches…) appear in the **Mapping Assistant** for you to
@@ -666,11 +692,11 @@ shows **In Gain** even on the threshold knob. Switches and modes ("HPF
 On/Off", "Width Mode") and per-band multiband controls keep the plug-in's own
 names, shortened to fit.
 
-#### Screen colours
+#### Screen colors
 
-In the mixer view each screen shows its own track's colour. While a plug-in
+In the mixer view each screen shows its own track's color. While a plug-in
 is open, and on LAYER 2 and LAYER 3, every screen shows the selected track's
-colour, so it's clear the V-Pots and faders belong to that one track.
+color, so it's clear the V-Pots and faders belong to that one track.
 
 #### LAYER 2: synth
 
@@ -770,7 +796,7 @@ want, and restart the bridge.
 
 Press **PLUG-IN**. The eight SEND keys now show the selected track's insert
 slots 1–8: **lit** = plug-in active, **dim** = bypassed, **off** = empty. The
-colour says what kind of plug-in it is: **amber** channel strip, **blue** EQ,
+color says what kind of plug-in it is: **amber** channel strip, **blue** EQ,
 **red** compressor, **purple** reverb, delay or modulation, **white** anything
 else (saturation, tape, consoles, utilities).
 
@@ -814,7 +840,7 @@ For plug-ins the automatic mapping gets wrong or doesn't cover, teach it:
   bridge's folder, keyed by the plug-in's VST3 class ID. They apply in every project and
   to every instance, and survive renaming or moving the plug-in.
 - A plug-in the UC1 normally ignores (a saturator, a multiband) takes the
-  section of the first knob you teach it: centre knobs → bus compressor
+  section of the first knob you teach it: center knobs → bus compressor
   section, others → channel strip section.
 - Learning also works for LAYER 2 instruments (on the V-Pots), including Kontakt. A control
   learned on a synth page belongs to that page.
@@ -854,7 +880,7 @@ that track's insert 2. The UC1 or the V-Pots follow along.
 ### UC1: channel strip + bus comp for the selected track
 
 The UC1 follows Cubase's selected track and checks its inserts. The channel
-strip section takes the first **EQ or channel strip**, and the centre bus
+strip section takes the first **EQ or channel strip**, and the center bus
 compressor section takes the first **compressor**. Opening a plug-in from
 the UF8 slot keys switches its section to that plug-in.
 
@@ -862,7 +888,7 @@ the UF8 slot keys switches its section to that plug-in.
   use exact maps, including the channel-strip keys.
 - **Other plug-ins are mapped by what their controls are called**, with no
   setup. Tested against these:
-  - Compressors (centre knobs): 1176 family, LA-2/LA-2A/LA-3A, Distressor,
+  - Compressors (center knobs): 1176 family, LA-2/LA-2A/LA-3A, Distressor,
     API 2500, Slate FG-116/FG-2A/FG-Stress/SD-3A/VBC/FG-X, Pulsar VM-Comp.
     Threshold takes Input or Peak Reduction where that's the plug-in's
     control; Makeup takes Output or Gain; Ratio takes Comp/Limit on the
@@ -898,7 +924,7 @@ one-channel bank, which can take a moment on big projects.
   LEDs show an SSL channel strip's own gain reduction, the input meter its
   input level, and the needle an SSL Bus Compressor's gain reduction.
 
-**Centre panel: SSL 360's menus.** The second (BC) encoder moves through a
+**Center panel: SSL 360's menus.** The second (BC) encoder moves through a
 menu, a push or CONFIRM selects, BACK goes up a level.
 
 | Key | What it does |
@@ -916,7 +942,7 @@ screen, and the gate/comp knobs do nothing in Cubase-strip mode.
 
 | UF1 | Cubase |
 |---|---|
-| Fader (motorised, touch), name, colour, dB, track number | Selected track |
+| Fader (motorised, touch), name, color, dB, track number | Selected track |
 | Pot above the fader | Pan (bar + value line) |
 | SOLO / CUT | Selected track, lit |
 | V-Pots 1–4 + big display | On a track with an instrument: **Cutoff · Reso · Env Amt · Drive** (the UF8's LAYER 2 FILTER page, whatever the UF8 shows). Otherwise **Focus Quick Controls** 1–4: name, value and bar for whatever has focus |
@@ -925,16 +951,16 @@ screen, and the gate/comp knobs do nothing in Cubase-strip mode.
 | Clock display | Cubase's primary time display |
 | Keys 1 and 2 above the transport | Show / hide the Channel left zone / the Inspector left zone |
 | ◄ / ► (both pairs: the arrows by the nav block and the ones above the transport) | Previous / next marker |
-| NAV cross | Same as the UF8 zoom pad: centre lit = zoom; unlit = up/down select tracks, left/right scroll the timeline |
+| NAV cross | Same as the UF8 zoom pad: center lit = zoom; unlit = up/down select tracks, left/right scroll the timeline |
 | MASTER | Fader, name and CUT switch to the main output; press again for the selected track. Lit while on. |
-| SCRUB | **Jog wheel mode**: Cursor → Markers → Events (nudge selected events) → Zoom → Tracks → Cursor. The colour bar shows JOG + the mode; SCRUB is lit when not Cursor. |
+| SCRUB | **Jog wheel mode**: Cursor → Markers → Events (nudge selected events) → Zoom → Tracks → Cursor. The color bar shows JOG + the mode; SCRUB is lit when not Cursor. |
 | SHIFT | Held with a UF8 slot key: bypass. Lit while held. |
 | Key lamps | Keys that do something are dim white, keys without a job are dark. Cycle, Click and the transport light up from Cubase: PLAY green, RECORD red, CYCLE purple |
 | **MODE** (hold) | The mode menu on the four keys above the screen: **1 = EQ**, **2–4 = USER 1, USER 2, USER 3** (lit while chosen). Press a key while holding MODE to choose (press it again for no mode); let go of MODE to close the menu. EQ mode is on at start. |
 | V-Pots 1–4 and 5-8, **USER 1–3** | **User V-Pots**: eight in each USER mode, two pages of four; **5-8** flips the page (*V-POTS 5-8* shows for a moment, and the header says which page). Each one is free for **Cubase's MIDI Remote Mapping Assistant** (UF1 Bridge: two rows of four per USER mode, at the right); the screen shows the name and value of what you mapped, or your own name for it. |
-| Soft keys 1–4, **USER 1–3** | **User keys**: four in each USER mode. Each key shows its label and colour from `settings.json` (*USER 1.3* when it has none) and lights while held. A key can **fire a keyboard shortcut** (or a sequence) or a Cubase command, set on Key Mapping, and every key also appears in **Cubase's MIDI Remote Mapping Assistant** for UF1 Bridge (a row of four per USER mode), where you can give it any Cubase command, macro or Logical Editor preset. |
+| Soft keys 1–4, **USER 1–3** | **User keys**: four in each USER mode. Each key shows its label and color from `settings.json` (*USER 1.3* when it has none) and lights while held. A key can **fire a keyboard shortcut** (or a sequence) or a Cubase command, set on Key Mapping, and every key also appears in **Cubase's MIDI Remote Mapping Assistant** for UF1 Bridge (a row of four per USER mode), where you can give it any Cubase command, macro or Logical Editor preset. |
 | Soft keys 1–4 (above the screen), **EQ mode** | Keys 1–4 are **insert slots 1–4**; the **5-8** key switches them to slots 5–8 (5-8 lit). A new track starts on slots 1–4, or on 5–8 when only those hold EQs. A slot holding an EQ shows its name under the key (*Pultec EQP-1A*, *4K E*): **dark** = no EQ in that slot, **dim white** = bypassed, **dim green** = active, **bright green** = active and the one selected (on the graph, the UC1 and the windows). **Press**: open / close its window and select it. **SHIFT + press**: bypass / activate. Pultec-style EQs get a key but can't be drawn. |
-| Strip soft key | As the selected track's top soft key on the UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's colour, lit while a window is open. |
+| Strip soft key | As the selected track's top soft key on the UF8: its instrument; SHIFT + key: Channel Settings. Dim in the track's color, lit while a window is open. |
 | SOLO / CUT | Dim white; yellow (SOLO) or red (CUT) when on, as on the UF8. |
 | FLIP | The UF8's FLIP (same lamp). The UF1's fader flips with it: it takes the selected track's pan (or send level in a SEND mode) and the pot above it the volume (the screen line reads Vol). MASTER is never flipped. |
 | **EQ graph** (big display) | The EQ curve of the selected track: its first EQ or channel-strip insert that is switched on, otherwise Cubase's own channel EQ (when that is on). Moves as you turn the EQ, from any surface or the mouse. Flat when the track has none. |
@@ -966,10 +992,10 @@ background agent).
 | `timeline_scroll.lines` | `4` | How far left/right scroll the timeline in navigate mode |
 | `encoder_focus.lines` | `1` | FOCUS mode scroll per encoder click |
 | `orchestral` | Spitfire | LAYER 3 CC faders, see above |
-| `surfaces` | empty | Your UF8 and UF1 key colours and commands: easiest in the app (**Key Mapping**), see there. `uf8.banks`: the ten soft-key banks (Key Mapping, UF8), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names Key Mapping shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colours apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
+| `surfaces` | empty | Your UF8 and UF1 key colors and commands: easiest in the app (**Key Mapping**), see there. `uf8.banks`: the ten soft-key banks (Key Mapping, UF8), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names Key Mapping shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colors apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
 | `layers` | DAW Control, Instruments, MIDI CC | What the UF8's LAYER 1, 2, 3 keys hold: `{"keys": ["daw", "instruments", "midicc"]}` in any order, each once (the app's **Layers**). |
 | `user_vpots` | empty | Your names for the UF1's USER V-Pots: `user1` … `user3`, eight each, `{"label": "Verb Mix"}` (empty = the name Cubase reports). |
-| `user_keys` | empty | The UF1's USER 1–3 keys (the app's DAW Control > Key Mapping): USER 1 `bank1`, USER 2 `user2_bank1`, USER 3 `user3_bank1`, four keys each (other banks from before v0.27 are ignored), `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
+| `user_keys` | empty | The UF1's USER 1–3 keys (the app's DAW Control > Key Mapping): USER 1 `bank1`, USER 2 `user2_bank1`, USER 3 `user3_bank1`, four keys each (other banks from before v0.27 are ignored), `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colors: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |
 
 ## Cubase settings worth checking (carried over from SSL 360)
 

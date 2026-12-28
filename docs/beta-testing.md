@@ -41,7 +41,7 @@ meets.
 Tick what works; note what doesn't, with the steps that make it happen.
 
 **UF8 (if you have one)**
-- [ ] Faders, mutes (CUT), solos and SEL follow Cubase; names, colours and meters show
+- [ ] Faders, mutes (CUT), solos and SEL follow Cubase; names, colors and meters show
 - [ ] BANK and CHANNEL step through the tracks
 - [ ] PLUG-IN: the SEND keys show the selected track's inserts; a press opens the plug-in
 - [ ] LAYER 2 with an instrument track selected: SOFT 1–5 pages drive the instrument
@@ -62,7 +62,10 @@ Tick what works; note what doesn't, with the steps that make it happen.
 **The app**
 - [ ] Controllers page mirrors the controllers live
 - [ ] Mixer page: inserts, plug-in controls, bypass, add / replace / remove a plug-in
-- [ ] DAW Control > Key Mapping: change a key's colour; it changes on the controller
+- [ ] Mixer page: scroll to a channel past the UF8's eight; click its screen: the UF8 goes there
+- [ ] Copy a plug-in's settings to the same plug-in on another track, then Undo
+- [ ] Spill a VCA (experimental) with the MixConsole open and closed, and back: its limits are in the [User guide](user-guide.md#spill-experimental)
+- [ ] DAW Control > Key Mapping: change a key's color; it changes on the controller
 - [ ] Options > About > Copy diagnostics: paste it somewhere and check it has nothing personal
 
 ## 3. Break it on purpose

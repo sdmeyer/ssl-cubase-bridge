@@ -1,10 +1,11 @@
 // A plug-in's settings copied to the same plug-in on another track, and undone (0x30 -> 0x59); spill and back (0x2F -> 0x5E),
 // with the MixConsole open, and closed: then it is opened and the command given again
 module.exports=function(M){
+  const RealDate=Date; let clock=RealDate.now(); global.Date=class extends RealDate { constructor(...a){ if(a.length) super(...a); else super(clock); } static now(){ return clock; } };      // 35 ms a call-back
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
   H(/states arriving at start-up/)[0](M.ad,M.am); const uf8=H(/chTitle\[i\] !== String/), title=H(/mixTitle\[i\] = String\(title/), sel=H(/stripSel\[i\] = v/);
   let sm=M.sent.length; const lines=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o; };
-  const msg=(...b)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]), poll=n=>{ for(let k=0;k<(n||1);k++) msg(0x14,0); };
+  const msg=(...b)=>{ if (b[0]===0x37&&b[2]===0x7C) clock+=35; return M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]); }, poll=n=>{ for(let k=0;k<(n||1);k++) msg(0x14,0); };
   const say=re=>lines(re).map(x=>{ const f=x.split(' '); return f.slice(2,re.source.includes('59')?5:4).join(' ')+' '+f.slice(re.source.includes('59')?5:4).join('').trim(); }).join(' ; ')||'-';
   // ---- copy, paste, undo: the mock's strips all read the current track's tree, so the track is switched under them
   const on=(t,i,n)=>{ M.setCur(t); title[i](M.ad,M.am,n); };
@@ -29,7 +30,7 @@ module.exports=function(M){
     if (/ShowConnected/.test(c)) { was=vis; show(vis=drums); } if (/OrganizerUndo/.test(c)&&was&&undoes) { show(vis=was); was=null; } if (/ShowAll$/.test(c)) { was=null; show(vis=all); } } };
   // the bridge, asked for the MixConsole in front (5E 0 3): 'yes' does it, 'no': it can't tell and does nothing, '': no answer
   let bridge='yes', heard=0; const front3=()=>{ const n=M.sent.length, a=M.sent.slice(heard).map(M.dec).some(x=>/^sx 5e 0 3/.test(x)); heard=n; if (!a) return; did.push('['+(bridge||'no answer')+']'); if (bridge==='yes') { if (!open) msg(0x2F,125), cubase(); open=front=true; msg(0x2F,124); } else if (bridge) msg(0x2F,123); };
-  let did=[]; const go=(...b)=>{ did=[]; sm=heard=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<260;k++) { front3(); msg(0x37,0,0x7C); msg(0x37,0,0x7B); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/), '| the UF8 starts at', vis[at]); };
+  let did=[]; const go=(...b)=>{ did=[]; sm=heard=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<620;k++) { front3(); msg(0x37,0,0x7C); msg(0x37,0,0x7B); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/), '| the UF8 starts at', vis[at]); };
   const uf8To=n=>{ msg(0x31,8+n); for (let k=0;k<20;k++) { msg(0x37,0,0x7B); cubase(); } console.log('the UF8 to channel', n+1, '-> it starts at', vis[at]); };
   uf8To(3);
   sel[4](M.ad,1);
@@ -47,5 +48,5 @@ module.exports=function(M){
   console.log('what the Project window shows is', project?'CHANGED '+project:'as it was');
   { M.DA.getObjectTypeName=()=>'VCAChannel'; const T=()=>{ const o=M.sent.slice(sm).filter(m=>m[4]===0x60&&m[5]===8).map(m=>m.slice(6,-1).map(c=>String.fromCharCode(c)).join('')); sm=M.sent.length; return o.join(', ')||'-'; };
     M.DA.getMixerChannelIndex=()=>-1; title[0](M.ad,M.am,'A VCA'); sm=M.sent.length; msg(0x1C,0,1,1); console.log('a VCA ->', T()); title[0](M.ad,M.am,'B VCA'); msg(0x1C,0,1,0); console.log('another VCA in its place is told as one too ->', T()); msg(0x1C,0,0,0); }
-  console.log('Cubase never does it'); show(vis=all); const real=show; open=true; M.pressed.length=0; did=[]; sm=M.sent.length; msg(0x2F,4); for (let k=0;k<80;k++) { front3(); msg(0x37,0,0x7C); did.push(...M.pressed.splice(0).map(c=>c.split(' / ')[1])); } console.log('   Cubase was asked:', did.join(', '), '| told:', say(/^sx 5e/));
+  console.log('Cubase never does it'); show(vis=all); const real=show; open=true; M.pressed.length=0; did=[]; sm=M.sent.length; msg(0x2F,4); for (let k=0;k<300;k++) { front3(); msg(0x37,0,0x7C); did.push(...M.pressed.splice(0).map(c=>c.split(' / ')[1])); } console.log('   Cubase was asked:', did.join(', '), '| told:', say(/^sx 5e/));
 };

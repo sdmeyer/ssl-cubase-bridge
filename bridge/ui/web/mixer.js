@@ -138,7 +138,7 @@
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', sharing the window;
   // drawCol: the EQ and filter graphs and the transport's clock, here only: 'yellow' as on the UF1's screen, 'amber' as a lit key, 'green' as the meters
-  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on' };
+  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on', plate: 'gray' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   function option(o) { return view[o] || CHOICE[o]; }
   function low() { return option('screens') === 'low' && shows('scr'); }
@@ -153,6 +153,7 @@
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
+    ['dark', 'gray', 'light'].forEach(function (c) { stripsEl.classList.toggle('plate-' + c, option('plate') === c); });      // the fader area's ground
     ['amber', 'green'].forEach(function (c) { document.body.classList.toggle('draw-' + c, option('drawCol') === c); });      // the graphs and the clock
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
@@ -709,7 +710,7 @@
   function isVca(m) { return m.type === 'VCA'; }
   function spillBtn(m) {
     var on = state.mixer.spill === m.name;
-    return '<button type="button" class="spl' + (on ? ' on' : '') + '" data-spill aria-pressed="' + on + '" title="' + (on ? 'Every channel again' : 'Only this VCA and its tracks, on the UF8 too') + '">' + (on ? 'Show all' : 'Spill') + '</button>';
+    return '<button type="button" class="spl' + (view.ins === 'list' ? ' row' : '') + (on ? ' on' : '') + '" data-spill aria-pressed="' + on + '" title="' + (on ? 'Every channel again' : 'Only this VCA and its tracks, on the UF8 too') + '">' + (on ? 'Show all' : 'Spill') + '</button>';
   }
   function slotsHtml(m, rows) {
     if (view.ins === 'off') return '';
@@ -834,11 +835,13 @@
 
   // ---------------------------------------------------------------- render
   var wasPlug = true;
-  // over the strips while a track is spilled: which, and the way back
+  // over the strips while a track is spilled, but only where its own strip has no Show all button to go back with: a group or
+  // FX channel, a VCA Cubase doesn't show itself, or the inserts switched off or closed
   var spillEl = document.getElementById('spillBar'), spilled = null;
   spillEl.querySelector('button').onclick = function () { post('spill', {}); };
   function spillLine() {
     var t = state.mixer.spill || null;
+    if (t && shows('ins') && view.ins !== 'off' && state.mixer.strips.some(function (m) { return m.name === t && isVca(m); })) t = null;
     if (t === spilled) return;
     spilled = t; spillEl.hidden = !t;
     spillEl.querySelector('span').innerHTML = t ? 'Only <b>' + esc(t) + '</b> and what is connected to it' : '';
@@ -874,6 +877,9 @@
     var more = mx.length >= 48, over = more || channelsOn > 0, lane = uf8From() >= 0;
     if (mapEl.hidden === over) { mapEl.hidden = !over; headHeight(); fitZones(); }
     if (stripsEl.classList.contains('lane') !== lane) { stripsEl.classList.toggle('lane', lane); fitZones(); }      // room for the UF8's bar
+    var at = uf8From(), a = built[at], z = built[Math.min(at + 7, mx.length - 1)], bar = document.getElementById('u8bar');
+    bar.hidden = !(lane && a && z);
+    if (!bar.hidden) { bar.style.left = a.offsetLeft + 'px'; bar.style.width = z.offsetLeft + z.offsetWidth - a.offsetLeft + 'px'; bar.style.top = a.offsetTop - 12 + 'px'; }
     mapEl.querySelector('[data-chan="next"]').hidden = !more; mapEl.querySelector('[data-chan="first"]').hidden = !channelsOn;
   }
   var channelsOn = 0;                              // steps of 48 on from the first channel
@@ -916,7 +922,7 @@
         stripsEl.appendChild(built[i]);
         changed = true;
       }
-      var cl = built[i].classList, is = { sel: !!mx[i].sel, slim: slim(mx[i]), empty: !mx[i].name, vca: isVca(mx[i]) && !!mx[i].name, u8: at >= 0 && i >= at && i < at + 8, u8z: at >= 0 && (i === at + 7 || i === mx.length - 1) };
+      var cl = built[i].classList, is = { sel: !!mx[i].sel, slim: slim(mx[i]), empty: !mx[i].name, vca: isVca(mx[i]) && !!mx[i].name, u8: at >= 0 && i >= at && i < at + 8 };
       for (var c in is) if (cl.contains(c) !== is[c]) { cl.toggle(c, is[c]); changed = true; }
     }
     follow(mx);

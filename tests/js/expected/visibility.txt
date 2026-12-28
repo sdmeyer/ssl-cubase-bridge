@@ -1,6 +1,6 @@
 all -> Main (1|BUS), Vox (2|AUDIO), Guitar (3|AUDIO), Bass (4|AUDIO), Piano (5|AUDIO), A (6|AUDIO), B (7|AUDIO), Band VCA (8|VCA), Track 1 (9|AUDIO), Reeds (10|BUS)
 spill the VCA
-  told after 5 looks: 1 Band VCA
+  told after 10 looks: 1 Band VCA
   the page: Main (1|BUS), A (6|AUDIO), B (7|AUDIO), Band VCA (8|VCA), Reeds (10|BUS)
   Cubase caught up: true | written: the selected track 4013=0
 back
@@ -9,23 +9,23 @@ back
 a view chosen in the MixConsole itself
   the page: Main (1|BUS), Guitar (3|AUDIO), Reeds (10|BUS) | the UF8 knows: Band VCA, Guitar, Reeds
 banks that lag: they follow a value written again
-  spill: 1 after 6 looks | Cubase was asked: ShowConnected  | the page: 5
+  spill: 1 after 11 looks | Cubase was asked: ShowConnected  | the page: 5
   back: 0 after 3 looks | Cubase was asked: channelOrganizerUndo  | the page: 10
 banks that lag: the same, and Cubase cannot say what it shows
-  spill: 1 after 7 looks | Cubase was asked: ShowConnected  | the page: 5
-  back: 0 after 3 looks | Cubase was asked: channelOrganizerUndo  | the page: 10
+  spill: 1 after 11 looks | Cubase was asked: ShowConnected  | the page: 5
+  back: 0 after 7 looks | Cubase was asked: channelOrganizerUndo  | the page: 10
 banks that lag: only a bank step
-  spill: 1 after 9 looks | Cubase was asked: ShowConnected  | the page: 5
-  back: 0 after 6 looks | Cubase was asked: channelOrganizerUndo  | the page: 10
+  spill: 1 after 17 looks | Cubase was asked: ShowConnected  | the page: 5
+  back: 0 after 9 looks | Cubase was asked: channelOrganizerUndo  | the page: 10
 banks that lag: only a new focus
-  spill: 1 after 13 looks | Cubase was asked: ShowConnected | a new focus | the page: 5
-  back: 0 after 10 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
+  spill: 1 after 23 looks | Cubase was asked: ShowConnected | a new focus | the page: 5
+  back: 0 after 15 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
 banks that lag: only a new focus, and Cubase cannot say
-  spill: 1 after 21 looks | Cubase was asked: ShowConnected  | the page: 5
-  back: 0 after 17 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
+  spill: 1 after 45 looks | Cubase was asked: ShowConnected  | the page: 5
+  back: 0 after 36 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
 banks that lag: nothing does
-  spill: 1 after 44 looks | Cubase was asked: ShowConnected | a new focus | the page: 10
-  back: 0 after 41 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
+  spill: 1 after 82 looks | Cubase was asked: ShowConnected | a new focus | the page: 10
+  back: 0 after 74 looks | Cubase was asked: channelOrganizerUndo | a new focus | the page: 10
 errors caught: -
 one that never catches up -> Main (1|BUS), Vox (2|AUDIO, cut), Guitar (3|AUDIO), Bass (4|AUDIO) | nudged 3 times
   its fader and CUT go to the channel shown: Vox 1025=0.5000305194408838, Vox 1027=0
