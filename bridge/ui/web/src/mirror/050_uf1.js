@@ -6,7 +6,7 @@
     function k(name, x, y, label, o) {
       o = o || {};
       o.label = label === undefined ? name : label;
-      o.w = o.w || 24; o.labelSize = o.labelSize || 5.2; o.iconSize = o.iconSize || 9;
+      o.w = o.w || 24;
       key(p, x, y, o, lamp(name), name);
     }
     var U = function (st) { return st.uf1; };
@@ -25,8 +25,8 @@
     p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
     knob(p, 275, 572.5, { r: 15, arc: true, turnedOf: function (st) { return (U(st).turned || {})['0']; },
                           posOf: function (st) { return barNorm(U(st).bar, U(st).barStyle); } });
-    k('SOLO', 236.5, 651, 'SOLO', { w: 25 }); k('CUT', 236.5, 698.5, 'CUT', { w: 25 }); k('SEL', 236.5, 744.5, 'SEL', { w: 25 });
-    k('FLIP', 236.5, 901.5, 'FLIP', { w: 25 }); k('MASTER', 236.5, 949, 'MASTER', { w: 25 });
+    k('SOLO', 236.5, 651); k('CUT', 236.5, 698); k('SEL', 236.5, 745);
+    k('FLIP', 236.5, 901.5, 'FLIP'); k('MASTER', 236.5, 949, 'MASTER');
     p.circle(284, 638, 4, { fill: 'none', stroke: '#8a8d93' });
     p.circle(284, 979, 4, { fill: 'none', stroke: '#8a8d93' });
     faderScale(p, 307.5, [['12', 670], ['6', 698.5], ['0', 726], ['5', 755], ['10', 783.5], ['20', 823.5],
@@ -104,24 +104,24 @@
     // navigation
     knob(p, 431.5, 699, { r: 31, arc: true, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['5']; } });
     p.label(431.5, 744, 5.4, 'CHANNEL');
-    k('MODE', 525.5, 665.5, '', { icon: 'MODE', iconSize: 5 }); k('5-8', 572.5, 665.5, '', { icon: '5-8', iconSize: 6 });
+    k('MODE', 525.5, 665.5, '', { icon: 'MODE' }); k('5-8', 572.5, 665.5, '', { icon: '5-8' });
     k('<', 620, 665.5, '', { icon: '\u25c0' }); k('>', 667, 665.5, '', { icon: '\u25b6' });
     p.line(518, 689, 678, 689);
     k('BANK <', 525.5, 712.5, '', { icon: '\u25c0' }); k('BANK >', 572.5, 712.5, '', { icon: '\u25b6' });
     p.label(549, p.below(724.5), 0, 'BANK');
-    k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0', iconSize: 5.5 }); k('SCRUB', 667, 712.5, 'SCRUB');
+    k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0' }); k('SCRUB', 667, 712.5, 'SCRUB');
     Look.cross(p.svg, p.X(431.75), p.Y(840), p.S(41.25), p.S(12), p.S(0.8));
-    k('NAV UP', 431.5, 798.5, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840.5, '', { icon: '\u25c0' });
-    k('NAV', 431.5, 840.5, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840.5, '', { icon: '\u25b6' });
-    k('NAV DOWN', 431.5, 881, '', { icon: '\u25bc' });
+    k('NAV UP', 431.75, 798.75, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840, '', { icon: '\u25c0' });
+    k('NAV', 431.75, 840, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840, '', { icon: '\u25b6' });
+    k('NAV DOWN', 431.75, 881.25, '', { icon: '\u25bc' });
     knob(p, 614, 840.5, { r: 76, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['6']; } });
     p.circle(644, 802.5, 15, { fill: '#121315', stroke: '#45474c' });
     [['T <', '\u25c0', 'OFF'], ['T >', '\u25b6', 'READ'], ['CYCLE', 'cycle', 'WRT'], ['CLICK', 'click', 'TRIM'],
      ['1', '1', 'LTCH'], ['2', '2', 'TCH'], ['SHIFT', '\u21e7', '']].forEach(function (b, j) {
       k(b[0], 384.5 + j * 47, 948.5, b[2], { icon: b[1] });
     });
-    [['REW', '\u25c0\u25c0'], ['FWD', '\u25b6\u25b6'], ['STOP', '\u25a0'], ['PLAY', '\u25b6'], ['REC', '\u25cf']].forEach(function (b, j) {
-      k(b[0], 392 + j * 66.5, 1009, '', { w: 39, icon: b[1], iconSize: 11 });
+    [['REW', '\u25c0\u25c0'], ['FWD', '\u25b6\u25b6'], ['STOP', '\u25a0'], ['PLAY', '\u25b6'], ['REC', 'rec']].forEach(function (b, j) {
+      k(b[0], 392 + j * 66.5, 1009, '', { w: 39, icon: b[1] });
     });
     p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;

@@ -31,7 +31,7 @@
                          posOf: function (st) { var s = sx(st); return s.ringMode === 3 || s.ring > 100 ? null : s.ring / 100; } });
       p.label(cx, 456, 4.6, String(i + 1), { fill: '#c8cacd' });
       key(p, 178 + dx, 485, { label: 'SOLO' }, function (st) { return sx(st).solo; }, 'SOLO ' + (i + 1));
-      key(p, 178 + dx, 515.5, { label: 'CUT' }, function (st) { return sx(st).cut; }, 'CUT ' + (i + 1));
+      key(p, 178 + dx, 514.75, { label: 'CUT' }, function (st) { return sx(st).cut; }, 'CUT ' + (i + 1));
       key(p, 178 + dx, 544.5, { label: 'SEL' }, function (st) { return sx(st).sel; }, 'SEL ' + (i + 1));
       p.circle(208 + dx, 482, 3, { fill: 'none', stroke: '#8a8d93' });
       p.circle(208 + dx, 699, 3, { fill: 'none', stroke: '#8a8d93' });
@@ -77,9 +77,9 @@
     p.label(786, p.below(638.5), 0, 'BANK');
     p.line(752, 661.5, 830, 661.5);
     Look.cross(p.svg, p.X(785.5), p.Y(705.5), p.S(26.25), p.S(7.5), p.S(0.8));
-    k('ZOOM UP', 785.5, 679, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.5, 706, '', { icon: '\u25c0' });
-    k('ZOOM', 785.5, 706, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.5, 706, '', { icon: '\u25b6' });
-    k('ZOOM DOWN', 785.5, 732, '', { icon: '\u25bc' });
+    k('ZOOM UP', 785.5, 679.25, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.25, 705.5, '', { icon: '\u25c0' });
+    k('ZOOM', 785.5, 705.5, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.75, 705.5, '', { icon: '\u25b6' });
+    k('ZOOM DOWN', 785.5, 731.75, '', { icon: '\u25bc' });
     p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }

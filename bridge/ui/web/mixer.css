@@ -134,7 +134,9 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; --g: var(--
 .hk i { width: 12px; height: 12px; }
 .hk i, .sw i { background-color: #9a9a9a; }
 .hk.on i, .sw.on i { background-color: var(--on); --g: rgba(240, 150, 70, .55); background-image: radial-gradient(circle at 50% 45%, rgba(255,240,170,.75), rgba(255,220,150,0) 65%); }
-.hk.on i, .sw.on i, .lamp i.lit { box-shadow: -2px -2px 4px var(--g), var(--k3dsh); }
+.lamp i.lit, .lamp i.dim { background-image: var(--kback), var(--k3d); }
+.lamp i.lit { box-shadow: -2px -2px 11px color-mix(in srgb, var(--g) 70%, transparent), var(--k3dsh); }      /* as light() in look.js: wide, faint, leaning up and left */
+.hk.on i, .sw.on i { box-shadow: -1px -1px 7px var(--g), var(--k3dsh); }
 .hk:active i, .sw:active i, .lamp:active i { transform: translateY(1px); }
 .hk span { font-size: 10px; font-weight: 600; letter-spacing: .05em; }
 .row { display: flex; flex-direction: column; gap: 2px; }
@@ -351,7 +353,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .byp, .rep, .rem { background-image: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%, rgba(0,0,0,.25)); }
 /* a plug-in's power key: a peach cap with an orange sign while it's on; bypassed, unlit */
 .byp:not(.off) { background: radial-gradient(circle at 50% 55%, rgba(251,229,102,.85), rgba(251,215,120,0) 48%), var(--on); border-color: #a8562a; color: #cf5418;
-  --g: rgba(240, 150, 70, .5); box-shadow: -2px -2px 4px var(--g); }
+  --g: rgba(240, 150, 70, .5); box-shadow: -1px -1px 7px var(--g); }
 .byp.off { background-color: #2a2b2e; border-color: #4a4c51; color: #8f939a; }
 /* the transport's signs glow while lit */
 #mixTransport .tk.on svg { filter: drop-shadow(0 0 2px currentColor); }

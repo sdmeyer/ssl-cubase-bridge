@@ -48,17 +48,17 @@
 
   // ---------------------------------------------------------------- the panels
   // the UF8's keys are placed by faces.js (UF8_KEYS), for all the pages; the UF1's here:
-  // [x, y, w, h, icon, icon size]: as the Controllers page draws the UF1 (mirror.js buildUF1): square keys
+  // [x, y, w, h, icon]: as the Controllers page draws the UF1 (mirror.js buildUF1): square keys
   var UF1_POS = {
-    'Channel Soft': [275, 364, 32, 17], 'Solo': [236.5, 651, 25, 25], 'Cut': [236.5, 698.5, 25, 25], 'Sel': [236.5, 744.5, 25, 25],
-    'Flip': [236.5, 901.5, 25, 25], 'Master': [236.5, 949, 25, 25],
-    'Mode': [525.5, 665.5, 24, 24, 'MODE', 5], '5-8': [572.5, 665.5, 24, 24, '5-8', 6], 'Left': [620, 665.5, 24, 24, '\u25c0'],
+    'Channel Soft': [275, 364, 32, 17], 'Solo': [236.5, 651, 24, 24], 'Cut': [236.5, 698, 24, 24], 'Sel': [236.5, 745, 24, 24],
+    'Flip': [236.5, 901.5, 24, 24], 'Master': [236.5, 949, 24, 24],
+    'Mode': [525.5, 665.5, 24, 24, 'MODE'], '5-8': [572.5, 665.5, 24, 24, '5-8'], 'Left': [620, 665.5, 24, 24, '\u25c0'],
     'Right': [667, 665.5, 24, 24, '\u25b6'], 'Bank Left': [525.5, 712.5, 24, 24, '\u25c0'], 'Bank Right': [572.5, 712.5, 24, 24, '\u25b6'],
-    '360': [620, 712.5, 24, 24, '360\u00b0', 5.5], 'Scrub': [667, 712.5, 24, 24],
-    'Nav Up': [431.5, 798.5, 24, 24, '\u25b2'], 'Nav Left': [390.5, 840.5, 24, 24, '\u25c0'], 'Nav Centre': [431.5, 840.5, 24, 24, '\u25cf'],
-    'Nav Right': [473, 840.5, 24, 24, '\u25b6'], 'Nav Down': [431.5, 881, 24, 24, '\u25bc'],
-    'Rewind': [392, 1009, 39, 39, '\u25c0\u25c0', 11], 'Forward': [458.5, 1009, 39, 39, '\u25b6\u25b6', 11], 'Stop': [525, 1009, 39, 39, '\u25a0', 11],
-    'Play': [591.5, 1009, 39, 39, '\u25b6', 11], 'Record': [658, 1009, 39, 39, '\u25cf', 11]
+    '360': [620, 712.5, 24, 24, '360\u00b0'], 'Scrub': [667, 712.5, 24, 24],
+    'Nav Up': [431.75, 798.75, 24, 24, '\u25b2'], 'Nav Left': [390.5, 840, 24, 24, '\u25c0'], 'Nav Centre': [431.75, 840, 24, 24, '\u25cf'],
+    'Nav Right': [473, 840, 24, 24, '\u25b6'], 'Nav Down': [431.75, 881.25, 24, 24, '\u25bc'],
+    'Rewind': [392, 1009, 39, 39, '\u25c0\u25c0'], 'Forward': [458.5, 1009, 39, 39, '\u25b6\u25b6'], 'Stop': [525, 1009, 39, 39, '\u25a0'],
+    'Play': [591.5, 1009, 39, 39, '\u25b6'], 'Record': [658, 1009, 39, 39, 'rec']
   };
   [410.5, 490.5, 570, 650.5].forEach(function (x, i) { UF1_POS['Soft ' + (i + 1)] = [x, 364, 32, 17]; });
   [['T Left', '\u25c0'], ['T Right', '\u25b6'], ['Cycle', 'cycle'], ['Click', 'click'], ['T 1', '1'], ['T 2', '2'], ['Shift', '\u21e7']]
@@ -77,8 +77,7 @@
   // key: { lamp, x, y, w, h, icon, size, label }
   function keyNode(p, k, key) {
     var bankN = surface === 'uf8' && /^Soft [1-5]$/.test(k.name) ? +k.name.slice(5) : 0, surf = surface;
-    var b = p.centre('fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : ''), key.x, key.y, key.w, key.h);
-    b.dataset.key = key.lamp;
+    var b = F.liveKey(p, 'fk kkey' + (selKey === k.name ? ' sel' : '') + (changed(k) ? ' custom' : '') + (k.command ? ' cmd' : ''), key.x, key.y, key.w, key.h, { icon: key.icon, key: key.lamp });
     F.onLive(function () {
       if (b.done && !F.onPage(p)) return false;
       b.done = true;
@@ -92,8 +91,6 @@
       F.paintKey(b, c);
     });
     b.title = k.label + (k.command ? ' \u00b7 can fire a command' : '');
-    if (F.ICONS && F.ICONS[key.icon]) b.insertAdjacentHTML('beforeend', F.ICONS[key.icon]);   // drawn: cycle, metronome
-    else if (key.icon) { p.fs(b, key.size || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(key.icon)); }
     b.onclick = bankN && window.SoftKeysPage
       ? function (e) { selKey = null; tab = 'soft'; SoftKeysPage.pickBank(bankN - 1 + (e.shiftKey ? 5 : 0), true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
       : function () { selKey = k.name; tab = 'key'; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
@@ -110,9 +107,8 @@
       var k = v && v.kind !== 'strip' ? v.keys[i] : null;
       if (!k) return { key: { fixed: true, label: v && v.kind === 'strip' && i === 0 ? 'STRIP' : '' }, vpot: fixed, fader: fixed };
       return { key: { label: k.label, title: SoftKeysPage.softName(v.bank) + ' ' + v.name + ', key ' + (i + 1) + (k.title ? ': ' + k.title : ''),
-                      empty: !k.label && !k.press, sel: k.sel,
+                      empty: !k.label && !k.press, sel: k.sel, colour: k.colour || [255, 255, 255],
                       wire: function (node) {
-                        if ((k.label || k.press) && node.classList.contains('fkey')) node.style.backgroundColor = hex(k.colour || [230, 230, 230]);
                         node.onclick = function () { selKey = null; tab = 'soft'; scrollToEd = true; SoftKeysPage.pickKey('uf8', 0, i); draw(); };
                       } },
                vpot: fixed, fader: fixed };
@@ -167,7 +163,7 @@
     p.label(549, p.below(724.5), 'BANK');
     S().keys.forEach(function (k) {
       var q = UF1_POS[k.name];
-      if (q) keyNode(p, k, { lamp: UF1_LAMP[k.name] || k.name.toUpperCase(), x: q[0], y: q[1], w: q[2], h: q[3], icon: q[4] || '', size: q[5], label: UF1_LABEL[k.name] });
+      if (q) keyNode(p, k, { lamp: UF1_LAMP[k.name] || k.name.toUpperCase(), x: q[0], y: q[1], w: q[2], h: q[3], icon: q[4] || '', label: UF1_LABEL[k.name] });
     });
     p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
   }

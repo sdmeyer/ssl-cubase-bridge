@@ -843,8 +843,9 @@
     // SOLO / CUT / SEL as the UF8's own lamps (as the Controllers page draws them); without a UF8, the same colours
     var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242], read: [0, 200, 60], write: [255, 32, 32] };
     function lampOf(k) { return Look.any(u && u[k]) ? u[k] : m[k] ? ON[k] : Look.rest(k === 'sel' ? ON.sel : [255, 255, 255]); }
+    function capOf(k) { return Look.shown(lampOf(k)); }
     function lamp(k) {
-      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(lampOf(k)) ? ' class="lit"' : '') + ' style="background-color:' + rgb(lampOf(k) || [28, 29, 32]) + ';--g:' + rgb(lampOf(k) || [0, 0, 0]) + '"></i><span>' + (k === 'read' || k === 'write' ? k.charAt(0).toUpperCase() + '<em>' + k.slice(1).toUpperCase() + '</em>' : k.toUpperCase()) + '</span></button>';
+      return '<button type="button" class="lamp" data-sw="' + k + '" aria-pressed="' + !!m[k] + '" title="' + SW_TIP[k] + '"><i' + (Look.lit(capOf(k)) ? ' class="lit"' : capOf(k) ? ' class="dim"' : '') + ' style="background-color:' + rgb(capOf(k) || [28, 29, 32]) + ';--g:' + rgb(capOf(k) || [0, 0, 0]) + '"></i><span>' + (k === 'read' || k === 'write' ? k.charAt(0).toUpperCase() + '<em>' + k.slice(1).toUpperCase() + '</em>' : k.toUpperCase()) + '</span></button>';
     }
     var lamps = ['solo', 'cut', 'sel'].map(lamp).join(''), autos = ['read', 'write'].map(lamp).join('');
     var db = plain(m.vol[1]) || '-\u221e';

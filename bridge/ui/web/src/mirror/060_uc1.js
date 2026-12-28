@@ -97,15 +97,15 @@
     uknob('BcThreshold', 420.5, 542.5, BLUE, 'THRESHOLD'); uknob('BcMakeup', 498.5, 542.5, BLUE, 'MAKE UP');
     uknob('BcAttack', 420.5, 620.5, BLUE, 'ATTACK', 7); uknob('BcRelease', 498.5, 620.5, BLUE, 'RELEASE', 7);
     uknob('BcRatio', 420.5, 698.5, BLUE, 'RATIO', 7);
-    ukey('BusCompIn', 498.5, 697.5, 28, 'IN', 20, Look.ON);
+    ukey('BusCompIn', 498.5, 697.5, 27, 'IN', 20, Look.ON);
     uknob('BcScHpf', 420.5, 776.5, BLUE, 'S/C HPF'); uknob('BcMix', 498.5, 776.5, BLUE, 'MIX');
 
     // dynamics + channel
     p.label(773, 395, 5.8, 'COMPRESSOR', { 'font-weight': 700 });
-    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 15, Look.ON, -1); ukey('Peak', 764, 445, 15, 'PEAK', 15, Look.ON, -1);
+    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 14, Look.ON, -1); ukey('Peak', 764, 445, 15, 'PEAK', 14, Look.ON, -1);
     uknob('CompRatio', 686, 464, GREY, 'RATIO'); uknob('CompThreshold', 753, 501, GREY, 'THRESHOLD');
     uknob('CompRelease', 686, 541.5, GREY, 'RELEASE');
-    ukey('DynIn', 672.5, 593, 15, 'IN', -15, Look.ON, 11);
+    ukey('DynIn', 672.5, 593, 15, 'IN', -14, Look.ON, 11);
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
       var y = 573 + r * 10;
@@ -123,16 +123,16 @@
     });
     uknob('GateRange', 686, 647.5, DARK, 'RANGE'); uknob('GateThreshold', 753, 685, DARK, 'THRESHOLD');
     uknob('GateRelease', 686, 725, DARK, 'RELEASE'); uknob('GateHold', 753, 764, DARK, 'HOLD');
-    ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, Look.ON, 11);
-    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, Look.ON, 11);
+    ukey('Expand', 672.5, 791, 15, 'EXPAND', -14, Look.ON, 11);
+    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -14, Look.ON, 11);
     p.label(782, 820, 5.6, 'GATE/', { 'font-weight': 700 }); p.label(782, 828, 5.6, 'EXPANDER', { 'font-weight': 700 });
     p.label(785, 860, 5.8, 'CHANNEL', { 'font-weight': 700 });
-    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, Look.ON, 11);
-    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, Look.ON, 11);
-    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -13, Look.ON, 11);
+    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -14, Look.ON, 11);
+    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -14, Look.ON, 11);
+    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -14, Look.ON, 11);
     ukey('ChannelIn', 776.5, 894, 27, 'IN', 20, Look.ON);
-    ukey('Solo', 672.5, 970, 27, 'SOLO', 23, '#ffd21f');
-    ukey('Cut', 719.5, 970, 27, 'CUT', 23, '#ff3a2a');
+    ukey('Solo', 672.5, 970, 27, 'SOLO', 20, '#ffd21f');
+    ukey('Cut', 719.5, 970, 27, 'CUT', 20, '#ff3a2a');
     ukey('Fine', 776.5, 970, 27, 'FINE', null);
 
     // centre panel: number, LCD, encoders, menu keys

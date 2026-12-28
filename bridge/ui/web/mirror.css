@@ -25,6 +25,7 @@
   /* depth, as look.js draws it in the SVGs: a key cap's bevels, the recess it sits in, its glow
      while lit (--g: its colour), and the glint on a round LED */
   --k3d: linear-gradient(180deg, rgba(255,255,255,.3) 0, rgba(255,255,255,.12) 14%, rgba(255,255,255,0) 55%, rgba(0,0,0,.1) 84%, rgba(0,0,0,.36) 86%, rgba(0,0,0,.46) 100%);
+  --kback: radial-gradient(circle at 50% 43%, rgba(255,255,255,.34) 0, rgba(255,255,255,0) 62%);      /* the LED under a cap, lit or dim */
   --k3dsh: 0 0 0 1px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.55);
   /* a lit key's glow, wide and faint, leaning up and to the left (light() in look.js does the same) */
   --g: transparent;

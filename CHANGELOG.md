@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.72.0: **Keys on screen are off, dim or lit, as on the hardware**: a key with a job is plainly backlit in its color, one that is on is bright
+  and glows, and one without a job is dark. **One drawing for every key**, on the Controllers page and the mapping pages: signs are drawn
+  instead of typed, larger, the same size on every key of a kind and centered on the face above the key's front edge (the UF1's transport keys
+  most of all); shadows, edges and glow go with the key's size. The Mixer's SOLO, CUT, SEL, READ and WRITE follow, with the
+  same soft glow. In Key Mapping the soft keys over the strips are dim, as they are on the UF8 until their command is on. Small things
+  put straight: the cursor keys' spacing, SOLO / CUT / SEL, the UC1's LEDs beside their keys and its round keys on the Plugins page.
 - v0.71.1: **The level meters on the Mixer's screens work again**: since v0.68.0 their bars were squeezed until nothing showed. The
   **gain-reduction dots** beside them (Options > Show > Gain reduction > Screen) are in the colors of the LEDs in DYNAMICS: the
   compressor's amber, then red, the gate's green. **Meters move smoothly**: level and gain reduction glide on every frame of the screen

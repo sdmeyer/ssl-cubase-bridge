@@ -2,7 +2,7 @@
 // pages, so a key, a lamp or a colour can't look one way here and another way there (the colours
 // themselves are in mirror.css: --on, --pick, --mine). tests/ui/pages.py compares the pages.
 //
-//   a key lamp       lit: its colour. At rest: its own colour dimmed (white: a mid grey)
+//   a key lamp       lit: its colour, with a glow. Dim (it has a job): its colour, backlit faintly. Off: a dark cap (key, shown)
 //   on               peach (--on): lit buttons, power keys, a knob's level, the UC1's LEDs
 //   screens          yellow (--graph): the EQ graph, the time and the UF1's lettering only
 //   picked           your accent (--pick, gray to start with): the track, insert, key or list row you chose
@@ -17,6 +17,14 @@
   function rest(c) {
     if (!any(c)) return null;
     return c.map(function (x) { return Math.round(coloured(c) ? x * 0.32 + 28 * 0.68 : x * REST[0] / 255); });
+  }
+  // a lamp's level as it looks: a dim LED still lights its key, plainly not off and plainly not on, whatever its colour
+  // (a little white in it, so a dim blue or red isn't lost)
+  var DIM = 108;
+  function shown(c) {
+    if (!any(c)) return null;
+    var top = Math.max(c[0], c[1], c[2]);
+    return top >= 128 ? c : c.map(function (x) { return Math.round(x * DIM / top * 0.86 + DIM * 0.14); });
   }
   // ---- parts with depth, for the SVG drawings (the HTML ones: --k3d, .lit and .led in mirror.css)
   var NS = 'http://www.w3.org/2000/svg', made = 0;
@@ -36,6 +44,8 @@
     gradient(defs, id + 'body', [[0, '#3b3d41'], [0.28, '#85888e'], [0.62, '#6a6d73'], [1, '#2c2d30']], true);
     gradient(defs, id + 'face', [[0, '#fff', 0.34], [0.4, '#fff', 0.06], [0.6, '#000', 0.04], [1, '#000', 0.34]]);
     gradient(defs, id + 'key', [[0, '#fff', 0.3], [0.14, '#fff', 0.12], [0.55, '#fff', 0], [0.84, '#000', 0.1], [0.86, '#000', 0.36], [1, '#000', 0.46]]);
+    var g = el('radialGradient', { id: id + 'back', cx: 0.5, cy: 0.43, r: 0.62 }, defs);       // the LED under the cap
+    el('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.34 }, g); el('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }, g);
     return (svg.__shades = id);
   }
   function num(e, a) { return +e.getAttribute(a) || 0; }
@@ -105,17 +115,54 @@
     }
     return g;
   }
-  function raise(rect) {
+  function raise(rect) {                          // returns light(c): c as shown() gives it, null while off
     var svg = rect.parentNode, x = num(rect, 'x'), y = num(rect, 'y'), w = num(rect, 'width'), h = num(rect, 'height'), rx = num(rect, 'rx');
     var u = Math.min(w, h), id = shades(svg), halo = null;
     if (!svg.__light) svg.__light = el('g', { 'pointer-events': 'none' }, svg, rect);      // under every key, so the light of one isn't on the next
     el('rect', { x: x - u * 0.05, y: y - u * 0.03, width: w + u * 0.1, height: h + u * 0.14, rx: rx * 1.2, fill: '#000', opacity: 0.55, 'pointer-events': 'none' }, svg, rect);
     el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'key)', 'pointer-events': 'none' }, svg, rect.nextSibling);
+    var back = el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'back)', visibility: 'hidden', 'pointer-events': 'none' }, svg, rect.nextSibling);
     return function (c) {
       var on = lit(c);
+      back.setAttribute('visibility', any(c) ? 'visible' : 'hidden');
       if (on && !halo) halo = light(x, y, w, h, rx, u, svg.__light);
       if (on) halo.setAttribute('fill', rgb(c));
       if (halo) halo.setAttribute('visibility', on ? 'visible' : 'hidden');
+    };
+  }
+
+  // THE key: every key of the UF8, UF1 and UC1, on the Controllers page and the mapping pages. All of it is in parts of the
+  // key's own size, so it's the same key at any size. x, y: its middle. o: { icon, name, round, light (the UC1's white caps), fill }
+  // The front edge takes the lowest LIP of the cap, so what's on the key is centred on the face above it
+  var LIP = 0.14, OFF_INK = '#9a9da3';
+  var SIGN = { '\u25c0': 'left', '\u25b6': 'right', '\u25b2': 'up', '\u25bc': 'down', '\u25cf': 'dot', '\u25a0': 'stop', '\u21e7': 'shift', '\u25c0\u25c0': 'rew', '\u25b6\u25b6': 'fwd' };
+  function key(svg, x, y, w, h, o) {
+    var u = Math.min(w, h), edge = o.light ? '#9a9ca0' : '#4a4c51', cap = o.fill || (o.light ? '#d9dadc' : '#1c1d20');
+    var r = el('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: o.round ? u / 2 : u * 0.107, fill: cap, stroke: edge, 'stroke-width': u * 0.045 }, svg);
+    if (o.name) r.setAttribute('data-key', o.name);
+    var glow = raise(r), was = '', sign = null;
+    if (o.icon) {
+      var I = window.SSLIcons || { PATHS: {}, FILL: {} }, n = SIGN[o.icon] || o.icon, face = Math.min(w, h * (1 - LIP)), cy = y - h * LIP / 2;
+      if (I.FILL[n] || I.PATHS[n]) {
+        var k = face * 0.84 / 24;
+        sign = el('path', { d: I.FILL[n] || I.PATHS[n], stroke: 'currentColor', fill: I.FILL[n] ? 'currentColor' : 'none', 'stroke-width': I.FILL[n] ? 1.2 : 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+                            transform: 'translate(' + (x - 12 * k) + ' ' + (cy - 12 * k) + ') scale(' + k + ')' }, svg);
+      } else {                                    // a number, or a word: its capitals' middle on the face's
+        var fs = o.icon.length === 1 ? face * 0.68 : w * (/[A-Z]{4}/.test(o.icon) ? 0.27 : 0.33);
+        sign = el('text', { x: x, y: cy + fs * 0.358, 'font-size': fs.toFixed(2), 'text-anchor': 'middle', fill: 'currentColor', 'font-weight': 700, 'class': 'lbl flbl' }, svg);
+        sign.textContent = o.icon;
+      }
+      sign.setAttribute('data-sign', n); sign.setAttribute('pointer-events', 'none'); sign.style.color = o.light ? '#222' : OFF_INK;
+    }
+    return {
+      rect: r,
+      paint: function (c) {                       // [r, g, b] as the lamp is, or null for a dark key
+        if (o.light || String(c) === was) return;
+        was = String(c); c = shown(c);
+        r.setAttribute('fill', c ? rgb(c) : cap); glow(c);
+        if (sign) sign.style.color = c ? ink(c) : OFF_INK;
+      },
+      held: function (on) { r.setAttribute('stroke', on ? '#ffffff' : edge); r.setAttribute('stroke-width', u * (on ? 0.13 : 0.045)); }
     };
   }
   // a round LED out of its flat circle: domed, with a halo while lit. Returns set(colour or null, 0-1)
@@ -195,12 +242,7 @@
     tabs: tabs, tabKeys: tabKeys,
     seen: seen, mix: mix, swatch: swatch, shadesOf: shadesOf, hexOf: hexOf, rgbOf: rgbOf,
     knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
-    // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
-    paint: function (b, c) {
-      b.style.backgroundColor = c ? rgb(c) : '#1c1d20';
-      b.classList.toggle('lit', lit(c));
-      if (c) b.style.setProperty('--g', rgb(c));
-    },
+    key: key, shown: shown,
     GRAPH: '#c8f03c', ON: '#f3bb80', DARK: '#1c1d20', REST: REST, SOLO: [255, 224, 0], CUT: [255, 32, 32],
     rgb: rgb,
     // the icon or number on a lit key

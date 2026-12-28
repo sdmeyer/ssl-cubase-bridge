@@ -88,35 +88,17 @@
     return p;
   }
 
-  // a key centred on (x, y): lit in its lamp's colour; outlined while held.
-  // o: { w, h, label (printed below), icon (on the cap), labelSize, light (a white cap) }
-  var ICON_PATHS = window.SSLIcons ? SSLIcons.PATHS : {};   // icons.js
+  // a key centred on (x, y), as Look.key draws it: in its lamp's colour; outlined while held.
+  // o: { w, h, label (printed below), icon (on the cap), light (a white cap), round }
   function key(p, x, y, o, lampOf, pressName) {
     var w = o.w || 15, h = o.h || w;
-    var r = p.rect(x - w / 2, y - h / 2, w, h, { rx: p.S(o.round ? h / 2 : 1.6),
-      fill: o.light ? '#d9dadc' : Look.DARK, stroke: o.light ? '#9a9ca0' : '#4a4c51', 'stroke-width': 1 });
-    if (pressName) r.setAttribute('data-key', pressName);
-    var glow = Look.raise(r), was = '';
-    var icon = null;
-    if (ICON_PATHS[o.icon]) {                     // a drawn icon (cycle, metronome), stroked
-      var sc = p.S(w * 0.72 / 24);
-      icon = el('path', { d: ICON_PATHS[o.icon], fill: 'none', stroke: '#9a9da3', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-                          transform: 'translate(' + (p.X(x) - 12 * sc) + ' ' + (p.Y(y) - 12 * sc) + ') scale(' + sc + ')' }, p.svg);
-      icon.isPath = true;
-    } else if (o.icon) icon = p.text(x, y + (o.iconSize || 7) * 0.36, o.iconSize || 7, o.icon, { fill: o.light ? '#222' : '#9a9da3' });
+    var k = Look.key(p.svg, p.X(x), p.Y(y), p.S(w), p.S(h), { icon: o.icon, light: o.light, round: o.round, name: pressName });
     if (o.label) p.label(x, p.below(y + h / 2), 0, o.label, { fill: '#c8cacd' });
     p.ups.push(function (st) {
-      var c = lampOf ? lampOf(st) : null, on = Look.any(c);
-      if (!o.light) {
-        var now = String(c);
-        if (now !== was) { was = now; r.setAttribute('fill', on ? rgb(c) : Look.DARK); glow(c); }
-      }
-      if (icon && !o.light) icon.setAttribute(icon.isPath ? 'stroke' : 'fill', on ? Look.ink(c) : '#9a9da3');
-      var held = st.pressed && pressName && st.pressed.indexOf(pressName) >= 0;
-      r.setAttribute('stroke', held ? '#ffffff' : (o.light ? '#9a9ca0' : '#4a4c51'));
-      r.setAttribute('stroke-width', held ? 3 : 1);
+      k.paint(lampOf ? lampOf(st) : null);
+      k.held(st.pressed && pressName && st.pressed.indexOf(pressName) >= 0);
     });
-    return r;
+    return k.rect;
   }
 
   // a knob; o: { r, colour (cap colour), arc (true: the open line round an encoder), turnedOf }
@@ -352,7 +334,7 @@
                          posOf: function (st) { var s = sx(st); return s.ringMode === 3 || s.ring > 100 ? null : s.ring / 100; } });
       p.label(cx, 456, 4.6, String(i + 1), { fill: '#c8cacd' });
       key(p, 178 + dx, 485, { label: 'SOLO' }, function (st) { return sx(st).solo; }, 'SOLO ' + (i + 1));
-      key(p, 178 + dx, 515.5, { label: 'CUT' }, function (st) { return sx(st).cut; }, 'CUT ' + (i + 1));
+      key(p, 178 + dx, 514.75, { label: 'CUT' }, function (st) { return sx(st).cut; }, 'CUT ' + (i + 1));
       key(p, 178 + dx, 544.5, { label: 'SEL' }, function (st) { return sx(st).sel; }, 'SEL ' + (i + 1));
       p.circle(208 + dx, 482, 3, { fill: 'none', stroke: '#8a8d93' });
       p.circle(208 + dx, 699, 3, { fill: 'none', stroke: '#8a8d93' });
@@ -398,9 +380,9 @@
     p.label(786, p.below(638.5), 0, 'BANK');
     p.line(752, 661.5, 830, 661.5);
     Look.cross(p.svg, p.X(785.5), p.Y(705.5), p.S(26.25), p.S(7.5), p.S(0.8));
-    k('ZOOM UP', 785.5, 679, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.5, 706, '', { icon: '\u25c0' });
-    k('ZOOM', 785.5, 706, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.5, 706, '', { icon: '\u25b6' });
-    k('ZOOM DOWN', 785.5, 732, '', { icon: '\u25bc' });
+    k('ZOOM UP', 785.5, 679.25, '', { icon: '\u25b2' }); k('ZOOM LEFT', 759.25, 705.5, '', { icon: '\u25c0' });
+    k('ZOOM', 785.5, 705.5, '', { icon: '\u25cf' }); k('ZOOM RIGHT', 811.75, 705.5, '', { icon: '\u25b6' });
+    k('ZOOM DOWN', 785.5, 731.75, '', { icon: '\u25bc' });
     p.text(824, 750, 8, 'UF8', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
   }
@@ -420,7 +402,7 @@
     function k(name, x, y, label, o) {
       o = o || {};
       o.label = label === undefined ? name : label;
-      o.w = o.w || 24; o.labelSize = o.labelSize || 5.2; o.iconSize = o.iconSize || 9;
+      o.w = o.w || 24;
       key(p, x, y, o, lamp(name), name);
     }
     var U = function (st) { return st.uf1; };
@@ -439,8 +421,8 @@
     p.line(275, 516, 275, 551, { stroke: '#6a6d73' });
     knob(p, 275, 572.5, { r: 15, arc: true, turnedOf: function (st) { return (U(st).turned || {})['0']; },
                           posOf: function (st) { return barNorm(U(st).bar, U(st).barStyle); } });
-    k('SOLO', 236.5, 651, 'SOLO', { w: 25 }); k('CUT', 236.5, 698.5, 'CUT', { w: 25 }); k('SEL', 236.5, 744.5, 'SEL', { w: 25 });
-    k('FLIP', 236.5, 901.5, 'FLIP', { w: 25 }); k('MASTER', 236.5, 949, 'MASTER', { w: 25 });
+    k('SOLO', 236.5, 651); k('CUT', 236.5, 698); k('SEL', 236.5, 745);
+    k('FLIP', 236.5, 901.5, 'FLIP'); k('MASTER', 236.5, 949, 'MASTER');
     p.circle(284, 638, 4, { fill: 'none', stroke: '#8a8d93' });
     p.circle(284, 979, 4, { fill: 'none', stroke: '#8a8d93' });
     faderScale(p, 307.5, [['12', 670], ['6', 698.5], ['0', 726], ['5', 755], ['10', 783.5], ['20', 823.5],
@@ -518,24 +500,24 @@
     // navigation
     knob(p, 431.5, 699, { r: 31, arc: true, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['5']; } });
     p.label(431.5, 744, 5.4, 'CHANNEL');
-    k('MODE', 525.5, 665.5, '', { icon: 'MODE', iconSize: 5 }); k('5-8', 572.5, 665.5, '', { icon: '5-8', iconSize: 6 });
+    k('MODE', 525.5, 665.5, '', { icon: 'MODE' }); k('5-8', 572.5, 665.5, '', { icon: '5-8' });
     k('<', 620, 665.5, '', { icon: '\u25c0' }); k('>', 667, 665.5, '', { icon: '\u25b6' });
     p.line(518, 689, 678, 689);
     k('BANK <', 525.5, 712.5, '', { icon: '\u25c0' }); k('BANK >', 572.5, 712.5, '', { icon: '\u25b6' });
     p.label(549, p.below(724.5), 0, 'BANK');
-    k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0', iconSize: 5.5 }); k('SCRUB', 667, 712.5, 'SCRUB');
+    k('360', 620, 712.5, 'LAYER', { icon: '360\u00b0' }); k('SCRUB', 667, 712.5, 'SCRUB');
     Look.cross(p.svg, p.X(431.75), p.Y(840), p.S(41.25), p.S(12), p.S(0.8));
-    k('NAV UP', 431.5, 798.5, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840.5, '', { icon: '\u25c0' });
-    k('NAV', 431.5, 840.5, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840.5, '', { icon: '\u25b6' });
-    k('NAV DOWN', 431.5, 881, '', { icon: '\u25bc' });
+    k('NAV UP', 431.75, 798.75, '', { icon: '\u25b2' }); k('NAV LEFT', 390.5, 840, '', { icon: '\u25c0' });
+    k('NAV', 431.75, 840, '', { icon: '\u25cf' }); k('NAV RIGHT', 473, 840, '', { icon: '\u25b6' });
+    k('NAV DOWN', 431.75, 881.25, '', { icon: '\u25bc' });
     knob(p, 614, 840.5, { r: 76, noMark: true, turnedOf: function (st) { return (U(st).turned || {})['6']; } });
     p.circle(644, 802.5, 15, { fill: '#121315', stroke: '#45474c' });
     [['T <', '\u25c0', 'OFF'], ['T >', '\u25b6', 'READ'], ['CYCLE', 'cycle', 'WRT'], ['CLICK', 'click', 'TRIM'],
      ['1', '1', 'LTCH'], ['2', '2', 'TCH'], ['SHIFT', '\u21e7', '']].forEach(function (b, j) {
       k(b[0], 384.5 + j * 47, 948.5, b[2], { icon: b[1] });
     });
-    [['REW', '\u25c0\u25c0'], ['FWD', '\u25b6\u25b6'], ['STOP', '\u25a0'], ['PLAY', '\u25b6'], ['REC', '\u25cf']].forEach(function (b, j) {
-      k(b[0], 392 + j * 66.5, 1009, '', { w: 39, icon: b[1], iconSize: 11 });
+    [['REW', '\u25c0\u25c0'], ['FWD', '\u25b6\u25b6'], ['STOP', '\u25a0'], ['PLAY', '\u25b6'], ['REC', 'rec']].forEach(function (b, j) {
+      k(b[0], 392 + j * 66.5, 1009, '', { w: 39, icon: b[1] });
     });
     p.text(727, 1070, 12.5, 'UF1', { fill: '#d6d8dc', 'font-weight': 700, 'text-anchor': 'end' });
     return p;
@@ -640,15 +622,15 @@
     uknob('BcThreshold', 420.5, 542.5, BLUE, 'THRESHOLD'); uknob('BcMakeup', 498.5, 542.5, BLUE, 'MAKE UP');
     uknob('BcAttack', 420.5, 620.5, BLUE, 'ATTACK', 7); uknob('BcRelease', 498.5, 620.5, BLUE, 'RELEASE', 7);
     uknob('BcRatio', 420.5, 698.5, BLUE, 'RATIO', 7);
-    ukey('BusCompIn', 498.5, 697.5, 28, 'IN', 20, Look.ON);
+    ukey('BusCompIn', 498.5, 697.5, 27, 'IN', 20, Look.ON);
     uknob('BcScHpf', 420.5, 776.5, BLUE, 'S/C HPF'); uknob('BcMix', 498.5, 776.5, BLUE, 'MIX');
 
     // dynamics + channel
     p.label(773, 395, 5.8, 'COMPRESSOR', { 'font-weight': 700 });
-    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 15, Look.ON, -1); ukey('Peak', 764, 445, 15, 'PEAK', 15, Look.ON, -1);
+    ukey('FastAttComp', 764, 413.5, 15, 'FAST ATTACK', 14, Look.ON, -1); ukey('Peak', 764, 445, 15, 'PEAK', 14, Look.ON, -1);
     uknob('CompRatio', 686, 464, GREY, 'RATIO'); uknob('CompThreshold', 753, 501, GREY, 'THRESHOLD');
     uknob('CompRelease', 686, 541.5, GREY, 'RELEASE');
-    ukey('DynIn', 672.5, 593, 15, 'IN', -15, Look.ON, 11);
+    ukey('DynIn', 672.5, 593, 15, 'IN', -14, Look.ON, 11);
     var GRL = ['20', '14', '10', '6', '3'], grComp = [], grGate = [];
     GRL.forEach(function (l, r) {
       var y = 573 + r * 10;
@@ -666,16 +648,16 @@
     });
     uknob('GateRange', 686, 647.5, DARK, 'RANGE'); uknob('GateThreshold', 753, 685, DARK, 'THRESHOLD');
     uknob('GateRelease', 686, 725, DARK, 'RELEASE'); uknob('GateHold', 753, 764, DARK, 'HOLD');
-    ukey('Expand', 672.5, 791, 15, 'EXPAND', -13, Look.ON, 11);
-    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -13, Look.ON, 11);
+    ukey('Expand', 672.5, 791, 15, 'EXPAND', -14, Look.ON, 11);
+    ukey('FastAttGate', 672.5, 822, 15, 'FAST ATTACK', -14, Look.ON, 11);
     p.label(782, 820, 5.6, 'GATE/', { 'font-weight': 700 }); p.label(782, 828, 5.6, 'EXPANDER', { 'font-weight': 700 });
     p.label(785, 860, 5.8, 'CHANNEL', { 'font-weight': 700 });
-    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -13, Look.ON, 11);
-    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -13, Look.ON, 11);
-    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -13, Look.ON, 11);
+    ukey('Polarity', 672.5, 862.5, 15, '\u00d8', -14, Look.ON, 11);
+    ukey('ScListen', 672.5, 894, 15, 'S/C LISTEN', -14, Look.ON, 11);
+    ukey('SoloClear', 672.5, 935, 15, 'SOLO CLEAR', -14, Look.ON, 11);
     ukey('ChannelIn', 776.5, 894, 27, 'IN', 20, Look.ON);
-    ukey('Solo', 672.5, 970, 27, 'SOLO', 23, '#ffd21f');
-    ukey('Cut', 719.5, 970, 27, 'CUT', 23, '#ff3a2a');
+    ukey('Solo', 672.5, 970, 27, 'SOLO', 20, '#ffd21f');
+    ukey('Cut', 719.5, 970, 27, 'CUT', 20, '#ff3a2a');
     ukey('Fine', 776.5, 970, 27, 'FINE', null);
 
     // centre panel: number, LCD, encoders, menu keys

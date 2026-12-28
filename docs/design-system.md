@@ -11,6 +11,9 @@ What every page of the app is made of. The parts are drawn once, in `bridge/ui/w
 1. **The accent says where you are and what you picked**: the page in the menu bar, the selected track and its insert, the plug-in
    in a list, a key on a drawing, the UF8's bank over the Mixer. It is a plain gray until you choose a color. A **setting that's on is gray, light and raised**, never in the
    accent. Orange is something you changed; amber a lit key; yellow a controller's screen, green the app's own graphs and clock (or your color).
+   A controller's key is drawn by `Look.key` and nothing else: **off** (no job) a dark cap, **dim** (a job, not on) its color backlit
+   faintly without a glow, **lit** its color in full with a soft glow. Its sign is a path in `icons.js`, centered on the face above
+   the key's front edge; every size is a part of the key's own.
 2. **What you press stands up, what holds something is sunk in.** A button has light on its top edge and a shadow under it; a
    track, a field, a screen or a value box is dark with a shadow inside.
 3. **Four sizes of text**: a page's title (22), a section's heading (15), a label (13), a note (12), and a 13 px bold heading inside a

@@ -127,7 +127,7 @@ body.full #side, body.full #picker { display: none; }
 }
 
 /* UF8: soft keys, V-Pots, faders, strip LCDs */
-.face .fkey { border-radius: 2px; background-color: #1c1d20; }
+.face .fkey, .face .fsoft, .face .kkey, .face .ukey { border-radius: 10.7%; }      /* clear: the key is drawn under them (Look.key) */
 .face .fkey.none { border: 1px dashed #6a6d73; background: transparent; }
 .face .fpot { border-radius: 50%; }
 .face .fpot:hover, .face .fkey:hover, .face .ffdr:hover .cap, .face .upot:hover, .face .ukey:hover { outline: 1px solid #8a8d93; outline-offset: 1px; }
@@ -138,8 +138,6 @@ body.full #side, body.full #picker { display: none; }
 .face .ffdr.none .cap { opacity: .45; }
 .face .sel.fk:not(.ffdr), .face .ffdr.sel .cap { outline: 2px solid var(--pick); outline-offset: 2px; }
 .face .over.fk:not(.ffdr), .face .ffdr.over .cap, .face .lz.over, .face .umap.over { outline: 2px solid var(--cando); outline-offset: 2px; }
-.face .fsoft { border-radius: 2px; background-color: #1c1d20; color: #9a9da3; display: flex;
-  align-items: center; justify-content: center; font-weight: 700; }
 
 .face .flcd { background: #000; border: 1px solid #2e3034; overflow: hidden; display: flex; flex-direction: column;
   font-family: "SF Mono", Menlo, Monaco, monospace; color: #fff; }
@@ -166,13 +164,7 @@ body.full #side, body.full #picker { display: none; }
 .face .lz.name.fixed { color: var(--cando); }
 
 /* key caps with depth, and a glow while lit (Look.paint) */
-.face .fkey:not(.none), .face .fsoft, .face .kkey, .face .ukey { border: 0; background-image: var(--k3d); box-shadow: var(--k3dsh); }
-.face .lit { box-shadow: -2px -2px 10px var(--g), var(--k3dsh); }
-
-/* UC1 */
 .face .upot { border-radius: 50%; }
-.face .ukey { border-radius: 2px; background-color: #d9dadc; }
-.face .ukey.none { background-color: #b8b9bb; }
 /* what each UC1 knob / key controls: the yellow of the UF1's timecode and EQ graph (orange = yours),
    straight on the panel */
 .face .umap { height: auto !important; text-align: center; white-space: nowrap; overflow: hidden; cursor: pointer;
@@ -296,9 +288,6 @@ body.nolist #side { display: none; }
 .skvpot .skst.on { color: #3fb36b; }
 .psec .krole { padding: 6px 0; }
 .kwrap { margin-bottom: 8px; }
-.face .kkey { border-radius: 2px; background-color: #1c1d20; color: #111; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; line-height: 1; }
-.face .kkey svg { display: block; }
 .face .kkey.cmd::after { content: ''; position: absolute; top: -3px; left: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--cando); }
 .face .kkey.custom::before { content: ''; position: absolute; top: -3px; right: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--mine); }
 .face .kkey.sel { outline: 2px solid var(--pick); outline-offset: 2px; }

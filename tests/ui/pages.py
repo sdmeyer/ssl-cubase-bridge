@@ -293,13 +293,12 @@ def test_midi_cc_is_saved_and_a_broken_file_is_not_touched():
             f.write(good)
 
 
-KEYS_JS = """() => Object.fromEntries([...document.querySelectorAll('%s [data-key]')].map(e =>
-  [e.dataset.key, e.tagName === 'rect' ? getComputedStyle(e).fill : getComputedStyle(e).backgroundColor]))"""
+KEYS_JS = """() => Object.fromEntries([...document.querySelectorAll('%s rect[data-key]')].map(e => [e.dataset.key, getComputedStyle(e).fill]))"""
 
 
 def _keys(path, where):
     go(path)
-    wait("keys", lambda: PAGE.locator(where + " [data-key]").count() > 40)
+    wait("keys", lambda: PAGE.locator(where + " rect[data-key]").count() > 40)
     PAGE.wait_for_timeout(1500)
     return PAGE.evaluate(KEYS_JS % where)
 
@@ -330,7 +329,7 @@ def test_a_key_with_its_own_colour_shows_it_at_rest():
     go("mapping.html#keys")
     u = build()["uf8"]
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])                 # PLUGIN off: dim white on the UF8
-    wait("dim green", lambda: PAGE.evaluate(KEYS_JS % ".face-uf8").get("PLUG-IN") == "rgb(19, 101, 19)")
+    wait("dim green", lambda: PAGE.evaluate(KEYS_JS % ".face-uf8").get("PLUG-IN") == "rgb(33, 108, 33)")
 
 
 def test_strip_keys_match_in_the_mixer():
@@ -376,20 +375,20 @@ def test_lit_keys_glow_and_the_others_do_not():
     for path in ("mapping.html#keys", "mapping.html#midicc"):
         PAGE.goto("about:blank")
         go(path)
-        glow = "() => { const k = document.querySelector('.face-uf8 [data-key=\"PLUG-IN\"]'); return k.tagName === 'rect' ? [...k.parentNode.querySelectorAll('.light')].filter(h => h.getAttribute('visibility') === 'visible' && h.getAttribute('fill') === 'rgb(0, 255, 0)').length === 1 : k.classList.contains('lit'); }"
+        glow = "() => { const k = document.querySelector('.face-uf8 rect[data-key=\"PLUG-IN\"]'); return [...k.parentNode.querySelectorAll('.light')].filter(h => h.getAttribute('visibility') === 'visible' && h.getAttribute('fill') === 'rgb(0, 255, 0)').length === 1; }"
         wait("PLUGIN's glow on " + path, lambda: PAGE.evaluate(glow))
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
 
 
-def test_lit_keys_glow_from_the_top_and_left_only():
-    """in the Mixer the glow sits up and left by at least what its blur adds, so none shows at the right or below"""
+def test_lit_keys_glow_softly():
+    """soft everywhere, with no edge you could take for a border, and leaning up and to the left; an insert's ring only there"""
     go("mixer.html")
     wait("a lit switch", lambda: PAGE.locator(".sw.on i").count() > 0)
     glows = """e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).filter(s => !/inset|rgba?\\(0, 0, 0/.test(s)).map(s => s.match(/-?[\\d.]+px/g).map(parseFloat))"""
-    for q in (".sw.on i", ".byp:not(.off)", ".slot:not(.none)"):
+    for q in (".sw.on i", ".byp:not(.off)", ".lamp i.lit", ".slot:not(.none)"):
         if PAGE.locator(q).count():
             g = PAGE.locator(q).first.evaluate(glows)
-            assert len(g) == 1 and all(x == y < 0 and x + blur / 2 + spread <= 0 for x, y, blur, spread in g), (q, g)
+            assert len(g) == 1 and all(x == y < 0 and spread == 0 and (x + blur / 2 <= 0 if q.startswith(".slot") else blur >= 7) for x, y, blur, spread in g), (q, g)
     go("mapping.html#keys")
     # on the drawn controllers: soft, with no edge you could take for a border, and leaning up and to the left
     u = build()["uf8"]
@@ -401,6 +400,53 @@ def test_lit_keys_glow_from_the_top_and_left_only():
     assert len(L) >= 12 and L[0][4] < 0.01 and all(r[4] < 0.1 for r in L), L
     assert last[0] - first[0] > (first[0] + first[2]) - (last[0] + last[2]) > 0 and last[1] - first[1] > (first[1] + first[3]) - (last[1] + last[3]) > 0
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
+
+
+def test_a_key_is_off_dim_or_lit():
+    """three looks that can't be taken for one another, in any color, on every page: a dark cap; its color, backlit
+    faintly, without a glow; its color in full, with one"""
+    u = build()["uf8"]
+    keys = {0x43: ("QUICK 1", [0]), 0x44: ("QUICK 2", [1]), 0x45: ("QUICK 3", [2]), 0x49: ("SEND 2", [1, 0, 0, 127]), 0x4A: ("SEND 3", [2, 0, 0, 127])}
+    try:
+        for bid, (_, data) in keys.items():
+            u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, bid] + data + [0xF7])
+        for path, where in (("index.html", '#rig svg[data-name="UF8"]'), ("mapping.html#keys", ".face-uf8")):
+            go(path)
+            look = """q => { const f = {}; document.querySelectorAll(q + ' rect[data-key]').forEach(r => { const c = r.getAttribute('fill'), v = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\\d+/g).map(Number);
+              f[r.dataset.key] = [0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2], Math.max(...v), r.nextSibling.getAttribute('visibility')]; }); return f; }"""
+            wait("lamps", lambda: PAGE.evaluate(look, where).get("QUICK 3", [0, 0])[1] >= 200)
+            s = PAGE.evaluate(look, where)
+            if path == "index.html":                    # (Key Mapping shows a key's own color at rest)
+                assert s["QUICK 1"][1] < 40 and s["QUICK 1"][2] == "hidden"
+            for dim, lit in (("QUICK 2", "QUICK 3"), ("SEND 2", "SEND 3")):
+                assert 90 <= s[dim][1] < 128 and s[lit][1] >= 200 and s[dim][2] == s[lit][2] == "visible", (path, s[dim], s[lit])
+                assert s[dim][0] > 27 + 5, (path, dim, s[dim])                # lighter than a dark cap, a blue one too
+    finally:
+        for bid in keys:
+            u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, bid, 1, 0xF7])
+
+
+def test_signs_sit_on_the_face_of_their_key():
+    """what's on a key is centered on the face above its front edge, not on the whole cap, and as large on every key of its
+    kind; the same key has the same sign on every page"""
+    look = """q => Object.fromEntries([...document.querySelectorAll(q + ' rect[data-key]')].map(r => { let s = r.nextSibling; while (s && !s.dataset.sign && s.tagName === 'rect') s = s.nextSibling;
+      if (!s || !s.dataset || !s.dataset.sign) return null;
+      const k = r.getBoundingClientRect(), b = s.getBoundingClientRect(), text = s.tagName === 'text';
+      const mid = text ? b.top + b.height / 2 : (b.top + b.bottom) / 2, u = Math.min(k.width, k.height);
+      return [r.dataset.key, [s.dataset.sign, (b.left + b.width / 2 - k.left - k.width / 2) / u, (mid - k.top - k.height * 0.43) / u, b.width / u, b.height / u, text]]; }).filter(Boolean))"""
+    seen = {}
+    for path, tab, where in (("index.html", None, '#rig svg[data-name="UF8"]'), ("index.html", None, '#rig svg[data-name="UF1"]'), ("mapping.html#keys", "UF8", ".face"), ("mapping.html#keys", "UF1", ".face"), ("mapping.html#instruments", None, ".face-uf8")):
+        PAGE.set_viewport_size({"width": 1900, "height": 1100})
+        go(path)
+        if tab:
+            PAGE.locator(".ktabs button", has_text=tab).click()
+        wait("signs", lambda: len(PAGE.evaluate(look, where)) > 15)
+        for k, (sign, x, y, w, h, text) in PAGE.evaluate(look, where).items():
+            assert abs(x) < 0.1 and abs(y) < 0.1, (path, tab, k, x, y)
+            assert w < 0.9 and h > (0.2 if sign == "dot" else 0.25), (path, tab, k, w, h)
+            old = seen.setdefault((tab or ("UF1" if "UF1" in where else "UF8"), k), (sign, round(w, 2), round(h, 2)))
+            assert old[0] == sign and abs(old[1] - w) < 0.06 and abs(old[2] - h) < 0.12, (path, tab, k, old, sign, w, h)
+    PAGE.set_viewport_size({"width": 1440, "height": 900})
 
 
 def test_gain_reduction_leds_light_from_the_bottom():
