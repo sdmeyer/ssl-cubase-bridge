@@ -40,3 +40,12 @@ name on the UF1 screen, Plugins page) and bridge/ui/web/fonts/DSEG7Classic-Bold.
 Mixer's transport clock) are DSEG by keshikan (https://www.keshikan.net/fonts-e.html),
 Copyright (c) 2017 keshikan, with Reserved Font Name "DSEG", used unmodified under the SIL
 Open Font License 1.1 (the full licence is in bridge/ui/web/fonts/DSEG-LICENSE.txt).
+
+bridge/ui/web/fonts/texgyreheros-*.otf and texgyreheroscn-*.otf (the app's Console lettering:
+its narrow labels, and its text on a computer without Helvetica) are TeX Gyre Heros by the
+GUST e-foundry (https://www.gust.org.pl/projects/e-foundry/tex-gyre), based on URW Nimbus Sans,
+used unmodified under the GUST Font License (bridge/ui/web/fonts/HEROS-LICENSE.txt).
+
+bridge/ui/web/fonts/cabin-latin-*.woff2 (the figures of the app's British lettering) are Cabin
+by Impallari Type, from the Fontsource package, under the SIL Open Font License 1.1 (the full
+licence is in bridge/ui/web/fonts/CABIN-LICENSE.txt).

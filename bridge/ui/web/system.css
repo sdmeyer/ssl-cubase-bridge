@@ -8,7 +8,6 @@
    - Four sizes of text: a page's title, a section's heading, a label, a note. */
 :root {
   --t-title: 650 22px/1.2 var(--face); --t-head: 600 15px/1.25 var(--face); --t-sub: 600 13px/1.3 var(--face); --t-label: 400 13px/1.35 var(--face); --t-note: 400 12px/1.45 var(--face);
-  --face: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --well: #1f2125; --well-line: #15161a; --well-sh: inset 0 1px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.07);
   --up: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,0) 55%, rgba(0,0,0,.1)); --up-on: #60646b; --up-rest: #474a52; --up-line: #82868e;
   --up-sh: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(0,0,0,.45);
@@ -27,6 +26,7 @@ button:not([class]), button.mini, .obody .oreset, .obody #recBtn, .btnlink { bac
 
 #picker .ph h2, #picker .ph h3 { margin: 0 0 4px; } .psec > h3 { margin: 0 0 -2px; } .empty > h3 { margin: 0 0 6px; }
 
+
 /* ---- sections: in Options, one under the other with a line between them */
 .obody { padding: 16px 16px 14px; }
 .obody b { margin: 16px 0 10px; }
@@ -38,7 +38,7 @@ button:not([class]), button.mini, .obody .oreset, .obody #recBtn, .btnlink { bac
 /* ---- a choice of two to four: raised where it stands, in a sunken track */
 .pick2, .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 8px; background: var(--well); border: 1px solid var(--well-line); box-shadow: var(--well-sh); }
 .seg { grid-auto-columns: auto; }
-.obody .pick2 { width: 156px; }
+.obody .pick2 { width: 172px; }
 .pick2 button, .pick2 button:first-child, .pick2 button:last-child, .seg button, .seg button:first-child, .seg button:last-child { margin: 0; min-width: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; box-shadow: none; color: var(--muted); }
 .obody .pick2 button { min-height: 24px; padding: 0; } .seg button { min-height: 28px; padding: 0 14px; }
 .pick2 button:hover:not(.on), .seg button:hover:not(.on):not(:disabled) { color: #fff; background: rgba(255,255,255,.06); }

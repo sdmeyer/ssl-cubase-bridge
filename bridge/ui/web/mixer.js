@@ -358,6 +358,7 @@
       ['texture', 'panels', 'lines', 'plate', 'meter', 'meterCol', 'fgraph', 'drawCol', 'nameCol'].forEach(function (o) { delete view[o]; });
       if (Object.keys(kindSw).some(function (k) { return !kindSw[k].back.disabled; })) { var none = {}; Object.keys(KIND_BUILT).forEach(function (k) { none[k] = null; }); setKinds(none); }
       var acc = document.querySelector('#accentRow button'); if (acc) acc.click();
+      var face = document.querySelector('#letterRow [data-face="console"]'); if (face) face.click();
     },
     layout: function () { ['width', 'selFull', 'screens', 'names'].forEach(function (o) { delete view[o]; }); }
   };

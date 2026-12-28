@@ -65,7 +65,7 @@
     // a label printed on the panel: always LABEL_FONT, whichever unit
     p.label = function (x, y, size, s, attrs) {
       var t = p.text(x, y, size, s, attrs);
-      t.setAttribute('font-size', String(LABEL_FONT));
+      t.setAttribute('font-size', String(LABEL_FONT)); t.setAttribute('class', 'lbl print');
       return t;
     };
     // the baseline of a label under a key whose bottom edge is at y (the same gap everywhere)

@@ -1,0 +1,24 @@
+/* Lettering (Options > Look, for the whole app; bar.js puts the choice on <html>):
+     console  Helvetica, narrow for the small labels and values, as a desk is printed. This Mac's own Helvetica; TeX Gyre Heros where
+              there is none, and for the narrow cut. How the app starts
+     british  Gill Sans on the panel, with figures whose 1 can't be taken for an I (Cabin's); the black screens keep the system's font
+     system   the Mac's own font everywhere
+   Every page asks for one of three: --font, --font-tight (small labels and values on the panel) and --font-screen.
+   The numbers after each face put its capitals in the middle of a line and make the faces the same size to the eye. */
+@font-face { font-family: "Console"; src: local("Helvetica"), url("fonts/texgyreheros-regular.otf") format("opentype"); font-weight: 100 450; font-display: block; size-adjust: 100%; ascent-override: 96.5%; descent-override: 24.5%; line-gap-override: 0%; }
+@font-face { font-family: "Console"; src: local("HelveticaNeue-Medium"), local("Helvetica Neue Medium"), url("fonts/texgyreheros-regular.otf") format("opentype"); font-weight: 451 550; font-display: block; size-adjust: 100%; ascent-override: 96.5%; descent-override: 24.5%; line-gap-override: 0%; }
+@font-face { font-family: "Console"; src: local("HelveticaNeue-Medium"), local("Helvetica Neue Medium"), url("fonts/texgyreheros-bold.otf") format("opentype"); font-weight: 551 650; font-display: block; size-adjust: 100%; ascent-override: 96.5%; descent-override: 24.5%; line-gap-override: 0%; }
+@font-face { font-family: "Console"; src: local("Helvetica-Bold"), local("Helvetica Bold"), url("fonts/texgyreheros-bold.otf") format("opentype"); font-weight: 651 900; font-display: block; size-adjust: 100%; ascent-override: 96.5%; descent-override: 24.5%; line-gap-override: 0%; }
+@font-face { font-family: "Console Narrow"; src: url("fonts/texgyreheroscn-regular.otf") format("opentype"); font-weight: 100 550; font-display: block; size-adjust: 105%; ascent-override: 96.4%; descent-override: 24.6%; line-gap-override: 0%; }
+@font-face { font-family: "Console Narrow"; src: url("fonts/texgyreheroscn-bold.otf") format("opentype"); font-weight: 551 900; font-display: block; size-adjust: 105%; ascent-override: 96.4%; descent-override: 24.6%; line-gap-override: 0%; }
+@font-face { font-family: "British"; src: local("GillSans"), local("Gill Sans"), url("fonts/cabin-latin-400-normal.woff2") format("woff2"); font-weight: 100 500; font-display: block; size-adjust: 108%; ascent-override: 94.6%; descent-override: 26.4%; line-gap-override: 0%; }
+@font-face { font-family: "British"; src: local("GillSans-SemiBold"), local("Gill Sans SemiBold"), local("GillSans-Bold"), local("Gill Sans Bold"), url("fonts/cabin-latin-600-normal.woff2") format("woff2"); font-weight: 501 900; font-display: block; size-adjust: 106%; ascent-override: 94.6%; descent-override: 26.4%; line-gap-override: 0%; }
+@font-face { font-family: "British Figures"; src: url("fonts/cabin-latin-400-normal.woff2") format("woff2"); font-weight: 100 500; font-display: block; size-adjust: 104%; ascent-override: 95.5%; descent-override: 25.5%; line-gap-override: 0%; unicode-range: U+0030-0039, U+002B, U+002E; }
+@font-face { font-family: "British Figures"; src: url("fonts/cabin-latin-600-normal.woff2") format("woff2"); font-weight: 501 900; font-display: block; size-adjust: 104%; ascent-override: 95.5%; descent-override: 25.5%; line-gap-override: 0%; unicode-range: U+0030-0039, U+002B, U+002E; }
+:root {
+  --font-system: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font: "Console", var(--font-system); --font-tight: "Console Narrow", var(--font); --font-screen: var(--font); --face: var(--font);
+  --head-weight: 600; --head-space: .07em;
+}
+:root[data-letters="british"] { --font: "British Figures", "British", var(--font-system); --font-tight: var(--font); --font-screen: var(--font-system); --head-weight: 700; --head-space: .09em; }
+:root[data-letters="system"] { --font: var(--font-system); --font-tight: var(--font); --font-screen: var(--font); --head-weight: 700; --head-space: .1em; }

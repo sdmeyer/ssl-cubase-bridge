@@ -42,7 +42,7 @@
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-  font: 14px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  font: 14px var(--font); overflow: hidden; }
 #bar { height: var(--barh); display: flex; align-items: center; gap: 10px; padding: 0 14px;
   background: var(--bar); border-bottom: 1px solid var(--line); user-select: none; }
 body.barHidden #bar { position: fixed; top: calc(-1 * var(--barh)); left: 0; right: 0; z-index: 5; transition: top .15s; }
@@ -83,7 +83,7 @@ body.barHidden #rig { top: 0; }
 #offline p { background: rgba(20,21,24,.92); border: 1px solid var(--line-strong); padding: 14px 20px;
   border-radius: 10px; color: var(--muted); }
 svg text { font-family: "SF Mono", Menlo, Monaco, monospace; }
-svg .lbl { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
+svg .lbl { font-family: var(--font-screen); font-weight: 600; } svg .lbl.print { font-family: var(--font); }      /* print: on the panel, not on a screen */
 
 /* Record / Sessions (live view) */
 #recBtn, #recNow { padding: 5px 12px; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }

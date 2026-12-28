@@ -34,7 +34,7 @@ body.mixer { overflow: hidden; }
 .foldbar > button { min-height: var(--ctlh); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
 .foldbar > button[hidden] { display: none; }
 .foldbar > button.on { color: var(--text); border-color: var(--sel); background: var(--selbg); }
-.foldbar kbd { font: 600 10px/1 -apple-system, "Helvetica Neue", Arial, sans-serif; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
+.foldbar kbd { font: 600 10px/1 var(--font); padding: 2px 5px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--field); color: var(--muted); }
 @media (min-width: 1550px) { body.optsopen #mixer { right: 320px; } }
 
 .strip { flex: 0 0 150px; container: strip / inline-size; height: 100%; min-height: 520px; display: flex; flex-direction: column; border-radius: 6px; overflow: hidden; user-select: none;
@@ -51,7 +51,7 @@ body.mixer { overflow: hidden; }
 /* the UF8 screen */
 .lcdwrap { flex: none; padding: 6px; background: #0b0c0d; border-bottom: 1px solid #45474c; }
 .lcd { height: 132px; background: #000; border: 1px solid #2e3034; border-radius: 3px; display: flex; flex-direction: column;
-  overflow: hidden; color: #fff; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  overflow: hidden; color: #fff; font-family: var(--font-screen); }
 .lcd .zone { height: 17px; display: block; line-height: 17px; text-align: center; font-size: 10.5px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: clip; padding: 0 4px; }
 .lcd .band { height: 16px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; background: #1a1b1d; }
@@ -115,11 +115,13 @@ button.box.on { outline: 2px solid var(--ring); outline-offset: 1px; --g: var(--
 .byp { width: 22px; height: 22px; flex: none; border-radius: 4px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd;
   display: flex; align-items: center; justify-content: center; padding: 0; }
 .scope { flex: none; width: 100%; height: auto; max-height: 64px; aspect-ratio: 172 / 70; background: #050506; border: 1px solid #45474c; border-radius: 3px; display: block; }
-.scope text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 600; }
+.scope text { font-family: var(--font-screen); font-weight: 600; }
 .block { display: flex; flex-direction: column; gap: 6px; }
 .block.out .fold b { color: #a0a4ab; }
 .bhead { display: flex; align-items: center; gap: 6px; }
-.bhead b { font-size: 11px; letter-spacing: .1em; color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
+.lamp span, .tick, .grled span, .cell .l, .pot .l, .sw span, .hk span, .rlab { font-family: var(--font-tight); }
+.vw, .dbro { font-family: var(--font-tight); } :root[data-letters="british"] :is(.vw, .dbro) { font-family: var(--font-screen); }      /* values in a dark box: a screen's */
+.bhead b { font-size: 11px; font-weight: var(--head-weight); letter-spacing: var(--head-space); color: #d6d8dc; text-shadow: 0 1px 0 rgba(0,0,0,.65); }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #c8cacd; cursor: pointer; font: inherit; }
 .fold svg { transition: transform .12s; }
 .folded .fold svg { transform: rotate(-90deg); }
@@ -471,7 +473,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .route .ends b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f2f2f2; }
 .route svg { display: block; width: 100%; height: 45px; } .route svg.sides { height: 66px; }
 .route rect { fill: #17181a; stroke: #c8cacd; stroke-width: 1; }
-.route text { font: 700 8px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .03em; text-anchor: middle; fill: #f2f2f2; }
+.route text { font: 700 8px var(--font-screen); letter-spacing: .03em; text-anchor: middle; fill: #f2f2f2; }
 .route .ln { fill: none; stroke: #8a8d93; stroke-width: 1.2; }
 .route .cut { stroke: #2e3034; }
 .route .tip { fill: #c8cacd; }

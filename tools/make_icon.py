@@ -4,9 +4,11 @@ Draw the SSL Bridge app's icon, the project's profile picture on a Mac icon's ti
 each a coloured outline for its screen over a fader with its level meter.
 
     python3 tools/make_icon.py        -> assets/SSLBridge.icns, assets/SSLBridge.png (1024 px)
+    python3 tools/make_icon.py FILE.png   -> the profile picture for a channel, which may be cropped to a circle
 
 Needs cairocffi and Pillow (pip install cairocffi pillow). setup.sh copies the .icns into the app.
 """
+import io
 import math
 import os
 import sys
@@ -37,23 +39,33 @@ COLOURS = ["#e5484d", "#f08a24", "#3fbf5a", "#2f8fe8"]
 TOPS = [94, 44, 73, 130]                               # each fader cap's height, from the track's top
 
 
-def draw():
+def draw(size=S, profile=False):
+    """the icon, drawn for `size` pixels: its light edge is never thinner than one and a half of them. profile: the
+    picture of a channel, on a dark ground, the tile small enough that a round crop leaves its corners"""
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, S, S)
     c = cairo.Context(surf)
+    if profile:
+        c.set_source_rgba(*hexc("#101014"))
+        c.paint()
     # the tile: Apple's icon grid (824 px body, 100 px margin)
     X, Y, W, R = 100, 100, 824, 185
-    for k in range(12):                                # a soft shadow below
+    for k in range(0 if profile else 12):              # a soft shadow below
         rrect(c, X - k / 2, Y + 8 + k, W + k, W, R + k / 2)
         c.set_source_rgba(0, 0, 0, .025)
         c.fill()
     rrect(c, X, Y, W, W, R)
     g = cairo.LinearGradient(0, Y, 0, Y + W)
-    g.add_color_stop_rgba(0, *hexc("#2b2935"))
-    g.add_color_stop_rgba(1, *hexc("#15141b"))
+    g.add_color_stop_rgba(0, *hexc("#565a66"))
+    g.add_color_stop_rgba(1, *hexc("#33353d"))
     c.set_source(g)
-    c.fill_preserve()
-    c.set_source_rgba(1, 1, 1, .10)
-    c.set_line_width(3)
+    c.fill()
+    edge = 24.0 if profile else max(18.0, 1.5 * S / size)                   # the light edge, inside the tile's outline so it stays crisp
+    rrect(c, X + edge / 2, Y + edge / 2, W - edge, W - edge, R - edge / 2)
+    g = cairo.LinearGradient(0, Y, 0, Y + W)
+    g.add_color_stop_rgba(0, *hexc("#ffffff"))
+    g.add_color_stop_rgba(1, *hexc("#c3c8d2"))
+    c.set_source(g)
+    c.set_line_width(edge)
     c.stroke()
     # the panel: 520 units square, as in the profile picture, a little larger on the tile so the
     # faders still read at Dock size
@@ -61,7 +73,7 @@ def draw():
     c.translate(S / 2 - 260 * k, S / 2 - 260 * k)
     c.scale(k, k)
     rrect(c, 0, 0, 520, 520, 72)
-    c.set_source_rgba(*hexc("#3a3449"))
+    c.set_source_rgba(*hexc("#17181c"))
     c.fill()
     rrect(c, 6, 6, 508, 508, 66)
     c.set_source_rgba(0, 0, 0, 1)
@@ -94,12 +106,22 @@ def draw():
     return surf
 
 
+def picture(size=S, profile=False):
+    f = io.BytesIO()
+    draw(size, profile).write_to_png(f)
+    im = Image.open(io.BytesIO(f.getvalue())).convert("RGBA")
+    return im if size == S else im.resize((size, size), Image.LANCZOS)
+
+
 def main():
+    if len(sys.argv) > 1:
+        picture(profile=True).convert("RGB").save(sys.argv[1])
+        return
     os.makedirs(OUT, exist_ok=True)
     png = os.path.join(OUT, "SSLBridge.png")
-    draw().write_to_png(png)
-    im = Image.open(png).convert("RGBA")
-    im.save(os.path.join(OUT, "SSLBridge.icns"), sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
+    picture().save(png)
+    sizes = [16, 32, 64, 128, 256, 512]
+    picture().save(os.path.join(OUT, "SSLBridge.icns"), sizes=[(s, s) for s in sizes + [S]], append_images=[picture(s) for s in sizes])
     print("icon: %s, %s" % (png, os.path.join(OUT, "SSLBridge.icns")))
 
 

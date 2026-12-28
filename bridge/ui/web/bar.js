@@ -112,6 +112,21 @@
   function keepAccent(a) { try { localStorage.setItem('accent', a); } catch (x) { } putAccent(a); }
   window.addEventListener('storage', function (e) { if (e.key === 'accent') putAccent(accent()); });
 
+  // ---------------------------------------------------------------- the lettering (lettering.css): 'console' to start with, 'british' or 'system'
+  var FACES = [['console', 'Console', 'Helvetica, narrow for the small labels, as on a studio desk'], ['british', 'British', 'Gill Sans on the panel; the screens stay as they are'], ['system', 'System', 'The Mac\u2019s own font']], faceRow = null;
+  function letters() {
+    var f = ''; try { f = localStorage.getItem('letters') || ''; } catch (e) { }
+    return FACES.some(function (x) { return x[0] === f; }) ? f : 'console';
+  }
+  function putLetters(f) {
+    document.documentElement.setAttribute('data-letters', f);
+    if (faceRow) faceRow.querySelectorAll('[data-face]').forEach(function (b) { var on = b.getAttribute('data-face') === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    var again = function () { window.dispatchEvent(new Event('resize')); };      // the text's size has changed: what is fitted to it is fitted again
+    again(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+  }
+  function keepLetters(f) { try { localStorage.setItem('letters', f); } catch (x) { } putLetters(f); }
+  window.addEventListener('storage', function (e) { if (e.key === 'letters') putLetters(letters()); });
+
   // ---------------------------------------------------------------- Options, Start / Stop, the pill: the same at the right end of every page's bar
   var IN_APP = location.port !== '8760' && location.protocol === 'http:', runs = null;
   var opt = document.createElement('button'), run = document.createElement('button'), panel = document.getElementById('optPanel');
@@ -135,12 +150,15 @@
     var all = document.createElement('div');
     all.innerHTML = '<b>App</b><div class="line" id="barPos" role="group" aria-label="Menu bar position"><span>Menu bar position</span><span class="pick2">' +
       '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
-      '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to gray">Default</button></span></div>';
+      '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to gray">Default</button></span></div>' +
+      '<div class="line" id="letterRow" role="group" aria-label="Lettering"><span>Lettering</span><span class="pick2">' + FACES.map(function (x) { return '<button type="button" data-face="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
+    faceRow = all.querySelector('#letterRow');
+    faceRow.onclick = function (e) { var b = e.target.closest('[data-face]'); if (b) keepLetters(b.getAttribute('data-face')); };
     acc = Look.swatch(accent(), 'Accent color', function (c, h) { keepAccent(h); }, putAccent);
     acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(GRAY); };
     acc.back.parentNode.appendChild(acc);
     var tab = panel.querySelector('#barAt');                       // the Mixer's Options are in tabs: each of these in its place there
-    if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); } else panel.querySelector('.obody').appendChild(all);
+    if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); panel.querySelector('#accentAt').appendChild(faceRow); } else panel.querySelector('.obody').appendChild(all);
     info.className = 'line verline'; info.innerHTML = '<span>Version <span id="version"></span></span>';
     (tab ? tab.parentNode : panel.querySelector('.obody')).appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
@@ -192,6 +210,7 @@
   if (IN_APP) { poll(); setInterval(poll, 1500); }
   putBar(place());
   putAccent(accent());
+  putLetters(letters());
   fit();
   window.addEventListener('resize', soon);
   new MutationObserver(soon).observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });

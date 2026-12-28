@@ -426,6 +426,41 @@ def test_a_key_is_off_dim_or_lit():
             u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, bid, 1, 0xF7])
 
 
+def test_lettering():
+    """Options > Look > Lettering, for the whole app: Console to start with, narrow on the small labels; British on the
+    panel with a system font on the screens; System everywhere. It stays, on every page, and nothing is cut off"""
+    fam = "q => { const e = document.querySelector(q); return e ? getComputedStyle(e).fontFamily.split(',')[0].replace(/\"/g, '') : null; }"
+    parts = ("body", ".lamp span", ".cell .l", ".lcd .name", ".dbro", ".bhead b", "#optBtn")
+    want = {"console": ["Console", "Console Narrow", "Console Narrow", "Console", "Console Narrow", "Console", "Console"],
+            "british": ["British Figures", "British Figures", "British Figures", "-apple-system", "-apple-system", "British Figures", "British Figures"],
+            "system": ["-apple-system"] * 7}
+    cut = """() => [...document.querySelectorAll('.strip')].slice(0, 2).flatMap(s => [...s.querySelectorAll('.lamp span, .cell .l, .vw, .bhead b, .dbro, .tick')]).filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => [e.className, e.textContent])"""
+    build()["uf8"].on_midi(sx(0x38, 0x52, 0, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|b20~1|b22~1")))
+    try:
+        PAGE.set_viewport_size({"width": 1500, "height": 1200})
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        assert [PAGE.evaluate(fam, q) for q in parts] == want["console"], [PAGE.evaluate(fam, q) for q in parts]
+        PAGE.evaluate("() => document.fonts.ready")
+        assert PAGE.evaluate("() => [...document.fonts].some(f => /Console Narrow/.test(f.family) && f.status === 'loaded')")
+        open_options(); PAGE.click('[data-totab="look"]')
+        for f in ("british", "system", "console", "british"):
+            PAGE.click('#letterRow [data-face="%s"]' % f)
+            assert [PAGE.evaluate(fam, q) for q in parts] == want[f], (f, [PAGE.evaluate(fam, q) for q in parts])
+            assert PAGE.locator("#letterRow .on").all_inner_texts() == [f.capitalize()]
+            PAGE.wait_for_timeout(300)
+            assert not PAGE.evaluate(cut), (f, PAGE.evaluate(cut))
+        for path, q, first in (("index.html", "#rig .lbl.print", "British Figures"), ("index.html", "#rig .lbl:not(.print)", "-apple-system"), ("mapping.html#plugins", "body", "British Figures")):
+            go(path)
+            wait(path, lambda: PAGE.evaluate(fam, q) == first)
+        go("mixer.html"); open_options(); PAGE.click('[data-totab="look"]')
+        PAGE.locator("#tab-look .oreset").click(); PAGE.locator("#tab-look .oreset").click()
+        wait("as it starts", lambda: PAGE.evaluate(fam, "body") == "Console")
+    finally:
+        PAGE.evaluate("() => localStorage.clear()")
+        PAGE.set_viewport_size({"width": 1440, "height": 900})
+
+
 def test_signs_sit_on_the_face_of_their_key():
     """what's on a key is centered on the face above its front edge, not on the whole cap, and as large on every key of its
     kind; the same key has the same sign on every page"""

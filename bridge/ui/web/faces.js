@@ -69,7 +69,7 @@
       p.texts.push([t, size]);
       return t;
     };
-    p.label = function (x, y, s, a) { return p.text(x, y, p.L, s, a); };
+    p.label = function (x, y, s, a) { var t = p.text(x, y, p.L, s, a); t.setAttribute('class', 'flbl print'); return t; };
     // an HTML box over the panel at x, y (top left), w x h, in drawing units
     p.at = function (cls, x, y, ww, hh, parent) {
       var d = div(cls, null, parent || box);

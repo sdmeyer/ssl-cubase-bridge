@@ -19,6 +19,19 @@ What every page of the app is made of. The parts are drawn once, in `bridge/ui/w
 3. **Four sizes of text**: a page's title (22), a section's heading (15), a label (13), a note (12), and a 13 px bold heading inside a
    section. A heading is always larger or heavier than what it's over.
 
+## Lettering
+
+The app has three letterings (Options > Look), and `lettering.css` is the only place that names a font. Everything else uses its variables:
+
+| Variable | For |
+| --- | --- |
+| `--font` | Text, headings, buttons |
+| `--font-tight` | Small labels on keys, knobs, scales and inserts, where width is short |
+| `--font-screen` | What a controller's screen shows |
+| `--face` | What is printed on a drawn controller (`.lbl.print`) |
+
+A new label must fit in all three: British is the widest at small sizes. `ui.test_lettering` looks for text that is cut off.
+
 ## Which part for what
 
 | For | Use | In the code |

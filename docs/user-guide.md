@@ -362,6 +362,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping), and the app's **accent color**. Click a swatch to choose; **Default** beside it, or the
     **×** on its corner, goes back.
+  - **Lettering** (for the whole app, in every page's Options): **Console** (to start with), Helvetica with condensed small
+    labels; **British**, Gill Sans on the panel, with the screens in the system's font and clearer figures; or **System**, the Mac's own font.
 
   **Layout**: **strip width** and **selected in full** (above); the **screens** at the bottom of the strips, over the fader (to start with), or at
   the top; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the

@@ -3,6 +3,10 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.73.0: **Lettering** (Options > Look, on every page): **Console**, the new way to start with, is Helvetica with condensed small labels;
+  **British** is Gill Sans on the panels, with the screens in the system's font; **System** is the Mac's own font, as before.
+  **The app's icon has a crisp light edge** and a lighter frame, so it stands out on a dark Dock. Run `./setup.sh` once to put the new icon on
+  the app in your Applications folder.
 - v0.72.0: **Keys on screen are off, dim or lit, as on the hardware**: a key with a job is plainly backlit in its color, one that is on is bright
   and glows, and one without a job is dark. **One drawing for every key**, on the Controllers page and the mapping pages: signs are drawn
   instead of typed, larger, the same size on every key of a kind and centered on the face above the key's front edge (the UF1's transport keys

@@ -30,7 +30,7 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   and MIDI CC, your own UF8 and UF1 key colors and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.72.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.73.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -138,6 +138,8 @@ Issues and pull requests are welcome; see [Developing and releasing](docs/develo
   builder and parser used here was checked byte for byte against Rea-Sixty's C++.
 - The segment font on the UF1 screen is [DSEG](https://www.keshikan.net/fonts-e.html) by
   keshikan, SIL Open Font License 1.1.
+- The app's lettering uses [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre) by the GUST
+  e-foundry (GUST Font License) and [Cabin](https://github.com/impallari/Cabin) by Impallari Type (SIL Open Font License 1.1).
 - Full texts are in `LICENSE-THIRD-PARTY`; this project's own licence is in `LICENSE`.
 
 Not affiliated with, endorsed by or sponsored by Solid State Logic or Steinberg. "SSL",
