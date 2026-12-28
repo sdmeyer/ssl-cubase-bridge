@@ -85,6 +85,9 @@ def _write_in_place(path, text):
 def install(dest=None):
     """write each script where it differs; returns the units changed (UF8, UC1, UF1).
     No dest: through the links when they hold (no Documents needed), else Cubase's folder."""
+    # The app can stay open while another process edits the key bindings.
+    from core import settings
+    settings.reload_if_changed()
     if dest is None and any(os.path.exists(_live(u)) for u in UNITS):
         if not linked():
             raise LinkBroken(LIVE)

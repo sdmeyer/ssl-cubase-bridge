@@ -388,4 +388,14 @@ def main():
 
 
 if __name__ == "__main__":
+    # Finder can launch universal Python under Rosetta even when pip installed
+    # native wheels. Retry before taking the instance lock or opening devices.
+    if sys.platform == "darwin" and os.uname().machine == "x86_64":
+        try:
+            import rtmidi
+        except ImportError as exc:
+            if "have 'arm64', need 'x86_64'" not in str(exc):
+                raise
+            print("MIDI library requires Apple silicon. Restarting in arm64 mode.", flush=True)
+            os.execv("/usr/bin/arch", ["arch", "-arm64", sys.executable, *sys.argv])
     main()
