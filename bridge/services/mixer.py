@@ -43,7 +43,7 @@ import time
 
 from core import oops, settings
 from core.common import log
-from services import eq_curve, plugin_names, solo_mute, surface_config
+from services import cubase_window, eq_curve, plugin_names, solo_mute, surface_config
 from ui import mirror
 from core import paths as _paths
 
@@ -131,12 +131,29 @@ def _copied(op, ok, text):
 
 
 def _spilled(what, track):
-    """SysEx 5E: a track spilled (1), everything back (0), or Cubase didn't do it (2)"""
+    """SysEx 5E: a track spilled (1), everything back (0), Cubase didn't do it (2), or the script needs the MixConsole
+    to be Cubase's active window (3): made so, then the script told (2F 124: it is, 123: can't be told)"""
+    if what == 3:
+        return cubase_window.in_thread(_front)
+    cubase_window.in_thread(cubase_window.go_back)
     log("UF8: %s" % ("spilled '%s'" % track if what == 1 else "every channel is back" if what == 0 else "couldn't spill '%s'" % track if track else "couldn't bring every channel back"))
     if what == 2:
-        _update(lambda st: st.__setitem__("paste", {"op": "spill", "ok": False, "name": "", "track": track, "why": "", "t": time.time()}))
+        _update(lambda st: st.__setitem__("paste", {"op": "spill", "ok": False, "name": "", "track": track, "why": _why, "t": time.time()}))
     else:
         _update(lambda st: st.__setitem__("spill", track if what else None))
+
+
+_why = ""                       # what the user can do about a spill that failed
+
+
+def _front():
+    global _why
+    sure = False
+    _why = ""
+    try:
+        sure, _why = cubase_window.mixconsole_front(lambda: _send(0x2F, 125))
+    finally:
+        _send(0x2F, 124 if sure else 123)
 
 
 def track_type(s, text):

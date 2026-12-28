@@ -13,6 +13,8 @@
   them, as it could the rest of your account. See `bridge/core/httpsec.py`.
 - **Keyboard shortcuts** fire only when you press a key on the controllers, at most 64
   steps a key, waits of at most 5 seconds each.
+- **Cubase's windows**: to end a spill the bridge reads the titles of Cubase's windows and brings the MixConsole to the
+  front (macOS Accessibility). It looks at no other app's windows. See `bridge/services/cubase_window.py`.
 - **Your projects stay yours.** Raw plug-in scans list your tracks, so they are never part of
   the shared library (`library/scans/*.txt` is ignored by git). The library keeps each
   plug-in's controls, with no track names. Your `settings.json`, maps, scans, sessions and

@@ -21,28 +21,31 @@ module.exports=function(M){
   // ---- spill
   let at=0; const bank=()=>{ for(let n=0;n<8;n++) uf8[n](M.ad,M.am,vis[at+n]||''); };
   const all=['Vox','Kick','Snare','Hat','Drums','Keys','Pad','Git','Bass','FX'], show=l=>{ for(let n=0;n<40;n++) title[n](M.ad,M.am,l[n]||''); at=0; bank();  };
-  let open=true, project=0, front=true, undoes=true, reveals=true, vis=all, was=null; show(all); let drums=['Kick','Snare','Hat','Drums'];
+  let open=true, project=0, front=true, undoes=true, vis=all, was=null; show(all); let drums=['Kick','Snare','Hat','Drums'];
   const cubase=()=>{ for (const a of M.acted.splice(0)) if (/mShift/.test(a)) { at=Math.max(0,Math.min(vis.length-1,at+(/Right/.test(a)?1:-1))); bank(); }
    for (const c of M.pressed.splice(0)) { did.push(c.split(' / ')[1]); if (/Devices/.test(c)) { if (open&&front) open=front=false; else open=front=true; }      // in front: closed; else opened, or brought to the front
-    if (/Reveal All/.test(c)&&reveals&&open) { was=null; show(vis=all); } if (!front&&/OrganizerUndo|OrganizerRedo|ShowAll/.test(c)) { project+=/Undo/.test(c)?-1:/Redo/.test(c)?1:100; continue; } if (!open) continue;      // the Project window has it as well: it went there
+ if (!front&&/OrganizerUndo|OrganizerRedo|ShowAll/.test(c)) { project+=/Undo/.test(c)?-1:/Redo/.test(c)?1:100; continue; } if (!open) continue;      // the Project window has it as well: it went there
    
     if (/ShowConnected/.test(c)) { was=vis; show(vis=drums); } if (/OrganizerUndo/.test(c)&&was&&undoes) { show(vis=was); was=null; } if (/ShowAll$/.test(c)) { was=null; show(vis=all); } } };
-  let did=[]; const go=(...b)=>{ did=[]; sm=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<90;k++) { msg(0x37,0,0x7C); msg(0x37,0,0x7B); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/), '| the UF8 starts at', vis[at]); };
+  // the bridge, asked for the MixConsole in front (5E 0 3): 'yes' does it, 'no': it can't tell and does nothing, '': no answer
+  let bridge='yes', heard=0; const front3=()=>{ const n=M.sent.length, a=M.sent.slice(heard).map(M.dec).some(x=>/^sx 5e 0 3/.test(x)); heard=n; if (!a) return; did.push('['+(bridge||'no answer')+']'); if (bridge==='yes') { if (!open) msg(0x2F,125), cubase(); open=front=true; msg(0x2F,124); } else if (bridge) msg(0x2F,123); };
+  let did=[]; const go=(...b)=>{ did=[]; sm=heard=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<260;k++) { front3(); msg(0x37,0,0x7C); msg(0x37,0,0x7B); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/), '| the UF8 starts at', vis[at]); };
   const uf8To=n=>{ msg(0x31,8+n); for (let k=0;k<20;k++) { msg(0x37,0,0x7B); cubase(); } console.log('the UF8 to channel', n+1, '-> it starts at', vis[at]); };
   uf8To(3);
   sel[4](M.ad,1);
   console.log('spill Drums, from the Mixer (channel 5)'); go(8+4); poll();
   console.log('the same again, from the UF8: back'); go(3);
   console.log('Cubase hides the track itself, and the UF8 is banked meanwhile: still spilled'); const kept=drums; drums=['Kick','Snare','Hat']; go(8+4); sm=M.sent.length; poll(4); at=1; bank(); poll(4); console.log('   told:', say(/^sx 5e/));
-  console.log('back'); go(126); drums=kept; console.log('from here on Reveal All does nothing'); reveals=false;
+  console.log('back, and its undo does nothing'); undoes=false; go(126); undoes=true; drums=kept;
   console.log('back, with the MixConsole in front'); go(8+4); front=true; go(126); console.log('   open now:', open);
   console.log('back, with the Project window in front'); go(8+4); front=false; go(126); console.log('   open now:', open); front=false; go(8+4); console.log('and the next time'); front=false; go(126);
   console.log('back, with the MixConsole closed meanwhile'); go(8+4); open=front=false; go(126); console.log('   open now:', open);
+  for (bridge of ['no','']) { console.log(bridge?'back, and the bridge can\'t tell: the Project window in front, the MixConsole, neither open':'the same, and the bridge says nothing'); go(8+4); front=false; go(126); go(8+4); front=true; go(126); go(8+4); open=front=false; go(126); } bridge='yes';
   console.log('with the MixConsole closed'); open=false; go(8+4); console.log('   open now:', open);
   console.log('shown again in Cubase itself, by another view'); poll(4); sm=M.sent.length; show(vis=all.slice(1)); poll(3); console.log('   told:', say(/^sx 5e/)); show(vis=all);
   console.log('nothing is spilled: nothing to do'); go(126);
   console.log('what the Project window shows is', project?'CHANGED '+project:'as it was');
   { M.DA.getObjectTypeName=()=>'VCAChannel'; const T=()=>{ const o=M.sent.slice(sm).filter(m=>m[4]===0x60&&m[5]===8).map(m=>m.slice(6,-1).map(c=>String.fromCharCode(c)).join('')); sm=M.sent.length; return o.join(', ')||'-'; };
     M.DA.getMixerChannelIndex=()=>-1; title[0](M.ad,M.am,'A VCA'); sm=M.sent.length; msg(0x1C,0,1,1); console.log('a VCA ->', T()); title[0](M.ad,M.am,'B VCA'); msg(0x1C,0,1,0); console.log('another VCA in its place is told as one too ->', T()); msg(0x1C,0,0,0); }
-  console.log('Cubase never does it'); show(vis=all); const real=show; open=true; M.pressed.length=0; did=[]; sm=M.sent.length; msg(0x2F,4); for (let k=0;k<80;k++) { msg(0x37,0,0x7C); did.push(...M.pressed.splice(0).map(c=>c.split(' / ')[1])); } console.log('   Cubase was asked:', did.join(', '), '| told:', say(/^sx 5e/));
+  console.log('Cubase never does it'); show(vis=all); const real=show; open=true; M.pressed.length=0; did=[]; sm=M.sent.length; msg(0x2F,4); for (let k=0;k<80;k++) { front3(); msg(0x37,0,0x7C); did.push(...M.pressed.splice(0).map(c=>c.split(' / ')[1])); } console.log('   Cubase was asked:', did.join(', '), '| told:', say(/^sx 5e/));
 };

@@ -95,6 +95,11 @@ Open **System Settings > Privacy & Security > Accessibility** and turn on the pr
 the bridge (SSL Bridge, or Terminal / Python if you run `./run.sh`). macOS asks the first time;
 if you said no, turn it on there.
 
+**"Show all" after a spill doesn't bring the channels back**
+It needs the same permission: Cubase's visibility undo goes to whichever of its windows is active, so the bridge makes the
+MixConsole that one for a moment. Without it, click the MixConsole in Cubase and choose **Show All Channels** in its
+visibility menu. The log (`~/Library/Logs/SSL-Cubase-Bridge.log`) says what was tried, in lines with "spill" and "MixConsole".
+
 **A UC1 knob's ring stays dark on a plug-in**
 The plug-in names that control in a way the automatic mapping doesn't recognise. Map it on the
 app's DAW Control > Plugins page, or learn it on the controllers (QUICK 1).

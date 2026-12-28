@@ -1445,7 +1445,7 @@ def test_every_channel_of_the_mixconsole():
         d = PAGE.evaluate(drawn)
         assert d[0] == 0 and 9 <= len(d) <= 12, d
         wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
-        assert PAGE.locator(".chans i").count() == 32 and PAGE.locator(".chans i.u8").count() == 8 and PAGE.evaluate("() => [...document.querySelectorAll('.strip.u8 .u8n')].map(e => e.textContent)") == list("12345678")[:PAGE.locator(".strip.u8").count()] and not PAGE.locator('[data-chan]:visible').count()
+        assert PAGE.evaluate("() => { const r = q => document.querySelector(q).getBoundingClientRect(), i = r('.chans i'), c = r('.chans'); return [Math.round((i.left - c.left) / c.width * 32), Math.round(i.width / c.width * 32)]; }") == [2, 8] and PAGE.evaluate("() => [...document.querySelectorAll('.strip.u8 .u8n')].map(e => e.textContent)") == list("12345678")[:PAGE.locator(".strip.u8").count()] and not PAGE.locator('[data-chan]:visible').count()
         head = PAGE.evaluate("() => ['#chanMap', '#strips', '#mixer'].map(q => document.querySelector(q).getBoundingClientRect()).map(r => [r.top, r.bottom, r.left])")
         assert head[0][1] <= head[1][0] + 1 and head[1][1] <= head[2][1] + 1, head
         select(25)                                   # further on: it comes into the window

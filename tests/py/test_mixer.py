@@ -338,6 +338,7 @@ def test_settings_copied_and_pasted():
 
 def test_spill_from_the_uf8_and_the_uf1():
     """SEL twice on a VCA, group or effect; the UF1's Spill key; what the script says of it"""
+    import time
     S = build()
     u8, u1, sent = S["uf8"], S["uf1"], []
 
@@ -370,6 +371,12 @@ def test_spill_from_the_uf8_and_the_uf1():
         assert now("spill") is None
         u8.on_midi(sx(0x38, 0x5E, 0, 2, *T("Drums")))
         assert now("paste")["op"] == "spill" and not now("paste")["ok"]
+        sent.clear()                                    # the MixConsole to the front, please: not here, so "can't be told"
+        u8.on_midi(sx(0x38, 0x5E, 0, 3))
+        end = time.time() + 3
+        while not spills() and time.time() < end:
+            time.sleep(0.02)
+        assert spills() == [123]
     finally:
         u8.midi = midi
         for s in (1, 2, 3):

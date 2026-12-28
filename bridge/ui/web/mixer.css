@@ -549,13 +549,12 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* v0.61: every channel of the MixConsole. What's over the strips stays put as they scroll sideways */
 #mixer { scrollbar-width: none; overscroll-behavior-x: contain; } #mixer::-webkit-scrollbar { display: none; }
 #mixHead { position: sticky; left: 0; width: 100%; box-sizing: border-box; }
-#chanMap { display: flex; gap: 6px; align-items: center; height: 22px; box-sizing: border-box; padding: 1px 3px 5px; } #chanMap[hidden] { display: none; }
-#chanMap button { flex: none; width: 24px; height: 16px; min-height: 0; padding: 0; line-height: 1; } #chanMap button[hidden] { display: none; }
-.chans { position: relative; flex: 1; display: flex; gap: 2px; height: 16px; border-radius: 3px; cursor: pointer; touch-action: none; }
-.chans i { flex: 1; min-width: 0; position: relative; background: linear-gradient(var(--c) 0 7px, transparent 7px); margin-top: 2px; }
-.chans i.sel { background: linear-gradient(var(--c) 0 9px, transparent 9px); margin-top: 0; }
-.chans i.u8::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: 0; height: 2px; background: #e9eaec; }
-.chans b { position: absolute; top: -1px; bottom: -1px; box-sizing: border-box; border: 1px solid #e9eaec; border-radius: 3px; background: rgba(255,255,255,.07); pointer-events: none; }
+#chanMap { display: flex; gap: 6px; align-items: center; height: 18px; box-sizing: border-box; padding: 1px 3px 4px; } #chanMap[hidden] { display: none; }
+#chanMap button { flex: none; width: 24px; height: 14px; min-height: 0; padding: 0; line-height: 1; } #chanMap button[hidden] { display: none; }
+.chans { position: relative; flex: 1; height: 10px; border-radius: 5px; background: #17181a; cursor: pointer; touch-action: none; }
+/* where the window is: gray; the UF8's eight: white */
+.chans b, .chans i { position: absolute; pointer-events: none; } .chans b { top: 0; bottom: 0; border-radius: 5px; background: #6a6e77; }
+.chans i { top: 3px; bottom: 3px; border-radius: 2px; background: #f2f3f5; } .chans i[hidden] { display: none; }
 .strip { position: relative; } .strip.u8::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 2px; background: #e9eaec; pointer-events: none; }
 .strip:not(.u8):not(.empty) > .lcdwrap .lcd { cursor: pointer; }
 /* the buttons on an insert: in place of its name, not beside it */
@@ -586,5 +585,4 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .strip.u8 > .foot { background: #2a2c31; } .strip.u8 .panrow { border-color: #44474d; }
 .u8n { position: absolute; left: 5px; top: 8px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 3px; border-radius: 3px; background: #f2f3f5; color: #17181a; font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; display: none; }
 .strip.u8 .u8n { display: block; } .nopan .u8n { top: 3px; }
-.chans i.u8 { background: linear-gradient(var(--c) 0 7px, transparent 7px 10px, #f2f3f5 10px); } .chans i.u8.sel { background: linear-gradient(var(--c) 0 9px, transparent 9px 12px, #f2f3f5 12px); } .chans i.u8::after { height: 4px; background: #f2f3f5; }
 body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg { transform: none; }

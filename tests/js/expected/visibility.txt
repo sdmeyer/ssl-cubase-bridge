@@ -4,7 +4,7 @@ spill the VCA
   the page: Main (1|BUS), A (6|AUDIO), B (7|AUDIO), Band VCA (8|VCA), Reeds (10|BUS)
   Cubase caught up: true | written: the selected track 4013=0
 back
-  told after 21 looks: 0 
+  told after 1 looks: 3 ; 0 
   the page: Main (1|BUS), Vox (2|AUDIO, cut), Guitar (3|AUDIO), Bass (4|AUDIO), Piano (5|AUDIO), A (6|AUDIO), B (7|AUDIO), Band VCA (8|VCA), Track 1 (9|AUDIO), Reeds (10|BUS)
 a view chosen in the MixConsole itself
   the page: Main (1|BUS), Guitar (3|AUDIO), Reeds (10|BUS) | the UF8 knows: Band VCA, Guitar, Reeds

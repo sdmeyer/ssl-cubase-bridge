@@ -4834,20 +4834,21 @@ function cpStep(activeDevice) {                  // from the poll, until all of 
 // Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility
 // the strips follow. It works with the MixConsole open, whichever window is in front; a script can't see whether it is
 // open, so when nothing changes, it is brought up and the command given again.
-// Back: Cubase's "Show All" is never used. The Project window has it as well, it goes to the window that is active in
-// Cubase, and what it does there can't be taken back. So first "Hide: Reveal All", which is the MixConsole's alone. When
-// that changes nothing, the visibility undo: it too goes to the active window, so the MixConsole is made that one, and
-// an undo that changed nothing here is followed by a redo, for the case that it went to the Project window. The
-// MixConsole's own command opens it, brings it to the front when it is behind, and closes it when it is in front: after
-// one it is in front, or closed and in front after the next.
+// Back: the visibility undo, or Show All when that does nothing. Those two the Project window has as well, and they go to
+// the window that is active in Cubase. No command makes the MixConsole that one while another app is in front, so the
+// bridge does it (services/cubase_window.py) and says whether it is. If it is: undo, Show All. If that can't be told
+// (no permission, not a Mac): the undo, each followed by a redo in case it went to the Project window, never Show All,
+// which can't be taken back there.
 // What counts as a change is the Mixer page's channels, never the UF8's: those also move when it banks.
 //   bridge -> script  0x2F <strip, 127: the selected track>   spill it; the spilled one again, or 126: back
-//   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work> <the track>
+//                    124: the MixConsole is the active window, 123: can't be told, 125: open it
+//   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work, 3 the MixConsole to the front, please> <the track>
 //   UF1 -> bridge -> here: its Spill key (own_commands.js)
 var TOKEN_SPILL = 0x7C                           // the bridge's call-back, ~150 ms
 var SPILL_WAIT = 8                               // call-backs until nothing seen means nothing happened (~1.2 s)
 var MIX_OPENS = -4                               // and for the MixConsole to open or close: longer, ~1.8 s (it takes its time in a big project)
-var spills = [], spillJob = null, spillReveal = true               // Reveal All: until it turns out to do nothing here
+var spills = [], spillJob = null
+var FRONT_WAIT = 90                              // for the bridge to answer that the MixConsole is in front (~13 s)
 function spillVar(id, category, name) {
     var v = surface.makeCustomValueVariable(id)
     try { page.makeCommandBinding(v, category, name) } catch (e) { oops('spill.' + id, e) }
@@ -4855,7 +4856,7 @@ function spillVar(id, category, name) {
 }
 var spillShowVar = spillVar('spillShow', 'Mixer', 'ShowConnected'), spillBackVar = spillVar('spillBack', 'Mixer', 'channelOrganizerUndo')
 var spillRedoVar = spillVar('spillRedo', 'Mixer', 'channelOrganizerRedo')      // an undo that went to the Project window: taken back there
-var spillAllVar = spillVar('spillAll', 'Mixer', 'Hide: Reveal All'), spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
+var spillAllVar = spillVar('spillAll', 'Mixer', 'ShowAll'), spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
 
 function spillNow() { return chTitle.slice(MIX0, MIX_END).join('\n') }
 function spillSay(activeDevice, what, track) { midiOutput.sendMidi(activeDevice, sysex(0x5E, 0, [what].concat(ascii(track, 24)))) }
@@ -4869,6 +4870,8 @@ function spillSelected() {
     return i
 }
 function spill(activeDevice, i) {
+    if (i === 125) { pressCommand(activeDevice, spillMixVar); return }
+    if (i === 124 || i === 123) { spillFronted(activeDevice, i === 124); return }
     if (spillJob) return
     checkChannels(activeDevice, true)
     var top = spills[spills.length - 1]
@@ -4887,22 +4890,38 @@ function spill(activeDevice, i) {
         }
     }
     spillJob.was = spillNow()
-    spillJob.steps = !spillJob.back ? [spillShowVar, spillShowVar, spillMixVar, spillShowVar, spillMixVar, spillShowVar] :      // (twice: the selection may not have been through)
-        (spillReveal ? [spillAllVar] : []).concat(
-            [spillMixVar, spillBackVar, spillRedoVar, spillMixVar, spillBackVar, spillRedoVar], spillReveal ? [spillAllVar] : [])
+    spillJob.steps = spillJob.back ? [] : [spillShowVar, spillShowVar]      // (twice: the selection may not have been through)
     spillJob.mix = 0
     if (spillJob.pick) spillJob.waits = SPILL_WAIT - 3             // a moment for the selection
+    else if (spillJob.back) spillAsk(activeDevice)
     else spillPress(activeDevice)
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
+}
+function spillAsk(activeDevice) {                  // the bridge: the MixConsole to the front
+    spillJob.asked = true
+    spillJob.waits = -FRONT_WAIT
+    spillJob.did = (spillJob.did ? spillJob.did + ' ' : '') + 'front'
+    spillSay(activeDevice, 3, '')
+}
+function spillFronted(activeDevice, sure) {        // its answer
+    var j = spillJob
+    if (!j || !j.asked || j.answered) return
+    j.answered = true
+    j.did += sure ? '(yes)' : '(no)'
+    j.sure = sure
+    j.was = spillNow()                             // (nothing has been asked of Cubase since)
+    j.steps = !j.back ? (sure ? [spillShowVar, spillShowVar] : [spillMixVar, spillShowVar, spillMixVar, spillShowVar]) :
+        sure ? [spillBackVar, spillAllVar] : [spillBackVar, spillRedoVar, spillMixVar, spillBackVar, spillRedoVar, spillMixVar, spillBackVar, spillRedoVar]
+    spillPress(activeDevice)
 }
 function spillPress(activeDevice) {
     var v = spillJob.steps.shift()
     pressCommand(activeDevice, v)
     spillJob.last = v
     if (v === spillMixVar) spillJob.mix++
-    if (v === spillAllVar || v === spillBackVar) spillJob.way = (spillJob.mix ? 'with the MixConsole in front, ' : '') + (v === spillAllVar ? 'Reveal All' : 'its undo')
+    if (v === spillAllVar || v === spillBackVar) spillJob.way = (spillJob.sure ? 'with the MixConsole in front, ' : '') + (v === spillAllVar ? 'Show All' : 'its undo')
     spillJob.waits = v === spillRedoVar ? SPILL_WAIT - 1 : v === spillMixVar ? MIX_OPENS : 0
-    spillJob.did = (spillJob.did ? spillJob.did + ' ' : '') + (v === spillMixVar ? 'mix' : v === spillBackVar ? 'undo' : v === spillRedoVar ? 'redo' : v === spillAllVar ? 'reveal' : 'show')
+    spillJob.did = (spillJob.did ? spillJob.did + ' ' : '') + (v === spillMixVar ? 'mix' : v === spillBackVar ? 'undo' : v === spillRedoVar ? 'redo' : v === spillAllVar ? 'all' : 'show')
 }
 function spillCallback(activeDevice) {
     var j = spillJob
@@ -4910,7 +4929,6 @@ function spillCallback(activeDevice) {
     checkChannels(activeDevice, true)                              // Cubase doesn't say so by itself (183_visibility.js)
     if (j.last && j.last !== spillMixVar && j.last !== spillRedoVar && spillNow() !== j.was) {
         var at = 0, old = j.was.split('\n'), how = j.back ? j.way : 'Show Connected'
-        if (j.back) spillReveal = j.last === spillAllVar           // the next time straight to what worked
         if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to the first that is new
         else {
             spills.push({ track: j.track, at: j.at, before: j.was, set: null })
@@ -4925,13 +4943,14 @@ function spillCallback(activeDevice) {
         return
     }
     if (++j.waits >= SPILL_WAIT) {
-        if (!j.steps.length) {                                     // it won't: say so, and keep what is known
+        if (!j.steps.length && !j.asked) spillAsk(activeDevice)
+        else if (!j.steps.length && !j.answered) spillFronted(activeDevice, false)      // an older bridge, or none that can
+        else if (!j.steps.length) {                                     // it won't: say so, and keep what is known
             spillJob = null
             try { bridgeMsg(activeDevice, 0x1A, ascii('spill: nothing changed by ' + j.did, 100)) } catch (e) { oops('spill.log', e) }
             spillSay(activeDevice, 2, j.back ? '' : j.track)
             return
-        }
-        spillPress(activeDevice)
+        } else spillPress(activeDevice)
     }
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }

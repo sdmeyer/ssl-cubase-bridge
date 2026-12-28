@@ -9,30 +9,43 @@ the UF8 to channel 4 -> it starts at Hat
 spill Drums, from the Mixer (channel 5)
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
 the same again, from the UF8: back
-   Cubase was asked: Hide: Reveal All | told: 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
 Cubase hides the track itself, and the UF8 is banked meanwhile: still spilled
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
    told: -
-back
-   Cubase was asked: Hide: Reveal All | told: 0 0  | the UF8 starts at Hat
-from here on Reveal All does nothing
+back, and its undo does nothing
+   Cubase was asked: [yes], channelOrganizerUndo, ShowAll | told: 0 3  ; 0 0  | the UF8 starts at Hat
 back, with the MixConsole in front
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
-   Cubase was asked: Hide: Reveal All, Mixer, channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
    open now: true
 back, with the Project window in front
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
-   Cubase was asked: Mixer, channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
    open now: true
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
 and the next time
-   Cubase was asked: Mixer, channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
 back, with the MixConsole closed meanwhile
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
-   Cubase was asked: Mixer, channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
    open now: true
+back, and the bridge can't tell: the Project window in front, the MixConsole, neither open
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no], channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no], channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
+the same, and the bridge says nothing
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no answer], channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no answer], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: [no answer], channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
 with the MixConsole closed
-   Cubase was asked: ShowConnected, ShowConnected, Mixer, ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: ShowConnected, ShowConnected, [yes], Mixer, ShowConnected | told: 0 3  ; 0 1 Drums | the UF8 starts at Kick
    open now: true
 shown again in Cubase itself, by another view
    told: 0 0 
@@ -42,4 +55,4 @@ what the Project window shows is as it was
 a VCA -> |VCA
 another VCA in its place is told as one too -> |VCA
 Cubase never does it
-   Cubase was asked: ShowConnected, ShowConnected, Mixer, ShowConnected, Mixer, ShowConnected | told: 0 2 Drums
+   Cubase was asked: ShowConnected, ShowConnected, [yes], ShowConnected, ShowConnected | told: 0 3  ; 0 2 Drums

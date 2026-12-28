@@ -849,7 +849,7 @@
 
   // ---------------------------------------------------------------- the channels in the window
   var mixEl = document.getElementById('mixer'), mapEl = document.getElementById('chanMap'), chans = mapEl.querySelector('.chans');
-  var live = [], range = [0, 8], mapSig = '', wasSel = -1, wasAt = -1, later = 0;      // live: the strips in view, now and drawn; range: from, how many
+  var live = [], range = [0, 8], wasSel = -1, wasAt = -1, later = 0;      // live: the strips in view, now and drawn; range: from, how many
   function inView() {                              // one more at each side, so a scroll finds it drawn
     var l = mixEl.scrollLeft, r = l + mixEl.clientWidth, from = -1, to = -1;
     built.forEach(function (b, i) { var x = b.offsetLeft; if (x + b.offsetWidth > l && x < r) { if (from < 0) from = i; to = i; } });
@@ -869,18 +869,15 @@
     if (sel !== wasSel) { if (sel >= 0 && wasSel !== -1) bring(sel, sel); wasSel = sel < 0 ? -2 : sel; }
     if (at !== wasAt) { if (at >= 0 && wasAt !== -1) bring(at, Math.min(at + 7, mx.length - 1)); wasAt = at < 0 ? -2 : at; }
   }
-  // over the strips when they don't all fit: every channel in its color, those in the window framed, the UF8's underlined
+  // over the strips when they don't all fit: a gray bar for those in the window, a white one for the UF8's
   function paintMap(mx) {
     var w = mixEl.scrollWidth, over = w > mixEl.clientWidth + 2 || channelsOn > 0, at = uf8From();
     if (mapEl.hidden === over) { mapEl.hidden = !over; headHeight(); fitZones(); }
     if (!over) return;
-    var s = JSON.stringify([at, mx.map(function (m) { return [m.colour, m.name, m.sel]; })]);
-    if (s !== mapSig) {
-      mapSig = s;
-      chans.innerHTML = mx.map(function (m, i) { return '<i class="' + (m.sel ? 'sel ' : '') + (at >= 0 && i >= at && i < at + 8 ? 'u8' : '') + '" style="--c:' + (m.name ? rgb(m.colour) : '#2a2b2e') + '" title="' + esc(m.name) + '"></i>'; }).join('') + '<b></b>';
-    }
-    var f = chans.lastElementChild;
-    f.style.left = (mixEl.scrollLeft / w * 100).toFixed(2) + '%'; f.style.width = Math.min(100, mixEl.clientWidth / w * 100).toFixed(2) + '%';
+    var f = chans.firstElementChild, u = chans.lastElementChild, a = built[at], z = built[Math.min(at + 7, mx.length - 1)], pct = function (x) { return (x / w * 100).toFixed(2) + '%'; };
+    f.style.left = pct(mixEl.scrollLeft); f.style.width = pct(Math.min(w, mixEl.clientWidth));
+    u.hidden = !(at >= 0 && a && z);
+    if (!u.hidden) { u.style.left = pct(a.offsetLeft); u.style.width = pct(z.offsetLeft + z.offsetWidth - a.offsetLeft); }
     mapEl.querySelector('[data-chan="next"]').hidden = mx.length < 48; mapEl.querySelector('[data-chan="first"]').hidden = !channelsOn;
     chans.setAttribute('aria-valuetext', (mx[range[0]] || {}).name + ' to ' + (mx[Math.min(mx.length, range[0] + range[1]) - 1] || {}).name);
   }
@@ -1377,7 +1374,7 @@
     var p = state && state.mixer && state.mixer.paste;
     if (!p || p.t <= pasteT) return;
     pasteT = p.t;
-    if (!p.ok) { toast(p.op === 'spill' ? (p.track ? 'Couldn\u2019t show only ' + p.track + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t show all channels. Click the MixConsole in Cubase, then Show all again.') : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
+    if (!p.ok) { toast(p.op === 'spill' ? p.why ? p.why + '.' : (p.track ? 'Couldn\u2019t show only ' + p.track + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t show all channels. Click the MixConsole in Cubase, then Show all again.') : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
     if (p.op !== 'copy') canUndo = p.op === 'paste';
     toast(p.op === 'copy' ? 'Copied ' + p.name + ' from ' + p.track : p.op === 'paste' ? 'Pasted ' + p.name + ' to ' + p.track : p.name + ' on ' + p.track + ' is as it was', false,
           p.op === 'paste' ? ['Undo', function () { post('unpaste', {}); }] : null);

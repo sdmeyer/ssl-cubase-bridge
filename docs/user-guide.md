@@ -215,7 +215,7 @@ treat it.
 SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strips or 16 normal ones. Scroll sideways for
 the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
 
-- **The map** over the strips, when they don't all fit: every channel in its color, those in the window framed. Click or
+- **The map** over the strips, when they don't all fit: a bar for all of the channels, gray where the window is, white for the UF8's eight. Click or
   drag on it to go there. In a project with more than 48 channels, **›** at its end shows the next ones, **‹** the first again.
 - **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
   Strip width. Lit: open on the strips; plain: closed; faint and dashed: not on the strips (as in Options). A click
@@ -261,9 +261,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   undoes the last paste. ⌘V keeps working after a paste, for the next track.
 - **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
   to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
-  others back. That is the MixConsole's Reveal All, or, when that does nothing, its visibility undo
-  with the MixConsole brought to the front. When another
-  Cubase window is active, the MixConsole closes and opens for it. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
+  others back. For that the bridge brings Cubase's MixConsole to the front for a moment (Cubase
+  gives its visibility undo to whichever of its windows is active), then the app you were in. macOS asks once to allow it:
+  **System Settings > Privacy & Security > Accessibility**. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
   (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
   UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
   is open, so the bridge opens it if need be.

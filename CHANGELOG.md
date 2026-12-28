@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.63.0: **Show all after a spill** works from the bridge's own window. Cubase gives its visibility undo to whichever of its
+  windows is active, and opening the MixConsole by command doesn't make it that one while another app is in front, so the
+  Project window got it. The bridge now makes the MixConsole the active window through macOS, checks that it is, and then
+  brings back the app you were in. macOS asks once to allow it (Privacy & Security > Accessibility). The map of colors over
+  the strips is a **plain bar**: gray for the strips in the window, white for the UF8's eight. The UF8's Cubase script
+  changed: Reload Scripts.
 - v0.62.0: **Icons in the menu bar** in place of Route, Ins, Pre and the others: they take half the width, so all of them stay in
   the bar down to a 1240 pixel window. A section that isn't on the strips keeps its icon, faint; **Cmd-click** puts it on the
   strips or takes it off. Name, key and what a click does show under the pointer. **The UF8's eight** are easier to see: a
