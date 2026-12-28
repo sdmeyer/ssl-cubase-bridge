@@ -43,9 +43,9 @@ def _led_rgb(a, b):
 # from the bridge as it paints the lamp: the LED's 4-bit levels alone come out too dark on screen.
 _UF8_INTENT = {}
 # keys whose dim lamp still means "shown in its colour" (PLUGIN and CHANNEL on, the chosen
-# encoder mode, TRIM / TOUCH / LATCH): full colour, as DAW Control draws them; any other dim
+# encoder mode): full colour, as DAW Control draws them; any other dim
 # colour (a LAYER key not in use, a bypassed slot, READ / WRITE waiting) is drawn dim
-_DIM_SHOWN = {"PLUG-IN", "CHANNEL", "NAV", "NUDGE", "FOCUS", "TRIM", "TOUCH", "LATCH"}
+_DIM_SHOWN = {"PLUG-IN", "CHANNEL", "NAV", "NUDGE", "FOCUS"}
 
 
 def _to255(c):

@@ -10,6 +10,16 @@ function userKey(name) { return USER_KEYS[name] || null }
 // key's other job runs, e.g. the zoom pad when unlit); after(activeDevice, c): after a press
 function bindUserKey(name, builtin, when, after) {
     var u = USER_KEYS[name], id = keyIds[name], vars = {}
+    // Let Cubase handle the physical button directly when SHIFT has the same
+    // automation command. Remove the original Latch/Trim callback as well.
+    var p = u.plain, s = u.shift
+    if ((name === 'Touch' || name === 'Latch' || name === 'Trim') &&
+        p && p[0] === 'cmd' && p[1] === 'Automation' &&
+        s && s[0] === 'cmd' && s[1] === p[1] && s[2] === p[2]) {
+        delete onKey[id]
+        command(name, p[1], p[2])
+        return
+    }
     ;['plain', 'shift'].forEach(function (st) {
         var c = u[st]
         if (c && c[0] === 'cmd') {

@@ -91,4 +91,6 @@ class BanksMixin:
             from services import keys
             keys.send(c[1], "UF8 bank %d key %d" % (self.bank, i + 1))
         elif c and c[0] == "cmd":
+            if pressed:
+                self.automation_press(c)
             self.midi([0x90 | CH_BUTTON, 0x18 + i, 127 if pressed else 0])
