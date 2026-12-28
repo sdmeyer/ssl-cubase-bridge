@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.68.1: **Wide strips are wide again.** Wide only shared out the room left over in the window, and since the Mixer shows every
+  channel there was none, so it looked the same as Normal. It is 220 px now, up to 240, however many channels there are, with the
+  compressor's switches beside its knobs and the EQ's band names beside their rows. The filters in the plug-in browser and the
+  command browser are gray, as everywhere else. The guide and the README are brought up to date with new pictures: the Mixer's
+  Options and looks, Key Mapping's panel, both browsers, and every page as it is now.
 - v0.68.0: **One look for the whole app**, after the Mixer and its Options. Section headings are larger. A choice (LED or Plasma, UF8 or
   UF1) is raised where it stands in a sunken track; what's on or off is a **switch**, in place of Off / On pairs and tick boxes. The mapping
   pages, Controllers and About have the same headings, choices, switches, tabs, tiles and cards, on the Mixer's dark ground. The accent

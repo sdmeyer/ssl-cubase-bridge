@@ -117,7 +117,7 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
   with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (click
   its swatch for any color; **Default** is purple; the text on it and its shades are worked out so they stay readable), both for the whole app, the
-  **version** and **About**: the once-a-day check for new versions (on by default; it asks GitHub and
+  **version** and **About** (on the Mixer: in the panel's **App** tab): the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
   - **Order**: drag UF8 / UF1 / UC1 to rearrange them (remembered).
@@ -136,7 +136,7 @@ The Controllers page can record what the controllers do while you work, so a dem
 needs only one screen recording of Cubase: the controllers are added afterwards,
 lined up to the moment.
 
-1. **Record a session.** Start the bridge, click **Record** in **Options** (it turns into
+1. **Record a session.** Start the bridge, click **Record** in **Options** on the Controllers page (it turns into
    a blinking **Stop m:ss**, and the bar shows a red button with the time, which stops it too), then start a macOS screen recording of Cubase
    (Cmd-Shift-5). Play your demo, stop the screen recording, click **Stop**. Start
    the session first and stop it last, so it covers the whole screen recording.
@@ -172,9 +172,10 @@ Google Chrome and run `./setup.sh demo` again.
 
 ## Mapping in the app: Controllers, DAW Control, Instruments, MIDI CC
 
-The app has a medium-dark look with larger controls. The top bar has four sections, one for each thing the UF8's layers do:
-**Controllers** (the mirror), **DAW Control** (its tabs: **Key Mapping** and
-**Plugins**), **Instruments** and **MIDI CC**, then **Mixer** (below).
+The menu bar has the app's five pages: **Controllers** (the mirror), **Mixer** (below), and one for each thing the UF8's layers
+do: **DAW Control** (with **Key Mapping** and **Plugins** beside it), **Instruments** and **MIDI CC**. They work alike: your
+accent color marks the page you're on and what you picked; a setting that's on is light gray; a knob, key or fader you pick on the
+drawing is edited in the panel at the right.
 
 **Layers** on the Controllers bar sets what the UF8's LAYER 1, 2 and 3 keys hold: DAW
 Control (the mixer), Instruments (LAYER 2 below) or MIDI CC (LAYER 3 below). Each one sits on
@@ -212,12 +213,12 @@ treat it.
 ![Mixer page](images/mixer.png)
 
 **Mixer** shows every channel the MixConsole shows (not the input and output channels), in its order, each laid out like an
-SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strips or 16 normal ones. Scroll sideways for
+SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strips, 16 normal or 11 wide ones. Scroll sideways for
 the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
 
 - In a project with more than 48 channels, **Next channels ›** over the strips shows the next ones, **‹ First channels** the first again.
 - **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
-  Strip width. Lit: open on the strips; plain: closed; faint and dashed: not on the strips (as in Options). A click
+  Strip width. Light gray: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
 - **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
@@ -308,7 +309,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   The faders' icon in the menu bar (key **F**) hides or shows the faders and pan on every strip.
   The last icon, **strip width** (key **W**), changes the strips' width, one press after another; the app remembers it:
   - **Normal**: 150 px with square screens, as on the UF8.
-  - **Wide**: they widen to fill the window.
+  - **Wide**: 220 px, and up to 240 where a few channels leave room: the compressor's switches are beside its knobs and the
+    EQ's band names beside their rows, so more of a plug-in is in view.
   - **Narrow**: 86 px, for a small window or a corner of the screen. Each strip keeps its screen, routing, insert boxes,
     filter and EQ graphs, gain-reduction LEDs, each part's IN switch, small knobs with their values (filters, dynamics, EQ,
     sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
@@ -320,6 +322,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   **Options** again closes it; in a window too narrow for both it lies over the last strips). It has four tabs and
   opens at the one you had last; all of it is remembered. **Reset to defaults** at the foot of the first three puts back
   that tab only; click it twice.
+
+  ![The four tabs of the Mixer's Options](images/mixer-options.png)
 
   **Show**
   - **On the strips**: each part on or off, with the icons of the menu bar. On to start with: **Screens**, **Routing**,
@@ -336,6 +340,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
     colors or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none.
   - **Fader area**: dark, gray or light.
+
+    ![The Mixer smooth without panels, with gray ones, and textured with muted and with full colors](images/mixer-looks.png)
+
   - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any **color**. The LED ladder's top stays yellow and red
     (orange and red over a yellow or an amber).
   - **Graphs**: **Filter graphs**, **one** over both filters, **two** (a small one by each knob), or none. **Graphs and clock**:
@@ -395,7 +402,11 @@ slot through Cubase's Plugin Manager): click an empty slot box (or an Empty row 
 list) to add one, or the ⇄ button on the shown insert to replace it. The browser lists the
 insert plug-ins by the names you gave them, searched by words in any order (name, your name,
 maker, kind) or by kind (channel strip, EQ, dynamics, reverb / delay / mod, other), with
-Recently used; arrows move, Enter picks, Esc closes. At first it lists your scans and VST3
+Recently used; arrows move, Enter picks, Esc closes.
+
+![The plug-in browser over the Mixer](images/mixer-browser.png)
+
+At first it lists your scans and VST3
 folders; **Read Cubase's list** swaps in the plug-ins Cubase itself lists (its own included),
 kept in `cubase_plugins.json`. The plug-in shows in its slot at once (pulsing until Cubase has
 loaded it), and a message says whether the load worked. A plug-in the library
@@ -432,7 +443,7 @@ your own maps.
   the selected one; the arrow keys move between them.
 - The **label** is what the UF8 shows: up to 8 characters for faders and soft
   keys, 10 for V-Pots. It's filled in from the parameter's name; type your own.
-- Soft keys list the plug-in's On / Off switches (turn the switch off for all).
+- For a soft key the list has the plug-in's on / off parameters only; switch **On / Off switches only** off for all of them.
   Parameters already used elsewhere show where (F2·1 = fader 2 on page 1).
 - **Faders hold: Parameters / Quick Controls** switches the faders between
   the parameters and the track's QCs.
@@ -467,7 +478,7 @@ page by page (see Plug-in mode); click one to change what it works, as on the UC
 ![MIDI CC page](images/midi-cc.png)
 
 The faders', V-Pots' and soft keys' CC numbers and names for each profile, see
-*LAYER 3* below. Each profile has a button; the suggested ones, made from your
+*LAYER 3* below. Each profile has a tab; the suggested ones, made from your
 libraries' manuals (`library/cc_presets.json`: Cinematic Studio, LASS / MSS, Session
 Guitarist, Guitars & Steel, Emotional Cello, Spitfire (Kontakt)), are there from the
 start, and the page says which libraries each is for and which manual CCs it uses.
@@ -520,6 +531,8 @@ categories. Arrow keys move, Enter picks, Esc closes. **Enter by name…** takes
 command typed in. Without that file the browser lists the bridge's common commands. The file
 is only read, when the browser opens; nothing of it is copied.
 
+![The command browser](images/command-browser.png)
+
 ### DAW Control > Key Mapping (keys, soft-key banks, USER modes)
 
 ![DAW Control > Key Mapping, UF8](images/daw-control-key-mapping.png)
@@ -549,6 +562,8 @@ Mapping, any key you press on the UF8 or UF1 is picked (switching to that contro
 1–5 show that soft-key bank, and in a USER mode the UF1's V-Pots and soft keys pick their rows
 in the panel. Key Mapping draws the bank shown on the UF8's strip screens and soft keys (click
 one to edit it), and the USER mode shown on the UF1's screen.
+
+![Key Mapping's panel: Key, Soft keys and Colors](images/key-mapping-panel.png)
 
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
 strips, and **SHIFT + SOFT 1–5** one of five more (the second row in the panel; Shift-click SOFT on the drawing); the same SOFT key again, or **V-POT**, gives them back their own job (open the
@@ -584,6 +599,8 @@ pages (filters and HF, mids, LF and levels, dynamics, bus compressor, bus compre
 **SHIFT + a key** turns that strip's plug-in on or off. A track with no such plug-in keeps
 its own V-Pot (pan) and readout.
 
+![DAW Control > Key Mapping, UF1](images/daw-control-key-mapping-uf1.png)
+
 **UF1 USER 1–3.** Hold MODE and press key 2, 3 or 4 for USER 1, 2 or 3. Each has **eight
 V-Pots**, the four under the screen twice over (**5-8** flips to V-Pots 5–8 and lights while
 it does), and **four keys** above the screen. You give a V-Pot its job in Cubase: open the
@@ -602,7 +619,7 @@ then reloads (Studio > MIDI Remote Manager > Reload Scripts).
 
 **Key colors and commands** (the controller drawing above)
 
-The UF8 or the UF1 (switch at the top right), drawn with every key in the color its lamp
+The UF8 or the UF1 (**UF8 / UF1** beside the page's title), drawn with every key in the color its lamp
 shows. Click a key:
 
 - **Colors:** every color that key shows, each with a swatch to change it and

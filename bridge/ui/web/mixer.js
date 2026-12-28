@@ -136,7 +136,7 @@
   }
   // and choices: the meters' type and colour; fgraph, the filters' graph: 'wide' over both knobs, 'small' beside each, or 'off'; screens at the 'top' of the strip or 'low', over the pan and fader;
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
-  // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', sharing the window;
+  // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', 220 px and up;
   // texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
   // and two colors, '#rrggbb' or unset for the built-in one: meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
   var CHOICE = { meter: 'seg', screens: 'top', names: 'below', fgraph: 'wide', width: 'normal', selFull: 'on', plate: 'gray', texture: 'smooth', panels: 'off', lines: 'on' };

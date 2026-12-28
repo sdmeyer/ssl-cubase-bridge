@@ -1498,11 +1498,18 @@ def test_the_design_system():
             sel = sel or PAGE.evaluate("() => getComputedStyle(document.querySelector('.sections .on')).backgroundColor")
         assert len(set(seen.values())) == 1, (part, seen)
         assert sel not in str(seen), (part, "in the accent")
+    css1 = lambda q: PAGE.evaluate(css, [q, ["backgroundColor"]])
+    PAGE.goto("about:blank"); go("mixer.html")                     # the browsers' filters
+    wait("a strip", lambda: PAGE.locator(".box.empty").count() > 0)
+    PAGE.locator(".box.empty").first.click()
+    wait("the plug-in browser", lambda: css1(".ppkinds .on") is not None)
+    assert css1(".ppkinds .on") != [sel] and css1(".pprow.at") in (None, [sel]), css1(".ppkinds .on")
+    PAGE.keyboard.press("Escape")
     go("mapping.html#plugins")
     wait("the picked one", lambda: PAGE.locator(".item.sel").count() == 1)
     assert PAGE.evaluate(css, [".item.sel", ["backgroundColor"]]) == [sel]
-    PAGE.goto(PAGE.url.rsplit("/", 1)[0] + "/system.html")         # the reference page has them all
-    assert PAGE.locator(".card h3").all_inner_texts() == ["Text", "Surfaces", "Tabs", "Choice", "Switch", "Tiles", "Buttons", "Filters and lists"]
+    PAGE.goto(PAGE.url.split("/mapping.html")[0] + "/system.html") # the reference page has them all
+    assert PAGE.locator(".card h3").all_inner_texts() == ["Text", "Surfaces", "Tabs", "Choice", "Switch", "Tiles", "Buttons", "Filters and lists"], (PAGE.url, PAGE.locator(".card h3").all_inner_texts())
 
 
 def test_key_mapping_in_tabs():
@@ -1843,8 +1850,8 @@ def test_strips_are_square_until_wide_and_values_never_touch():
     for w, h in ((1920, 1080), (1760, 1000), (1600, 900), (1300, 700)):
         PAGE.set_viewport_size({"width": w, "height": h})
         PAGE.wait_for_timeout(250)
-        right = PAGE.evaluate("() => document.querySelectorAll('.strip')[7].getBoundingClientRect().right")
-        assert w - right < 8, (w, right)
+        across = PAGE.evaluate("() => [...document.querySelectorAll('.strip')].map(s => s.getBoundingClientRect().width)")
+        assert len({round(x) for x in across}) == 1 and 219.5 <= across[0] <= 240.5, (w, across)      # wider than Normal, whether they all fit or not
         clash = PAGE.evaluate(CLASH)
         assert not clash, (w, clash)
 

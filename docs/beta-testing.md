@@ -63,9 +63,11 @@ Tick what works; note what doesn't, with the steps that make it happen.
 - [ ] Controllers page mirrors the controllers live
 - [ ] Mixer page: inserts, plug-in controls, bypass, add / replace / remove a plug-in
 - [ ] Mixer page: scroll to a channel past the UF8's eight; click its screen: the UF8 goes there
+- [ ] Mixer page: narrow, normal and wide strips (**W**); **Options > Look**: textures, panels, colors; they stay after a restart
 - [ ] Copy a plug-in's settings to the same plug-in on another track, then Undo
 - [ ] Spill a VCA (experimental) with the MixConsole open and closed, and back: its limits are in the [User guide](user-guide.md#spill-experimental)
 - [ ] DAW Control > Key Mapping: change a key's color; it changes on the controller
+- [ ] Key Mapping: a key you press on the controller opens in the **Key** tab, a soft key in **Soft keys**
 - [ ] Options > About > Copy diagnostics: paste it somewhere and check it has nothing personal
 
 ## 3. Break it on purpose

@@ -25,12 +25,12 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   sending MIDI CCs (dynamics, expression, vibrato and more) and built-in profiles for
   Spitfire Audio and others.
 - **The SSL Bridge app:** Start / Stop, a live mirror of the three controllers, a **Mixer** page
-  (every channel of the MixConsole with its inserts, plug-in controls, routing, sends and fader; add, replace,
+  (every channel of the MixConsole, in narrow, normal or wide strips and a look you choose, with its inserts, plug-in controls, routing, sends and fader; add, replace,
   bypass or remove plug-ins, copy their settings from track to track, and, experimental, spill a VCA), mapping pages for instruments, plug-ins
   and MIDI CC, your own UF8 and UF1 key colors and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.68.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.68.1). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 
@@ -47,6 +47,7 @@ Click a picture for full size. Each page is described in the
 | **Controllers**: the UF8, UF1 and UC1 mirrored live<br>[![Controllers](docs/images/controllers.png)](docs/images/controllers.png) | **Mixer**: inserts, plug-in controls, faders<br>[![Mixer](docs/images/mixer.png)](docs/images/mixer.png) |
 | **DAW Control > Key Mapping**: UF8 keys and soft-key banks<br>[![Key Mapping, UF8](docs/images/daw-control-key-mapping.png)](docs/images/daw-control-key-mapping.png) | **DAW Control > Key Mapping**: UF1 keys and USER modes<br>[![Key Mapping, UF1](docs/images/daw-control-key-mapping-uf1.png)](docs/images/daw-control-key-mapping-uf1.png) |
 | **DAW Control > Plugins**: what each plug-in puts on the UC1 and the UF1's EQ graph<br>[![Plugins](docs/images/daw-control-plugins.png)](docs/images/daw-control-plugins.png) | **Instruments**: UF8 LAYER 2, synth pages<br>[![Instruments](docs/images/instruments.png)](docs/images/instruments.png) |
+| **The Mixer's looks**: smooth or textured, panels in gray or color<br>[![Looks](docs/images/mixer-looks.png)](docs/images/mixer-looks.png) | **The Mixer's Options**: parts, look, layout, app<br>[![Options](docs/images/mixer-options.png)](docs/images/mixer-options.png) |
 | **MIDI CC**: UF8 LAYER 3, CC profiles<br>[![MIDI CC](docs/images/midi-cc.png)](docs/images/midi-cc.png) | **Spill** (experimental): a VCA and its tracks<br>[![Spill](docs/images/mixer-spill.png)](docs/images/mixer-spill.png) |
 
 ## Requirements

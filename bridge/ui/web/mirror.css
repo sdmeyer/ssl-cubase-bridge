@@ -158,7 +158,6 @@ label { color: var(--text); }
 #barRun { min-width: 62px; }
 #optBtn, #barRun { min-width: 78px; justify-content: center; }
 body.tight2 #optBtn, body.tight2 #barRun { min-width: 0; }
-#optBtn.on { border-color: var(--sel); background: var(--selbg); }
 body.tight2 .pill > :not(#dot) { display: none; } body.tight2 #status { min-width: 0; }
 body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13px; }
 body.tight3 #mixTransport .tk { display: none; }

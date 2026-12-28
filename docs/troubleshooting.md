@@ -3,7 +3,7 @@
 The app shows most problems itself, in a line along the bottom of every page. This page
 explains each of them, and the ones it can't see. When nothing here helps,
 [open an issue](https://github.com/sdmeyer/ssl-cubase-bridge/issues/new/choose) with
-**Options > About > Copy diagnostics** pasted in.
+**Options > About > Copy diagnostics** pasted in (on the Mixer, About is in Options' **App** tab).
 
 ## The app's notes
 

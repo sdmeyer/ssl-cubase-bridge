@@ -40,7 +40,7 @@ cubase/shared/       plugin_roles.js, the plug-in role engine all three scripts 
                      ssl_plugin_maps.js, SSL's plug-ins knob by knob (the UC1 and UF8 include it)
 cubase/Community/*/  the built scripts Cubase loads (tools/build_scripts.py; don't edit)
 docs/                cubase-protocol.md, written from protocol/commands.py; images/, the
-                     screenshots in this README
+                     screenshots in the README and the guide (of a made-up session)
 library/             plugins/ (each plug-in's controls, by class ID), instrument_defaults.json
                      (LAYER 2 starting maps), plugin_defaults.json (what the UC1 and the EQ
                      graph do by themselves), cc_presets.json (MIDI CC profiles), baseline/

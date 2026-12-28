@@ -395,8 +395,6 @@ body.nolist #side { display: none; }
 .cmdcat:hover:not(:disabled) { background: var(--hover); }
 .cmdcat .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .cmdcat .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.cmdcat.on { background: var(--selbg); border-color: var(--sel); color: #fff; }
-.cmdcat.on .n { color: var(--link); }
 .cmdcat:active:not(:disabled) { transform: none; }
 .cmdright { min-height: 0; display: flex; flex-direction: column; }
 .cmdlist { overflow: auto; padding: 6px 8px; flex: 1; }
