@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.62.0: **Icons in the menu bar** in place of Route, Ins, Pre and the others: they take half the width, so all of them stay in
+  the bar down to a 1240 pixel window. A section that isn't on the strips keeps its icon, faint; **Cmd-click** puts it on the
+  strips or takes it off. Name, key and what a click does show under the pointer. **The UF8's eight** are easier to see: a
+  thick white bar over them, a lighter fader area, and the UF8 strip's number, 1 to 8, by the pan knob. **Show all** after a spill never reaches the
+  Project window with Cubase's own Show All any more: it uses the MixConsole's Reveal All, or else brings the MixConsole to
+  the front (and no longer closes it on the way) and undoes the spill there. The log says what was tried. The UF8's Cubase
+  script changed: Reload Scripts.
 - v0.61.3: **Bringing every channel back after a spill**. Cubase's undo and Show All go to whichever of its windows is active;
   when that isn't the MixConsole, it is closed and opened again, which makes it the active one, and then they work. The map
   over the strips goes when they all fit. The UF8's Cubase script changed: Reload Scripts.

@@ -217,7 +217,11 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
 - **The map** over the strips, when they don't all fit: every channel in its color, those in the window framed. Click or
   drag on it to go there. In a project with more than 48 channels, **›** at its end shows the next ones, **‹** the first again.
-- **The UF8's eight** have a white line over them, on the strips and on the map. When you bank the UF8 or select a track,
+- **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
+  Strip width. Lit: open on the strips; plain: closed; faint and dashed: not on the strips (as in Options). A click
+  opens and closes; **Cmd-click** puts a section on the strips or takes it off.
+- **The UF8's eight** have a white bar over them, on the strips and on the map, a lighter fader area, and the UF8 strip's
+  number, 1 to 8, beside the pan knob. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
   out of view can take a moment to show when you scroll to it.
@@ -257,7 +261,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   undoes the last paste. ⌘V keeps working after a paste, for the next track.
 - **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
   to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
-  others back. That is Cubase's visibility undo, or Show All when the undo does nothing. When another
+  others back. That is the MixConsole's Reveal All, or, when that does nothing, its visibility undo
+  with the MixConsole brought to the front. When another
   Cubase window is active, the MixConsole closes and opens for it. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
   (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
   UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
@@ -282,7 +287,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     printing for others (Cubase gives scripts no gain reduction). The gate's knobs are black,
     as on the UC1.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
-    below always shows. **Pre**, **Filt**, **Dyn** and **EQ** in the top bar (or a click on a
+    below always shows. The **icons** in the top bar (or a click on a
     section's heading) open or fold that section on every strip; keys **P**, **T**,
     **D** and **E** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (its IN out) folds by itself and opens again when it's switched on;
@@ -337,8 +342,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
   - **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
     the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
-  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors) and the **shortcut keys** on the
-    buttons. In a narrow window these give way first; the keys are in the buttons' tips too.
+  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window) and the
+    **shortcut keys**, a small letter on each icon. Each icon's name, key and what a click does show under the pointer.
   - **Change shortcut keys** (folded; click the heading): click a key, then press the new one.
 
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter

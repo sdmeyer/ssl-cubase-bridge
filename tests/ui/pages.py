@@ -106,7 +106,7 @@ def sent(cmd):
 
 # ------------------------------------------------------------------ the tests
 def test_every_page_opens_without_errors():
-    for path, text in (("index.html", "Controllers"), ("mixer.html", "Dyn"), ("mapping.html#keys", "Key Mapping"),
+    for path, text in (("index.html", "Controllers"), ("mixer.html", "Mixer"), ("mapping.html#keys", "Key Mapping"),
                        ("mapping.html#keys/uf1", "Key Mapping"), ("mapping.html#plugins", "Plugins"),
                        ("mapping.html#instruments", "Instruments"), ("mapping.html#midicc", "MIDI CC layer")):
         PAGE.goto("about:blank")
@@ -516,7 +516,7 @@ def test_the_routing_screen_and_the_sections():
         PAGE.set_viewport_size({"width": 2400, "height": 1300})
         go("mixer.html")
         wait("the sections", lambda: PAGE.evaluate(parts) == ["FILTERS > DYNAMICS > EQ"])
-        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:visible').count() == 7      # as they start
+        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 7 and PAGE.locator("#bar [data-foldall]:visible").count() == 11      # as they start: what is off the strips is faint
         u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         u.on_midi(sx(0x38, 0x51, 3, *T("0~cubase~0~1~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         mixer(rt=True, pre=True, cs=True)
@@ -569,10 +569,10 @@ def test_the_routing_screen_and_the_sections():
         wait("colors", lambda: PAGE.locator("#legend").is_visible())
         for w in ("pre", "flt"):
             PAGE.click('[data-show="%s"]' % w)
-        wait("hidden", lambda: PAGE.locator(".preb, .fltb").count() == 0 and not PAGE.locator('#bar [data-foldall="pre"]').is_visible())
+        wait("hidden", lambda: PAGE.locator(".preb, .fltb").count() == 0 and PAGE.locator('#bar [data-foldall="pre"].off, #bar [data-foldall="flt"].off').count() == 2)
         for w in ("pre", "flt"):
             PAGE.click('[data-show="%s"]' % w)
-        wait("back", lambda: PAGE.locator(".preb").count() == 8 and PAGE.locator('#bar [data-foldall="flt"]').is_visible())
+        wait("back", lambda: PAGE.locator(".preb").count() == 8 and PAGE.locator('#bar [data-foldall="pre"].off, #bar [data-foldall="flt"].off').count() == 0)
         PAGE.keyboard.press("Escape")
     finally:
         for s in range(8):
@@ -607,12 +607,12 @@ def test_every_part_can_be_switched_off():
         if k not in ("fader", "name"):
             assert abs(PAGE.evaluate("() => document.querySelector('.track').offsetHeight") - height) <= 1, k      # the fader keeps its length
         b = PAGE.locator('#bar [data-foldall="%s"]' % k)
-        assert not b.count() or not b.first.is_visible(), k
+        assert not b.count() or "off" in b.first.get_attribute("class").split(), k
         PAGE.click('[data-show="%s"]' % k)
     for k in ("fader", "pan", "name", "scr", "ins"):
         PAGE.click('[data-show="%s"]' % k)
     wait("the sections alone", lambda: PAGE.evaluate(look, parts) == ["rt", "pre", "flt", "dyn", "eq", "eqg", "cs", "cue"] and PAGE.evaluate(full))
-    # the keys on the buttons: on to start with, off by choice, and first to go in a narrow window
+    # the keys on the buttons: on to start with, off by choice
     kbd = "() => [...document.querySelectorAll('#foldBar > button kbd')].some(k => k.offsetWidth)"
     PAGE.keyboard.press("Escape")
     PAGE.set_viewport_size({"width": 2100, "height": 1200})
@@ -677,7 +677,7 @@ def test_inserts_go_round_three_views():
     go("mixer.html")
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
     b = PAGE.locator('#bar [data-foldall="ins"]')
-    assert b.inner_text().split() == ["Ins", "I"], b.inner_text()
+    assert b.get_attribute("aria-label") == "Inserts" and b.inner_text().split() == ["I"], b.inner_text()
     def now():
         n = PAGE.evaluate("() => { const s = document.querySelector('.sec.ins'); return [s.querySelectorAll('.boxes').length, s.querySelectorAll('.list').length, s.offsetHeight]; }")
         return "boxes" if n[0] else "list" if n[1] else "bar" if n[2] == 28 else n
@@ -1001,7 +1001,7 @@ def test_the_sends():
         go("mixer.html")
         wait("strips", lambda: PAGE.locator(".strip").count() == 8)
         key = PAGE.locator('#bar [data-foldall="snd"]')
-        assert PAGE.locator(".sends").count() == 0 and not key.is_visible()
+        assert PAGE.locator(".sends").count() == 0 and "off" in key.get_attribute("class").split()
         PAGE.evaluate("() => localStorage.setItem('mixer.fold', JSON.stringify({ snd: true }))")          # last left closed
         go("mixer.html")
         u.on_midi(sx(0x38, 0x55, 0, 0))                                # PLUGIN off
@@ -1129,7 +1129,7 @@ def test_the_bars_buttons_are_one_height():
     PAGE.set_viewport_size({"width": 2400, "height": 900})
     mixer(pre=True, cs=True, rt=True)
     h = PAGE.evaluate("() => [...document.querySelectorAll('#foldBar > button, #optBtn, #barRun, #status')].filter(e => e.offsetWidth).map(e => e.offsetHeight)")
-    assert len(h) == 12 and set(h) == {34}, h
+    assert len(h) == 14 and set(h) == {34}, h
     assert PAGE.evaluate("() => Math.min(...[...document.querySelectorAll('#mixTransport .tk svg')].map(e => e.getBoundingClientRect().width))") >= 20
     # the routing screen: the track's two in outline, the plug-in's three filled, white on each
     u = build()["uf8"]
@@ -1398,6 +1398,29 @@ def test_a_vca_shows_only_what_it_has():
         world()
 
 
+def test_section_icons():
+    """a section off the strips keeps its icon, faint; Cmd-click brings it and takes it away; all stay in a narrow bar"""
+    PAGE.set_viewport_size({"width": 1240, "height": 900})
+    mixer()
+    at = lambda w: PAGE.locator('#bar [data-foldall="%s"]' % w)
+    assert PAGE.locator("#foldBar svg").count() == 11 and PAGE.locator("#bar #foldBar").count() == 1
+    assert not PAGE.evaluate("() => { const b = document.getElementById('bar'); return b.scrollWidth > b.clientWidth + 1; }")
+    was = PAGE.locator(".preb").count() > 0
+    for want in (not was, was):
+        at("pre").click(modifiers=["ControlOrMeta"])
+        wait("Pre %s" % want, lambda: (PAGE.locator(".preb").count() > 0) == want and ("off" in at("pre").get_attribute("class").split()) == (not want))
+    if was:
+        at("pre").click(modifiers=["ControlOrMeta"])
+    wait("off", lambda: "off" in at("pre").get_attribute("class").split())
+    at("pre").click()                                              # a plain click only says how
+    wait("said so", lambda: "-click to show Pre" in PAGE.locator("#toast").inner_text())
+    assert PAGE.locator(".preb").count() == 0
+    at("eq").hover()
+    wait("its name", lambda: PAGE.locator("#tip").is_visible() and PAGE.locator("#tip b").inner_text().split() == ["EQ", "E"])
+    PAGE.mouse.move(600, 700)
+    wait("gone", lambda: not PAGE.locator("#tip").is_visible())
+
+
 def test_every_channel_of_the_mixconsole():
     """32 channels: only those in the window are drawn, the selected one comes into view, the UF8's eight are marked; the map over them scrolls"""
     u = build()["uf8"]
@@ -1422,7 +1445,7 @@ def test_every_channel_of_the_mixconsole():
         d = PAGE.evaluate(drawn)
         assert d[0] == 0 and 9 <= len(d) <= 12, d
         wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
-        assert PAGE.locator(".chans i").count() == 32 and PAGE.locator(".chans i.u8").count() == 8 and not PAGE.locator('[data-chan]:visible').count()
+        assert PAGE.locator(".chans i").count() == 32 and PAGE.locator(".chans i.u8").count() == 8 and PAGE.evaluate("() => [...document.querySelectorAll('.strip.u8 .u8n')].map(e => e.textContent)") == list("12345678")[:PAGE.locator(".strip.u8").count()] and not PAGE.locator('[data-chan]:visible').count()
         head = PAGE.evaluate("() => ['#chanMap', '#strips', '#mixer'].map(q => document.querySelector(q).getBoundingClientRect()).map(r => [r.top, r.bottom, r.left])")
         assert head[0][1] <= head[1][0] + 1 and head[1][1] <= head[2][1] + 1, head
         select(25)                                   # further on: it comes into the window

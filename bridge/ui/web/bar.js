@@ -35,13 +35,16 @@
     }
     bar.querySelectorAll('.sep.away').forEach(function (s) { s.classList.remove('away'); });
     more.hidden = true;
-    document.body.classList.remove('nokeys');
+    document.body.classList.remove('nolegend');
     TIGHT.forEach(function (c) { document.body.classList.remove(c); });
   }
   function fit() {
     if (more.open) return;
     unfold();
-    if (over()) document.body.classList.add('nokeys');      // first the keys on the Mixer's buttons (they're in the tips too)
+    if (over()) document.body.classList.add('nolegend');     // what the plug-in colors mean goes first
+    // then the Mixer's icons are worth more than words: the bar's other parts get closer together before they'd go
+    if (document.getElementById('foldBar')) TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
+    if (over()) TIGHT.forEach(function (c) { document.body.classList.remove(c); });
     if (over()) {
       var items = Array.prototype.filter.call(bar.querySelectorAll('[data-fold]'), function (e) { return !e.hidden && e.getClientRects().length; });
       items.sort(function (a, b) { return b.dataset.fold - a.dataset.fold; });
@@ -55,8 +58,6 @@
         if (s && s.classList.contains('sep')) s.classList.add('away');
       }
       if (!folded.length) more.hidden = true;
-      document.body.classList.remove('nokeys');                   // back, if what moved left them room
-      if (over()) document.body.classList.add('nokeys');
       TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
     }
     sig = now();

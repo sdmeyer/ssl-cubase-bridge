@@ -203,6 +203,34 @@
   function sendsUp() { return shows('snd') && (!shows('sndAuto') || sendMode()); }
   function hasCs() { return state && state.mixer ? state.mixer.strips.filter(cubeOf) : []; }
   function allCs() { var L = hasCs(); return L.length > 0 && L.every(csOpen); }
+  function putOn(w, on) {                         // a section on the strips or off them, as in Options
+    if (w === 'snd' && on) view.show.sndAuto = false;      // (asked for: now, not only in the UF8's send mode)
+    if (on && fold[w]) { fold[w] = false; save('mixer.fold', fold); }
+    if (on && w === 'ins' && view.ins === 'off') view.ins = 'boxes';
+    if (on && w === 'fader') view.noFoot = false;
+    setShow(w, on);
+  }
+  // an icon's name, what it's for, its key and what a click does: at once, under the pointer
+  var tipEl = document.getElementById('tip'), tipFor = null;
+  function showTip(b) {
+    if (!b || !b.isConnected) { tipEl.hidden = true; tipFor = null; return; }
+    var w = b.getAttribute('data-foldall'), off = !offered(w), on = b.classList.contains('on'), opt = SHOW[w] !== undefined, more = b.getAttribute('data-tip');
+    tipFor = b;
+    tipEl.children[0].textContent = b.getAttribute('aria-label') + (keysFor[w] ? '  ' + keyName(keysFor[w]) : '');
+    tipEl.children[1].textContent = w === 'wide' ? 'Now ' + WIDTH_IS[option('width')] + '. Click for ' + WIDTH_IS[nextWidth()] : more;
+    tipEl.children[2].textContent = off ? '\u2318-click to show it on the strips' : !opt ? '' : (w === 'ins' ? 'Click for the next view' : on ? 'Click to close' : 'Click to open') + ' \u00b7 \u2318-click to take it off the strips';
+    tipEl.hidden = false;
+    var r = b.getBoundingClientRect(), t = tipEl.getBoundingClientRect(), up = r.top > window.innerHeight / 2;
+    tipEl.style.left = Math.max(6, Math.min(window.innerWidth - t.width - 6, r.left + r.width / 2 - t.width / 2)) + 'px';
+    tipEl.style.top = (up ? r.top - t.height - 7 : r.bottom + 7) + 'px';
+  }
+  (function () {
+    var bar = document.getElementById('foldBar'), at = function (e) { return e.target.closest ? e.target.closest('[data-foldall]') : null; };
+    bar.addEventListener('pointerover', function (e) { var b = at(e); if (b && b !== tipFor) showTip(b); });
+    bar.addEventListener('pointerleave', function () { showTip(null); });
+    bar.addEventListener('focusin', function (e) { if (at(e) && at(e).matches(':focus-visible')) showTip(at(e)); });
+    bar.addEventListener('focusout', function () { showTip(null); });
+  })();
   function press(w) {                             // a button in the bar, or its key: every strip's section, wherever it sits
     if (!offered(w)) return;
     if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setOption('width', nextWidth());
@@ -212,12 +240,11 @@
   function paintFoldBar() {
     inBoth('[data-foldall]').forEach(function (b) {
       var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? option('width') !== 'normal' : !fold[w];
-      b.hidden = !offered(w);
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-      b.querySelector('kbd').textContent = keyName(keysFor[w]);
-      if (w === 'wide') b.title = 'Strip width: ' + WIDTH_IS[option('width')] + '. Click for ' + WIDTH_IS[nextWidth()];
-      b.title = b.title.replace(/ \(key [^)]*\)$|$/, ' (key ' + keyName(keysFor[w]) + ')');
+      var off = !offered(w);                       // not on the strips: its icon stays, faint; Cmd-click brings it
+      b.classList.toggle('off', off);
+      b.classList.toggle('on', on && !off);
+      b.setAttribute('aria-pressed', String(on && !off));
+      b.querySelector('kbd').textContent = off || !keysFor[w] ? '' : keyName(keysFor[w]);
     });
     inBoth('[data-setkey]').forEach(function (b) {
       var w = b.getAttribute('data-setkey');
@@ -254,7 +281,10 @@
         paintFoldBar();
         return;
       }
-      if (b) press(b.getAttribute('data-foldall'));
+      if (b) {
+        var w = b.getAttribute('data-foldall');
+        if ((e.metaKey || e.ctrlKey) && SHOW[w] !== undefined) { putOn(w, !offered(w)); showTip(b); } else if (!offered(w)) toast('\u2318-click to show ' + b.getAttribute('aria-label') + ' on the strips'); else { press(w); showTip(b); }
+      }
     });
   });
   paintFoldBar();
@@ -730,7 +760,7 @@
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
     return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('rt') && !fold.rt ? routeHtml(m, shownInsert(back)) : '') + insBox +
       (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
-      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
+      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<b class="u8n" title="The UF8\u2019s strip">' + (i - uf8From() + 1) + '</b><div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
@@ -905,7 +935,7 @@
         stripsEl.appendChild(built[i]);
         changed = true;
       }
-      var cl = built[i].classList, is = { sel: !!mx[i].sel, slim: slim(mx[i]), empty: !mx[i].name, vca: isVca(mx[i]) && !!mx[i].name, u8: at >= 0 && i >= at && i < at + 8 };
+      var cl = built[i].classList, is = { sel: !!mx[i].sel, slim: slim(mx[i]), empty: !mx[i].name, vca: isVca(mx[i]) && !!mx[i].name, u8: at >= 0 && i >= at && i < at + 8, u8z: at >= 0 && (i === at + 7 || i === mx.length - 1) };
       for (var c in is) if (cl.contains(c) !== is[c]) { cl.toggle(c, is[c]); changed = true; }
     }
     follow(mx);
@@ -926,7 +956,7 @@
       noteHot(i, m);
       if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
       var mv = viewOf(i, m), sl = slim(m);
-      var s = JSON.stringify([sides, m.type, isVca(m) && state.mixer.spill === m.name, state.mixer.clip, m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
+      var s = JSON.stringify([sides, at, m.type, isVca(m) && state.mixer.spill === m.name, state.mixer.clip, m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
                               m.solo, m.cut, m.sel, sl, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
@@ -1347,7 +1377,7 @@
     var p = state && state.mixer && state.mixer.paste;
     if (!p || p.t <= pasteT) return;
     pasteT = p.t;
-    if (!p.ok) { toast(p.op === 'spill' ? (p.track ? 'Couldn\u2019t show only ' + p.track : 'Couldn\u2019t show all channels') + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
+    if (!p.ok) { toast(p.op === 'spill' ? (p.track ? 'Couldn\u2019t show only ' + p.track + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t show all channels. Click the MixConsole in Cubase, then Show all again.') : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
     if (p.op !== 'copy') canUndo = p.op === 'paste';
     toast(p.op === 'copy' ? 'Copied ' + p.name + ' from ' + p.track : p.op === 'paste' ? 'Pasted ' + p.name + ' to ' + p.track : p.name + ' on ' + p.track + ' is as it was', false,
           p.op === 'paste' ? ['Undo', function () { post('unpaste', {}); }] : null);

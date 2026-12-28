@@ -25,7 +25,7 @@ body.mixer { overflow: hidden; }
 .k-strip { background: var(--k-strip); } .k-eq { background: var(--k-eq); } .k-comp { background: var(--k-comp); }      /* mixer.js: kinds() */
 .k-fx { background: var(--k-fx); } .k-other { background: var(--k-other); } .k-cubase { background: #b8bcc4; }
 @media (max-width: 1500px) { #mixTransport .tk:not([data-t="PLAY"]):not([data-t="REC"]) { display: none; } #mixTransport .tclock { margin: 0 2px; min-width: 130px; } }
-#bar.nokbd .foldbar > button kbd, body.nokeys .foldbar > button kbd { display: none; }   /* switched off, or no room (bar.js): the key is in the button's tip */
+#bar.nokbd .foldbar > button kbd { display: none; }
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
 /* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 240 px at most */
@@ -568,3 +568,23 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .vca .hole { border-color: #4d5058; opacity: .8; } .vca .rlab { opacity: .35; } .vca .eqb .scope, .vca .fltb .fgr { opacity: .3; }
 .vca .pot .hole { width: 27px; height: 27px; margin: 6.5px auto; } .vca .sends .cell.no { min-height: 0; display: flex; justify-content: center; }
 .vca .mtr { opacity: .28; outline: 1px dashed #8f939a; } .vca .mtr .col { visibility: hidden; } .vca .grm { visibility: hidden; }
+/* v0.62: the sections as icons. Lit: open; plain: closed; faint and dashed: not on the strips */
+.foldbar.icons { gap: 3px; } #bar .foldbar.icons { gap: 3px; }
+#bar .foldbar.icons > button, .menu .foldbar.icons > button { position: relative; width: 34px; padding: 0; gap: 0; }
+.foldbar.icons svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.foldbar.icons .f { fill: currentColor; }
+.foldbar.icons > button { color: #c3c6cc; } .foldbar.icons > button.on { color: #fff; }
+.foldbar.icons > button.off { color: #7d8189; background: transparent; border: 1px dashed #55585f; } .foldbar.icons > button.off:hover { color: #c3c6cc; }
+/* its key: a letter in the corner, so it takes no width */
+#bar .foldbar.icons kbd, .menu .foldbar.icons kbd { position: absolute; right: 2px; bottom: 2px; padding: 0; border: 0; background: none; font-size: 8.5px; line-height: 1; color: #abafb7; }
+.foldbar.icons > button.on kbd { color: #fff; opacity: .85; }
+#bar:not(.nokbd) .foldbar.icons > button:not(.off) svg { transform: translate(-2px, -2px); }
+#tip { position: fixed; z-index: 60; max-width: 300px; padding: 7px 10px 8px; border-radius: 7px; background: #111214; border: 1px solid #55585f; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; font-size: 12px; line-height: 16px; color: #c3c6cc; }
+#tip[hidden] { display: none; } #tip b { display: block; color: #fff; font-size: 13px; white-space: pre; } #tip span, #tip i { display: block; font-style: normal; } #tip span:empty, #tip i:empty { display: none; } #tip i { color: #9da1a9; }
+/* the UF8's eight: one white bar over them, their fader area lighter, and by the pan the UF8's own strip number */
+.strip.u8::before { height: 5px; background: #f2f3f5; right: -3px; } .strip.u8 { overflow: visible; } .strip.u8.u8z::before { right: 0; }
+.strip.u8 > .foot { background: #2a2c31; } .strip.u8 .panrow { border-color: #44474d; }
+.u8n { position: absolute; left: 5px; top: 8px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 3px; border-radius: 3px; background: #f2f3f5; color: #17181a; font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; display: none; }
+.strip.u8 .u8n { display: block; } .nopan .u8n { top: 3px; }
+.chans i.u8 { background: linear-gradient(var(--c) 0 7px, transparent 7px 10px, #f2f3f5 10px); } .chans i.u8.sel { background: linear-gradient(var(--c) 0 9px, transparent 9px 12px, #f2f3f5 12px); } .chans i.u8::after { height: 4px; background: #f2f3f5; }
+body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg { transform: none; }
