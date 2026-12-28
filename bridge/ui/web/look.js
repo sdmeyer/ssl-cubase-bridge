@@ -36,8 +36,6 @@
     gradient(defs, id + 'body', [[0, '#3b3d41'], [0.28, '#85888e'], [0.62, '#6a6d73'], [1, '#2c2d30']], true);
     gradient(defs, id + 'face', [[0, '#fff', 0.34], [0.4, '#fff', 0.06], [0.6, '#000', 0.04], [1, '#000', 0.34]]);
     gradient(defs, id + 'key', [[0, '#fff', 0.3], [0.14, '#fff', 0.12], [0.55, '#fff', 0], [0.84, '#000', 0.1], [0.86, '#000', 0.36], [1, '#000', 0.46]]);
-    var f = el('filter', { id: id + 'blur', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
-    el('feGaussianBlur', { stdDeviation: 1 }, f);
     return (svg.__shades = id);
   }
   function num(e, a) { return +e.getAttribute(a) || 0; }
@@ -95,19 +93,29 @@
 
   // a key cap out of its flat rect: a recess round it, bevels over it, and a glow while lit.
   // Returns glow([r, g, b] or null)
+  // The light round a lit key: larger and larger copies of it, each very faint, so it's strongest at the key and gone, with
+  // no edge of its own, half a key away. It leans up and to the left. (No blur filter: it looks the same in every browser)
+  var RINGS = 16, REACH = 0.56, GLOW = 0.42, LEAN = 0.4;
+  function light(x, y, w, h, rx, u, parent) {
+    var g = el('g', { 'class': 'light', visibility: 'hidden' }, parent), was = 0;
+    for (var i = RINGS; i > 0; i--) {
+      var d = u * REACH * i / RINGS, want = GLOW * Math.pow(1 - (i - 1) / RINGS, 2.4);
+      el('rect', { x: x - d * (1 + LEAN), y: y - d * (1 + LEAN), width: w + 2 * d, height: h + 2 * d, rx: rx + d, 'fill-opacity': ((want - was) / (1 - was)).toFixed(4) }, g);
+      was = want;
+    }
+    return g;
+  }
   function raise(rect) {
     var svg = rect.parentNode, x = num(rect, 'x'), y = num(rect, 'y'), w = num(rect, 'width'), h = num(rect, 'height'), rx = num(rect, 'rx');
-    var u = Math.min(w, h), g = u * 0.12, id = shades(svg);           // g: how far up and left the glow sits, so it shows on those two sides
-    var halo = el('rect', { x: x - g, y: y - g, width: w, height: h, rx: rx, opacity: 0, 'pointer-events': 'none' }, svg, rect);
-    halo.style.filter = 'url(#' + id + 'blur)';
-    var blur = svg.querySelector('#' + id + 'blur feGaussianBlur');
-    if (!svg.__blur) { svg.__blur = u * 0.08; blur.setAttribute('stdDeviation', svg.__blur); }       // one softness for all the keys
+    var u = Math.min(w, h), id = shades(svg), halo = null;
+    if (!svg.__light) svg.__light = el('g', { 'pointer-events': 'none' }, svg, rect);      // under every key, so the light of one isn't on the next
     el('rect', { x: x - u * 0.05, y: y - u * 0.03, width: w + u * 0.1, height: h + u * 0.14, rx: rx * 1.2, fill: '#000', opacity: 0.55, 'pointer-events': 'none' }, svg, rect);
     el('rect', { x: x, y: y, width: w, height: h, rx: rx, fill: 'url(#' + id + 'key)', 'pointer-events': 'none' }, svg, rect.nextSibling);
     return function (c) {
       var on = lit(c);
+      if (on && !halo) halo = light(x, y, w, h, rx, u, svg.__light);
       if (on) halo.setAttribute('fill', rgb(c));
-      halo.setAttribute('opacity', on ? 0.75 : 0);
+      if (halo) halo.setAttribute('visibility', on ? 'visible' : 'hidden');
     };
   }
   // a round LED out of its flat circle: domed, with a halo while lit. Returns set(colour or null, 0-1)

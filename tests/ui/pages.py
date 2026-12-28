@@ -376,13 +376,13 @@ def test_lit_keys_glow_and_the_others_do_not():
     for path in ("mapping.html#keys", "mapping.html#midicc"):
         PAGE.goto("about:blank")
         go(path)
-        glow = "() => { const k = document.querySelector('.face-uf8 [data-key=\"PLUG-IN\"]'); return k.tagName === 'rect' ? k.parentNode.querySelectorAll('[style*=blur]').length > 0 && [...k.parentNode.querySelectorAll('[style*=blur]')].some(h => +h.getAttribute('opacity') > 0 && h.getAttribute('fill') === 'rgb(0, 255, 0)') : k.classList.contains('lit'); }"
+        glow = "() => { const k = document.querySelector('.face-uf8 [data-key=\"PLUG-IN\"]'); return k.tagName === 'rect' ? [...k.parentNode.querySelectorAll('.light')].filter(h => h.getAttribute('visibility') === 'visible' && h.getAttribute('fill') === 'rgb(0, 255, 0)').length === 1 : k.classList.contains('lit'); }"
         wait("PLUGIN's glow on " + path, lambda: PAGE.evaluate(glow))
     u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
 
 
 def test_lit_keys_glow_from_the_top_and_left_only():
-    """the glow sits up and left by at least what its blur adds, so none shows at the right or below"""
+    """in the Mixer the glow sits up and left by at least what its blur adds, so none shows at the right or below"""
     go("mixer.html")
     wait("a lit switch", lambda: PAGE.locator(".sw.on i").count() > 0)
     glows = """e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).filter(s => !/inset|rgba?\\(0, 0, 0/.test(s)).map(s => s.match(/-?[\\d.]+px/g).map(parseFloat))"""
@@ -391,8 +391,16 @@ def test_lit_keys_glow_from_the_top_and_left_only():
             g = PAGE.locator(q).first.evaluate(glows)
             assert len(g) == 1 and all(x == y < 0 and x + blur / 2 + spread <= 0 for x, y, blur, spread in g), (q, g)
     go("mapping.html#keys")
-    wait("the drawn controllers", lambda: PAGE.locator("[style*=blur]").count() > 0)
-    assert PAGE.evaluate("""() => [...document.querySelectorAll('rect')].filter(r => /blur/.test(r.style.filter)).every(r => { const k = r.nextElementSibling.nextElementSibling; return ['x', 'y'].every(a => +r.getAttribute(a) < +k.getAttribute(a)) && r.getAttribute('width') === k.getAttribute('width'); })""")
+    # on the drawn controllers: soft, with no edge you could take for a border, and leaning up and to the left
+    u = build()["uf8"]
+    u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0, 127, 0, 0xF7])
+    go("index.html")
+    wait("a lit key", lambda: PAGE.locator(".light[visibility=visible]").count() > 0)
+    L = PAGE.evaluate("""() => { const b = r => ['x', 'y', 'width', 'height', 'fill-opacity'].map(a => +r.getAttribute(a)); return [...document.querySelector('.light[visibility=visible]').children].map(b); }""")
+    first, last = L[0], L[-1]                                       # the largest, the one at the key
+    assert len(L) >= 12 and L[0][4] < 0.01 and all(r[4] < 0.1 for r in L), L
+    assert last[0] - first[0] > (first[0] + first[2]) - (last[0] + last[2]) > 0 and last[1] - first[1] > (first[1] + first[3]) - (last[1] + last[3]) > 0
+    u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, 0x50, 1, 0xF7])
 
 
 def test_gain_reduction_leds_light_from_the_bottom():
@@ -708,6 +716,71 @@ def test_inserts_go_round_three_views():
     wait("the list", lambda: PAGE.locator(".sec.ins .list").count() == 8)
     PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
     wait("boxes", lambda: now() == "boxes")
+
+
+def test_one_section_open_at_a_time():
+    """Options > One section open: opening one of PRE, FILTERS, DYNAMICS, EQ, Cubase CS, SENDS and CUES closes the
+    others; INSERTS, the routing and the screens stay as they are"""
+    u = build()["uf8"]
+    cube = "|".join("%d~400~1.0~C%d" % (k, k) for k in (0, 1, 2, 3, 4, 5)) + "|b10~1"
+    parts = ("pre", "flt", "dyn", "eq", "cs", "snd", "cue")
+    def opened(): return [w for w in parts if PAGE.locator('#foldBar [data-foldall="%s"]' % w).get_attribute("aria-pressed") == "true"]
+    def heads(): return PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.bhead .fold[aria-expanded=true]')].map(b => b.innerText.trim())")
+    try:
+        u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
+        mixer(cs=True, pre=True, flt=True, dyn=True, eq=True, snd=True, sndAuto=False, cue=True)
+        def key(k): PAGE.keyboard.press(k); PAGE.wait_for_timeout(120)
+        for k, w in (("t", "flt"), ("d", "dyn"), ("e", "eq"), ("s", "snd")):                      # off: as many as you like
+            if w not in opened(): key(k)
+        assert len(opened()) >= 4
+        ins, rt = PAGE.locator(".strip .ins").first.get_attribute("class"), PAGE.locator(".strip .route").count()
+        key("d"); key("d")                                          # DYNAMICS, the last one opened
+        open_options()
+        PAGE.click('[data-opt="single"]')
+        wait("the last one stays", lambda: opened() == ["dyn"])
+        PAGE.click("#optBtn")
+        for k, w, name in (("p", "pre", "PRE"), ("t", "flt", "FILTERS"), ("e", "eq", "EQ"), ("s", "snd", "SENDS"), ("u", "cue", "CUES"), ("d", "dyn", "DYNAMICS")):
+            key(k)
+            assert opened() == [w], (w, opened())
+            assert set(heads()) <= {name, "INSERTS"}, (w, heads())      # (closed by its own IN: only INSERTS)
+        assert PAGE.locator(".strip .ins").first.get_attribute("class") == ins and PAGE.locator(".strip .route").count() == rt
+        key("d")                                                    # the open one closes, and nothing opens for it
+        assert opened() == []
+        PAGE.locator('.strip').first.locator('[data-fold="snd"]').click()      # by its heading
+        wait("SENDS", lambda: opened() == ["snd"])
+        # Cubase CS on a track: the only one open on it, SENDS closed there too, and back as it was
+        for s in (0, 1):
+            u.on_midi(sx(0x38, 0x52, s, 0, *T(cube)))
+        wait("CS alone", lambda: heads() == ["INSERTS", "CUBASE CS"])
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T("28~450~-12.0 dB~Comp Threshold|b22~1")))
+        wait("SENDS again", lambda: "SENDS" in heads())
+        u.on_midi(sx(0x38, 0x52, 0, 0, *T(cube)))
+        wait("CS", lambda: "CUBASE CS" in heads())
+        to_cubase.clear()                                           # another section's heading: that one, and Cubase CS closes
+        PAGE.locator(".strip").first.locator('.shut [data-then="dyn"]').click()
+        wait("told", lambda: opened() == ["dyn"] and [m[5:8] for m in sent(0x1D)] == [[0, 0, 3]])
+        for s in range(8):                                          # on every track, it's the one that's open
+            u.on_midi(sx(0x38, 0x52, s, 0, *T(cube)))
+        wait("CS everywhere", lambda: opened() == ["cs"])
+        to_cubase.clear()
+        key("d")
+        wait("DYNAMICS instead", lambda: [m[5:8] for m in sent(0x1D)] == [[0, 0, 3]])
+        for s in range(8):
+            u.on_midi(sx(0x38, 0x52, s, 1, *T("28~450~-12.0 dB~Comp Threshold|b22~1")))
+        wait("DYNAMICS", lambda: opened() == ["dyn"] and "DYNAMICS" in heads())
+        go("mixer.html")                                            # kept
+        wait("kept", lambda: opened() == ["dyn"])
+        # the UF8's send mode opens SENDS in its place, and out of it DYNAMICS is back
+        PAGE.evaluate("() => { const v = JSON.parse(localStorage.getItem('mixer.view')); v.show.sndAuto = true; localStorage.setItem('mixer.view', JSON.stringify(v)); }")
+        go("mixer.html")
+        wait("the plug-in's", lambda: opened() == ["dyn"])
+        u.on_midi(sx(0x38, 0x55, 0, 0))
+        wait("SENDS", lambda: opened() == ["snd"])
+        u.on_midi(sx(0x38, 0x55, 0, 1))
+        wait("DYNAMICS back", lambda: opened() == ["dyn"])
+    finally:
+        PAGE.evaluate("() => localStorage.clear()")
+        build()
 
 
 def test_cubase_cs_has_its_own_bar():

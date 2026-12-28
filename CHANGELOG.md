@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.71.0: **One section open** (Mixer: Options > Show, off to start with) keeps one part of the strips open at a time: opening Pre, Filters,
+  Dynamics, EQ, Cubase CS, Sends or Cues folds the others. The inserts, routing, screens and faders stay as they are. **Lit keys on the
+  drawn controllers glow softly**: the light is wider, fades out without an edge and leans up and to the left.
 - v0.70.1: **TRIM, LATCH and TOUCH show the automation mode** when you give them Cubase's automation modes in Key Mapping: the mode you
   picked is lit, the others dim, also when you pick it from a soft-key bank. They light by what is pressed on the UF8; Cubase doesn't say
   when the mode is changed on screen. The same command on press and SHIFT + press goes to Cubase directly. The bridge starts itself

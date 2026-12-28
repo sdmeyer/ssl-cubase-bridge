@@ -138,8 +138,9 @@
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', 220 px and up;
   // nameCol: the names under the faders in the tracks' colors, or on a plain plate; texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
+  // single: 'on', opening a section closes the others (oneOpen, below);
   // and two colors, '#rrggbb' or unset for the built-in one: meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
-  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off', nameCol: 'on' };
+  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off', nameCol: 'on', single: 'off' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   if (view.finish) {                                                                                         // v0.66: one choice of four
     view.texture = view.finish === 'smooth' ? 'smooth' : 'textured'; view.lines = 'on';
@@ -153,7 +154,7 @@
   function screensOn() { return shows('scr') && !fold.scr; }
   function low() { return option('screens') === 'low' && screensOn(); }
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
-  function setOption(o, v) { view[o] = v; keepView(); }
+  function setOption(o, v) { view[o] = v; if (o === 'single' && v === 'on') oneOpen(); keepView(); }
   function keepView() { save('mixer.view', view); applyOptions(); applyWide(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
   // the four places gain reduction shows, 'vu' and 'leds' to start with: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
@@ -228,8 +229,27 @@
   }
   function keyName(k) { return !k ? 'no key' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k; }
   function redraw() { sig = []; render(); }
+  // Options > One section open: opening one of these closes the others. INSERTS, the routing and the screens stay as
+  // they are. Cubase CS opens track by track (csOpen), so on a strip where it's open the others only show closed
+  var ONE_OF = ['pre', 'flt', 'dyn', 'eq', 'snd', 'cue'], lastOpen = null;
+  function single(w) { return option('single') === 'on' && (!w || ONE_OF.indexOf(w) >= 0); }
+  function closeOthers(w) {
+    ONE_OF.forEach(function (o) {
+      if (o === w) return;
+      fold[o] = true;
+      for (var k = 0; k < built.length; k++) delete openAnyway[k + o];
+    });
+  }
+  function oneOpen() {                             // just switched on: the last one you opened stays, or else the first
+    var open = ONE_OF.filter(function (w) { return offered(w) && !fold[w]; });
+    closeOthers(open.indexOf(lastOpen) >= 0 ? lastOpen : open[0]); save('mixer.fold', fold);
+  }
+  function anyCs() { return hasCs().some(csOpen); }
+  function shutCs() { if (anyCs()) post('cs', { open: false }); }
   function setFold(which, on) {                    // all of them, also those closed because their IN is off
-    fold[which] = on; save('mixer.fold', fold);
+    fold[which] = on;
+    if (!on) { lastOpen = which; if (single(which)) { closeOthers(which); shutCs(); } }
+    save('mixer.fold', fold);
     for (var k = 0; k < built.length; k++) if (on) delete openAnyway[k + which]; else openAnyway[k + which] = true;
     if (which === 'scr') keepView(); else { paintFoldBar(); redraw(); }      // (without its screens a strip is laid out anew)
   }
@@ -248,7 +268,7 @@
   function allCs() { var L = hasCs(); return L.length > 0 && L.every(csOpen); }
   function putOn(w, on) {                         // a section on the strips or off them, as in Options
     if (w === 'snd' && on) view.show.sndAuto = false;      // (asked for: now, not only in the UF8's send mode)
-    if (on && fold[w]) { fold[w] = false; save('mixer.fold', fold); }
+    if (on && fold[w]) { fold[w] = false; if (single(w)) closeOthers(w); save('mixer.fold', fold); }
     if (on && w === 'ins' && view.ins === 'off') view.ins = 'boxes';
     if (on && w === 'fader') view.noFoot = false;
     setShow(w, on);
@@ -278,11 +298,13 @@
     if (!offered(w)) return;
     if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setOption('width', nextWidth());
     else if (w === 'cs') post('cs', { open: !allCs() });
-    else setFold(w, !fold[w]);
+    else setFold(w, isOpen(w));
   }
+  // with one section open at a time, Cubase CS on every strip counts as the one
+  function isOpen(w) { return !fold[w] && !(single(w) && allCs()); }
   function paintFoldBar() {
     inBoth('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? option('width') !== 'normal' : !fold[w];
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? option('width') !== 'normal' : isOpen(w);
       var off = !offered(w);                       // not on the strips: its icon stays, faint; Cmd-click brings it
       b.classList.toggle('off', off);
       b.classList.toggle('on', on && !off);
@@ -331,7 +353,7 @@
   Look.tabKeys(panel.querySelector('.tabbar'));
   // a tab's settings as they came: asked twice, since there is no way back
   var RESETS = {
-    show: function () { if (shows('cs')) setShow('cs', false); var was = view.show; view.show = {}; ['legend', 'kbd'].forEach(function (w) { if (was[w] !== undefined) view.show[w] = was[w]; }); delete view.grOff; },
+    show: function () { if (shows('cs')) setShow('cs', false); var was = view.show; view.show = {}; ['legend', 'kbd'].forEach(function (w) { if (was[w] !== undefined) view.show[w] = was[w]; }); delete view.grOff; delete view.single; },
     look: function () {
       ['texture', 'panels', 'lines', 'plate', 'meter', 'meterCol', 'fgraph', 'drawCol', 'nameCol'].forEach(function (o) { delete view[o]; });
       if (Object.keys(kindSw).some(function (k) { return !kindSw[k].back.disabled; })) { var none = {}; Object.keys(KIND_BUILT).forEach(function (k) { none[k] = null; }); setKinds(none); }
@@ -602,7 +624,7 @@
   var PARTS = [['pre', 'PRE'], ['flt', 'FILTERS'], ['dyn', 'DYNAMICS'], ['eq', 'EQ']];
   function shutBars() {
     return '<div class="sec shut">' + PARTS.filter(function (p) { return shows(p[0]); }).map(function (p) {
-      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + word(p[1]) + '</b></button></div>';
+      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1"' + (single() ? ' data-then="' + p[0] + '"' : '') + ' aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + word(p[1]) + '</b></button></div>';
     }).join('') + '</div>';
   }
 
@@ -698,7 +720,7 @@
   function sendAt(m, f) { var w = f >= 31 ? SENDS.cue : SENDS.snd; return m[w.list][f - w.f[0]]; }      // by its level's field
   var NO_SEND = '<div class="cell no" aria-hidden="true"><div class="hole"></div></div>';
   function sendsHtml(m, w) {
-    var S = SENDS[w], fd = !!fold[w], out = '', n = 0;
+    var S = SENDS[w], fd = !!fold[w] || (single() && csOpen(m)), out = '', n = 0;
     (m[S.list] || []).forEach(function (sd, k) {
       if (!sd[2]) return;
       n++;
@@ -980,12 +1002,20 @@
     range = [from, many];
     clearTimeout(tellView.t); tellView.t = setTimeout(opened, 120);
   }
+  var beforeSends = null;                          // the section that was open when send mode opened the sends
   function opened() { post('open', { from: range[0], many: range[1] }); }
   function render() {
     if (!state || !state.mixer) return;
     var mx = state.mixer.strips, uf8 = !state.mixer.wide && state.uf8 && state.uf8.online ? state.uf8.strips : [], at = uf8From();
     var rows = 1, changed = false, plug = state.mixer.plugin_mode !== false;
-    if (!plug && wasPlug) { fold.snd = false; save('mixer.fold', fold); paintFoldBar(); }      // into send mode: the sends open
+    if (!plug && wasPlug) {                       // into send mode: the sends open
+      if (single() && fold.snd) { beforeSends = ONE_OF.filter(function (w) { return !fold[w]; })[0]; closeOthers('snd'); }
+      fold.snd = false; save('mixer.fold', fold); paintFoldBar();
+    }
+    if (plug && wasPlug === false && beforeSends) {      // and out of it: what they took the place of comes back
+      if (single() && !fold.snd) { fold[beforeSends] = false; closeOthers(beforeSends); save('mixer.fold', fold); }
+      beforeSends = null; paintFoldBar();
+    }
     if (plug !== wasPlug) { wasPlug = plug; changed = true; }
     kinds();
     spillLine();
@@ -1215,7 +1245,7 @@
       if (fb) {
         var w = fb.getAttribute('data-fold'), mm = m();
         if (autoOff(w, mm) && !fold[w]) { if (openAnyway[i + w]) delete openAnyway[i + w]; else openAnyway[i + w] = true; sig[i] = null; render(); }
-        else setFold(w, !fold[w]);
+        else setFold(w, !fold[w] && !(single(w) && csOpen(mm)));
         return;
       }
       var rm = e.target.closest('[data-remove]');
@@ -1248,7 +1278,7 @@
       }
       var fl = e.target.closest('[data-flip]');
       if (fl) { post('set', { strip: i, field: +fl.getAttribute('data-flip'), value: fl.getAttribute('aria-pressed') === 'true' ? 0 : 1 }); return; }
-      if (e.target.closest('[data-cs]')) { if (csOpen(m())) closeCs(i, m()); else openCs(i, m()); return; }
+      if (e.target.closest('[data-cs]')) { var then = e.target.closest('[data-cs]').getAttribute('data-then'); if (then) { setFold(then, false); return; } if (csOpen(m())) closeCs(i, m()); else openCs(i, m()); return; }
       var t = e.target.closest('[data-slot],[data-bypass],[data-key]');
       if (!t) return;
       if (t.hasAttribute('data-slot')) {

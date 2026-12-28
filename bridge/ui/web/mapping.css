@@ -167,7 +167,7 @@ body.full #side, body.full #picker { display: none; }
 
 /* key caps with depth, and a glow while lit (Look.paint) */
 .face .fkey:not(.none), .face .fsoft, .face .kkey, .face .ukey { border: 0; background-image: var(--k3d); box-shadow: var(--k3dsh); }
-.face .lit { box-shadow: -2px -2px 4px var(--g), var(--k3dsh); }
+.face .lit { box-shadow: -2px -2px 10px var(--g), var(--k3dsh); }
 
 /* UC1 */
 .face .upot { border-radius: 50%; }
