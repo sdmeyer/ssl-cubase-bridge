@@ -43,9 +43,10 @@ def _led_rgb(a, b):
 # from the bridge as it paints the lamp: the LED's 4-bit levels alone come out too dark on screen.
 _UF8_INTENT = {}
 # keys whose dim lamp still means "shown in its colour" (PLUGIN and CHANNEL on, the chosen
-# encoder mode): full colour, as DAW Control draws them; any other dim
-# colour (a LAYER key not in use, a bypassed slot, READ / WRITE waiting) is drawn dim
-_DIM_SHOWN = {"PLUG-IN", "CHANNEL", "NAV", "NUDGE", "FOCUS"}
+# encoder mode, TRIM / TOUCH / LATCH with jobs of their own): full colour, as DAW Control draws them; any other dim
+# colour (a LAYER key not in use, a bypassed slot, READ / WRITE waiting, an automation mode that isn't on) is drawn dim
+_DIM_SHOWN = {"PLUG-IN", "CHANNEL", "NAV", "NUDGE", "FOCUS", "TRIM", "TOUCH", "LATCH"}
+_ONE_OF = set()                  # of those, the keys that hold an automation mode now: dim is off
 
 
 def _to255(c):
@@ -63,15 +64,17 @@ def _lamp_shown(name, a, b, decoded):
         return list(want)
     if want[0] == want[1] == want[2]:                    # dim white: as the LED shows it
         return decoded
-    if name in _DIM_SHOWN:
+    if name in _DIM_SHOWN and name not in _ONE_OF:
         return list(want)
     return [round(x * 0.32 + 28 * 0.68) for x in want]   # dim, as DAW Control draws a dim LAYER key
 
 
-def uf8_lamp(bid, rgb127):
-    """the bridge is about to paint UF8 key `bid` in rgb127 (0-127): the colour it is meant to show"""
+def uf8_lamp(bid, rgb127, one_of=False):
+    """the bridge is about to paint UF8 key `bid` in rgb127 (0-127): the colour it is meant to show.
+    one_of: it holds one mode of several, so its dim lamp says that this one is off"""
     name = UF8_KEYS.get(bid)
     if name:
+        (_ONE_OF.add if one_of else _ONE_OF.discard)(name)
         _UF8_INTENT[name] = _to255(rgb127)
 
 

@@ -645,6 +645,8 @@ shows. Click a key:
   change only while their center key is lit (zoom); unlit they still select tracks and
   scroll. The drawing shows each key as the controller has it now; a key whose lamp is off
   shows its own color, dimmed. An orange dot marks a key you changed; **Back to as built** undoes it.
+- **Automation modes on TRIM, LATCH and TOUCH**: give one of them an *Automation Mode* command (category Automation) and its lamp
+  shows it: lit while it's the mode you picked on the UF8, else dim. A mode picked in Cubase's window doesn't reach the UF8.
 - **Jog wheel modes** (UF1): the commands for turning left and right in each mode SCRUB
   steps through.
 

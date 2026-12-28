@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.70.1: **TRIM, LATCH and TOUCH show the automation mode** when you give them Cubase's automation modes in Key Mapping: the mode you
+  picked is lit, the others dim, also when you pick it from a soft-key bank. They light by what is pressed on the UF8; Cubase doesn't say
+  when the mode is changed on screen. The same command on press and SHIFT + press goes to Cubase directly. The bridge starts itself
+  again as an Apple silicon program when Finder opened it under Rosetta, and commands changed while the app is open are in the scripts it
+  installs. All by [studio-nagi](https://github.com/studio-nagi) (#1), thank you. The UF8's Cubase script changed: Reload Scripts.
 - v0.70.0: **The screens have an icon and a key** (**L**; Options > App changes it) that take them off the Mixer's strips and bring them
   back, as Routing has. **Names in track colors** (Options > Look) switches the color off the names under the faders: they are then on
   a plain plate that goes with the dark, gray or light fader area. **Meters, and graphs and clock, have three colors ready**: green, the

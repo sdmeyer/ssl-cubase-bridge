@@ -30,3 +30,13 @@ def test_automation_lamps():
             assert [u.gleds[i] for i in range(91, 94)] == expected
             assert [f[6] & 15 for f in frames if f[1] == 56] == [15 if x == 2 else 1 for x in expected]
             assert (screen["keys"]["TOUCH"][2] > dim[2]) == (bid == 93)
+
+
+def test_a_key_with_its_own_job_keeps_its_colour_on_screen():
+    """TRIM as it comes (no automation mode on it): its dim lamp is drawn in its colour, not as something that's off"""
+    u = build()["uf8"]
+    screen = mirror._uf8_new()
+    with patch.dict(settings.SETTINGS, surfaces={}), patch.object(u.dev, "send", lambda f: mirror._uf8_out(screen, f)), \
+            patch.object(u, "midi"), patch.dict(u.gleds), patch.dict(u.gcolour), patch.dict(u.gsrc):
+        u.on_midi([240, 125, 85, 56, 7, 91, 1, 0, 56, 127, 247])
+        assert screen["keys"]["TRIM"][2] == 255, screen["keys"]["TRIM"]
