@@ -1813,6 +1813,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
+        if (gMapping) checkChannels(activeDevice, mixOn || spills.length > 0)
         mixPoll(activeDevice)
         cpStep(activeDevice)
         spillPoll(activeDevice)
@@ -3408,7 +3409,7 @@ function numberAndType(i) {
             // Cubase's own track number (its index already counts from 1: the first track = 1;
             // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
             var idx = d.getMixerChannelIndex(gMapping, obj)
-            if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
+            if ((i >= MIX0 || chActive[i] !== false) && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
         } catch (e) { oops('combined_panner.stripNumbers', e) }
     }
     return [n, t]
@@ -3879,7 +3880,7 @@ page.makeActionBinding(mixNextVar, mixZone.mAction.mNextBank)
 // kept while the page is closed, sent when it opens (mixFresh)
 function mixSend(activeDevice, key, msg) { if (mixOn) send(activeDevice, key, msg); else remember(key, msg) }
 function mixName(activeDevice, i) {
-    var c = chRgb[i] || [0, 0, 0], on = chActive[i] === false ? 0 : 1
+    var c = chRgb[i] || [0, 0, 0], on = chTitle[i] ? 1 : 0
     mixSend(activeDevice, 'mn_' + i, sysex(0x5F, i, c.concat([on], ascii(on ? chTitle[i] : '', 40))))
 }
 // another channel in this place: the bridge drops what it knew of the one before, so all that is read is sent again,
@@ -3908,6 +3909,7 @@ for (var mc = 0; mc < MIX_N; mc++) (function (n) {
     chTitle[i] = ''; mixSel[i] = false; mixLevels[n] = 0
     ch.mOnTitleChange = function (activeDevice, am, title) {
         mixTitle[i] = String(title || '')
+        mixStale[i] = false
         mixNow(activeDevice, i, chActive[i] === false ? '' : mixTitle[i])
     }
     ch.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
@@ -3943,12 +3945,84 @@ function bankGo(activeDevice, at) {
 function bankStep(activeDevice) {
     var j = bankJob
     if (!j) return
+    checkChannels(activeDevice, true)
     var here = uf8At(), off = j.at - here
     j.still = here === j.last ? j.still + 1 : 0
     j.last = here
     if ((here >= 0 && off === 0) || ++j.waits > 30 || (here >= 0 && j.still >= 3)) { bankJob = null; return }      // there, or it goes no further
     if (here >= 0) for (var n = 0; n < Math.min(8, Math.abs(off)); n++) pressCommand(activeDevice, off > 0 ? shiftRightVar : shiftLeftVar)
     bridgeMsg(activeDevice, 0x37, [TOKEN_BANK])
+}
+// ---- channels shown or hidden in the MixConsole: Cubase moves the banks at once, but says nothing (no title, color or
+// value) until something else happens, a track selected or a value changed. What is read by direct access is right
+// already, so names and faders were one channel's and the inserts another's. So at every poll the channel that is really
+// in each place is compared with the one Cubase last named there. Where they differ
+//   - the Mixer page takes the real one: its name, color and values read, and written, by direct access (mixStale)
+//   - Cubase is given that "something else": a value of the selected track written as it is (seen on the Steinberg forum)
+var REAL = { write: 4013, read: 4014, select: 4000, volume: 1025, mute: 1027, solo: 1028 }       // the channel's own parameters
+var mixStale = []                                // the page's channels Cubase hasn't caught up with
+var nudgeFor = '', nudges = 0
+
+function realTitle(i) {                          // the channel in that place: '' none, null: can't be told
+    var d = stripAccess(i), id
+    if (!d || !gMapping) return null
+    try { id = d.getBaseObjectID(gMapping) } catch (e) { return null }
+    if (typeof id !== 'number' || id <= 0) return ''
+    try { return String(d.getObjectTitle(gMapping, id) || '') || null } catch (e) { return null }
+}
+function realValue(i, tag) { try { return stripDa[i].getParameterProcessValue(gMapping, stripDa[i].getBaseObjectID(gMapping), tag) } catch (e) { return 0 } }
+function setReal(i, tag, v) { try { stripDa[i].setParameterProcessValue(gMapping, stripDa[i].getBaseObjectID(gMapping), tag, v) } catch (e) { oops('visibility.set', e) } }
+function realTag(f) {                            // a field of the Mixer page -> the channel's parameter
+    return f === 0 ? REAL.volume : f === MIX_SWITCH ? REAL.mute : f === MIX_SWITCH + 1 ? REAL.solo : f === MIX_SWITCH + 2 ? REAL.select :
+           f === MIX_AUTO ? REAL.read : f === MIX_AUTO + 1 ? REAL.write : 0
+}
+function realColour(i) {
+    try {
+        var c = stripDa[i].getObjectColor(gMapping, stripDa[i].getBaseObjectID(gMapping)), top = Math.max(c[0], c[1], c[2]) > 1 ? 255 : 1
+        if (typeof c[0] === 'number') chRgb[i] = [Math.round(c[0] / top * 127), Math.round(c[1] / top * 127), Math.round(c[2] / top * 127)]
+    } catch (e) { return }                       // an older Cubase: with its next word
+}
+function mixReal(activeDevice, i) {
+    var fields = [0, MIX_SWITCH, MIX_SWITCH + 1, MIX_SWITCH + 2, MIX_AUTO, MIX_AUTO + 1]
+    for (var f = 0; f < fields.length; f++) {
+        var tag = realTag(fields[f]), t = ''
+        if (!f) try { t = String(stripDa[i].getParameterDisplayValue(gMapping, stripDa[i].getBaseObjectID(gMapping), tag)) } catch (e) { t = '' }
+        var v = realValue(i, tag)
+        if (tag === REAL.select) mixSel[i] = v > 0.5
+        mixValue(activeDevice, i, fields[f], { v: v, t: t })
+    }
+}
+function checkChannels(activeDevice, pageToo) {  // true: something has moved that Cubase hasn't said
+    var late = false, now = []
+    for (var i = 0; i < (pageToo ? MIX_END : 8); i++) {
+        var real = realTitle(i), said = i < 8 ? chTitle[i] || '' : chActive[i] === false ? '' : mixTitle[i] || ''
+        now.push(real)
+        if (real === null || real === said) { if (i >= MIX0) mixStale[i] = false; continue }
+        late = true
+        if (i < MIX0) continue
+        mixStale[i] = true
+        if (chTitle[i] !== real) {
+            if (real) realColour(i)
+            mixNow(activeDevice, i, real)
+        }
+        if (real) mixReal(activeDevice, i)
+    }
+    if (late) nudge(activeDevice, now.join('\n'))
+    return late
+}
+function nudge(activeDevice, what) {
+    if (what !== nudgeFor) { nudgeFor = what; nudges = 0 }
+    if (++nudges > 4) return                     // it won't: the page goes on by direct access
+    if (nudges === 4) {                          // a last try: the UF8's bank one on and back
+        pressCommand(activeDevice, shiftRightVar); pressCommand(activeDevice, shiftLeftVar)
+        return
+    }
+    lastOwnWrite = new Date().getTime()
+    try {
+        var d = ensureDirectAccess(), id = d ? d.getBaseObjectID(gMapping) : 0
+        if (!(id > 0)) { d = stripAccess(0); id = d.getBaseObjectID(gMapping) }
+        d.setParameterProcessValue(gMapping, id, REAL.write, d.getParameterProcessValue(gMapping, id, REAL.write))
+    } catch (e) { oops('visibility.nudge', e) }
 }
 // ------------------------------------------------------------ Cubase's own channel strip, for the Mixer page
 // The pre-filter (gain, polarity, low and high cut) and the four-band channel EQ of each strip's
@@ -4532,7 +4606,8 @@ function mixMessage(activeDevice, cmd, message) {
         mixControls(activeDevice, i)
     } else if (cmd === 0x1F && message.length >= 10) {    // <field> <hi> <lo>
         var to = ((message[7] << 7) | message[8]) / 16383, sl = null
-        if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
+        if (mixStale[i] && realTag(a)) { setReal(i, realTag(a), to); mixReal(activeDevice, i) }        // Cubase's own binding may still be the channel before
+        else if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
         else if (a > 1 && (sl = mixSendSlot(i, a))) {
             try { stripDa[i].setParameterProcessValue(gMapping, sl.slot, sl.tag, to) } catch (er) { oops('mixer_feed.mixMessage.5', er) }
             mixSends(activeDevice, i)
@@ -4787,6 +4862,7 @@ function spillSelected() {
 }
 function spill(activeDevice, i) {
     if (spillJob) return
+    checkChannels(activeDevice, true)
     var top = spills[spills.length - 1]
     if (i === 127) i = top ? 126 : spillSelected()
     if (i !== 126 && !(i >= 0 && i < MIX_END && chTitle[i])) return
@@ -4798,6 +4874,7 @@ function spill(activeDevice, i) {
         for (var o = MIX0; o < MIX_END; o++) if (mixSel[o] !== (chTitle[o] === chTitle[i])) spillJob.pick = true
         if (spillJob.pick) {                                       // the command goes by the selection: that first
             if (i < 8) selectStrip(activeDevice, i)
+            else if (mixStale[i]) setReal(i, REAL.select, 1)
             else if (mixVars[i][MIX_SWITCH + 2]) mixVars[i][MIX_SWITCH + 2].setProcessValue(activeDevice, 1)
         }
     }
@@ -4816,10 +4893,15 @@ function spillPress(activeDevice) {
 function spillCallback(activeDevice) {
     var j = spillJob
     if (!j) return
+    checkChannels(activeDevice, true)                              // Cubase doesn't say so by itself (183_visibility.js)
     if (j.last && j.last !== spillMixVar && spillNow() !== j.was) {
-        var at = 0, how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
-        if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to its first
-        else spills.push({ track: j.track, at: j.at, before: j.was, set: null })
+        var at = 0, old = j.was.split('\n'), how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
+        if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to the first that is new
+        else {
+            spills.push({ track: j.track, at: j.at, before: j.was, set: null })
+            while (at < MIX_N - 1 && chTitle[MIX0 + at] && chTitle[MIX0 + at] === old[at]) at++      // past what stays at the left (its left zone)
+            if (!chTitle[MIX0 + at]) at = 0
+        }
         if (j.last === spillAllVar) spills = []
         spillJob = null
         try { bridgeMsg(activeDevice, 0x1A, ascii((j.back ? 'spill: back by ' : 'spill: by ') + how, 60)) } catch (e) { oops('spill.log', e) }

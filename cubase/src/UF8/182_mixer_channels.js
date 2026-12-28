@@ -17,7 +17,7 @@ page.makeActionBinding(mixNextVar, mixZone.mAction.mNextBank)
 // kept while the page is closed, sent when it opens (mixFresh)
 function mixSend(activeDevice, key, msg) { if (mixOn) send(activeDevice, key, msg); else remember(key, msg) }
 function mixName(activeDevice, i) {
-    var c = chRgb[i] || [0, 0, 0], on = chActive[i] === false ? 0 : 1
+    var c = chRgb[i] || [0, 0, 0], on = chTitle[i] ? 1 : 0
     mixSend(activeDevice, 'mn_' + i, sysex(0x5F, i, c.concat([on], ascii(on ? chTitle[i] : '', 40))))
 }
 // another channel in this place: the bridge drops what it knew of the one before, so all that is read is sent again,
@@ -46,6 +46,7 @@ for (var mc = 0; mc < MIX_N; mc++) (function (n) {
     chTitle[i] = ''; mixSel[i] = false; mixLevels[n] = 0
     ch.mOnTitleChange = function (activeDevice, am, title) {
         mixTitle[i] = String(title || '')
+        mixStale[i] = false
         mixNow(activeDevice, i, chActive[i] === false ? '' : mixTitle[i])
     }
     ch.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
@@ -81,6 +82,7 @@ function bankGo(activeDevice, at) {
 function bankStep(activeDevice) {
     var j = bankJob
     if (!j) return
+    checkChannels(activeDevice, true)
     var here = uf8At(), off = j.at - here
     j.still = here === j.last ? j.still + 1 : 0
     j.last = here

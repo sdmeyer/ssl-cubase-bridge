@@ -418,7 +418,8 @@ function mixMessage(activeDevice, cmd, message) {
         mixControls(activeDevice, i)
     } else if (cmd === 0x1F && message.length >= 10) {    // <field> <hi> <lo>
         var to = ((message[7] << 7) | message[8]) / 16383, sl = null
-        if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
+        if (mixStale[i] && realTag(a)) { setReal(i, realTag(a), to); mixReal(activeDevice, i) }        // Cubase's own binding may still be the channel before
+        else if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
         else if (a > 1 && (sl = mixSendSlot(i, a))) {
             try { stripDa[i].setParameterProcessValue(gMapping, sl.slot, sl.tag, to) } catch (er) { oops('mixer_feed.mixMessage.5', er) }
             mixSends(activeDevice, i)

@@ -92,6 +92,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
+        if (gMapping) checkChannels(activeDevice, mixOn || spills.length > 0)
         mixPoll(activeDevice)
         cpStep(activeDevice)
         spillPoll(activeDevice)

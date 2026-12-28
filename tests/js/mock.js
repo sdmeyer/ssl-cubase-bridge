@@ -2,6 +2,7 @@
 // usage: node mock.js <script.js> <case> <tracks: plug-in names, comma-separated; tracks separated by ;>
 const Module=require('module'), fs=require('fs');
 const sent=[], handlers=[]; let onSysex=null, LOADING=true;
+const channels=[];                              // the mixer bank channels, as the script makes them
 const cmds=[], cmdOf=new Map(), pressed=[], actOf=new Map(), acted=[];
 function proxy(path){
   const fn=function(){};
@@ -12,7 +13,8 @@ function proxy(path){
       if(k==='makeCommandBinding') return (sv,c,n)=>{cmds.push(c+' / '+n); cmdOf.set(sv,c+' / '+n); return proxy('cmd')};
       if(k==='makeActionBinding') return (sv,a)=>{actOf.set(sv,String(a).split('.').pop()); return proxy('act')};
       if(k===Symbol.toPrimitive) return ()=>path; if(k in t) return t[k];
-      if(k==='makeDirectAccess') return ()=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return DA };
+      if(k==='makeDirectAccess') return ch=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return module.exports.daFor&&module.exports.daFor(channels.indexOf(ch))||DA };
+      if(k==='makeMixerBankChannel') return ()=>{ const c=proxy(path+'.makeMixerBankChannel()'); channels.push(c); return c };
       return t[k]=proxy(path+'.'+String(k)); },
     set(t,k,v){ if(k==='mOnSysex') onSysex=v; else if(typeof v==='function' && /^mOn/.test(k)) handlers.push([path+'.'+k,v]); t[k]=v; return true; },
     apply(){ return proxy(path+'()'); }
@@ -37,7 +39,8 @@ function disp(p){ if(p.disp0!==undefined && [4125,4099,4101,4102].includes(p.tag
   if(p.stepped) return 'step'+Math.round(p.v*4); if([4098,4101,4102].includes(p.tag)) return p.v>0.5?'On':'Off';
   return (p.v*100).toFixed(1); }
 const DA={activate(){}, getBaseObjectID:()=>bases[cur], getNumberOfChildObjects:(am,id)=>O[id].kids.length,
- getChildObjectID:(am,id,i)=>O[id].kids[i], getObjectTitle:(am,id)=>O[id].title,
+ getChildObjectID:(am,id,i)=>O[id].kids[i], getObjectTitle:(am,id)=>bases.includes(id)?'':O[id].title,      // (which channel is in a place: a case says, with daFor)
+ 
  getNumberOfParameters:(am,id)=>O[id].params.length, getParameterTagByIndex:(am,id,i)=>O[id].params[i].tag,
  getParameterTitle:(am,id,tag)=>P(id,tag).title, getParameterProcessValue:(am,id,tag)=>P(id,tag).v,
  setParameterProcessValue:(am,id,tag,v)=>{const p=P(id,tag); p.v=p.stepped?Math.round(v*4)/4:v; log.push([O[id].title,p.title,+p.v.toFixed(3)]);

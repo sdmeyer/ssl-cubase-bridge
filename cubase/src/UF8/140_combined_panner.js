@@ -165,7 +165,7 @@ function numberAndType(i) {
             // Cubase's own track number (its index already counts from 1: the first track = 1;
             // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
             var idx = d.getMixerChannelIndex(gMapping, obj)
-            if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
+            if ((i >= MIX0 || chActive[i] !== false) && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
         } catch (e) { oops('combined_panner.stripNumbers', e) }
     }
     return [n, t]

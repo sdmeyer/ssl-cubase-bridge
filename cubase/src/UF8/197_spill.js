@@ -30,6 +30,7 @@ function spillSelected() {
 }
 function spill(activeDevice, i) {
     if (spillJob) return
+    checkChannels(activeDevice, true)
     var top = spills[spills.length - 1]
     if (i === 127) i = top ? 126 : spillSelected()
     if (i !== 126 && !(i >= 0 && i < MIX_END && chTitle[i])) return
@@ -41,6 +42,7 @@ function spill(activeDevice, i) {
         for (var o = MIX0; o < MIX_END; o++) if (mixSel[o] !== (chTitle[o] === chTitle[i])) spillJob.pick = true
         if (spillJob.pick) {                                       // the command goes by the selection: that first
             if (i < 8) selectStrip(activeDevice, i)
+            else if (mixStale[i]) setReal(i, REAL.select, 1)
             else if (mixVars[i][MIX_SWITCH + 2]) mixVars[i][MIX_SWITCH + 2].setProcessValue(activeDevice, 1)
         }
     }
@@ -59,10 +61,15 @@ function spillPress(activeDevice) {
 function spillCallback(activeDevice) {
     var j = spillJob
     if (!j) return
+    checkChannels(activeDevice, true)                              // Cubase doesn't say so by itself (183_visibility.js)
     if (j.last && j.last !== spillMixVar && spillNow() !== j.was) {
-        var at = 0, how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
-        if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to its first
-        else spills.push({ track: j.track, at: j.at, before: j.was, set: null })
+        var at = 0, old = j.was.split('\n'), how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
+        if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to the first that is new
+        else {
+            spills.push({ track: j.track, at: j.at, before: j.was, set: null })
+            while (at < MIX_N - 1 && chTitle[MIX0 + at] && chTitle[MIX0 + at] === old[at]) at++      // past what stays at the left (its left zone)
+            if (!chTitle[MIX0 + at]) at = 0
+        }
         if (j.last === spillAllVar) spills = []
         spillJob = null
         try { bridgeMsg(activeDevice, 0x1A, ascii((j.back ? 'spill: back by ' : 'spill: by ') + how, 60)) } catch (e) { oops('spill.log', e) }
