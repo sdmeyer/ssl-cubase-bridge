@@ -156,7 +156,7 @@
   }
 
   // a line or a light of yours on black: nearly black ones made light enough to see
-  function seen(hex) { var c = rgbOf(hex), r = c, k; for (k = 0.05; contrast(r, [11, 12, 13]) < 3 && k < 1; k += 0.05) r = mix(c, [255, 255, 255], k); return hexOf(r); }
+  function seen(hex, least) { var c = rgbOf(hex), r = c, k; for (k = 0.05; contrast(r, [11, 12, 13]) < (least || 3) && k < 1; k += 0.05) r = mix(c, [255, 255, 255], k); return hexOf(r); }
 
   // ---- tabs (.tabbar, system.css): the arrow keys step through them
   function tabKeys(bar) {

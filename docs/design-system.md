@@ -27,6 +27,7 @@ What every page of the app is made of. The parts are drawn once, in `bridge/ui/w
 | Several on at once, or one of many with short names | Tiles, with an icon where there is one | `.many`, `.sico`, `.skpills`, the Mixer's menu bar |
 | What a list shows | Filter pills | `.chips` |
 | A color of your own | Swatch, with Default once it's yours | `Look.swatch` |
+| A color, mostly one of a few | The ready ones side by side, then a swatch for any other | `.cols` |
 | Something that happens once | Button; `.primary`, in the accent, only for a dialog's answer | `button` |
 | A group of settings | Section: heading, then its rows, a line before the next | `.obody b`, `.psec h3` |
 | A group on a page | Card | `.card` |

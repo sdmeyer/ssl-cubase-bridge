@@ -113,7 +113,7 @@
   if (keysFor.ins === undefined) keysFor.ins = 'i';
   if (keysFor.fader === undefined) keysFor.fader = 'f';
   if (keysFor.wide === undefined) keysFor.wide = 'w';
-  [['rt', 'r'], ['pre', 'p'], ['flt', 't'], ['cs', 'c'], ['snd', 's'], ['cue', 'u']].forEach(function (d) {      // (a key you already gave another stays there)
+  [['scr', 'l'], ['rt', 'r'], ['pre', 'p'], ['flt', 't'], ['cs', 'c'], ['snd', 's'], ['cue', 'u']].forEach(function (d) {      // (a key you already gave another stays there)
     if (keysFor[d[0]] === undefined) keysFor[d[0]] = Object.keys(keysFor).some(function (k) { return keysFor[k] === d[1]; }) ? '' : d[1];
   });
   var view = load('mixer.view', { list: false });   // the insert list instead of the slot boxes; noFoot: fader area hidden; wide: strips share the window's width
@@ -137,9 +137,9 @@
   // and choices: the meters' type and colour; fgraph, the filters' graph: 'wide' over both knobs, 'small' beside each, or 'off'; screens at the 'top' of the strip or 'low', over the pan and fader;
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', 220 px and up;
-  // texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
+  // nameCol: the names under the faders in the tracks' colors, or on a plain plate; texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
   // and two colors, '#rrggbb' or unset for the built-in one: meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
-  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off' };
+  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off', nameCol: 'on' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   if (view.finish) {                                                                                         // v0.66: one choice of four
     view.texture = view.finish === 'smooth' ? 'smooth' : 'textured'; view.lines = 'on';
@@ -150,7 +150,8 @@
     if (view[c[0]] && view[c[0]][0] !== '#') { view[c[0]] = c[1][view[c[0]]]; if (!view[c[0]]) delete view[c[0]]; }
   });
   function option(o) { return view[o] || CHOICE[o]; }
-  function low() { return option('screens') === 'low' && shows('scr'); }
+  function screensOn() { return shows('scr') && !fold.scr; }
+  function low() { return option('screens') === 'low' && screensOn(); }
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
   function setOption(o, v) { view[o] = v; keepView(); }
   function keepView() { save('mixer.view', view); applyOptions(); applyWide(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
@@ -159,23 +160,33 @@
   var GR_OFF = { screen: true, vu: false, leds: false, fader: true };
   function grOn(w) { return !(view.grOff && view.grOff[w] !== undefined ? view.grOff[w] : GR_OFF[w]); }
   function setGr(w, on) { view.grOff = view.grOff || {}; view.grOff[w] = !on; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
-  // the colors you choose: the swatch, and what is drawn in it
-  var COLORS = { meterCol: ['#00f900', 'Meter color'], drawCol: ['#00f900', 'Graphs and clock color'] }, colorSw = {}, meterOn = COLORS.meterCol[0];
+  // the meters' color and the graphs' and clock's: three to choose from, or any other
+  var COLORS = { meterCol: 'Meter color', drawCol: 'Graphs and clock color' }, colorSw = {}, meterOn = '#00f900';
+  var READY = [['#00f900', 'Green'], [Look.ON, 'Amber, as a lit button'], [Look.GRAPH, 'Yellow, as the UF1\u2019s screen']];      // the first: to start with
   function putColor(o, h) {
-    var now = Look.seen(h || COLORS[o][0]), c = Look.rgbOf(now);
+    var now = Look.seen(h || READY[0][0]), c = Look.rgbOf(now);
     if (o === 'drawCol') document.body.style.setProperty('--draw', now);
     else {
       meterOn = now;
       var gas = { '--gas': c, '--gas2': Look.mix(c, [255, 255, 255], 0.62), '--gas0': Look.mix(c, [6, 6, 7], 0.88) };
       Object.keys(gas).forEach(function (k) { stripsEl.style.setProperty(k, Look.hexOf(gas[k])); });
     }
-    if (colorSw[o]) { colorSw[o].set(h || COLORS[o][0]); colorSw[o].back.disabled = !h; }
+    var sw = colorSw[o], is = (h || READY[0][0]).toLowerCase(), own = true;
+    if (!sw) return;
+    sw.ready.forEach(function (b, n) { var on = READY[n][0] === is; if (on) own = false; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    sw.classList.toggle('on', own); sw.classList.toggle('any', !own);      // your own: its color; until then every color
+    sw.set(is);
   }
   Object.keys(COLORS).forEach(function (o) {
-    var row = document.querySelector('[data-color="' + o + '"]'), back = row.querySelector('button');
-    colorSw[o] = Look.swatch(COLORS[o][0], COLORS[o][1], function (c, h) { view[o] = h; keepView(); }, function (h) { putColor(o, h); });
-    colorSw[o].back = back; back.setAttribute('aria-label', COLORS[o][1] + ': default'); back.onclick = function () { delete view[o]; keepView(); };
-    back.parentNode.appendChild(colorSw[o]);
+    var row = document.querySelector('[data-color="' + o + '"] .cols'), sw = Look.swatch(READY[0][0], COLORS[o] + ': any color', function (c, h) { view[o] = h; keepView(); }, function (h) { putColor(o, h); });
+    row.setAttribute('aria-label', COLORS[o]);
+    sw.ready = READY.map(function (c, n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'colb'; b.title = c[1]; b.style.background = c[0]; b.setAttribute('aria-label', COLORS[o] + ': ' + c[1]); b.setAttribute('data-col', c[0]);
+      b.onclick = function () { if (n) view[o] = c[0]; else delete view[o]; keepView(); };
+      row.appendChild(b); return b;
+    });
+    row.appendChild(sw); colorSw[o] = sw;
   });
   function applyOptions() {
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
@@ -188,6 +199,7 @@
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
     stripsEl.classList.toggle('nameup', option('names') === 'above' && !low());
+    stripsEl.classList.toggle('plain', option('nameCol') === 'off');      // the names
     stripsEl.classList.toggle('nopan', !shows('pan'));
     stripsEl.classList.toggle('nofader', !shows('fader'));
     foldBar.classList.toggle('nokbd', !shows('kbd'));
@@ -219,7 +231,7 @@
   function setFold(which, on) {                    // all of them, also those closed because their IN is off
     fold[which] = on; save('mixer.fold', fold);
     for (var k = 0; k < built.length; k++) if (on) delete openAnyway[k + which]; else openAnyway[k + which] = true;
-    paintFoldBar(); redraw();
+    if (which === 'scr') keepView(); else { paintFoldBar(); redraw(); }      // (without its screens a strip is laid out anew)
   }
   // INSERTS, one press after another: the slot boxes with the shown insert, every slot in a list, its bar alone
   if (!view.ins) view.ins = view.list ? 'list' : 'boxes';
@@ -299,7 +311,7 @@
   }
   // Options > Show: the icons as in the bar, and one each for the parts that have none there
   (function () {
-    var OWN = { scr: '<rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5"/><path d="M7 17h6"/>', eqg: '<path d="M3 3v14h14" opacity=".55"/><path d="M5 11c2.5 0 2.5-5 5-5s2.5 7 6.5 7"/>',
+    var OWN = { eqg: '<path d="M3 3v14h14" opacity=".55"/><path d="M5 11c2.5 0 2.5-5 5-5s2.5 7 6.5 7"/>',
       pan: '<circle cx="10" cy="11" r="6"/><path d="M10 11V5"/>', name: '<rect x="2.5" y="6" width="15" height="8" rx="1.5"/><path d="M6 10h8"/>' };
     panel.querySelectorAll('.sico button').forEach(function (b) {
       var w = b.getAttribute('data-show'), i = foldBar.querySelector('[data-foldall="' + w + '"] svg');
@@ -321,7 +333,7 @@
   var RESETS = {
     show: function () { if (shows('cs')) setShow('cs', false); var was = view.show; view.show = {}; ['legend', 'kbd'].forEach(function (w) { if (was[w] !== undefined) view.show[w] = was[w]; }); delete view.grOff; },
     look: function () {
-      ['texture', 'panels', 'lines', 'plate', 'meter', 'meterCol', 'fgraph', 'drawCol'].forEach(function (o) { delete view[o]; });
+      ['texture', 'panels', 'lines', 'plate', 'meter', 'meterCol', 'fgraph', 'drawCol', 'nameCol'].forEach(function (o) { delete view[o]; });
       if (Object.keys(kindSw).some(function (k) { return !kindSw[k].back.disabled; })) { var none = {}; Object.keys(KIND_BUILT).forEach(function (k) { none[k] = null; }); setKinds(none); }
       var acc = document.querySelector('#accentRow button'); if (acc) acc.click();
     },
@@ -336,7 +348,7 @@
       rest(); RESETS[t](); keepView();
     };
   });
-  var KEYED = ['rt', 'ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'cue', 'fader', 'wide'];
+  var KEYED = ['scr', 'rt', 'ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'cue', 'fader', 'wide'];
   var capturing = null;                           // which fold is waiting for a new key
   [foldBar, panel].forEach(function (el) {
     el.addEventListener('click', function (e) {
@@ -815,8 +827,8 @@
     var lamps = ['solo', 'cut', 'sel'].map(lamp).join(''), autos = ['read', 'write'].map(lamp).join('');
     var db = plain(m.vol[1]) || '-\u221e';
     var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
-    var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
-    var screen = !shows('scr') ? '' : '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
+    var plate = '<div class="tname" title="' + esc(m.name) + '"' + (option('nameCol') === 'off' ? '' : ' style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '"') + '>' + esc(m.name) + '</div>';
+    var screen = !screensOn() ? '' : '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
       (thin ? '' : '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>') +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
@@ -1517,8 +1529,12 @@
       lit[k] = on.indexOf(k) >= 0;
       sig += lit[k] ? '1' : '0';
     });
+    // CYCLE and CLICK in the color of their keys on the UF1 (yours, if you gave them one), light enough to see here
+    var keys = state && state.uf1 && state.uf1.online && state.uf1.keys || {}, KEY = { CYCLE: [129, 0, 255], CLICK: [255, 161, 0] };
+    for (var c in KEY) { if (lit[c] && Look.any(keys[c]) && Look.coloured(keys[c])) KEY[c] = keys[c]; sig += '|' + KEY[c]; }
     if (sig === tSig) return;
     tSig = sig;
+    for (c in KEY) tEl.querySelector('[data-t="' + c + '"]').style.setProperty('--lit', Look.seen(Look.hexOf(KEY[c]), 5));
     tClock.textContent = clock || '--:--:--';
     Array.prototype.forEach.call(tEl.querySelectorAll('[data-t]'), function (n) { n.classList.toggle('on', lit[n.getAttribute('data-t')]); });
   }

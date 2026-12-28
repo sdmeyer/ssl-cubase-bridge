@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.70.0: **The screens have an icon and a key** (**L**; Options > App changes it) that take them off the Mixer's strips and bring them
+  back, as Routing has. **Names in track colors** (Options > Look) switches the color off the names under the faders: they are then on
+  a plain plate that goes with the dark, gray or light fader area. **Meters, and graphs and clock, have three colors ready**: green, the
+  amber of a lit button and the yellow of the UF1's screen, beside the picker for any other. The transport's **click lights in the
+  color of its key on the UF1**, as cycle does, both in your colors if you changed them.
 - v0.69.0: **How the app starts has changed**: anything you have set yourself stays; what you never touched is the new way. In the Mixer
   the screens are at the bottom, over the pan and fader, with the names under them; the functions are on panels in muted colors, without
   lines; each filter has its own small graph; gain reduction is on the VU and the LEDs; the meters, graphs and clock are green; the key to

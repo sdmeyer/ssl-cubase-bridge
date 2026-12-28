@@ -217,7 +217,7 @@ SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strip
 the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
 
 - In a project with more than 48 channels, **Next channels ›** over the strips shows the next ones, **‹ First channels** the first again.
-- **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
+- **The icons in the menu bar**, from the left: Screens, Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
   Strip width. Light gray: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
 - **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
@@ -225,7 +225,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
   out of view can take a moment to show when you scroll to it.
 
-- **The UF8's screen**, over the pan and fader (or at the top; Options > Layout): name, track color, fader readout, level and, for SSL's
+- **The UF8's screen**, over the pan and fader (or at the top; Options > Layout), off and on with their icon in the menu bar or key **L**: name, track color, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
 - **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category color (dim
   when bypassed); the one shown in the strip has an outline in your accent color. Click a box to show that
@@ -340,13 +340,19 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
     colors (to start with) or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none (to start with).
   - **Fader area**: dark, gray or light.
+  - **Names in track colors**: off, the names under the faders are on a plain plate that goes with the fader area; the screens
+    show the tracks' colors anyway.
+
+    ![Names on a plain plate over the dark, gray and light fader area, with amber meters](images/mixer-names.png)
+
 
     ![The Mixer smooth without panels, with gray ones, and textured with muted and with full colors](images/mixer-looks.png)
 
-  - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any **color**, green to start with. The LED ladder's top stays yellow and red
+  - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any color: **green** (to start with), the **amber**
+    of a lit button, the **yellow** of the UF1's screen, or the last swatch for any other. The LED ladder's top stays yellow and red
     (orange and red over a yellow or an amber).
   - **Graphs**: **Filter graphs**, **two** (a small one by each knob, to start with), **one** over both filters, or none. **Graphs and clock**:
-    any color for the EQ and filter graphs and the transport's clock, green to start with (in the app only; the UF1's screen stays as it is).
+    the same four choices for the EQ and filter graphs and the transport's clock (in the app only; the UF1's screen stays as it is).
     The filters are drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
@@ -416,7 +422,7 @@ strip links to the Plugins page with that plug-in picked.
 
 **Transport** in the bar, after the page tabs: Cubase's time (bars and beats or timecode,
 whichever Cubase sends), with rewind, forward, stop, play, record, cycle and click lit as Cubase
-has them. It comes from Cubase's UF1 script, so it works without a UF1 too.
+has them, cycle and click in the colors of their keys on the UF1 (yours, if you changed them in Key Mapping). It comes from Cubase's UF1 script, so it works without a UF1 too.
 
 When you pick an insert on the UF8 (the SEND / PLUGIN slot keys, or by opening its window in
 Cubase), its track's strip on the Mixer page shows that insert too.

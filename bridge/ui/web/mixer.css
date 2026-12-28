@@ -13,7 +13,7 @@ body.mixer { overflow: hidden; }
 #mixTransport .tk.on { color: #e9eaec; }
 #mixTransport .tk[data-t="PLAY"].on { color: #46d36a; }
 #mixTransport .tk.rec.on { color: #ff4a3d; }
-#mixTransport .tk[data-t="CYCLE"].on { color: #a873ff; }   /* purple, as CYCLE on the UF1 */
+#mixTransport .tk[data-t="CYCLE"].on, #mixTransport .tk[data-t="CLICK"].on { color: var(--lit); }   /* as their keys on the UF1 (mixer.js) */
 /* the clock in the UF1's segment digits and its timecode yellow (the EQ curve's) */
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
   font-weight: 400; color: var(--draw); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px color-mix(in srgb, var(--draw) 35%, transparent); }
@@ -401,6 +401,13 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .nameup .grip::before { background: rgba(0,0,0,.55); }
 .foot { height: calc(var(--footH) - var(--noPan, 0px) + var(--plate, 0px)); }
 #strips.named { --plate: 24px; }
+/* the names without the tracks' colors: a label sunk into the fader area, dark or, on the light one, light; over the strip
+   (the screens at the bottom, the names on top) dark */
+#strips { --lab: linear-gradient(180deg, #17181b, #1f2125); --labink: #e6e8eb; --lablip: rgba(255,255,255,.1); }
+#strips.plate-gray { --lab: linear-gradient(180deg, #2b2e34, #353941); --labink: #f4f5f7; --lablip: rgba(255,255,255,.2); }
+#strips.plate-light { --lab: linear-gradient(180deg, #c3c7cd, #d3d6db); --labink: #131417; --lablip: rgba(255,255,255,.55); }
+.plain .foot .tname { background: var(--lab); color: var(--labink); border-color: rgba(0,0,0,.55); box-shadow: inset 0 2px 3px -1px rgba(0,0,0,.5), inset 0 -1px 0 var(--lablip); }
+.plain .strip > .tname { background: linear-gradient(180deg, #17181b, #1f2125); color: #e6e8eb; box-shadow: inset 0 2px 3px -1px #000, inset 0 -1px 0 rgba(255,255,255,.1); }
 
 /* v0.46: gain reduction in any mix of four places (Options). The VU alone is a flatter dial across the
    strip; the LEDs alone sit on the title lines of the knobs they measure; the meters by the fader and on
@@ -578,6 +585,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* the UF8's eight: one bar in the accent color over them */
 #strips { box-sizing: border-box; } #strips.lane { padding-top: 12px; }
 #u8bar { position: absolute; height: 9px; border-radius: 4px; background: var(--sel); pointer-events: none; } #u8bar[hidden] { display: none; }
+body.tight3 #bar .foldbar.icons { gap: 2px; } body.tight3 #bar .foldbar.icons > button { width: 31px; }      /* twelve of them in a narrow window */
 body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg { transform: none; }
 
 /* v0.65: parts set apart by light and depth instead of by color. A strip is a panel with a lit left and top edge in a darker

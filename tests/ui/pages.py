@@ -530,7 +530,7 @@ def test_the_routing_screen_and_the_sections():
         PAGE.set_viewport_size({"width": 2400, "height": 1300})
         go("mixer.html")
         wait("the sections", lambda: PAGE.evaluate(parts) == ["FILTERS > DYNAMICS > EQ"])
-        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 7 and PAGE.locator("#bar [data-foldall]:visible").count() == 11      # as they start: what is off the strips is faint
+        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 8 and PAGE.locator("#bar [data-foldall]:visible").count() == 12      # as they start: what is off the strips is faint
         u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         u.on_midi(sx(0x38, 0x51, 3, *T("0~cubase~0~1~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         mixer(rt=True, pre=True, cs=True)
@@ -1150,7 +1150,7 @@ def test_the_bars_buttons_are_one_height():
     PAGE.set_viewport_size({"width": 2400, "height": 900})
     mixer(pre=True, cs=True, rt=True)
     h = PAGE.evaluate("() => [...document.querySelectorAll('#foldBar > button, #optBtn, #barRun, #status')].filter(e => e.offsetWidth).map(e => e.offsetHeight)")
-    assert len(h) == 14 and set(h) == {34}, h
+    assert len(h) == 15 and set(h) == {34}, h
     assert PAGE.evaluate("() => Math.min(...[...document.querySelectorAll('#mixTransport .tk svg')].map(e => e.getBoundingClientRect().width))") >= 20
     # the routing screen: the track's two in outline, the plug-in's three filled, white on each
     u = build()["uf8"]
@@ -1256,8 +1256,9 @@ def test_graphs_and_clock_share_a_colour():
         go("mixer.html")                                           # chosen by its name, before v0.67
         wait("amber", lambda: set(PAGE.evaluate(look)) == {"rgb(243, 187, 128)"})
         open_options()
-        PAGE.click('[data-color="drawCol"] button')
-        wait("back", lambda: set(PAGE.evaluate(look)) == {"rgb(0, 249, 0)"} and not PAGE.locator('[data-color="drawCol"] button').is_visible())
+        for name, hx, want in (("amber", "#f3bb80", "rgb(243, 187, 128)"), ("the UF1's yellow", "#c8f03c", "rgb(200, 240, 60)"), ("green", "#00f900", "rgb(0, 249, 0)")):
+            PAGE.click('[data-color="drawCol"] [data-col="%s"]' % hx)      # the ready ones
+            wait(name, lambda: set(PAGE.evaluate(look)) == {want} and PAGE.locator('[data-color="drawCol"] .on').get_attribute("data-col") == hx)
     finally:
         world()
 
@@ -1552,13 +1553,13 @@ def test_the_mixer_as_it_starts():
     PAGE.set_viewport_size({"width": 1900, "height": 1100})
     go("mixer.html"); open_options()
     on = PAGE.evaluate("""() => { const o = {}; document.querySelectorAll('#optPanel [data-opt].on').forEach(b => { o[b.dataset.opt] = b.dataset.val; }); return o; }""")
-    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below"}, on      # (switches that are off: no lines, not the selected in full)
+    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
     off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
     assert off == ["pre", "cs", "cue", "legend"], off
     assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["vu", "leds"]
     assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol")] == ["#00f900", "#00f900"] and PAGE.input_value("#accentRow input") == "#929292"
     assert [PAGE.input_value('[data-kind="%s"] input' % k) for k in ("strip", "eq", "comp", "fx", "other")] == ["#3fc9d6", "#f2dc3a", "#6bdc86", "#ff7dbd", "#f2f2f2"]
-    assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button, .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from
+    assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button:not(.colb), .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from
     r = PAGE.evaluate("() => { const s = document.querySelector('.strip'), y = q => s.querySelector(q).getBoundingClientRect().top; return [y('.sec.ins') < y('.lcdwrap'), y('.lcdwrap') < y('.track'), y('.track') < y('.tname'), Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1]; }")
     assert all(r), r
 
@@ -1591,12 +1592,72 @@ def test_the_tabs_of_options():
     PAGE.click('[data-totab="show"]')
 
 
+def test_the_screens_have_a_key():
+    """L, or their icon: the screens off every strip and back, wherever they are, the strips still full"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1000})
+    full = "() => [...document.querySelectorAll('.strip')].every(s => Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1)"
+    mixer(); open_options()
+    for where in ("low", "top"):
+        PAGE.click('[data-opt="screens"][data-val="%s"]' % where)
+        for off in (lambda: PAGE.keyboard.press("l"), lambda: PAGE.click('#bar [data-foldall="scr"]')):
+            assert PAGE.locator(".strip .lcdwrap").count() == 8
+            off()
+            wait("gone", lambda: PAGE.locator(".strip .lcdwrap").count() == 0 and PAGE.evaluate(full) and PAGE.get_attribute('#bar [data-foldall="scr"]', "aria-pressed") == "false")
+            PAGE.keyboard.press("l")
+            wait("back", lambda: PAGE.locator(".strip .lcdwrap").count() == 8 and PAGE.evaluate(full))
+    assert PAGE.inner_text('[data-setkey="scr"]') == "L"
+
+
+def test_names_without_the_tracks_colors():
+    """Options > Look > Names in track colors, off: one look on every strip, readable on each fader area"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1000})
+    mixer(name=True); open_options()
+    look = "() => [...document.querySelectorAll('.tname')].map(e => { const s = getComputedStyle(e); return [s.backgroundImage, s.backgroundColor, s.color].join('|'); })"
+    assert len(set(PAGE.evaluate(look))) > 1
+    PAGE.click('[data-opt="nameCol"]')
+    seen = set()
+    hexes = lambda t: ["#%02x%02x%02x" % tuple(int(x) for x in m) for m in re.findall(r"rgb\((\d+), (\d+), (\d+)\)", t)]
+    for p in ("dark", "gray", "light"):
+        PAGE.click('[data-opt="plate"][data-val="%s"]' % p)
+        one = set(PAGE.evaluate(look))
+        assert len(one) == 1, (p, one)
+        c = hexes(one.copy().pop())
+        assert len(c) == 3 and all(PAGE.evaluate(RATIO, [c[2], g]) >= 7 for g in c[:2]), (p, c)
+        seen |= one
+    assert len(seen) == 3
+    PAGE.click('[data-opt="nameCol"]')
+    assert len(set(PAGE.evaluate(look))) > 1
+
+
+def test_cycle_and_click_in_their_keys_colors():
+    """the transport's cycle and click as the UF1's keys are: purple and amber, or the color its lamp has"""
+    css = "k => getComputedStyle(document.querySelector('#mixTransport [data-t=' + k + ']')).color"
+    PAGE.set_viewport_size({"width": 1900, "height": 1000})
+    was = dict(mirror.STATE["uf1"]["keys"]), mirror.STATE["uf1"].get("online")
+    try:
+        mirror.transport(clock=[0x06, 0x5B, 0x4F], lit=["CYCLE", "CLICK"])
+        go("mixer.html")
+        rgb = lambda k: [int(x) for x in re.findall(r"\d+", PAGE.evaluate(css, k))]
+        wait("both lit", lambda: PAGE.locator("#mixTransport .tk.on").count() == 2)
+        cy, cl = rgb("CYCLE"), rgb("CLICK")
+        assert cy[2] > cy[0] > cy[1] and cl[0] > cl[1] > cl[2] + 80, (cy, cl)
+        with mirror._lock:
+            mirror.STATE["uf1"]["online"] = True
+            mirror.STATE["uf1"]["keys"]["CLICK"] = [0, 200, 255]
+            mirror._bump()
+        wait("the key's own", lambda: rgb("CLICK") == [0, 200, 255])
+    finally:
+        with mirror._lock:
+            mirror.STATE["uf1"]["keys"].clear(); mirror.STATE["uf1"]["keys"].update(was[0]); mirror.STATE["uf1"]["online"] = was[1]
+        mirror.transport(clock=[], lit=[])
+
+
 def test_section_icons():
     """a section off the strips keeps its icon, faint; Cmd-click brings it and takes it away; all stay in a narrow bar"""
     PAGE.set_viewport_size({"width": 1240, "height": 900})
     mixer()
     at = lambda w: PAGE.locator('#bar [data-foldall="%s"]' % w)
-    assert PAGE.locator("#foldBar svg").count() == 11 and PAGE.locator("#bar #foldBar").count() == 1
+    assert PAGE.locator("#foldBar svg").count() == 12 and PAGE.locator("#bar #foldBar").count() == 1
     assert not PAGE.evaluate("() => { const b = document.getElementById('bar'); return b.scrollWidth > b.clientWidth + 1; }")
     was = PAGE.locator(".preb").count() > 0
     for want in (not was, was):
@@ -1826,7 +1887,7 @@ def test_mixer_options():
         PAGE.keyboard.press("g")
         assert PAGE.locator("#strips." + cls).count() == 1, cls
     open_options()
-    pick("meter", "seg"); PAGE.click('[data-color="meterCol"] button'); PAGE.click('[data-show="name"]'); pick("names", "above")
+    pick("meter", "seg"); PAGE.click('[data-color="meterCol"] [data-col="#c8f03c"]'); PAGE.click('[data-show="name"]'); pick("names", "above")
     up = state()
     assert up["below"] < 0 and up["name"] and up["fader"] == a["fader"], up
     pick("names", "below")

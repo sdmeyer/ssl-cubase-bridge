@@ -67,6 +67,12 @@ label.follow, .pfilters label, #about .achk { display: inline-flex; align-items:
 #bar .foldbar.icons > button.on, #bar .foldbar.icons > button.on:hover, #optBtn.on, #optBtn.on:hover { background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); color: #fff; }
 #bar .foldbar.icons > button:not(.on):not(.off) { background: var(--well); border-color: #3f4249; box-shadow: none; } #bar .foldbar.icons > button:not(.on):not(.off):hover { background: #2a2d32; }
 
+/* ---- a color: a few ready ones, then any other (every color until you have chosen one) */
+.cols { display: inline-flex; align-items: center; gap: 8px; }
+.obody .cols .colb, .cols .kswatch { width: 28px; min-width: 0; height: 20px; min-height: 0; padding: 0; border-radius: 5px; border: 1px solid rgba(0,0,0,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.cols .on { outline: 2px solid #c8ccd3; outline-offset: 2px; }
+.cols .kswatch.any { background: conic-gradient(from 90deg, #ff5b5b, #ffd84a, #5fe06a, #4ad7ff, #6a7bff, #ff6ad5, #ff5b5b) !important; }
+
 /* ---- tabs: one part of a panel or a page at a time */
 .tabbar, .pagebar .tabs, .ccprof { background: rgba(0,0,0,.2); }
 .tabbar { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line-soft); }
