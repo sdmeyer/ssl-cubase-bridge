@@ -1422,7 +1422,7 @@ def test_section_icons():
 
 
 def test_every_channel_of_the_mixconsole():
-    """32 channels: only those in the window are drawn, the selected one comes into view, the UF8's eight are marked; the map over them scrolls"""
+    """32 channels: only those in the window are drawn, the selected one comes into view, the UF8's eight are marked"""
     u = build()["uf8"]
     from services import mixer as M
     was = list(u.track_names)
@@ -1445,17 +1445,16 @@ def test_every_channel_of_the_mixconsole():
         d = PAGE.evaluate(drawn)
         assert d[0] == 0 and 9 <= len(d) <= 12, d
         wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
-        assert PAGE.evaluate("() => { const r = q => document.querySelector(q).getBoundingClientRect(), i = r('.chans i'), c = r('.chans'); return [Math.round((i.left - c.left) / c.width * 32), Math.round(i.width / c.width * 32)]; }") == [2, 8] and PAGE.evaluate("() => [...document.querySelectorAll('.strip.u8 .u8n')].map(e => e.textContent)") == list("12345678")[:PAGE.locator(".strip.u8").count()] and not PAGE.locator('[data-chan]:visible').count()
-        head = PAGE.evaluate("() => ['#chanMap', '#strips', '#mixer'].map(q => document.querySelector(q).getBoundingClientRect()).map(r => [r.top, r.bottom, r.left])")
-        assert head[0][1] <= head[1][0] + 1 and head[1][1] <= head[2][1] + 1, head
+        assert not PAGE.locator('[data-chan]:visible').count()
+        bar = PAGE.evaluate("""() => { const e = document.querySelector('.strip.u8'), c = getComputedStyle(e, '::before'), r = e.getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect();
+          return [c.height, c.backgroundColor, getComputedStyle(document.querySelector('#foldBar .on')).borderTopColor, r.top + parseFloat(c.top) >= m.top, document.querySelector('#strips').getBoundingClientRect().bottom <= m.bottom + 1]; }""")
+        assert bar[0] == "9px" and bar[1] == bar[2] and bar[3] and bar[4], bar        # the accent color, whole, over the strips
         select(25)                                   # further on: it comes into the window
         wait("in view", lambda: PAGE.evaluate("() => { const r = document.querySelector('.strip.sel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.querySelector('.strip.sel').children.length > 0; }"))
-        assert PAGE.evaluate("() => document.querySelector('#chanMap').getBoundingClientRect().left") == head[0][2]          # the map stays put
         u.track_names[:] = ["Track %d" % n for n in range(1, 9)]
         wait("the UF8 banked: its eight in view", lambda: PAGE.evaluate(left) < 5)
-        box = PAGE.locator(".chans").bounding_box()
-        PAGE.mouse.click(box["x"] + box["width"] - 4, box["y"] + 6)
-        wait("the end of the map", lambda: 31 in PAGE.evaluate(drawn) and PAGE.evaluate(left) > 1000)
+        PAGE.evaluate("() => { document.querySelector('#mixer').scrollLeft = 1e6; }")
+        wait("scrolled to the end", lambda: 31 in PAGE.evaluate(drawn) and PAGE.evaluate(left) > 1000)
         to_cubase.clear()
         PAGE.locator(".strip").nth(29).locator(".lcdwrap .lcd").click()
         wait("the UF8 there", lambda: asked(0x31) == [[8 + 29]])
@@ -1475,9 +1474,9 @@ def test_every_channel_of_the_mixconsole():
         PAGE.click('[data-chan="first"]')
         wait("back", lambda: asked(0x31) == [[127], [126]])
         PAGE.set_viewport_size({"width": 2560, "height": 1000})
-        for n in range(47, 11, -1):                  # fewer, and they all fit: no map
+        for n in range(47, 11, -1):                  # fewer: no way on
             u.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
-        wait("no map", lambda: PAGE.locator(".strip").count() == 12 and not PAGE.locator("#chanMap").is_visible())
+        wait("no way on", lambda: PAGE.locator(".strip").count() == 12 and not PAGE.locator("#chanMap").is_visible())
         for n in range(11, 3, -1):                   # spilled: four left
             u.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
         wait("four, and four empty places", lambda: PAGE.locator(".strip").count() == 8 and PAGE.locator(".strip.empty").count() == 4)

@@ -215,13 +215,11 @@ treat it.
 SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strips or 16 normal ones. Scroll sideways for
 the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
 
-- **The map** over the strips, when they don't all fit: a bar for all of the channels, gray where the window is, white for the UF8's eight. Click or
-  drag on it to go there. In a project with more than 48 channels, **›** at its end shows the next ones, **‹** the first again.
+- In a project with more than 48 channels, **Next channels ›** over the strips shows the next ones, **‹ First channels** the first again.
 - **The icons in the menu bar**, from the left: Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
   Strip width. Lit: open on the strips; plain: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
-- **The UF8's eight** have a white bar over them, on the strips and on the map, a lighter fader area, and the UF8 strip's
-  number, 1 to 8, beside the pan knob. When you bank the UF8 or select a track,
+- **The UF8's eight** have a bar in your accent color over them and a lighter fader area. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
   out of view can take a moment to show when you scroll to it.
@@ -262,8 +260,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
   to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
   others back. For that the bridge brings Cubase's MixConsole to the front for a moment (Cubase
-  gives its visibility undo to whichever of its windows is active), then the app you were in. macOS asks once to allow it:
-  **System Settings > Privacy & Security > Accessibility**. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
+  gives its visibility undo to whichever of its windows is active), then the app you were in. macOS has to allow it:
+  **System Settings > Privacy & Security > Accessibility** (macOS 27: **Device Control and Data Access**), **SSL Bridge**. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
   (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
   UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
   is open, so the bridge opens it if need be.

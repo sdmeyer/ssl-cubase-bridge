@@ -14,7 +14,7 @@ Cubase hides the track itself, and the UF8 is banked meanwhile: still spilled
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
    told: -
 back, and its undo does nothing
-   Cubase was asked: [yes], channelOrganizerUndo, ShowAll | told: 0 3  ; 0 0  | the UF8 starts at Hat
+   Cubase was asked: [yes], channelOrganizerUndo, ShowAll | told: 0 3  ; 0 4  ; 0 0  | the UF8 starts at Hat
 back, with the MixConsole in front
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
    Cubase was asked: [yes], channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
@@ -45,7 +45,7 @@ the same, and the bridge says nothing
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
    Cubase was asked: [no answer], channelOrganizerUndo, channelOrganizerRedo, Mixer, channelOrganizerUndo | told: 0 3  ; 0 0  | the UF8 starts at Hat
 with the MixConsole closed
-   Cubase was asked: ShowConnected, ShowConnected, [yes], Mixer, ShowConnected | told: 0 3  ; 0 1 Drums | the UF8 starts at Kick
+   Cubase was asked: ShowConnected, [yes], Mixer, ShowConnected | told: 0 3  ; 0 4  ; 0 1 Drums | the UF8 starts at Kick
    open now: true
 shown again in Cubase itself, by another view
    told: 0 0 
@@ -55,4 +55,4 @@ what the Project window shows is as it was
 a VCA -> |VCA
 another VCA in its place is told as one too -> |VCA
 Cubase never does it
-   Cubase was asked: ShowConnected, ShowConnected, [yes], ShowConnected, ShowConnected | told: 0 3  ; 0 2 Drums
+   Cubase was asked: ShowConnected, [yes], ShowConnected, ShowConnected | told: 0 3  ; 0 4  ; 0 4  ; 0 4  ; 0 2 Drums

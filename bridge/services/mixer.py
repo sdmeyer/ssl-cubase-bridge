@@ -132,9 +132,11 @@ def _copied(op, ok, text):
 
 def _spilled(what, track):
     """SysEx 5E: a track spilled (1), everything back (0), Cubase didn't do it (2), or the script needs the MixConsole
-    to be Cubase's active window (3): made so, then the script told (2F 124: it is, 123: can't be told)"""
+    to be Cubase's active window (3): made so, then the script told (2F 124: it is, 123: can't be told); 4: the focus away from it and back"""
     if what == 3:
         return cubase_window.in_thread(_front)
+    if what == 4:
+        return cubase_window.in_thread(cubase_window.refocus)
     cubase_window.in_thread(cubase_window.go_back)
     log("UF8: %s" % ("spilled '%s'" % track if what == 1 else "every channel is back" if what == 0 else "couldn't spill '%s'" % track if track else "couldn't bring every channel back"))
     if what == 2:

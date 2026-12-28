@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.64.0: **Spill and Show all take one click, and are quicker.** Cubase did it at the first click, but the banks its scripts see
+  stayed where they were until its window got a new focus, so the bridge waited, tried again and said it had failed. The
+  script now asks Cubase itself which channels it shows, sends nothing more once it has done it, and wakes the banks. The log
+  says how long it took. **The app is listed as SSL Bridge** where macOS asks what it may do, no longer as "bash": run
+  `./setup.sh` once, allow SSL Bridge under Privacy & Security and switch bash off. The bar over the Mixer's strips is gone; **the UF8's eight** have a
+  taller marker over them, in your accent color, and no numbers. The UF8's Cubase script changed: Reload Scripts.
 - v0.63.0: **Show all after a spill** works from the bridge's own window. Cubase gives its visibility undo to whichever of its
   windows is active, and opening the MixConsole by command doesn't make it that one while another app is in front, so the
   Project window got it. The bridge now makes the MixConsole the active window through macOS, checks that it is, and then

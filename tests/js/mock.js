@@ -13,7 +13,7 @@ function proxy(path){
       if(k==='makeCommandBinding') return (sv,c,n)=>{cmds.push(c+' / '+n); cmdOf.set(sv,c+' / '+n); return proxy('cmd')};
       if(k==='makeActionBinding') return (sv,a)=>{actOf.set(sv,String(a).split('.').pop()); return proxy('act')};
       if(k===Symbol.toPrimitive) return ()=>path; if(k in t) return t[k];
-      if(k==='makeDirectAccess') return ch=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return module.exports.daFor&&module.exports.daFor(channels.indexOf(ch))||DA };
+      if(k==='makeDirectAccess') return ch=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return module.exports.daFor&&module.exports.daFor(channels.indexOf(ch),String(ch))||DA };
       if(k==='makeMixerBankChannel') return ()=>{ const c=proxy(path+'.makeMixerBankChannel()'); channels.push(c); return c };
       return t[k]=proxy(path+'.'+String(k)); },
     set(t,k,v){ if(k==='mOnSysex') onSysex=v; else if(typeof v==='function' && /^mOn/.test(k)) handlers.push([path+'.'+k,v]); t[k]=v; return true; },

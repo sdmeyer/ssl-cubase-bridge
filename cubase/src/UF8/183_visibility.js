@@ -69,3 +69,35 @@ function nudge(activeDevice, what) {
         d.setParameterProcessValue(gMapping, id, REAL.write, d.getParameterProcessValue(gMapping, id, REAL.write))
     } catch (e) { oops('visibility.nudge', e) }
 }
+// Sometimes the banks don't move either (after an undo or Show All in the MixConsole, seen on a screen recording): then
+// nothing here differs and nothing is nudged. So a command that shows or hides channels asks Cubase itself which it shows
+// (null: this Cubase can't say), and wakes the banks until they follow.
+var consoleDa
+function shownChannels() {
+    if (!gMapping) return null
+    if (consoleDa === undefined) {
+        try { consoleDa = host.makeDirectAccess(host.mMixConsole) } catch (e) { consoleDa = null }
+        try { if (consoleDa && consoleDa.activate) consoleDa.activate(gMapping) } catch (e) { oops('visibility.console', e) }
+    }
+    if (!consoleDa) return null
+    var out = []
+    try {
+        var base = consoleDa.getBaseObjectID(gMapping), n = consoleDa.getNumberOfChildObjects(gMapping, base)
+        for (var k = 0; k < n; k++) {
+            var id = consoleDa.getChildObjectID(gMapping, base, k)
+            if (consoleDa.isMixerChannelVisible(gMapping, id)) out.push(id)
+        }
+    } catch (e) { return null }
+    return n > 0 ? out.join(' ') : null
+}
+function rewrite(d, tag) {
+    var id = d ? d.getBaseObjectID(gMapping) : 0
+    if (id > 0) d.setParameterProcessValue(gMapping, id, tag, d.getParameterProcessValue(gMapping, id, tag))
+}
+function wake(activeDevice, n) {                 // one way after the other, each leaving things as they are
+    lastOwnWrite = new Date().getTime()
+    try {
+        if (n % 4 === 3) { pressCommand(activeDevice, shiftRightVar); pressCommand(activeDevice, shiftLeftVar) }
+        else rewrite(n % 4 === 1 ? stripAccess(0) : ensureDirectAccess(), n % 4 === 2 ? REAL.select : REAL.write)
+    } catch (e) { return }                       // a channel without that one: the next way
+}

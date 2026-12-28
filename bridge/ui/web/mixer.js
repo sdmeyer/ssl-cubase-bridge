@@ -760,7 +760,7 @@
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
     return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('rt') && !fold.rt ? routeHtml(m, shownInsert(back)) : '') + insBox +
       (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
-      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<b class="u8n" title="The UF8\u2019s strip">' + (i - uf8From() + 1) + '</b><div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
+      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
@@ -848,7 +848,7 @@
   function headHeight() { stripsEl.style.setProperty('--headH', document.getElementById('mixHead').offsetHeight + 'px'); }
 
   // ---------------------------------------------------------------- the channels in the window
-  var mixEl = document.getElementById('mixer'), mapEl = document.getElementById('chanMap'), chans = mapEl.querySelector('.chans');
+  var mixEl = document.getElementById('mixer'), mapEl = document.getElementById('chanMap');
   var live = [], range = [0, 8], wasSel = -1, wasAt = -1, later = 0;      // live: the strips in view, now and drawn; range: from, how many
   function inView() {                              // one more at each side, so a scroll finds it drawn
     var l = mixEl.scrollLeft, r = l + mixEl.clientWidth, from = -1, to = -1;
@@ -869,17 +869,12 @@
     if (sel !== wasSel) { if (sel >= 0 && wasSel !== -1) bring(sel, sel); wasSel = sel < 0 ? -2 : sel; }
     if (at !== wasAt) { if (at >= 0 && wasAt !== -1) bring(at, Math.min(at + 7, mx.length - 1)); wasAt = at < 0 ? -2 : at; }
   }
-  // over the strips when they don't all fit: a gray bar for those in the window, a white one for the UF8's
+  // over the strips in a project with more channels than the page takes at once: on to the next ones, and back
   function paintMap(mx) {
-    var w = mixEl.scrollWidth, over = w > mixEl.clientWidth + 2 || channelsOn > 0, at = uf8From();
+    var more = mx.length >= 48, over = more || channelsOn > 0, lane = uf8From() >= 0;
     if (mapEl.hidden === over) { mapEl.hidden = !over; headHeight(); fitZones(); }
-    if (!over) return;
-    var f = chans.firstElementChild, u = chans.lastElementChild, a = built[at], z = built[Math.min(at + 7, mx.length - 1)], pct = function (x) { return (x / w * 100).toFixed(2) + '%'; };
-    f.style.left = pct(mixEl.scrollLeft); f.style.width = pct(Math.min(w, mixEl.clientWidth));
-    u.hidden = !(at >= 0 && a && z);
-    if (!u.hidden) { u.style.left = pct(a.offsetLeft); u.style.width = pct(z.offsetLeft + z.offsetWidth - a.offsetLeft); }
-    mapEl.querySelector('[data-chan="next"]').hidden = mx.length < 48; mapEl.querySelector('[data-chan="first"]').hidden = !channelsOn;
-    chans.setAttribute('aria-valuetext', (mx[range[0]] || {}).name + ' to ' + (mx[Math.min(mx.length, range[0] + range[1]) - 1] || {}).name);
+    if (stripsEl.classList.contains('lane') !== lane) { stripsEl.classList.toggle('lane', lane); fitZones(); }      // room for the UF8's bar
+    mapEl.querySelector('[data-chan="next"]').hidden = !more; mapEl.querySelector('[data-chan="first"]').hidden = !channelsOn;
   }
   var channelsOn = 0;                              // steps of 48 on from the first channel
   mapEl.addEventListener('click', function (e) {
@@ -888,17 +883,6 @@
     channelsOn = b.getAttribute('data-chan') === 'next' ? channelsOn + 1 : 0;
     mixEl.scrollLeft = 0;
     post('channels', { next: channelsOn > 0 });
-  });
-  function mapTo(e) { var r = chans.getBoundingClientRect(); mixEl.scrollLeft = (e.clientX - r.left) / r.width * mixEl.scrollWidth - mixEl.clientWidth / 2; }
-  chans.addEventListener('pointerdown', function (e) {
-    e.preventDefault(); mapTo(e);
-    try { chans.setPointerCapture(e.pointerId); } catch (x) { }
-    function up() { chans.removeEventListener('pointermove', mapTo); chans.removeEventListener('pointerup', up); chans.removeEventListener('pointercancel', up); }
-    chans.addEventListener('pointermove', mapTo); chans.addEventListener('pointerup', up); chans.addEventListener('pointercancel', up);
-  });
-  chans.addEventListener('keydown', function (e) {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault(); mixEl.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * (built[0] ? built[0].offsetWidth + 3 : 150);
   });
   mixEl.addEventListener('scroll', function () { if (!later) later = requestAnimationFrame(function () { later = 0; render(); }); });
   function tellView() {                            // the script reads the channels in view first

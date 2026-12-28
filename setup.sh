@@ -74,7 +74,16 @@ case "$(pwd)/" in
     echo ;;
 esac
 APP="$HOME/Applications/SSL Bridge.app"
-VER=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' bridge/ssl_bridge.py)
+# The app's own program is a small real one (assets/launcher.c), so that macOS lists the app by its name where you allow
+# what it does (Privacy & Security); a script there is listed as "bash". What it was built from is kept in the app: when
+# that hasn't changed the app is left as it is, since macOS forgets what you allowed when an app is built again.
+build_app() {
+BUILT="$( (cat assets/launcher.c; sed -n '/^build_app() {/,/^}$/p' setup.sh) | shasum | cut -d' ' -f1) $(pwd)"
+if [ "$(cat "$APP/Contents/Resources/built.txt" 2>/dev/null)" = "$BUILT" ]; then
+  echo "The app is up to date: $APP"
+  return
+fi
+rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp assets/SSLBridge.icns "$APP/Contents/Resources/SSLBridge.icns" 2>/dev/null || true   # tools/make_icon.py
 cat > "$APP/Contents/Info.plist" <<PL
@@ -91,12 +100,13 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
-  <key>CFBundleShortVersionString</key><string>$VER</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PL
-cat > "$APP/Contents/MacOS/SSL Bridge" <<'SH'
+SCRIPT="$APP/Contents/Resources/start.sh"
+cat > "$SCRIPT" <<'SH'
 #!/bin/bash
 # SSL Bridge app launcher: runs bridge/app.py; on failure shows why (and logs it).
 HERE="__HERE__"
@@ -128,11 +138,22 @@ Full log: $LOG\""
 fi
 exit $rc
 SH
-sed -i '' "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge" 2>/dev/null || sed -i "s|__HERE__|$(pwd)|" "$APP/Contents/MacOS/SSL Bridge"
-chmod +x "$APP/Contents/MacOS/SSL Bridge"
+sed -i '' "s|__HERE__|$(pwd)|" "$SCRIPT" 2>/dev/null || sed -i "s|__HERE__|$(pwd)|" "$SCRIPT"
+chmod +x "$SCRIPT"
+echo "$BUILT" > "$APP/Contents/Resources/built.txt"
+if cc -O2 -o "$APP/Contents/MacOS/SSL Bridge" assets/launcher.c 2>/dev/null; then
+  codesign --force --sign - --identifier com.community.ssl-bridge-app "$APP" 2>/dev/null || echo "NOTE: the app could not be signed; macOS may ask again for what you allow it."
+  echo "NOTE: the app is new to macOS. If you had allowed it (System Settings > Privacy & Security), remove the old entry with"
+  echo "      the minus button and allow \"SSL Bridge\" again; a \"bash\" you allowed for it can be switched off."
+else
+  echo "NOTE: no C compiler (xcode-select --install): macOS will list the app as \"bash\"."
+  cp "$SCRIPT" "$APP/Contents/MacOS/SSL Bridge"
+fi
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
 touch "$APP"                         # Finder and the Dock pick up a new icon
 echo "App installed: $APP (open it from Finder > Applications or Spotlight: SSL Bridge)"
+}
+build_app
 if ! ./.venv/bin/python -c "import webview" 2>/dev/null; then
   echo "Note: pywebview isn't importable, so the app will open its mirror in your browser."
 fi

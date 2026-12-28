@@ -91,8 +91,12 @@ Assistant.
 
 **FOCUS, timeline scrolling or a keyboard shortcut does nothing**
 They send mouse-wheel and key events, which macOS allows only with Accessibility permission.
-Open **System Settings > Privacy & Security > Accessibility** and turn on the program that runs
-the bridge (SSL Bridge, or Terminal / Python if you run `./run.sh`). macOS asks the first time;
+Open **System Settings > Privacy & Security > Accessibility** (macOS 27: **Device Control and Data
+Access**) and turn on the program that runs the bridge: **SSL Bridge**, or Terminal / Python if you
+run `./run.sh` or the background agent. Not in the list: **+**, then `~/Applications/SSL Bridge.app`.
+On but not working (after `./setup.sh` built the app again): remove it with **-** and add it again, then
+quit and reopen the app. Before v0.64 the app was listed as **bash**: switch that off, since it allows
+every bash script, and run `./setup.sh` once. macOS asks the first time;
 if you said no, turn it on there.
 
 **"Show all" after a spill doesn't bring the channels back**

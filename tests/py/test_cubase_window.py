@@ -49,8 +49,10 @@ def test_behind_closed_and_back():
     m.now = 99                                                     # you went elsewhere meanwhile: left alone
     W.go_back(m)
     assert m.now == 99
-    m = FakeMac(["MixConsole - Song"], at=CUBASE)                  # Cubase was in front: it stays there
-    assert _try(m)[0]
+    m = FakeMac(["MixConsole - Song", "Project - Song"], at=CUBASE)      # there already: nothing to do
+    assert _try(m) == (True, "") and m.did == []
+    W.refocus(m)
+    assert m.did == ["raise Project - Song", "raise MixConsole - Song"] and m.held == 0
     W.go_back(m)
     assert m.now == CUBASE
 

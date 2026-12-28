@@ -19,7 +19,8 @@ import time
 
 from core.common import log
 
-ALLOW = "Allow the SSL Bridge in System Settings > Privacy & Security > Accessibility, so it can bring the MixConsole to the front"
+ALLOW = ("Allow SSL Bridge in System Settings > Privacy & Security > Accessibility (macOS 27: Device Control and Data Access), "
+         "so it can bring the MixConsole to the front")
 UTF8 = 0x08000100
 _busy = threading.Lock()
 _back_to = None                 # the app that was in front: its process number
@@ -171,7 +172,10 @@ def mixconsole_front(open_it, mac=None):
     if not pid:
         log("MixConsole to the front: no Cubase found")
         return False, ""
+    began = time.monotonic()
     was = m.front()
+    if was == pid and m.trusted() and is_mix(m.focused(pid)):
+        return True, ""
     if was != pid:
         _back_to = was
     if not m.trusted():
@@ -209,11 +213,29 @@ def mixconsole_front(open_it, mac=None):
         if ok:
             break
     m.let_go([w])
-    log("MixConsole to the front: Cubase %s, the window %s, focus %s" % (
-        "in front" if here else "NOT in front", "was open" if had else "opened", "on it" if ok else "on %r" % m.focused(pid)))
+    log("MixConsole to the front: Cubase %s, the window %s, focus %s, %d ms" % (
+        "in front" if here else "NOT in front", "was open" if had else "opened", "on it" if ok else "on %r" % m.focused(pid), (time.monotonic() - began) * 1000))
     if ok:
-        time.sleep(0.25)                         # Cubase takes notice in its own time
+        time.sleep(0.15)                         # Cubase takes notice in its own time
     return bool(ok and here), ""
+
+
+def refocus(mac=None):
+    """The focus to another of Cubase's windows and back to the MixConsole: a new focus makes Cubase tell the scripts of
+    channels shown and hidden that it kept to itself."""
+    m = mac or _mac
+    pid = m.cubase() if m and m.trusted() else None
+    if not pid:
+        return
+    ws = m.windows(pid)
+    mix, other = [w for w in ws if is_mix(w[1])], [w for w in ws if w[1] and not is_mix(w[1])]
+    if mix and other:
+        m.raise_(other[0][0])
+        _until(lambda: not is_mix(m.focused(pid)), 0.5)
+        m.raise_(mix[0][0])
+        _until(lambda: is_mix(m.focused(pid)), 0.5)
+    m.let_go(ws)
+    log("MixConsole: focus away and back%s" % ("" if mix and other else ": no other window for it"))
 
 
 def go_back(mac=None):

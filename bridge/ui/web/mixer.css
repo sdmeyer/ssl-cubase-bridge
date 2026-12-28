@@ -549,13 +549,9 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* v0.61: every channel of the MixConsole. What's over the strips stays put as they scroll sideways */
 #mixer { scrollbar-width: none; overscroll-behavior-x: contain; } #mixer::-webkit-scrollbar { display: none; }
 #mixHead { position: sticky; left: 0; width: 100%; box-sizing: border-box; }
-#chanMap { display: flex; gap: 6px; align-items: center; height: 18px; box-sizing: border-box; padding: 1px 3px 4px; } #chanMap[hidden] { display: none; }
-#chanMap button { flex: none; width: 24px; height: 14px; min-height: 0; padding: 0; line-height: 1; } #chanMap button[hidden] { display: none; }
-.chans { position: relative; flex: 1; height: 10px; border-radius: 5px; background: #17181a; cursor: pointer; touch-action: none; }
-/* where the window is: gray; the UF8's eight: white */
-.chans b, .chans i { position: absolute; pointer-events: none; } .chans b { top: 0; bottom: 0; border-radius: 5px; background: #6a6e77; }
-.chans i { top: 3px; bottom: 3px; border-radius: 2px; background: #f2f3f5; } .chans i[hidden] { display: none; }
-.strip { position: relative; } .strip.u8::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 2px; background: #e9eaec; pointer-events: none; }
+#chanMap { display: flex; gap: 6px; justify-content: flex-end; align-items: center; height: 27px; box-sizing: border-box; padding: 0 0 3px; } #chanMap[hidden] { display: none; }
+#chanMap button { min-height: 0; height: 24px; padding: 0 10px; font-size: 12px; } #chanMap button[hidden] { display: none; }
+.strip { position: relative; }
 .strip:not(.u8):not(.empty) > .lcdwrap .lcd { cursor: pointer; }
 /* the buttons on an insert: in place of its name, not beside it */
 .slot.on:not(.none):hover .nm, .slot.on:not(.none):focus-within .nm, .li:not(.none):hover .nm { display: none; } .slot.on:hover .dot { margin-right: auto; } .slot.on:focus-within .dot { margin-right: auto; }
@@ -580,9 +576,9 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 #bar:not(.nokbd) .foldbar.icons > button:not(.off) svg { transform: translate(-2px, -2px); }
 #tip { position: fixed; z-index: 60; max-width: 300px; padding: 7px 10px 8px; border-radius: 7px; background: #111214; border: 1px solid #55585f; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; font-size: 12px; line-height: 16px; color: #c3c6cc; }
 #tip[hidden] { display: none; } #tip b { display: block; color: #fff; font-size: 13px; white-space: pre; } #tip span, #tip i { display: block; font-style: normal; } #tip span:empty, #tip i:empty { display: none; } #tip i { color: #9da1a9; }
-/* the UF8's eight: one white bar over them, their fader area lighter, and by the pan the UF8's own strip number */
-.strip.u8::before { height: 5px; background: #f2f3f5; right: -3px; } .strip.u8 { overflow: visible; } .strip.u8.u8z::before { right: 0; }
+/* the UF8's eight: one bar in the accent color over them, their fader area lighter */
+#strips { box-sizing: border-box; } #strips.lane { padding-top: 12px; }
+.strip.u8 { overflow: visible; clip-path: inset(-12px -6px 0 -1px); } .strip.u8::before { content: ""; position: absolute; top: -12px; left: -1px; right: -5px; height: 9px; background: var(--sel); pointer-events: none; }
+.strip:not(.u8) + .strip.u8::before, .strip.u8:first-child::before { border-radius: 4px 0 0 4px; } .strip.u8.u8z::before { right: -1px; border-radius: 0 4px 4px 0; }
 .strip.u8 > .foot { background: #2a2c31; } .strip.u8 .panrow { border-color: #44474d; }
-.u8n { position: absolute; left: 5px; top: 8px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 3px; border-radius: 3px; background: #f2f3f5; color: #17181a; font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; display: none; }
-.strip.u8 .u8n { display: block; } .nopan .u8n { top: 3px; }
 body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg { transform: none; }
