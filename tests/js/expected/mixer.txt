@@ -1,46 +1,52 @@
-value handlers wired: 688
-volume of strip 1 -> sx 50 0 0 @ 0
-    sx 50 0 0 @ 0 - 6 . 0
+value handlers wired: 432
+volume of channel 1, page closed -> -
 poll, mixer closed -> -
 mixer on, PLUGIN mode -> sx 55 0 1
+its volume and name now -> sx 5f 8 0 0 0 1 V o c a l, sx 50 8 0 @ 0 - 6 . 0, sx 60 8 4 |
 mixer on ->
-    sx 51 0 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
-    sx 52 0 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
-    sx 54 0 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
-    sx 53 0 0
-    sx 53 0 1
-    sx 53 0 2
-    sx 53 0 3
-    sx 53 0 4
-    sx 53 0 5
-    sx 53 0 6
-    sx 53 0 7
-    sx 51 1 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
-    sx 52 1 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
-    sx 54 1 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
-    sx 53 1 0
-    sx 53 1 1
-    sx 53 1 2
-    sx 53 1 3
-    sx 53 1 4
-    sx 53 1 5
-    sx 53 1 6
-    sx 53 1 7
+    sx 53 8 0 H a l l
+    sx 53 8 1 P l a t e
+    sx 53 8 2
+    sx 53 8 3
+    sx 53 8 4
+    sx 53 8 5
+    sx 53 8 6
+    sx 53 8 7
+    sx 51 8 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
+    sx 52 8 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
+    sx 54 8 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
+    sx 53 9 0 H a l l
+    sx 53 9 1 P l a t e
+    sx 53 9 2
+    sx 53 9 3
+    sx 53 9 4
+    sx 53 9 5
+    sx 53 9 6
+    sx 53 9 7
+    sx 51 9 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 1 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
+    sx 52 9 1 0 ~ 0 ~ 1 0 0 . 0 ~ L o w   P a s s   F i l t e r | 1 ~ 0 ~ 0 . 0 ~ H i g h   P a s s   F i l t e r | 2 ~ 5 0 0 ~ 5 0 . 0 ~ H F   G a i n | 3 ~ 5 0 0 ~ 5 0 . 0 ~ H F   F r e q | 4 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   G a i n | 5 ~ 5 0 7 ~ 5 0 . 7 ~ H M F   F r e q | 6 ~ 5 0 0 ~ 5 0 . 0 ~ H M F   Q | 7 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   G a i n | 8 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   F r e q u e n c y | 9 ~ 5 0 0 ~ 5 0 . 0 ~ L M F   Q | 1 0 ~ 5 0 5 ~ 5 0 . 5 ~ L F   F r e q u e n c y | 1 1 ~ 5 0 0 ~ 5 0 . 0 ~ L F   G a i n | 1 2 ~ 5 0 0 ~ 5 0 . 0 ~ I n p u t   T r i m | 2 2 ~ 7 7 8 ~ 7 7 . 8 ~ F a d e r   L e v e l | 2 3 ~ 0 ~ 0 . 0 ~ G a t e   R e l e a s e | 2 4 ~ 6 3 ~ 6 . 3 ~ G a t e   H o l d | 2 5 ~ 0 ~ 1 0 0 . 0 ~ G a t e   T h r e s h o l d | 2 6 ~ 0 ~ 0 . 0 ~ G a t e   R a n g e | 2 7 ~ 0 ~ 0 . 0 ~ C o m p r e s s o r   R e l e a s e | 2 8 ~ 0 ~ 1 0 0 . 0 ~ C o m p r e s s o r   T h r e s h o l d | 2 9 ~ 4 2 2 ~ 4 2 . 2 ~ C o m p r e s s o r   R a t i o | b 8 ~ 0 | b 9 ~ 0 | b 1 0 ~ 0 | b 1 1 ~ 0 | b 2 0 ~ 0 | b 2 1 ~ 0 | b 2 2 ~ 0 | b 2 3 ~ 0 | b 2 4 ~ 0 | b 2 6 ~ 0
+    sx 54 9 1 4 2 $ I @ 0 1 18 1 2 19 \ 7f 7f 1 18 0 2 19 H 7f 7f t ~ 0 2 19 d 7f 7f t ~ 2 2 19 H 7f 7f 1 18
 strip 1 shows slot 2 ->
-    sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t i o | 1 5 ~ 0 ~ 0 . 0 ~ S i d e c h a i n   H P F | 1 6 ~ 6 6 7 ~ 6 6 . 7 ~ A t t a c k | 1 7 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ R e l e a s e | 1 8 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ T h r e s h o l d | 1 9 ~ 2 5 0 ~ 2 5 . 0 ~ M a k e u p   G a i n | 2 0 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ D r y / W e t   M i x
-    sx 54 0 0
-UF8 opens slot 2 -> strip 1 shows sx 52 0 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t 
+    sx 52 8 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t i o | 1 5 ~ 0 ~ 0 . 0 ~ S i d e c h a i n   H P F | 1 6 ~ 6 6 7 ~ 6 6 . 7 ~ A t t a c k | 1 7 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ R e l e a s e | 1 8 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ T h r e s h o l d | 1 9 ~ 2 5 0 ~ 2 5 . 0 ~ M a k e u p   G a i n | 2 0 ~ 1 0 0 0 ~ 1 0 0 . 0 ~ D r y / W e t   M i x
+    sx 54 8 0
+UF8 opens slot 2 -> strip 1 shows sx 52 8 2 1 4 ~ 1 6 7 ~ 1 6 . 7 ~ R a t 
 turn Thresh +4 -> SSL Native Bus Compressor 2 Threshold 1 | -
 bypass slot 2 -> 2 Bypass 1
-strip 1 shows Cubase Channel -> sx 52 0 0 0 ~ 0 ~ ~ H i g h   C u t | 1 ~ 0 ~ ~ L o w   C u 
+strip 1 shows Cubase Channel -> sx 52 8 0 0 ~ 0 ~ ~ H i g h   C u t | 1 ~ 0 ~ ~ L o w   C u 
 Cubase Channel: Pre Gain +4, polarity -> 0.02 1
-no slot asked for: the first plug-in -> sx 52 0 2 1 
-another track on strip 1 -> sx 52 0 1 0 
-Vocal back on strip 1 -> sx 52 0 2 1 
-strip before the inserts -> sx 51 0 0 ~ c u b a s e ~ 0 ~ 2 ~ C u b a s e   C h a n n e 
+no slot asked for: the first plug-in -> sx 52 8 2 1 
+another track on strip 1 -> sx 52 8 1 0 
+Vocal back on strip 1 -> sx 52 8 2 1 
+strip before the inserts -> sx 51 8 0 ~ c u b a s e ~ 0 ~ 2 ~ C u b a s e   C h a n n e 
 solo on, cut off, field 60 ignored -> 1 0
-send 1 on, send 2 after the fader -> 1 0 | Cubase says send 1 on, send 2 before it, CUT -> sx 50 0 d 7f 7f, sx 50 0 16 7f 7f
-read on, write off, cue 2 up, cue 1 on and before the fader -> 1 0 0.5 1 1 | Cubase says -> sx 50 0 1d 7f 7f, sx 50 0 # 7f 7f, sx 50 0 1f 0 0 - 3 . 0
-feed told again, nothing changed -> sx 51 1 0 ~ c u b a s e ~ 0 ~ 1 ~ C u b a s e   C h a n n e l ~ | 1 ~ s t r i p ~ 1 ~ 1 ~ S S L   N a t i v e   C h a n n e l   S t r i p   2 ~ C I D S S L N a t i v e C h a n n e l S t r i p 2 | 2 ~ c o m p ~ 0 ~ 1 ~ S S L   N a t i v e   B u s   C o m p r e s s o r   2 ~ C I D S S L N a t i v e B u s C o m p r e s s o r 2
-fresh (bridge restarted) -> 94 messages
+send 1 level and on, send 2 before the fader -> 1- Hall Level 0.5, 1- Hall On 1, 2- Plate Pre 1 | told -> sx 50 9 2 @ 0 5 0 . 0, sx 50 8 2 @ 0 5 0 . 0, sx 50 8 d 7f 7f, sx 50 8 16 7f 7f
+send 1 turned in Cubase -> sx 50 8 2   0 2 5 . 0, sx 50 9 2   0 2 5 . 0, sx 50 9 d 7f 7f, sx 50 9 16 7f 7f
+read on, write off -> 1 0 | Cubase says read, CUT, SEL -> sx 50 8 1d 7f 7f, sx 50 8 a 7f 7f
+channel 21 -> sx 5f 1c 0 0 0 1 C h a n n e l   2 1
+hidden -> sx 5f 1c 7f 0 0 0
+there again, no new title said -> sx 5f 1c 7f 0 0 1 C h a n n e l   2 1
+levels -> 21 channels, the last r
+first read with channel 21 in view -> sx 51 1c
+feed told again, nothing changed -> -
+fresh (bridge restarted) -> 55 messages
 mixer off, poll -> -

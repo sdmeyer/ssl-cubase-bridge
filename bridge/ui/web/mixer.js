@@ -1,5 +1,6 @@
 // Mixer view: the eight tracks on the UF8, read from the bridge (127.0.0.1:8760/events,
-// STATE.mixer from services/mixer.py, SOLO / CUT / SEL lamps from STATE.uf8).
+// STATE.mixer from services/mixer.py). Every channel of the MixConsole has a strip; only those in the window are
+// drawn and kept up to date (inView), the others keep their place. The UF8's eight have a line over them.
 // Each strip: its UF8 screen; its eight insert slots as small boxes in the plug-ins' category
 // colours (the shown one outlined) and a row for the shown insert (your name for the plug-in,
 // on / bypass); then the shown insert's controls on the
@@ -186,7 +187,7 @@
   function redraw() { sig = []; render(); }
   function setFold(which, on) {                    // all of them, also those closed because their IN is off
     fold[which] = on; save('mixer.fold', fold);
-    for (var k = 0; k < 8; k++) if (on) delete openAnyway[k + which]; else openAnyway[k + which] = true;
+    for (var k = 0; k < built.length; k++) if (on) delete openAnyway[k + which]; else openAnyway[k + which] = true;
     paintFoldBar(); redraw();
   }
   // INSERTS, one press after another: the slot boxes with the shown insert, every slot in a list, its bar alone
@@ -514,7 +515,7 @@
       d += 'M2 12H' + (W - 2); out += routeBox(x0, y, L[0][1], L[0][0], L[0][2]) + routeBox(x1, y, L[1][1], L[1][0], L[1][2]);
       say = c.before ? 'Cubase CS, then the inserts' : 'Inserts, then Cubase CS';
     }
-    if (!o) out += '<text class="none" x="' + mid + '" y="44">NO ROUTING</text>';
+    if (!o) out += '<text class="none" x="' + mid + '" y="38">NO ROUTING</text>';
     else {
       var X = thin ? [14, 40, 66] : [25, 68, 111], bw = thin ? 22 : 30, N = { F: ['FILT', 'flt', 'filters'], E: ['EQ', 'eq', 'EQ'], D: ['DYN', 'dyn', 'dynamics'] }, at = o.indexOf('D'), said = [];
       d += 'M2 34H' + (W - 2);
@@ -534,10 +535,11 @@
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
     if (thin) return thinZone(m, i, ins);
-    if (!ins) return '<div class="znote">' + (shows('ins') ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
-    if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
+    if (!ins && !isVca(m)) return '<div class="znote">' + (shows('ins') ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
+    if (!ins) ins = { kind: 'strip' };             // a VCA: every place, with nothing in it
+    else if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
-    if (!mapped) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
+    if (!mapped && !isVca(m)) return head + '<div class="nomap"><b>No UC1 map for this plug-in yet</b><p>Map it to the UC1 once, and its controls take those places here and on the UF8.</p><a class="btnlink" href="mapping.html#plugins' + (ins.cid ? '/' + esc(ins.cid) : '') + '">Map on the Plugins page</a></div>';
     var named = ins.kind === 'fx' || ins.kind === 'other', out = head;
     var isBc = m.controls['14'] || m.controls['18'] || m.controls['16'];
     var DYN = isBc ? BC_DYN : CS_DYN;
@@ -582,6 +584,7 @@
   // mixes. f: the script's fields for the first one's level, on and pre-fader
   var SENDS = { snd: { list: 'sends', title: 'SENDS', one: 'Send', none: 'No sends', f: [2, 13, 21] }, cue: { list: 'cues', title: 'CUES', one: 'Cue', none: 'No cue mixes', f: [31, 35, 39] } };
   function sendAt(m, f) { var w = f >= 31 ? SENDS.cue : SENDS.snd; return m[w.list][f - w.f[0]]; }      // by its level's field
+  var NO_SEND = '<div class="cell no" aria-hidden="true"><div class="hole"></div></div>';
   function sendsHtml(m, w) {
     var S = SENDS[w], fd = !!fold[w], out = '', n = 0;
     (m[S.list] || []).forEach(function (sd, k) {
@@ -595,7 +598,7 @@
         '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-flip="' + (S.f[2] + k) + '" aria-pressed="' + pre + '" aria-label="' + one + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
         '<div class="l" title="' + one + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' + (vu[1] && /\d/.test(vu[0]) ? '<small class="u' + (vu[1] === 'dB' ? ' db' : '') + '">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
     });
-    return '<div class="sec sends' + (w === 'cue' ? ' cues' : '') + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead(w, S.title, '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">' + (thin ? 'None' : S.none) + '</div>') + '</div></div></div>';
+    return '<div class="sec sends' + (w === 'cue' ? ' cues' : '') + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead(w, S.title, '', fd) + '<div class="brows"><div class="ritems two">' + (out || (isVca(m) ? NO_SEND + NO_SEND : '<div class="znote">' + (thin ? 'None' : S.none) + '</div>')) + '</div></div></div>';
   }
   // on a narrow strip: a small knob and its level; where it goes is in its tip, dimmed is off
   function thinSend(sd, S, k) {
@@ -671,14 +674,16 @@
     return '<button type="button" class="byp' + (it.on ? '' : ' off') + '" data-bypass="' + it.slot + '" aria-label="' + (it.on ? 'Bypass' : 'Turn on') + ' ' + esc(nameOf(it)) + '" title="' + (it.on ? 'On: click to bypass' : 'Bypassed: click to turn on') + '">' +
       POWER + '</button>';
   }
-  // a VCA has no inserts: in their place, the button that shows only what is on it
+  // a VCA has a fader, CUT, SOLO, SEL and automation, no more: its other places are drawn faint and dashed (.vca in
+  // mixer.css), and in place of its inserts is the button that shows only what is on it
+  function isVca(m) { return m.type === 'VCA'; }
   function spillBtn(m) {
     var on = state.mixer.spill === m.name;
     return '<button type="button" class="spl' + (on ? ' on' : '') + '" data-spill aria-pressed="' + on + '" title="' + (on ? 'Every channel again' : 'Only this VCA and its tracks, on the UF8 too') + '">' + (on ? 'Show all' : 'Spill') + '</button>';
   }
   function slotsHtml(m, rows) {
     if (view.ins === 'off') return '';
-    if (m.type === 'VCA') return spillBtn(m);
+    if (isVca(m)) return (thin || view.ins === 'list' ? '' : '<div class="boxes na" aria-hidden="true">' + new Array(9).join('<span class="box empty"></span>') + '</div>') + spillBtn(m);
     if (view.ins === 'list') return listHtml(m, rows);
     var by = {}, ins = shownInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
@@ -717,7 +722,7 @@
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
       (grOn('screen') && !thin ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
-      '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
+      '<div class="low"><div><span>Pan</span><span>' + (isVca(m) ? '' : esc(pan)) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
     var open = csOpen(m), cs = open || shows('cs'), back = m;
     if (open) { var pb = plugBehind(m); back = Object.create(m); back.shown = pb ? pb.slot : 127; }
     var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
@@ -725,7 +730,7 @@
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
     return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('rt') && !fold.rt ? routeHtml(m, shownInsert(back)) : '') + insBox +
       (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
-      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
+      (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
@@ -807,11 +812,78 @@
     if (t === spilled) return;
     spilled = t; spillEl.hidden = !t;
     spillEl.querySelector('span').innerHTML = t ? 'Only <b>' + esc(t) + '</b> and what is connected to it' : '';
+    headHeight();
     if (built.length) { fitZones(); moreHints(); }
   }
+  function headHeight() { stripsEl.style.setProperty('--headH', document.getElementById('mixHead').offsetHeight + 'px'); }
+
+  // ---------------------------------------------------------------- the channels in the window
+  var mixEl = document.getElementById('mixer'), mapEl = document.getElementById('chanMap'), chans = mapEl.querySelector('.chans');
+  var live = [], range = [0, 8], mapSig = '', wasSel = -1, wasAt = -1, later = 0;      // live: the strips in view, now and drawn; range: from, how many
+  function inView() {                              // one more at each side, so a scroll finds it drawn
+    var l = mixEl.scrollLeft, r = l + mixEl.clientWidth, from = -1, to = -1;
+    built.forEach(function (b, i) { var x = b.offsetLeft; if (x + b.offsetWidth > l && x < r) { if (from < 0) from = i; to = i; } });
+    if (from < 0) from = to = 0;
+    return [Math.max(0, from - 1), Math.min(built.length - 1, to + 1)];
+  }
+  function bring(a, b, at) {                       // strips a to b into the window, by as little as it takes; at: a to the left edge
+    if (!built[a] || !built[b]) return;
+    var x0 = built[a].offsetLeft - 3, x1 = built[b].offsetLeft + built[b].offsetWidth + 3, l = mixEl.scrollLeft, w = mixEl.clientWidth;
+    var to = at || x0 < l || x1 - x0 > w ? x0 : x1 > l + w ? x1 - w : l;
+    if (Math.abs(to - l) > 1) mixEl.scrollTo({ left: to, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function uf8From() { return state.mixer.wide && state.uf8 && state.uf8.online ? state.mixer.at : -1; }      // the channel the UF8 starts at; -1: none of these, or no UF8
+  function follow(mx) {                            // the selected track, and the UF8 as it banks, stay in sight
+    var sel = -1, at = uf8From();
+    mx.forEach(function (m, i) { if (sel < 0 && m.sel && m.name) sel = i; });
+    if (sel !== wasSel) { if (sel >= 0 && wasSel !== -1) bring(sel, sel); wasSel = sel < 0 ? -2 : sel; }
+    if (at !== wasAt) { if (at >= 0 && wasAt !== -1) bring(at, Math.min(at + 7, mx.length - 1)); wasAt = at < 0 ? -2 : at; }
+  }
+  // over the strips when they don't all fit: every channel in its color, those in the window framed, the UF8's underlined
+  function paintMap(mx) {
+    var w = mixEl.scrollWidth, over = w > mixEl.clientWidth + 2 || channelsOn, at = uf8From();
+    if (mapEl.hidden === over) { mapEl.hidden = !over; headHeight(); fitZones(); }
+    if (!over) return;
+    var s = JSON.stringify([at, mx.map(function (m) { return [m.colour, m.name, m.sel]; })]);
+    if (s !== mapSig) {
+      mapSig = s;
+      chans.innerHTML = mx.map(function (m, i) { return '<i class="' + (m.sel ? 'sel ' : '') + (at >= 0 && i >= at && i < at + 8 ? 'u8' : '') + '" style="--c:' + (m.name ? rgb(m.colour) : '#2a2b2e') + '" title="' + esc(m.name) + '"></i>'; }).join('') + '<b></b>';
+    }
+    var f = chans.lastElementChild;
+    f.style.left = (mixEl.scrollLeft / w * 100).toFixed(2) + '%'; f.style.width = Math.min(100, mixEl.clientWidth / w * 100).toFixed(2) + '%';
+    mapEl.querySelector('[data-chan="next"]').hidden = mx.length < 48; mapEl.querySelector('[data-chan="first"]').hidden = !channelsOn;
+    chans.setAttribute('aria-valuetext', (mx[range[0]] || {}).name + ' to ' + (mx[Math.min(mx.length, range[0] + range[1]) - 1] || {}).name);
+  }
+  var channelsOn = 0;                              // steps of 48 on from the first channel
+  mapEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-chan]');
+    if (!b) return;
+    channelsOn = b.getAttribute('data-chan') === 'next' ? channelsOn + 1 : 0;
+    mixEl.scrollLeft = 0;
+    post('channels', { next: channelsOn > 0 });
+  });
+  function mapTo(e) { var r = chans.getBoundingClientRect(); mixEl.scrollLeft = (e.clientX - r.left) / r.width * mixEl.scrollWidth - mixEl.clientWidth / 2; }
+  chans.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); mapTo(e);
+    try { chans.setPointerCapture(e.pointerId); } catch (x) { }
+    function up() { chans.removeEventListener('pointermove', mapTo); chans.removeEventListener('pointerup', up); chans.removeEventListener('pointercancel', up); }
+    chans.addEventListener('pointermove', mapTo); chans.addEventListener('pointerup', up); chans.addEventListener('pointercancel', up);
+  });
+  chans.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); mixEl.scrollLeft += (e.key === 'ArrowRight' ? 1 : -1) * (built[0] ? built[0].offsetWidth + 3 : 150);
+  });
+  mixEl.addEventListener('scroll', function () { if (!later) later = requestAnimationFrame(function () { later = 0; render(); }); });
+  function tellView() {                            // the script reads the channels in view first
+    var many = live.length || 8, from = live[0] || 0;
+    if (from === range[0] && many === range[1]) return;
+    range = [from, many];
+    clearTimeout(tellView.t); tellView.t = setTimeout(opened, 120);
+  }
+  function opened() { post('open', { from: range[0], many: range[1] }); }
   function render() {
     if (!state || !state.mixer) return;
-    var mx = state.mixer.strips, uf8 = state.uf8 && state.uf8.online ? state.uf8.strips : [];
+    var mx = state.mixer.strips, uf8 = !state.mixer.wide && state.uf8 && state.uf8.online ? state.uf8.strips : [], at = uf8From();
     var rows = 1, changed = false, plug = state.mixer.plugin_mode !== false;
     if (!plug && wasPlug) { fold.snd = false; save('mixer.fold', fold); paintFoldBar(); }      // into send mode: the sends open
     if (plug !== wasPlug) { wasPlug = plug; changed = true; }
@@ -822,15 +894,29 @@
       m.inserts.forEach(function (it) { if (it.slot > rows) rows = it.slot; });
     });
     sides = mx.some(function (m) { return m.sc; });
-    for (var i = 0; i < 8; i++) {
-      var m = mx[i], u = uf8[i];
+    var i;
+    while (built.length > mx.length) { stripsEl.removeChild(built.pop()); sig.length = built.length; changed = true; }
+    for (i = 0; i < mx.length; i++) {              // every strip has its place and its width; what's in it comes with the view
       if (!built[i]) {
         built[i] = document.createElement('section');
         built[i].className = 'strip';
         built[i].setAttribute('aria-label', 'Strip ' + (i + 1));
         wire(built[i], i);
         stripsEl.appendChild(built[i]);
+        changed = true;
       }
+      var cl = built[i].classList, is = { sel: !!mx[i].sel, slim: slim(mx[i]), empty: !mx[i].name, vca: isVca(mx[i]) && !!mx[i].name, u8: at >= 0 && i >= at && i < at + 8 };
+      for (var c in is) if (cl.contains(c) !== is[c]) { cl.toggle(c, is[c]); changed = true; }
+    }
+    follow(mx);
+    var v = inView(), had = live.join();
+    live = [];
+    for (i = v[0]; i <= v[1]; i++) live.push(i);
+    if (live.join() !== had) changed = true;
+    tellView();
+    for (var q = 0; q < live.length; q++) {
+      i = live[q];
+      var m = mx[i], u = uf8[i];
       if (!csOpen(m)) ['dyn', 'eq', 'flt'].forEach(function (w) {       // (Cubase CS open: its own IN, not the plug-in's; DYNAMICS and EQ come back as they were)
         var now = autoOff(w, m);
         if (lastIn[i + w] !== undefined && lastIn[i + w] !== now) { delete openAnyway[i + w]; }
@@ -840,7 +926,7 @@
       noteHot(i, m);
       if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
       var mv = viewOf(i, m), sl = slim(m);
-      var s = JSON.stringify([sides, m.type, m.type === 'VCA' && state.mixer.spill === m.name, state.mixer.clip, m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
+      var s = JSON.stringify([sides, m.type, isVca(m) && state.mixer.spill === m.name, state.mixer.clip, m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
                               m.solo, m.cut, m.sel, sl, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
@@ -849,12 +935,10 @@
         curStrip = i;
         tmpl.innerHTML = stripHtml(i, mv, u, rows, plug);
         morphKids(built[i], tmpl);
-        built[i].classList.toggle('sel', !!m.sel);
-        built[i].classList.toggle('slim', sl);
-        built[i].classList.toggle('empty', !m.name);
       }
       meters(built[i], m);
     }
+    paintMap(mx);
     if (changed) { fitZones(); paintFoldBar(); }
     moreHints();
   }
@@ -871,7 +955,7 @@
   }
   // no scroll bar: a soft fade at the foot of a knob area says there's more below
   function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
-  function moreHints() { Array.prototype.forEach.call(stripsEl.querySelectorAll('.izone, .sends'), moreHint); }
+  function moreHints() { live.forEach(function (i) { if (built[i]) Array.prototype.forEach.call(built[i].querySelectorAll('.izone, .sends'), moreHint); }); }
   stripsEl.addEventListener('scroll', function (e) {
     if (e.target.classList && e.target.classList.contains('sends')) { moreHint(e.target); return; }
     if (!e.target.classList || !e.target.classList.contains('izone')) return;
@@ -917,7 +1001,8 @@
   // narrow strips are lined up with each other, the full one beside them on its own
   function fitZones() {
     stripsEl.classList.toggle('short', stripsEl.clientHeight < 640);                    // the routing screen: only the input and output
-    var full = built.filter(function (b) { return !b.classList.contains('slim'); }), slims = built.filter(function (b) { return b.classList.contains('slim'); });
+    var drawn = live.map(function (i) { return built[i]; }).filter(Boolean);
+    var full = drawn.filter(function (b) { return !b.classList.contains('slim'); }), slims = drawn.filter(function (b) { return b.classList.contains('slim'); });
     var top = scrollTopNow, got = [full, slims].map(function (g) { return g.length ? fitGroup(g, top) : -1; });       // where they're scrolled to (taking the heights off to measure would clamp it)
     if (Math.max.apply(null, got) >= 0) scrollTopNow = got[0] >= 0 ? got[0] : got[1];                               // as far as it can go now
   }
@@ -1050,6 +1135,7 @@
         busy[i] = 0; sig[i] = null; render();       // shown at once, not after the 3 s it waits for a second click
         return;
       }
+      if (e.target.closest('.lcd') && !e.target.closest('.route') && state.mixer.wide && state.uf8.online && !el.classList.contains('u8') && m().name) { post('uf8', { strip: i }); return; }
       if (e.target.closest('[data-spill]')) { post('spill', { strip: i }); return; }
       var cp = e.target.closest('[data-copy],[data-paste]');
       if (cp) { post(cp.hasAttribute('data-copy') ? 'copy' : 'paste', { strip: i, slot: +(cp.getAttribute('data-copy') || cp.getAttribute('data-paste')) }); return; }
@@ -1249,7 +1335,7 @@
     var t = e.target, k = e.key.toLowerCase();
     if (!state || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) || document.querySelector('.modal:not([hidden])') || String(window.getSelection())) return;
     if (k === 'z') { if (canUndo) { e.preventDefault(); post('unpaste', {}); } return; }
-    for (var i = 0; i < 8; i++) if (state.mixer.strips[i].sel) {
+    for (var i = 0; i < state.mixer.strips.length; i++) if (state.mixer.strips[i].sel) {
       var it = shownInsert(state.mixer.strips[i]);
       if (it && it.slot) { e.preventDefault(); post(k === 'c' ? 'copy' : 'paste', { strip: i, slot: it.slot }); }
       return;
@@ -1366,7 +1452,7 @@
       strips.push({ name: '', colour: [0, 0, 0], number: '', vol: [0, ''], pan: [0.5, ''], sends: sends, cues: cues, input: '', output: '', read: false, write: false, inserts: [], shown: 127, controls: {}, keys: {}, eq: null,
         more: { controls: {}, keys: {} }, order: '', sc: '', behind: 127, level: -60, gr: null, solo: false, cut: false, sel: false });
     }
-    state = { stopped: true, mixer: { open: false, plugin_mode: true, strips: strips, load: null, catalogue: null, kinds: kinds }, uf8: { online: false, strips: [] }, transport: { lit: [], clock: '' } };
+    state = { stopped: true, mixer: { open: false, plugin_mode: true, strips: strips, at: 0, wide: false, load: null, catalogue: null, kinds: kinds }, uf8: { online: false, strips: [] }, transport: { lit: [], clock: '' } };
     hotK = null; lastIn = {}; openAnyway = {}; lastPlug = {}; pend = {};
     render();
     paintTransport();
@@ -1384,9 +1470,9 @@
     };
     es.onerror = function () { online(false); if (es.readyState === 2) setTimeout(connect, 2000); };      // 2: given up
   }
-  setInterval(function () { post('open'); }, 2000);
+  setInterval(opened, 2000);
   // plug-ins scanned from here get their starting maps (autofill.js: needs the page from the app)
   if (window.Autofill && location.port !== '8760') setInterval(function () { try { Autofill.run().catch(function () { }); } catch (e) { } }, 15000);
-  post('open');
+  opened();
   connect();
 })();

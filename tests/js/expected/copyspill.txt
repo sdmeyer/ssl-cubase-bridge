@@ -5,16 +5,17 @@ paste -> 0 1 1 SSL4KG|Bass|CIDSSL4KG | 58 of 58 as on Vox
 undo -> 0 2 1 SSL4KG|Bass|CIDSSL4KG | as it was
 undo again -> 0 2 0 nothingtoundo
 another plug-in, or none -> 0 1 0 notthesameplug-in
-spill Drums
-   Cubase was asked: ShowConnected | told: 0 1 Drums
-the same again: back
-   Cubase was asked: channelOrganizerUndo | told: 0 0 
+the UF8 to channel 4 -> it starts at Hat
+spill Drums, from the Mixer (channel 5)
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+the same again, from the UF8: back
+   Cubase was asked: channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
 with the MixConsole closed
-   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 1 Drums
+   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 1 Git | the UF8 starts at Kick
    open now: true
 shown again in Cubase itself
    told: 0 0 
 nothing is spilled: nothing to do
-   Cubase was asked: - | told: -
+   Cubase was asked: - | told: - | the UF8 starts at Vox
 Cubase never does it
-   Cubase was asked: ShowConnected, Mixer, ShowConnected, Mixer, ShowConnected | told: 0 2 Drums ; 0 0 
+   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 2 Drums

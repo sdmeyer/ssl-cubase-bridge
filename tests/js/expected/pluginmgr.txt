@@ -1,12 +1,12 @@
-load, no Plugin Manager -> sx 5a 0 3 0 t h i s   C u b a s e   h a s   n o   P l u g i n   M a n a g e r   ( n e e d s   1 5 . 0 . 2 0   o r   l a t e r )
+load, no Plugin Manager -> sx 5a 8 3 0 t h i s   C u b a s e   h a s   n o   P l u g i n   M a n a g e r   ( n e e d s   1 5 . 0 . 2 0   o r   l a t e r )
 Cubase's list ->
     sx 5b 0
     sx 5c 0 A B C D E F 0 1 2 3 4 5 6 7 8 9 A B C D E F 0 1 2 3 4 5 6 7 8 9 \ u 0 0 0 9 F r e q u e n c y \ u 0 0 0 9 S t e i n b e r g   M e d i a   T e c h n o l o g i e s \ u 0 0 0 9 F x | E Q \ u 0 0 0 9 A l l
     sx 5c 0 5 6 5 3 5 4 4 8 6 3 6 C 6 3 6 8 6 1 7 2 7 2 6 9 7 3 6 F 6 E 2 0 \ u 0 0 0 9 3 2 C l a s s i c   C h a n n e l   S t r i p \ u 0 0 0 9 H a r r i s o n \ u 0 0 0 9 F x | C h a n n e l   S t r i p \ u 0 0 0 9 A l l
     sx 5d 0 2 \ u 0 0 0 9 2   c o l l e c t i o n s
-load into slot 3 -> trySetSlotPlugin slot 3 "56535448636C636861727269736F6E20" true | sx 5a 0 3 1 t r u e
+load into slot 3 -> trySetSlotPlugin slot 3 "56535448636C636861727269736F6E20" true | sx 5a 8 3 1 t r u e
 the old loading test (24) does nothing -> true -
-remove slot 1 -> trySetSlotPlugin slot 1 "" true | 1 Effect Type 0 | sx 5a 0 1 0 s t i l l   t h e r e
+remove slot 1 -> trySetSlotPlugin slot 1 "" true | 1 Effect Type 0 | sx 5a 8 1 0 s t i l l   t h e r e
 scan slot 2 -> 15 lines
     sx 20 0 V o c a l
     sx 21 0 O B J E C T   d e p t h = 3   i d = 3   p a r a m s = 1 2   |   V o c a l   >   I n s e r t s   >   2   >   S S L   N a t i v e   B u s   C o m p r e s 

@@ -85,7 +85,7 @@ def test_actions_to_script():
     finally:
         u8.midi = was
     body = [m[4:-1] for m in sent]
-    assert [0x1C, 0, 1, 1] in body                            # the feed on, fresh
+    assert [0x1C, 0, 1, 1, 0, 8] in body                            # the feed on, fresh
     assert [0x1D, 3, 2, 0] in body and [0x1D, 3, 2, 1] in body
     assert [0x1E, 0, 28, 59] in body and [0x1E, 0, 84, 64] in body
     assert [0x1F, 7, 1, 64, 0] in body
@@ -328,7 +328,7 @@ def test_settings_copied_and_pasted():
         assert (p["op"], p["ok"], p["name"], p["track"]) == ("paste", True, "SSL 4K G", "Bass")
         u8.on_midi(sx(0x38, 0x59, 0, 2, 0, *T("nothing to undo")))
         p = now("paste")
-        assert (p["op"], p["ok"], p["why"]) == ("undo", False, "nothing to undo") and now("clip")
+        assert (p["op"], p["ok"], p["why"]) == ("undo", False, "nothing to undo") and now("clip") is None      # pasted: not offered any more
         mixer.hello()                                   # the script loaded again: its copy is gone
         assert now("clip") is None
     finally:
@@ -375,3 +375,61 @@ def test_spill_from_the_uf8_and_the_uf1():
         for s in (1, 2, 3):
             u8.on_midi(sx(0x38, 0x3F, s, *T("")))
         mixer._update(lambda st: st.update(paste=None, spill=None))
+
+
+def test_more_channels_than_the_uf8():
+    """the page's own channels (strip 8 on in the script's numbers): names, values and levels in, actions out, where the UF8 is"""
+    import time
+    S = build()
+    u8, sent = S["uf8"], []
+    midi, u8.midi = u8.midi, lambda m: sent.append(list(m)[4:-1])
+    st = lambda: json.loads(mirror.snapshot()[0])["mixer"]
+    was, solos = list(u8.track_names), []
+    later = mixer.solo_mute.threading.Timer
+    try:
+        for n in range(20):
+            u8.on_midi(sx(0x38, 0x5F, 8 + n, 100, 0, 0, 1, *T("Ch %d" % (n + 1))))
+        m = st()
+        assert m["wide"] and [x["name"] for x in m["strips"]] == ["Ch %d" % (n + 1) for n in range(20)] and m["strips"][19]["colour"] == [201, 0, 0]
+        u8.on_midi(sx(0x38, 0x60, 27, *T("20|VCA")))
+        for f, hi in ((0, 64), (10, 127), (11, 0), (12, 127)):
+            u8.on_midi(sx(0x38, 0x50, 27, f, hi, 0, *T("-9.0" if not f else "")))
+        x = st()["strips"][19]
+        assert (x["number"], x["type"], x["vol"][1], x["cut"], x["solo"], x["sel"]) == ("20", "VCA", "-9.0", True, False, True) and mixer._selected() == 19, (x, mixer._selected())
+        u8.track_names[:] = ["Ch %d" % n for n in range(5, 13)]
+        mixer._last_open = time.monotonic()
+        mixer._next_meter = 0
+        u8.on_midi(sx(0x38, 0x61, 0, *([0] * 19 + [127])))
+        mixer.tick(force=True)
+        assert st()["at"] == 4 and st()["strips"][19]["level"] == 0.0 and st()["strips"][0]["level"] == -60.0
+        del sent[:]
+        for act, b in (("pick", {"strip": 19, "slot": 2}), ("set", {"strip": 12, "field": 0, "value": 1}), ("copy", {"strip": 3, "slot": 1}), ("spill", {"strip": 19}), ("spill", {}),
+                       ("uf8", {"strip": 9}), ("channels", {"next": 1}), ("channels", {}), ("open", {"from": 6, "many": 11})):
+            assert mixer.handle("/mixer/" + act, json.dumps(b).encode())[0] == 200, act
+        assert [m for m in sent if m[0] != 0x12] == [[0x1D, 27, 2, 0], [0x1F, 20, 0, 127, 127], [0x30, 11, 1, 0], [0x2F, 27], [0x2F, 126], [0x31, 17], [0x31, 127], [0x31, 126], [0x1C, 0, 1, 0, 6, 11]], sent
+        assert mixer.handle("/mixer/pick", b'{"strip": 20, "slot": 1}')[0] == 400
+
+        class Now:
+            def __init__(self, t, f, a): self.f, self.a = f, a
+            def start(self): self.f(*self.a)
+        mixer.solo_mute.threading.Timer = Now
+        del sent[:]
+        mixer.handle("/mixer/only", b'{"strip": 15, "what": "solo"}')
+        assert sent == [[0x16, 23, 0], [0x16, 23, 2]], sent
+        # another track in its place: nothing of the one before; and the last ones gone (spilled, hidden)
+        u8.on_midi(sx(0x38, 0x51, 9, *T("1~comp~1~1~X~AA")))
+        assert st()["strips"][1]["inserts"]
+        u8.on_midi(sx(0x38, 0x5F, 9, 0, 0, 100, 1, *T("Other")))
+        assert not st()["strips"][1]["inserts"]
+        for n in range(19, 2, -1):
+            u8.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
+        assert len(st()["strips"]) == 8 and [x["name"] for x in st()["strips"]][:4] == ["Ch 1", "Other", "Ch 3", ""]
+    finally:
+        mixer.solo_mute.threading.Timer = later
+        u8.track_names[:] = was
+        mixer._view = [0, 8]
+        mixer.hello()
+        u8.midi = midi
+        mixer._last_open = 0.0
+        mixer.tick(force=True)
+        assert not st()["wide"] and len(st()["strips"]) == 8

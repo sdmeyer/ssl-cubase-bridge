@@ -1,6 +1,8 @@
 // ---- the app's Mixer view (bridge services/mixer.py)
-// Every strip's volume, pan and sends 1-8 (level, on, pre) go to the bridge whatever the UF8 shows (0x50).
-// While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
+// The page's channels are its own (182_mixer_channels.js: strips MIX0 on). While it is open (0x1C 1) their volume, pan
+// and switches go to the bridge as they change (0x50). What has to be read goes round with the bridge's poll, the
+// channels in the page's view first and for at most MIX_BUDGET ms a poll, so Cubase and the UF8 never wait for it: per
+// strip its sends' and cues' levels and switches (0x50 too), its inserts
 // (0x51: slot~kind~on~mapped~name~class ID; slot 0, Cubase Channel, says 2 for mapped when it comes before the inserts) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
@@ -11,8 +13,10 @@ var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), so
 var MIX_SEND_ON = MIX_SWITCH + 3                 // fields 13-20: sends 1-8 on; 21-28: pre-fader
 var MIX_AUTO = MIX_SEND_ON + 2 * MIX_SENDS       // field 29: automation read, 30: write
 var MIX_CUES = 4, MIX_CUE = MIX_AUTO + 2         // fields 31-34: cue sends 1-4, 35-38: on, 39-42: pre-fader
-var mixOn = false
-var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
+var MIX_BUDGET = 25                              // ms
+var mixView = [0, 8], mixAt = 0, mixFar = 0      // the channels in the page's view: from, how many; where the rounds are
+var mixTimes = null                              // how long a round takes, said once in the log
+var mixPick = []                                 // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
 var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
 var mixPickFor = []                              // strip -> the track that pick is for: banks move tracks, the picks go with them
 var mixPicks = {}                                // track -> its pick, while it's on no strip
@@ -22,33 +26,48 @@ var mixBehind = []                               // strip -> the insert shown bu
 var mixVars = []                                 // strip -> the variables, by field
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
-function mixCueValue(ch, n, what) { try { return ch.mCueSends.getByIndex(n)[what] } catch (e) { return null } }      // null: a Cubase without them
+var MIX_BOUND = [[0, 'mVolume'], [1, 'mPan'], [MIX_SWITCH, 'mMute'], [MIX_SWITCH + 1, 'mSolo'], [MIX_SWITCH + 2, 'mSelected'],
+                 [MIX_AUTO, 'mAutomationRead'], [MIX_AUTO + 1, 'mAutomationWrite']]
 function mixWire(i) {
-    var ch = strips[i].ch, vars = []
-    var hv = [ch.mValue.mVolume, ch.mValue.mPan]
-    for (var sn = 0; sn < MIX_SENDS; sn++) hv.push(ch.mSends.getByIndex(sn).mLevel)
-    hv.push(ch.mValue.mMute, ch.mValue.mSolo, ch.mValue.mSelected)
-    for (var so = 0; so < MIX_SENDS; so++) hv.push(ch.mSends.getByIndex(so).mOn)
-    for (var sp = 0; sp < MIX_SENDS; sp++) hv.push(ch.mSends.getByIndex(sp).mPrePost)
-    hv.push(ch.mValue.mAutomationRead, ch.mValue.mAutomationWrite)
-    var cue = ['mLevel', 'mOn', 'mPrePost']
-    for (var cf = 0; cf < cue.length; cf++) for (var cn = 0; cn < MIX_CUES; cn++) hv.push(mixCueValue(ch, cn, cue[cf]))
-    for (var f = 0; f < hv.length; f++) (function (f) {
-        if (!hv[f]) return
+    var vars = []
+    for (var b = 0; b < MIX_BOUND.length; b++) (function (f, hv) {
+        if (!hv) return
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
-        try { page.makeValueBinding(v, hv[f]) } catch (e) { oops('mixer_feed.mixWire', e); return }      // one Cubase won't have: the rest still load
-        v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
-        v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
+        try { page.makeValueBinding(v, hv) } catch (e) { oops('mixer_feed.mixWire', e); return }      // one Cubase won't have: the rest still load
+        v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; if (f === MIX_SWITCH + 2) mixSel[i] = x > 0.5; mixValue(activeDevice, i, f, st) }
+        if (f < 2) v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
         vars[f] = v
-    })(f)
+    })(MIX_BOUND[b][0], strips[i].ch.mValue[MIX_BOUND[b][1]])
     mixVars[i] = vars
+    strips[i].soloVar = vars[MIX_SWITCH + 1]
 }
-for (var mj = 0; mj < 8; mj++) mixWire(mj)
+for (var mj = MIX0; mj < MIX_END; mj++) { mixPick[mj] = -1; mixWire(mj) }
 
 function mixValue(activeDevice, i, f, st) {
-    if (f >= MIX_SWITCH && f < MIX_SEND_ON) return // the lamps come from the UF8's keys
     var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
-    send(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
+    mixSend(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
+}
+// sends and cue sends: read from the channel's own slots (readDests and mixRoutes found them)
+var TAG_SEND_ON = 4096, TAG_SEND_LEVEL = 4097, TAG_SEND_PRE = 4098
+function mixSendSlot(i, f) {                     // a field -> { slot, tag, at: [level, on, pre field] }
+    var cue = f >= MIX_CUE, n = cue ? (f - MIX_CUE) % MIX_CUES : f < MIX_SWITCH ? f - 2 : (f - MIX_SEND_ON) % MIX_SENDS
+    var kind = cue ? Math.floor((f - MIX_CUE) / MIX_CUES) : f < MIX_SWITCH ? 0 : 1 + Math.floor((f - MIX_SEND_ON) / MIX_SENDS)
+    var o = cue ? mixRouteObj[i] : sendObjs[i], slot = o && o.slots ? o.slots[n] : undefined
+    return slot === undefined ? null : { slot: slot, tag: [TAG_SEND_LEVEL, TAG_SEND_ON, TAG_SEND_PRE][kind] }
+}
+function mixSends(activeDevice, i) {
+    var d = stripDa[i], am = gMapping
+    if (!d || !am) return
+    function one(slot, level, on, pre) {
+        try {
+            mixValue(activeDevice, i, level, { v: d.getParameterProcessValue(am, slot, TAG_SEND_LEVEL), t: d.getParameterDisplayValue(am, slot, TAG_SEND_LEVEL) })
+            mixValue(activeDevice, i, on, { v: d.getParameterProcessValue(am, slot, TAG_SEND_ON), t: '' })
+            mixValue(activeDevice, i, pre, { v: d.getParameterProcessValue(am, slot, TAG_SEND_PRE), t: '' })
+        } catch (e) { oops('mixer_feed.mixSends', e) }
+    }
+    var s = sendObjs[i] && sendObjs[i].slots || [], c = mixRouteObj[i] && mixRouteObj[i].slots || []
+    for (var n = 0; n < Math.min(s.length, MIX_SENDS); n++) if ((sendDest[n] || [])[i]) one(s[n], 2 + n, MIX_SEND_ON + n, MIX_SEND_ON + MIX_SENDS + n)
+    for (var q = 0; q < Math.min(c.length, MIX_CUES); q++) one(c[q], MIX_CUE + q, MIX_CUE + MIX_CUES + q, MIX_CUE + 2 * MIX_CUES + q)
 }
 function mixClean(s) { return String(s || '').replace(/[|~]/g, '/') }
 
@@ -98,31 +117,28 @@ function stripBefore(d, am) {
 // an insert picked on the UF8 (slot keys, its window opened in Cubase): the Mixer page shows
 // that one on the track's strip, as if picked there
 function mixFollow(activeDevice, ins) {
-    var am = gMapping, byName = -1
-    for (var i = 0; i < 8; i++) {
-        if (byName < 0 && selName && chTitle[i] === selName) byName = i
-        mixTrack(i)
-        var d = chTitle[i] ? stripAccess(i) : null, list = []
-        if (!d || !am) continue
-        try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
-        for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) {
-            if (mixPick[i] !== ins.slot || cubePicked(i)) {
-                mixPickSlot(i, ins.slot)
-                if (mixOn) mixStrip(activeDevice, i)
-            }
-            return
-        }
+    var am = gMapping, at = -1
+    for (var i = MIX0; i < MIX_END; i++) {
+        if (!chTitle[i] || (chTitle[i] !== selName && !mixSel[i])) continue
+        if (at < 0) at = i
+        var d = stripAccess(i), list = []
+        if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
+        for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) { at = i; i = MIX_END; break }      // that very one, of tracks with the same name
     }
-    if (byName >= 0 && (mixPick[byName] !== ins.slot || cubePicked(byName))) {   // not found by object: the selected track's strip
-        mixPickSlot(byName, ins.slot)
-        if (mixOn) mixStrip(activeDevice, byName)
-    }
+    if (at < 0) return
+    mixTrack(at)
+    if (mixPick[at] === ins.slot && !cubePicked(at)) return
+    mixPickSlot(at, ins.slot)
+    if (mixOn) mixStrip(activeDevice, at)
 }
 
 function mixStrip(activeDevice, i) {
     mixTrack(i)
+    var nt = numberAndType(i)
+    send(activeDevice, 'mt' + i, sysex(0x60, i, ascii(nt[0] + '|' + nt[1], 12)))
     readDests(activeDevice, i)
     mixRoutes(activeDevice, i)
+    mixSends(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
@@ -155,9 +171,11 @@ var mixLastCtl = []
 function mixParamChanged(activeDevice, activeMapping, objectID) {
     if (!mixOn) return
     var now = new Date().getTime()
-    for (var i = 0; i < 8; i++) {
+    for (var i = MIX0; i < MIX_END; i++) {
         var x = mixShown[i]
-        if (!x || x.obj !== objectID || now - (mixLastCtl[i] || 0) < 33) continue
+        if (now - (mixLastCtl[i] || 0) < 33) continue
+        if (sendObjs[i] && sendObjs[i].slots && sendObjs[i].slots.indexOf(objectID) >= 0) { mixLastCtl[i] = now; mixSends(activeDevice, i); continue }
+        if (!x || x.obj !== objectID) continue
         mixLastCtl[i] = now
         mixControls(activeDevice, i)
     }
@@ -306,10 +324,12 @@ function mixControls(activeDevice, i) {
 function mixFresh(activeDevice) {
     var ks = cacheKeys.slice()
     for (var k = 0; k < ks.length; k++) {
-        if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
-        else if (/^(mi|mc|me|md|mp|mr)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+        if (/^(mx\d|mn_)/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
+        else if (/^(mi|mc|me|md|mp|mr|mt)\d|^mxmode$/.test(ks[k])) cache[ks[k]] = null
     }
     mixKinds = {}
+    mixAt = 0; mixFar = 0; mixLevelsNew = true
+    mixTimes = { t: new Date().getTime(), n: 0, ms: 0, most: 0 }
 }
 function mixMode(activeDevice) {
     if (mixOn) send(activeDevice, 'mxmode', sysex(0x55, 0, [pluginMode ? 1 : 0]))
@@ -317,19 +337,47 @@ function mixMode(activeDevice) {
 function mixPoll(activeDevice) {
     if (!mixOn || !gMapping) return
     mixMode(activeDevice)
-    for (var i = 0; i < 8; i++) mixStrip(activeDevice, i)
+    var t0 = new Date().getTime(), n, i
+    function read(k) {                                    // false: that's enough for this poll
+        if (!chTitle[MIX0 + k] && !cache['mi' + (MIX0 + k)]) return true      // never had a channel
+        var t = new Date().getTime()
+        mixStrip(activeDevice, MIX0 + k)
+        t = new Date().getTime() - t
+        if (mixTimes && chTitle[MIX0 + k]) { mixTimes.n++; mixTimes.ms += t; mixTimes.most = Math.max(mixTimes.most, t) }
+        return new Date().getTime() - t0 < MIX_BUDGET
+    }
+    mixLevelsNew = true
+    mixMeters(activeDevice, t0)
+    var from = Math.min(mixView[0], MIX_N - 1), many = Math.max(1, Math.min(mixView[1], MIX_N - from)), more = true
+    for (n = 0; n < many && more; n++) { more = read(from + mixAt % many); mixAt = (mixAt + 1) % many }
+    for (n = 0; n < MIX_N && (more || n === 0); n++) {     // the others with what time is left, one at least
+        i = mixFar; mixFar = (mixFar + 1) % MIX_N
+        if (i < from || i >= from + many) more = read(i) && more
+        if (mixFar === 0 && mixTimes && mixTimes.n) {
+            if (mixReports++ < 3) bridgeMsg(activeDevice, 0x1A, ascii('the Mixer page: ' + mixTimes.n + ' channels read in ' + (new Date().getTime() - mixTimes.t) + ' ms, ' +
+                (mixTimes.ms / mixTimes.n).toFixed(1) + ' ms each, ' + mixTimes.most + ' at most', 120))
+            mixTimes = null
+        }
+    }
 }
+var mixReports = 0
 
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
     if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds
         var was = mixOn
         mixOn = a === 1
+        if (message.length >= 11) mixView = [message[8], message[9]]
         if (mixOn && (!was || b === 1)) mixFresh(activeDevice)
         if (mixOn) mixPoll(activeDevice)
         return
     }
-    if (!(i < 8)) return
+    if (cmd === 0x1D && b >= 2) {                         // Cubase Channel on every track: 2 shown, 3 not
+        mixCubeAll = b === 2; mixCube = {}
+        for (var all = 0; all < mixView[1]; all++) if (chTitle[MIX0 + mixView[0] + all]) mixStrip(activeDevice, MIX0 + mixView[0] + all)
+        return
+    }
+    if (!(i >= MIX0 && i < MIX_END)) return
     mixTrack(i)
     if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
@@ -340,10 +388,6 @@ function mixMessage(activeDevice, cmd, message) {
                 var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
                 d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
             } catch (x) { oops('mixer_feed.mixMessage.2', x) }
-        } else if (b >= 2) {                              // Cubase Channel on every track: 2 shown, 3 not
-            mixCubeAll = b === 2; mixCube = {}
-            for (var all = 0; all < 8; all++) mixStrip(activeDevice, all)
-            return
         } else mixPickSlot(i, a)
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
@@ -372,7 +416,12 @@ function mixMessage(activeDevice, cmd, message) {
             }
         } catch (er) { oops('mixer_feed.mixMessage.3', er) }
         mixControls(activeDevice, i)
-    } else if (cmd === 0x1F && message.length >= 10 && mixVars[i][a]) {   // <field> <hi> <lo>
-        mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
+    } else if (cmd === 0x1F && message.length >= 10) {    // <field> <hi> <lo>
+        var to = ((message[7] << 7) | message[8]) / 16383, sl = null
+        if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
+        else if (a > 1 && (sl = mixSendSlot(i, a))) {
+            try { stripDa[i].setParameterProcessValue(gMapping, sl.slot, sl.tag, to) } catch (er) { oops('mixer_feed.mixMessage.5', er) }
+            mixSends(activeDevice, i)
+        }
     }
 }

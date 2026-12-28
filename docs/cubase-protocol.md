@@ -58,6 +58,9 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `5C` | pm_list_entry | `<uid TAB name TAB vendor TAB category TAB collection>` | a plug-in in Cubase's list |
 | `5D` | pm_list_end | `<count TAB note>` | Cubase's plug-in list ends |
 | `5E` | spill | `1|0|2 <track>` | spilled (1), every channel back (0), it didn't work (2) |
+| `5F` | mixer_name | `r g b used <text>` | the app's Mixer: a channel's color and name (0x50-0x60: strip 8 is the page's first channel; 0-7 are the UF8's own) |
+| `60` | mixer_number | `<number|type>` | the app's Mixer: a channel's track number and type (AUDIO, VCA ...) |
+| `61` | mixer_levels | `level ...` | the app's Mixer: every channel's level, 0-127 = -60..0 dB |
 | `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
@@ -75,7 +78,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `18` | synth_fader_move | `strip lo hi` | LAYER 2: a fader moved |
 | `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-10) and its kind (0 keys, 1 channel strip) |
 | `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
-| `1C` | mixer_on | `on fresh` | the app's Mixer page is open (1) or closed (0), told again every 3 s while open; fresh 1: send everything again |
+| `1C` | mixer_on | `on fresh from many` | the app's Mixer page is open (1) or closed (0), told again every 3 s while open; fresh 1: send everything again; the channels in its view: from, how many |
 | `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0), bypass it on / off (1); slot 0: Cubase Channel, 127: back to the insert before it; action 2 / 3: Cubase Channel on every track / on none |
 | `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
 | `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan, a send (field 0-9), mute, solo or select (10-12), a send on (13-20) or pre-fader (21-28), automation read (29) or write (30), a cue send (31-34), on (35-38) or pre-fader (39-42) |
@@ -91,6 +94,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `2E` | scan_slot | `slot` | scan the plug-in in the strip's slot (scan lines 20-23), for one the library lacks |
 | `2F` | spill | `strip` | only this strip's track and what is connected to it, or back; 127 the selected track, 126 back |
 | `30` | copy_paste | `strip slot 0|1|2` | the app's Mixer: copy (0) or paste (1) a plug-in's settings, undo the last paste (2) |
+| `31` | mixer_bank | `channel` | the app's Mixer: the UF8's eight to that channel (8 on); 126 / 127: the page's own channels from the start / the next 48 |
 | `37` | call_back | `token` | the call back asked for with 37 |
 | `41` | map | `cid surface control tag title` | a learned map entry |
 | `43` | maps_begin |  | learned maps follow |

@@ -1770,7 +1770,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
         midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++)
-            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
+            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]] && !/^m[a-z]\w*_?\d/.test(cacheKeys[i]))      // (the Mixer page's: asked for when it is open)
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x30, 0, [fxView ? 1 : 0]))
         midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
@@ -1809,6 +1809,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
+        else if (message[6] === TOKEN_BANK) bankStep(activeDevice)
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
@@ -1817,6 +1818,9 @@ midiInput.mOnSysex = function (activeDevice, message) {
         spillPoll(activeDevice)
     } else if (cmd === 0x30 && message.length >= 9) {   // a plug-in's settings: copy, paste, undo (196_copy_paste.js)
         cpMessage(activeDevice, message[5], message[6], message[7])
+    } else if (cmd === 0x31) {                          // the UF8 to a channel of the Mixer page, or that page's own bank (182_mixer_channels.js)
+        if (message[5] >= 126) pressCommand(activeDevice, message[5] === 126 ? mixHomeVar : mixNextVar)
+        else if (message[5] >= MIX0) bankGo(activeDevice, message[5] - MIX0)
     } else if (cmd === 0x2F) {                          // spill (197_spill.js)
         spill(activeDevice, message[5])
     } else if ((cmd >= 0x25 && cmd <= 0x27) || cmd === 0x2E) {           // plug-ins into slots (195_plugin_manager.js)
@@ -1827,7 +1831,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         var ws = selectedStrip()
         if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
     } else if (cmd === 0x16 && message.length >= 8) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
-        soloMute(activeDevice, message[6], strips[message[5] & 7].soloVar)
+        soloMute(activeDevice, message[6], (strips[message[5]] || {}).soloVar)
     } else if (cmd === 0x13 && message.length >= 8) {   // SHIFT on the UF1, relayed by the bridge
         shiftHeld = message[6] === 1
     } else if (cmd >= 0x28 && cmd <= 0x2D) {             // LAYER 2 instrument maps (see imapMessage)
@@ -3094,7 +3098,7 @@ function projSelCallback(activeDevice, token) {
     if (token === TOKEN_PROJSEL_1) {
         // Cubase ignores deselecting the only selected channel, so the selection never changes and
         // the Project window has nothing to follow: select a neighbouring channel first, then back
-        var nb = projSel + 1 < strips.length && chTitle[projSel + 1] ? projSel + 1 : projSel > 0 && chTitle[projSel - 1] ? projSel - 1 : -1
+        var nb = projSel + 1 < 8 && chTitle[projSel + 1] ? projSel + 1 : projSel > 0 && chTitle[projSel - 1] ? projSel - 1 : -1
         if (nb >= 0) {
             projLog(activeDevice, 'step to strip ' + (nb + 1) + ' "' + chTitle[nb] + '" (track selection "' + selName + '")')
             strips[nb].selVar.setProcessValue(activeDevice, 1)
@@ -3128,7 +3132,7 @@ for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
 // ---- CHANNEL encoder (Track mode): step through the channels on the UF8's strips.
 // Next / previous strip; at the right or left edge the bank shifts by one channel and
 // the new edge strip is selected once Cubase has moved the bank (a bridge call-back).
-var TOKEN_STEP = 0x7E, TOKEN_LATCH = 0x7D
+var TOKEN_STEP = 0x7E, TOKEN_LATCH = 0x7D, TOKEN_BANK = 0x7B
 var stripSel = [], stepPending = null
 function selectedStrip() {
     for (var i = 0; i < 8; i++) if (stripSel[i]) return i
@@ -3298,8 +3302,8 @@ function readDests(activeDevice, i) {
         }
         destRead[i] = true
         if (!changed) return
-        if (sendMode()) paintSendStrip(activeDevice, i)
-        if (mixOn) mixDests(activeDevice, i)
+        if (i < 8) { if (sendMode()) paintSendStrip(activeDevice, i) }
+        else if (mixOn) mixDests(activeDevice, i)
     } catch (e) { sendObjs[i] = null; destRead[i] = false; oops('combined_panner.readDests', e) }
 }
 function checkPanner(i) {
@@ -3393,23 +3397,27 @@ function sendColour(activeDevice, i) {
     if (isInput(i) && c[0] + c[1] + c[2] < 20) { c = [64, 64, 64]; on = 1 }
     send(activeDevice, 'col' + i, sysex(0x02, i, c.concat([on])))
 }
+function numberAndType(i) {
+    var n = '', t = '', d = chTitle[i] ? stripAccess(i) : null
+    if (d && gMapping) {
+        try {
+            var obj = d.getBaseObjectID(gMapping)
+            if (!typeOf[i] || typeOf[i].obj !== obj || typeOf[i].title !== chTitle[i])
+                typeOf[i] = { obj: obj, title: chTitle[i], type: PluginRoles.channelType(d, gMapping) }
+            t = typeOf[i].type
+            // Cubase's own track number (its index already counts from 1: the first track = 1;
+            // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
+            var idx = d.getMixerChannelIndex(gMapping, obj)
+            if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
+        } catch (e) { oops('combined_panner.stripNumbers', e) }
+    }
+    return [n, t]
+}
 function stripNumbers(activeDevice) {
     for (var i = 0; i < 8; i++) {
-        var n = '', t = '', d = chTitle[i] ? stripAccess(i) : null
-        if (d && gMapping) {
-            try {
-                var obj = d.getBaseObjectID(gMapping)
-                if (!typeOf[i] || typeOf[i].obj !== obj || typeOf[i].title !== chTitle[i])
-                    typeOf[i] = { obj: obj, title: chTitle[i], type: PluginRoles.channelType(d, gMapping) }
-                t = typeOf[i].type
-                // Cubase's own track number (its index already counts from 1: the first track = 1;
-                // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
-                var idx = d.getMixerChannelIndex(gMapping, obj)
-                if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
-            } catch (e) { oops('combined_panner.stripNumbers', e) }
-        }
-        send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(n, 3)))
-        send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(t, 7)))
+        var nt = numberAndType(i)
+        send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(nt[0], 3)))
+        send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(nt[1], 7)))
         sendColour(activeDevice, i)
     }
 }
@@ -3418,7 +3426,7 @@ function panPoll(activeDevice) {
     stripNumbers(activeDevice)
     var changed = false
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) {
-        if (mixOn || sendMode()) readDests(activeDevice, i)
+        if (sendMode()) readDests(activeDevice, i)
         changed = checkPanner(i) || changed
     }
     panRoute(activeDevice, changed)
@@ -3852,6 +3860,85 @@ function updateColours(activeDevice) {
 host.mTrackSelection.mMixerChannel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
     send(activeDevice, 'selcol', sysex(0x36, 0, [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]))
 }
+// ---- the app's Mixer: its own channels, not only the eight on the UF8
+// A second bank over the channels the MixConsole shows, from the first one on, that stays put while the UF8's own
+// moves. Its channels follow the UF8's eight in every strip array here (chTitle, stripDa, cube ...): MIX0 is the page's
+// first. Volume, pan, the switches and the meter are bound; inserts, sends and the rest are read (190_mixer_feed.js).
+//   script -> bridge  0x5F <channel> <r> <g> <b> <used> <name>     0x60 <channel> <number|type>     0x61 0 <level of each, 0-127>
+//   bridge -> script  0x31 <channel>  bring the UF8's eight there;  126 / 127: the page's own bank back to the start / on to the next
+var MIX0 = 8, MIX_N = 48, MIX_END = MIX0 + MIX_N
+var mixOn = false                                // the page is open
+var mixTitle = []                                // as Cubase said it last; chTitle is empty while there is no channel here
+var mixSel = [], mixLevels = [], mixLevelsAt = 0, mixLevelsNew = false
+var mixZone = host.mMixConsole.makeMixerBankZone('Mixer page').excludeInputChannels().excludeOutputChannels()
+try { mixZone.setFollowVisibility(true) } catch (e) { oops('mixer_channels.load', e) }
+var mixHomeVar = surface.makeCustomValueVariable('mixHome'), mixNextVar = surface.makeCustomValueVariable('mixNext')
+page.makeActionBinding(mixHomeVar, mixZone.mAction.mResetBank)
+page.makeActionBinding(mixNextVar, mixZone.mAction.mNextBank)
+
+// kept while the page is closed, sent when it opens (mixFresh)
+function mixSend(activeDevice, key, msg) { if (mixOn) send(activeDevice, key, msg); else remember(key, msg) }
+function mixName(activeDevice, i) {
+    var c = chRgb[i] || [0, 0, 0], on = chActive[i] === false ? 0 : 1
+    mixSend(activeDevice, 'mn_' + i, sysex(0x5F, i, c.concat([on], ascii(on ? chTitle[i] : '', 40))))
+}
+function mixMeters(activeDevice, now) {          // all of them in one message, at most ~20 a second
+    if (!mixOn || !mixLevelsNew || now - mixLevelsAt < 48) return
+    mixLevelsAt = now; mixLevelsNew = false
+    var used = MIX_N
+    while (used > 0 && !chTitle[MIX0 + used - 1]) used--
+    midiOutput.sendMidi(activeDevice, sysex(0x61, 0, mixLevels.slice(0, used)))
+}
+for (var mc = 0; mc < MIX_N; mc++) (function (n) {
+    var i = MIX0 + n, ch = mixZone.makeMixerBankChannel()
+    strips[i] = { ch: ch }
+    chTitle[i] = ''; mixSel[i] = false; mixLevels[n] = 0
+    ch.mOnTitleChange = function (activeDevice, am, title) {
+        mixTitle[i] = String(title || '')
+        chTitle[i] = chActive[i] === false ? '' : mixTitle[i]
+        mixName(activeDevice, i)
+    }
+    ch.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
+        chRgb[i] = [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]
+        chActive[i] = !!isActive
+        chTitle[i] = isActive ? mixTitle[i] || '' : ''
+        mixName(activeDevice, i)
+    }
+    var m = surface.makeCustomValueVariable('mixMeter' + n)
+    try { if (ch.mValue.mVUMeter) page.makeValueBinding(m, ch.mValue.mVUMeter) } catch (e) { oops('mixer_channels.meter', e) }
+    m.mOnProcessValueChange = function (activeDevice, value) {
+        var v = Math.max(0, Math.min(127, Math.round(((value > 0 ? 20 * Math.log(value) / Math.LN10 : -120) + 60) / 60 * 127)))
+        if (mixLevels[n] === v) return
+        mixLevels[n] = v; mixLevelsNew = true
+        mixMeters(activeDevice, new Date().getTime())
+    }
+})(mc)
+
+// which of the page's channels the UF8 starts at (-1: it is somewhere else)
+function uf8At() {
+    for (var k = 0; k < MIX_N; k++) {
+        var same = !!chTitle[0]
+        for (var j = 0; j < 8 && same; j++) if (chTitle[j] && chTitle[MIX0 + k + j] !== chTitle[j]) same = false
+        if (same) return k
+    }
+    return -1
+}
+// the UF8's eight to a channel of the page: Cubase moves a bank by one or by all of it only, and shows it a moment later
+var bankJob = null                               // { at, waits, last, still }
+function bankGo(activeDevice, at) {
+    bankJob = { at: Math.max(0, at), waits: 0, last: null, still: 0 }
+    bridgeMsg(activeDevice, 0x37, [TOKEN_BANK])
+}
+function bankStep(activeDevice) {
+    var j = bankJob
+    if (!j) return
+    var here = uf8At(), off = j.at - here
+    j.still = here === j.last ? j.still + 1 : 0
+    j.last = here
+    if ((here >= 0 && off === 0) || ++j.waits > 30 || (here >= 0 && j.still >= 3)) { bankJob = null; return }      // there, or it goes no further
+    if (here >= 0) for (var n = 0; n < Math.min(8, Math.abs(off)); n++) pressCommand(activeDevice, off > 0 ? shiftRightVar : shiftLeftVar)
+    bridgeMsg(activeDevice, 0x37, [TOKEN_BANK])
+}
 // ------------------------------------------------------------ Cubase's own channel strip, for the Mixer page
 // The pre-filter (gain, polarity, low and high cut) and the four-band channel EQ of each strip's
 // track, shown in the app's Mixer as slot 0, "Cubase Channel", ahead of the inserts. Its knobs use
@@ -3894,7 +3981,7 @@ function cubeWire(i) {
     wire(CUBE_TYPES, c.type, 't')
     cube[i] = c
 }
-for (var cj = 0; cj < 8; cj++) cubeWire(cj)
+for (var cj = MIX0; cj < MIX_END; cj++) cubeWire(cj)      // the Mixer page's channels
 
 function cubeShown(i) { var x = mixShown[i]; return !!(x && x.cubase) }
 function cubeChanged(activeDevice, i) {
@@ -4015,8 +4102,10 @@ function cubeBypass(activeDevice, i) {           // IN pressed
         for (var n = 41; n <= 44; n++) if (c.key[n]) { c.key[n].variable.setProcessValue(activeDevice, 1); c.key[n].v = 1 }
 }
 // ---- the app's Mixer view (bridge services/mixer.py)
-// Every strip's volume, pan and sends 1-8 (level, on, pre) go to the bridge whatever the UF8 shows (0x50).
-// While the Mixer page is open (0x1C 1) the bridge's poll also brings, per strip, its inserts
+// The page's channels are its own (182_mixer_channels.js: strips MIX0 on). While it is open (0x1C 1) their volume, pan
+// and switches go to the bridge as they change (0x50). What has to be read goes round with the bridge's poll, the
+// channels in the page's view first and for at most MIX_BUDGET ms a poll, so Cubase and the UF8 never wait for it: per
+// strip its sends' and cues' levels and switches (0x50 too), its inserts
 // (0x51: slot~kind~on~mapped~name~class ID; slot 0, Cubase Channel, says 2 for mapped when it comes before the inserts) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
@@ -4027,8 +4116,10 @@ var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), so
 var MIX_SEND_ON = MIX_SWITCH + 3                 // fields 13-20: sends 1-8 on; 21-28: pre-fader
 var MIX_AUTO = MIX_SEND_ON + 2 * MIX_SENDS       // field 29: automation read, 30: write
 var MIX_CUES = 4, MIX_CUE = MIX_AUTO + 2         // fields 31-34: cue sends 1-4, 35-38: on, 39-42: pre-fader
-var mixOn = false
-var mixPick = [-1, -1, -1, -1, -1, -1, -1, -1]  // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
+var MIX_BUDGET = 25                              // ms
+var mixView = [0, 8], mixAt = 0, mixFar = 0      // the channels in the page's view: from, how many; where the rounds are
+var mixTimes = null                              // how long a round takes, said once in the log
+var mixPick = []                                 // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
 var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
 var mixPickFor = []                              // strip -> the track that pick is for: banks move tracks, the picks go with them
 var mixPicks = {}                                // track -> its pick, while it's on no strip
@@ -4038,33 +4129,48 @@ var mixBehind = []                               // strip -> the insert shown bu
 var mixVars = []                                 // strip -> the variables, by field
 var mixKinds = {}                                // 'strip:obj' -> { name, kind }
 
-function mixCueValue(ch, n, what) { try { return ch.mCueSends.getByIndex(n)[what] } catch (e) { return null } }      // null: a Cubase without them
+var MIX_BOUND = [[0, 'mVolume'], [1, 'mPan'], [MIX_SWITCH, 'mMute'], [MIX_SWITCH + 1, 'mSolo'], [MIX_SWITCH + 2, 'mSelected'],
+                 [MIX_AUTO, 'mAutomationRead'], [MIX_AUTO + 1, 'mAutomationWrite']]
 function mixWire(i) {
-    var ch = strips[i].ch, vars = []
-    var hv = [ch.mValue.mVolume, ch.mValue.mPan]
-    for (var sn = 0; sn < MIX_SENDS; sn++) hv.push(ch.mSends.getByIndex(sn).mLevel)
-    hv.push(ch.mValue.mMute, ch.mValue.mSolo, ch.mValue.mSelected)
-    for (var so = 0; so < MIX_SENDS; so++) hv.push(ch.mSends.getByIndex(so).mOn)
-    for (var sp = 0; sp < MIX_SENDS; sp++) hv.push(ch.mSends.getByIndex(sp).mPrePost)
-    hv.push(ch.mValue.mAutomationRead, ch.mValue.mAutomationWrite)
-    var cue = ['mLevel', 'mOn', 'mPrePost']
-    for (var cf = 0; cf < cue.length; cf++) for (var cn = 0; cn < MIX_CUES; cn++) hv.push(mixCueValue(ch, cn, cue[cf]))
-    for (var f = 0; f < hv.length; f++) (function (f) {
-        if (!hv[f]) return
+    var vars = []
+    for (var b = 0; b < MIX_BOUND.length; b++) (function (f, hv) {
+        if (!hv) return
         var v = surface.makeCustomValueVariable('mix' + f + '_' + i), st = { v: 0, t: '' }
-        try { page.makeValueBinding(v, hv[f]) } catch (e) { oops('mixer_feed.mixWire', e); return }      // one Cubase won't have: the rest still load
-        v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; mixValue(activeDevice, i, f, st) }
-        v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
+        try { page.makeValueBinding(v, hv) } catch (e) { oops('mixer_feed.mixWire', e); return }      // one Cubase won't have: the rest still load
+        v.mOnProcessValueChange = function (activeDevice, x) { st.v = x; if (f === MIX_SWITCH + 2) mixSel[i] = x > 0.5; mixValue(activeDevice, i, f, st) }
+        if (f < 2) v.mOnDisplayValueChange = function (activeDevice, x) { st.t = String(x); mixValue(activeDevice, i, f, st) }
         vars[f] = v
-    })(f)
+    })(MIX_BOUND[b][0], strips[i].ch.mValue[MIX_BOUND[b][1]])
     mixVars[i] = vars
+    strips[i].soloVar = vars[MIX_SWITCH + 1]
 }
-for (var mj = 0; mj < 8; mj++) mixWire(mj)
+for (var mj = MIX0; mj < MIX_END; mj++) { mixPick[mj] = -1; mixWire(mj) }
 
 function mixValue(activeDevice, i, f, st) {
-    if (f >= MIX_SWITCH && f < MIX_SEND_ON) return // the lamps come from the UF8's keys
     var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
-    send(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
+    mixSend(activeDevice, 'mx' + f + '_' + i, sysex(0x50, i, [f, n >> 7, n & 0x7F].concat(ascii(st.t, 12))))
+}
+// sends and cue sends: read from the channel's own slots (readDests and mixRoutes found them)
+var TAG_SEND_ON = 4096, TAG_SEND_LEVEL = 4097, TAG_SEND_PRE = 4098
+function mixSendSlot(i, f) {                     // a field -> { slot, tag, at: [level, on, pre field] }
+    var cue = f >= MIX_CUE, n = cue ? (f - MIX_CUE) % MIX_CUES : f < MIX_SWITCH ? f - 2 : (f - MIX_SEND_ON) % MIX_SENDS
+    var kind = cue ? Math.floor((f - MIX_CUE) / MIX_CUES) : f < MIX_SWITCH ? 0 : 1 + Math.floor((f - MIX_SEND_ON) / MIX_SENDS)
+    var o = cue ? mixRouteObj[i] : sendObjs[i], slot = o && o.slots ? o.slots[n] : undefined
+    return slot === undefined ? null : { slot: slot, tag: [TAG_SEND_LEVEL, TAG_SEND_ON, TAG_SEND_PRE][kind] }
+}
+function mixSends(activeDevice, i) {
+    var d = stripDa[i], am = gMapping
+    if (!d || !am) return
+    function one(slot, level, on, pre) {
+        try {
+            mixValue(activeDevice, i, level, { v: d.getParameterProcessValue(am, slot, TAG_SEND_LEVEL), t: d.getParameterDisplayValue(am, slot, TAG_SEND_LEVEL) })
+            mixValue(activeDevice, i, on, { v: d.getParameterProcessValue(am, slot, TAG_SEND_ON), t: '' })
+            mixValue(activeDevice, i, pre, { v: d.getParameterProcessValue(am, slot, TAG_SEND_PRE), t: '' })
+        } catch (e) { oops('mixer_feed.mixSends', e) }
+    }
+    var s = sendObjs[i] && sendObjs[i].slots || [], c = mixRouteObj[i] && mixRouteObj[i].slots || []
+    for (var n = 0; n < Math.min(s.length, MIX_SENDS); n++) if ((sendDest[n] || [])[i]) one(s[n], 2 + n, MIX_SEND_ON + n, MIX_SEND_ON + MIX_SENDS + n)
+    for (var q = 0; q < Math.min(c.length, MIX_CUES); q++) one(c[q], MIX_CUE + q, MIX_CUE + MIX_CUES + q, MIX_CUE + 2 * MIX_CUES + q)
 }
 function mixClean(s) { return String(s || '').replace(/[|~]/g, '/') }
 
@@ -4114,31 +4220,28 @@ function stripBefore(d, am) {
 // an insert picked on the UF8 (slot keys, its window opened in Cubase): the Mixer page shows
 // that one on the track's strip, as if picked there
 function mixFollow(activeDevice, ins) {
-    var am = gMapping, byName = -1
-    for (var i = 0; i < 8; i++) {
-        if (byName < 0 && selName && chTitle[i] === selName) byName = i
-        mixTrack(i)
-        var d = chTitle[i] ? stripAccess(i) : null, list = []
-        if (!d || !am) continue
-        try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
-        for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) {
-            if (mixPick[i] !== ins.slot || cubePicked(i)) {
-                mixPickSlot(i, ins.slot)
-                if (mixOn) mixStrip(activeDevice, i)
-            }
-            return
-        }
+    var am = gMapping, at = -1
+    for (var i = MIX0; i < MIX_END; i++) {
+        if (!chTitle[i] || (chTitle[i] !== selName && !mixSel[i])) continue
+        if (at < 0) at = i
+        var d = stripAccess(i), list = []
+        if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { continue }
+        for (var n = 0; n < list.length; n++) if (list[n].slotObj === ins.slotObj) { at = i; i = MIX_END; break }      // that very one, of tracks with the same name
     }
-    if (byName >= 0 && (mixPick[byName] !== ins.slot || cubePicked(byName))) {   // not found by object: the selected track's strip
-        mixPickSlot(byName, ins.slot)
-        if (mixOn) mixStrip(activeDevice, byName)
-    }
+    if (at < 0) return
+    mixTrack(at)
+    if (mixPick[at] === ins.slot && !cubePicked(at)) return
+    mixPickSlot(at, ins.slot)
+    if (mixOn) mixStrip(activeDevice, at)
 }
 
 function mixStrip(activeDevice, i) {
     mixTrack(i)
+    var nt = numberAndType(i)
+    send(activeDevice, 'mt' + i, sysex(0x60, i, ascii(nt[0] + '|' + nt[1], 12)))
     readDests(activeDevice, i)
     mixRoutes(activeDevice, i)
+    mixSends(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
     var shown = null, first = null, cubeIt = null
@@ -4171,9 +4274,11 @@ var mixLastCtl = []
 function mixParamChanged(activeDevice, activeMapping, objectID) {
     if (!mixOn) return
     var now = new Date().getTime()
-    for (var i = 0; i < 8; i++) {
+    for (var i = MIX0; i < MIX_END; i++) {
         var x = mixShown[i]
-        if (!x || x.obj !== objectID || now - (mixLastCtl[i] || 0) < 33) continue
+        if (now - (mixLastCtl[i] || 0) < 33) continue
+        if (sendObjs[i] && sendObjs[i].slots && sendObjs[i].slots.indexOf(objectID) >= 0) { mixLastCtl[i] = now; mixSends(activeDevice, i); continue }
+        if (!x || x.obj !== objectID) continue
         mixLastCtl[i] = now
         mixControls(activeDevice, i)
     }
@@ -4322,10 +4427,12 @@ function mixControls(activeDevice, i) {
 function mixFresh(activeDevice) {
     var ks = cacheKeys.slice()
     for (var k = 0; k < ks.length; k++) {
-        if (/^mx\d/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
-        else if (/^(mi|mc|me|md|mp|mr)\d|^mxmode$/.test(ks[k])) forget(ks[k])
+        if (/^(mx\d|mn_)/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
+        else if (/^(mi|mc|me|md|mp|mr|mt)\d|^mxmode$/.test(ks[k])) cache[ks[k]] = null
     }
     mixKinds = {}
+    mixAt = 0; mixFar = 0; mixLevelsNew = true
+    mixTimes = { t: new Date().getTime(), n: 0, ms: 0, most: 0 }
 }
 function mixMode(activeDevice) {
     if (mixOn) send(activeDevice, 'mxmode', sysex(0x55, 0, [pluginMode ? 1 : 0]))
@@ -4333,19 +4440,47 @@ function mixMode(activeDevice) {
 function mixPoll(activeDevice) {
     if (!mixOn || !gMapping) return
     mixMode(activeDevice)
-    for (var i = 0; i < 8; i++) mixStrip(activeDevice, i)
+    var t0 = new Date().getTime(), n, i
+    function read(k) {                                    // false: that's enough for this poll
+        if (!chTitle[MIX0 + k] && !cache['mi' + (MIX0 + k)]) return true      // never had a channel
+        var t = new Date().getTime()
+        mixStrip(activeDevice, MIX0 + k)
+        t = new Date().getTime() - t
+        if (mixTimes && chTitle[MIX0 + k]) { mixTimes.n++; mixTimes.ms += t; mixTimes.most = Math.max(mixTimes.most, t) }
+        return new Date().getTime() - t0 < MIX_BUDGET
+    }
+    mixLevelsNew = true
+    mixMeters(activeDevice, t0)
+    var from = Math.min(mixView[0], MIX_N - 1), many = Math.max(1, Math.min(mixView[1], MIX_N - from)), more = true
+    for (n = 0; n < many && more; n++) { more = read(from + mixAt % many); mixAt = (mixAt + 1) % many }
+    for (n = 0; n < MIX_N && (more || n === 0); n++) {     // the others with what time is left, one at least
+        i = mixFar; mixFar = (mixFar + 1) % MIX_N
+        if (i < from || i >= from + many) more = read(i) && more
+        if (mixFar === 0 && mixTimes && mixTimes.n) {
+            if (mixReports++ < 3) bridgeMsg(activeDevice, 0x1A, ascii('the Mixer page: ' + mixTimes.n + ' channels read in ' + (new Date().getTime() - mixTimes.t) + ' ms, ' +
+                (mixTimes.ms / mixTimes.n).toFixed(1) + ' ms each, ' + mixTimes.most + ' at most', 120))
+            mixTimes = null
+        }
+    }
 }
+var mixReports = 0
 
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
     if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds
         var was = mixOn
         mixOn = a === 1
+        if (message.length >= 11) mixView = [message[8], message[9]]
         if (mixOn && (!was || b === 1)) mixFresh(activeDevice)
         if (mixOn) mixPoll(activeDevice)
         return
     }
-    if (!(i < 8)) return
+    if (cmd === 0x1D && b >= 2) {                         // Cubase Channel on every track: 2 shown, 3 not
+        mixCubeAll = b === 2; mixCube = {}
+        for (var all = 0; all < mixView[1]; all++) if (chTitle[MIX0 + mixView[0] + all]) mixStrip(activeDevice, MIX0 + mixView[0] + all)
+        return
+    }
+    if (!(i >= MIX0 && i < MIX_END)) return
     mixTrack(i)
     if (cmd === 0x1D) {                                   // <slot> <0 show, 1 bypass on / off>
         if (b === 1 && a === 0) cubeBypass(activeDevice, i)
@@ -4356,10 +4491,6 @@ function mixMessage(activeDevice, cmd, message) {
                 var v = d.getParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS)
                 d.setParameterProcessValue(gMapping, list[n].slotObj, PluginRoles.TAG_SLOT_BYPASS, v > 0.5 ? 0 : 1)
             } catch (x) { oops('mixer_feed.mixMessage.2', x) }
-        } else if (b >= 2) {                              // Cubase Channel on every track: 2 shown, 3 not
-            mixCubeAll = b === 2; mixCube = {}
-            for (var all = 0; all < 8; all++) mixStrip(activeDevice, all)
-            return
         } else mixPickSlot(i, a)
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
@@ -4388,8 +4519,13 @@ function mixMessage(activeDevice, cmd, message) {
             }
         } catch (er) { oops('mixer_feed.mixMessage.3', er) }
         mixControls(activeDevice, i)
-    } else if (cmd === 0x1F && message.length >= 10 && mixVars[i][a]) {   // <field> <hi> <lo>
-        mixVars[i][a].setProcessValue(activeDevice, ((message[7] << 7) | message[8]) / 16383)
+    } else if (cmd === 0x1F && message.length >= 10) {    // <field> <hi> <lo>
+        var to = ((message[7] << 7) | message[8]) / 16383, sl = null
+        if (mixVars[i][a]) mixVars[i][a].setProcessValue(activeDevice, to)
+        else if (a > 1 && (sl = mixSendSlot(i, a))) {
+            try { stripDa[i].setParameterProcessValue(gMapping, sl.slot, sl.tag, to) } catch (er) { oops('mixer_feed.mixMessage.5', er) }
+            mixSends(activeDevice, i)
+        }
     }
 }
 // ---- loading plug-ins into insert slots from the app (Cubase 15.0.20+, MIDI Remote API 1.3)
@@ -4533,7 +4669,7 @@ function pmScan(activeDevice, i, slot) {
 
 function pmMessage(activeDevice, cmd, message) {
     var i = message[5]
-    if (!(i < 8)) return
+    if (!(i < MIX_END)) return
     if (cmd === 0x25) pmLoad(activeDevice, i, message[6], pmText(message, 7))
     else if (cmd === 0x27) pmRemove(activeDevice, i, message[6])
     else if (cmd === 0x2E) pmScan(activeDevice, i, message[6])
@@ -4568,14 +4704,14 @@ function cpSame(a, b) { return a && b && (a.cid && b.cid ? a.cid === b.cid : a.n
 function cpName(c, track) { return mixClean(c.name) + '|' + mixClean(track) + '|' + mixClean(c.cid) }
 
 function cpMessage(activeDevice, i, slot, op) {
-    if (op === 2) {                              // the track it went to, wherever it is on the UF8 now
+    if (op === 2) {                              // the track it went to, wherever it is now
         if (!cpBefore) { cpSay(activeDevice, 2, false, 'nothing to undo'); return }
         i = -1; slot = cpBefore.slot
-        for (var s = 0; s < 8; s++) if (chTitle[s] === cpBefore.track) i = s
-        if (i < 0) { cpSay(activeDevice, 2, false, mixClean(cpBefore.track) + ' is not on the eight strips'); return }
+        for (var s = MIX0; s < MIX_END; s++) if (chTitle[s] === cpBefore.track) i = s
+        if (i < 0) { cpSay(activeDevice, 2, false, mixClean(cpBefore.track) + ' is not in the Mixer now'); return }
     }
     if (cpJob) { cpSay(activeDevice, op, false, 'still pasting'); return }
-    var at = i < 8 ? cpFind(i, slot) : null
+    var at = i < MIX_END ? cpFind(i, slot) : null
     if (!at) { cpSay(activeDevice, op, false, 'no plug-in in that slot'); return }
     if (op === 0) {
         cpClip = { name: at.ins.name, cid: at.ins.cid, track: chTitle[i], vals: cpRead(at) }
@@ -4609,21 +4745,15 @@ function cpStep(activeDevice) {                  // from the poll, until all of 
     if (mixOn) mixStrip(activeDevice, j.i)
 }
 // ---- spill: a VCA (or group, or effect) and only what is connected to it, on the strips; and back
-// Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility the
-// strips follow; back is its visibility undo. Both only work with the MixConsole open, and a script can't see whether
-// it is: so when nothing changes, the MixConsole is brought up and the command given again.
+// Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility
+// the strips follow; back is its visibility undo. Both only work with the MixConsole open, and a script can't see whether
+// it is: so when nothing changes, the MixConsole is brought up and the command given once more.
 //   bridge -> script  0x2F <strip, 127: the selected track>   spill it; the spilled one again, or 126: back
 //   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work> <the track>
 //   UF1 -> bridge -> here: its Spill key (own_commands.js)
-var SPILL_SEES = 40                              // how many of the MixConsole's visible channels are watched
 var TOKEN_SPILL = 0x7C                           // the bridge's call-back, ~150 ms
-var spillSeen = [], spills = [], spillJob = null
-var spillZone = host.mMixConsole.makeMixerBankZone('UF8 Visible').excludeInputChannels().excludeOutputChannels()
-try { spillZone.setFollowVisibility(true) } catch (e) { oops('spill.load', e) }
-for (var sw = 0; sw < SPILL_SEES; sw++) (function (n) {
-    spillSeen[n] = ''
-    spillZone.makeMixerBankChannel().mOnTitleChange = function (activeDevice, am, title) { spillSeen[n] = String(title || '') }
-})(sw)
+var SPILL_WAIT = 8                               // call-backs until nothing seen means nothing happened (~1.2 s)
+var spills = [], spillJob = null
 function spillVar(id, category, name) {
     var v = surface.makeCustomValueVariable(id)
     try { page.makeCommandBinding(v, category, name) } catch (e) { oops('spill.' + id, e) }
@@ -4631,30 +4761,36 @@ function spillVar(id, category, name) {
 }
 var spillShowVar = spillVar('spillShow', 'Mixer', 'ShowConnected'), spillBackVar = spillVar('spillBack', 'Mixer', 'channelOrganizerUndo')
 var spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
-var spillHomeVar = surface.makeCustomValueVariable('spillHome')
-try { page.makeActionBinding(spillHomeVar, bank.mAction.mResetBank) } catch (e) { oops('spill.home', e) }
 
-function spillNow() { return spillSeen.join('\n') }
+function spillNow() { return chTitle.slice(0, MIX_END).join('\n') }      // the UF8's channels and the Mixer page's
+function spillAll() { return chTitle.slice(MIX0, MIX_END).join('\n') }
 function spillSay(activeDevice, what, track) { midiOutput.sendMidi(activeDevice, sysex(0x5E, 0, [what].concat(ascii(track, 24)))) }
 function spillTell(activeDevice) {
     var s = spills[spills.length - 1]
     spillSay(activeDevice, s ? 1 : 0, s ? s.track : '')
 }
+function spillSelected() {
+    var i = selectedStrip()
+    for (var k = MIX0; i < 0 && k < MIX_END; k++) if (mixSel[k] && chTitle[k]) i = k
+    return i
+}
 function spill(activeDevice, i) {
     if (spillJob) return
     var top = spills[spills.length - 1]
-    if (i === 127) i = top ? 126 : selectedStrip()
-    if (i !== 126 && !(i >= 0 && i < 8 && chTitle[i])) return
+    if (i === 127) i = top ? 126 : spillSelected()
+    if (i !== 126 && !(i >= 0 && i < MIX_END && chTitle[i])) return
     if (i === 126 || (top && top.track === chTitle[i])) {
         if (!top) return
         spillJob = { back: true, track: top.track }
     } else {
-        spillJob = { back: false, track: chTitle[i], strip: i, at: Math.max(0, spillSeen.indexOf(chTitle[0])) }
-        for (var o = 0; o < 8; o++) if (o !== i && stripSel[o]) spillJob.pick = true
-        if (!stripSel[i]) spillJob.pick = true
-        if (spillJob.pick) selectStrip(activeDevice, i)          // the command goes by the selection: that first
+        spillJob = { back: false, track: chTitle[i], at: Math.max(0, uf8At()) }
+        for (var o = MIX0; o < MIX_END; o++) if (mixSel[o] !== (chTitle[o] === chTitle[i])) spillJob.pick = true
+        if (spillJob.pick) {                                       // the command goes by the selection: that first
+            if (i < 8) selectStrip(activeDevice, i)
+            else if (mixVars[i][MIX_SWITCH + 2]) mixVars[i][MIX_SWITCH + 2].setProcessValue(activeDevice, 1)
+        }
     }
-    spillJob.before = spillNow(); spillJob.step = spillJob.pick ? 'press' : 'go'; spillJob.waits = 0; spillJob.opened = 0
+    spillJob.before = spillNow(); spillJob.all = spillAll(); spillJob.step = spillJob.pick ? 'press' : 'go'; spillJob.waits = 0; spillJob.opened = false
     if (spillJob.step === 'go') spillPress(activeDevice)
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
@@ -4668,34 +4804,31 @@ function spillCallback(activeDevice) {
     if (j.step === 'press') spillPress(activeDevice)
     else if (j.step === 'look') {
         if (spillNow() !== j.before) {
-            if (j.back) { j.at = (spills.pop() || {}).at || 0 }
-            else { spills.push({ track: j.track, at: j.at, before: j.before }); j.at = 0 }
-            pressCommand(activeDevice, spillHomeVar)
-            j.step = 'home'; j.waits = 0
+            var at = 0
+            if (j.back) at = (spills.pop() || {}).at || 0          // the UF8 to where it was; a spill: to its first
+            else spills.push({ track: j.track, at: j.at, before: j.all })
+            spillJob = null
             spillTell(activeDevice)
-        } else if (++j.waits >= 4) {                               // nothing in ~0.6 s: the MixConsole isn't open, or not in front
-            if (j.opened >= 2) {
+            bankGo(activeDevice, at)
+            return
+        }
+        if (++j.waits >= SPILL_WAIT) {                             // the MixConsole isn't open, or not in front
+            if (j.opened) {
                 spillJob = null
-                if (j.back) spills = []                            // shown again by other means
-                spillSay(activeDevice, 2, j.track)
-                spillTell(activeDevice)
+                if (j.back) { spills = []; spillTell(activeDevice) }        // shown again by other means
+                else spillSay(activeDevice, 2, j.track)
                 return
             }
-            j.opened++; j.step = 'open'; j.waits = 0
+            j.opened = true; j.step = 'open'; j.waits = 0
             pressCommand(activeDevice, spillMixVar)
         }
-    } else if (j.step === 'open') { if (++j.waits >= 4) spillPress(activeDevice) }
-    else {                                                         // the strips to where they were (the start, for a spill)
-        var here = spillSeen.indexOf(chTitle[0]), off = j.at - here
-        if (++j.waits > 20 || (j.waits > 2 && here >= 0 && off === 0)) { spillJob = null; return }
-        if (j.waits > 2 && here >= 0) for (var n = 0; n < Math.min(8, Math.abs(off)); n++) pressCommand(activeDevice, off > 0 ? shiftRightVar : shiftLeftVar)
-    }
+    } else if (++j.waits >= 4) spillPress(activeDevice)            // open
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
 function spillPoll(activeDevice) {                                 // all shown again in Cubase itself: not spilled any more
-    if (spillJob || !spills.length) return
-    var now = spillNow()
+    if (spillJob || bankJob || !spills.length) return
+    var now = spillAll()
     for (var n = spills.length - 1; n >= 0; n--) if (spills[n].before === now) { spills.length = n; spillTell(activeDevice); return }
-    if (spillSeen.indexOf(spills[spills.length - 1].track) < 0) { spills = []; spillTell(activeDevice) }
+    if (chTitle.indexOf(spills[spills.length - 1].track) < 0) { spills = []; spillTell(activeDevice) }
 }
 function ownSpill(activeDevice) { spill(activeDevice, 127) }       // the key's (own_commands.js)

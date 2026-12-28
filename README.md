@@ -2,7 +2,7 @@
 
 **SSL's UF8, UF1 and UC1 integrated with Cubase (macOS), with no MCU and no SSL 360°.**
 
-![The Mixer page: eight strips with their inserts, plug-in controls and faders](docs/images/mixer.png)
+![The Mixer page: every channel with its inserts, plug-in controls and fader](docs/images/mixer.png)
 
 **Videos:** [the SSL Bridge playlist on YouTube](https://www.youtube.com/playlist?list=PLc6wHvnLZdnQ):
 demos of the bridge, the app and the Mixer. More of the app in [Screens](#screens) below.
@@ -25,12 +25,12 @@ Cubase ── 3 MIDI Remote scripts ──(virtual MIDI: "UF8 Bridge", "UC1 Brid
   sending MIDI CCs (dynamics, expression, vibrato and more) and built-in profiles for
   Spitfire Audio and others.
 - **The SSL Bridge app:** Start / Stop, a live mirror of the three controllers, a **Mixer** page
-  (the UF8's eight strips with each track's inserts and plug-in controls, which you can bypass,
+  (every channel of the MixConsole with its inserts and plug-in controls, which you can bypass,
   add, replace and remove, and Cubase's own channel EQ), mapping pages for instruments, plug-ins
   and MIDI CC, your own UF8 and UF1 key colours and commands, and session recording with
   playback and video export.
 
-Status: **beta** (v0.60.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
+Status: **beta** (v0.61.0). It is developed and used on one setup: a UF8, UF1 and UC1 with
 Cubase 16 Pro on an Apple silicon Mac, and is now being tried on others ([Beta testing](docs/beta-testing.md)).
 Please open an issue when something doesn't work.
 

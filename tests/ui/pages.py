@@ -1314,6 +1314,7 @@ def test_copy_paste_and_spill():
     row = cp.first.locator("xpath=..")
     assert PAGE.locator("[data-paste]").count() == 0
     row.hover()
+    assert not row.locator(".nm").is_visible()          # its buttons in place of its name
     to_cubase.clear()
     cp.first.click()
     wait("asked to copy", lambda: any(m[1] == slot and m[2] == 0 for m in asked(0x30)))
@@ -1328,6 +1329,7 @@ def test_copy_paste_and_spill():
         wait("asked to paste", lambda: any(m[2] == 1 for m in asked(0x30)))
         u.on_midi(sx(0x38, 0x59, 0, 1, 1, *T("%s|Bass|" % it["name"])))
         wait("pasted, with Undo", lambda: "to Bass" in PAGE.inner_text(".toast") and PAGE.locator(".toast button").count() == 1)
+        wait("not offered any more", lambda: PAGE.locator("[data-paste]").count() == 0)
         to_cubase.clear()
         PAGE.click(".toast button")
         wait("undone", lambda: any(m[2] == 2 for m in asked(0x30)))
@@ -1364,6 +1366,98 @@ def test_copy_paste_and_spill():
         M._update(lambda st: st.update(clip=None, paste=None, spill=None))
         for n in range(8):
             u.leds[(n, 2)] = 0
+        world()
+
+
+def test_a_vca_shows_only_what_it_has():
+    """fader, CUT, SOLO, SEL, READ and WRITE work; every other place is drawn, faint and dashed, on the same lines as the tracks'"""
+    u = build()["uf8"]
+    from services import mixer as M
+    look = """() => { const s = document.querySelectorAll('.strip')[1], n = q => s.querySelectorAll(q).length; return { live: n('.knob, [data-field], [data-key], .hk, [data-add], [data-slot], .znote'), holes: n('.hole') > 20, pan: n('.panrow .hole'),
+      sends: n('.sends .hole'), lamps: n('.lamp'), fader: n('[data-fader]'), spill: n('[data-spill]'), lines: ['.fltb', '.dynb', '.eqb', '.sends', '.foot', '.fz'].filter(q => document.querySelector('.strip ' + q) && Math.abs(document.querySelector('.strip ' + q).getBoundingClientRect().top - s.querySelector(q).getBoundingClientRect().top) > 1) }; }"""
+    try:
+        PAGE.set_viewport_size({"width": 1500, "height": 1300})
+        for n, t in ((0, "AUDIO"), (1, "VCA")):
+            u.on_midi(sx(0x38, 0x5F, 8 + n, 20, 60, 90, 1, *T(t.title())))
+            u.on_midi(sx(0x38, 0x60, 8 + n, *T("|" + t)))
+        u.on_midi(sx(0x38, 0x51, 8, *T("1~strip~1~1~Strip One~AA")))
+        u.on_midi(sx(0x38, 0x52, 8, 1, *T("0~900~20.0 kHz~LPF|1~100~47 Hz~HPF|2~500~0.0 dB~HF Gain|28~450~-12.0 dB~Comp Threshold|b10~1|b22~1")))
+        for w in ("normal", "narrow"):
+            go("mixer.html")
+            PAGE.evaluate("w => localStorage.setItem('mixer.view', JSON.stringify({ width: w, selFull: 'off', one: true, show: { sndAuto: false } }))", w)
+            go("mixer.html")
+            wait("the VCA", lambda: PAGE.locator(".strip.vca").count() == 1)
+            PAGE.wait_for_timeout(200)
+            r = PAGE.evaluate(look)
+            assert r == {"live": 0, "holes": True, "pan": 1, "sends": 2, "lamps": 5, "fader": 1, "spill": 1, "lines": []}, (w, r)
+    finally:
+        go("index.html")
+        PAGE.evaluate("() => localStorage.removeItem('mixer.view')")
+        M.hello()
+        world()
+
+
+def test_every_channel_of_the_mixconsole():
+    """32 channels: only those in the window are drawn, the selected one comes into view, the UF8's eight are marked; the map over them scrolls"""
+    u = build()["uf8"]
+    from services import mixer as M
+    was = list(u.track_names)
+    asked = lambda cmd: [m[5:-1] for m in to_cubase if m[4] == cmd]
+    drawn = "() => [...document.querySelectorAll('.strip')].map((e, i) => e.children.length ? i : -1).filter(i => i >= 0)"
+    left = "() => document.querySelector('#mixer').scrollLeft"
+    def select(n):
+        for k in range(32):
+            u.on_midi(sx(0x38, 0x50, 8 + k, 12, 127 if k == n else 0, 0))
+    try:
+        PAGE.set_viewport_size({"width": 1500, "height": 1000})
+        for n in range(32):
+            u.on_midi(sx(0x38, 0x5F, 8 + n, 20 + 3 * n, 60, 90, 1, *T("Track %d" % (n + 1))))
+        u.track_names[:] = ["Track %d" % n for n in range(3, 11)]
+        select(0)
+        to_cubase.clear()
+        go("mixer.html")
+        wait("all of them", lambda: PAGE.locator(".strip").count() == 32 and PAGE.locator(".strip.u8").count() == 8)
+        assert PAGE.evaluate("() => [...document.querySelectorAll('.strip')].findIndex(e => e.classList.contains('u8'))") == 2
+        d = PAGE.evaluate(drawn)
+        assert d[0] == 0 and 9 <= len(d) <= 12, d
+        wait("the script knows what's in view", lambda: any(m[1:] == [1, 0, 0, len(d)] or m[1:] == [1, 1, 0, len(d)] for m in asked(0x1C)))
+        assert PAGE.locator(".chans i").count() == 32 and PAGE.locator(".chans i.u8").count() == 8 and not PAGE.locator('[data-chan]:visible').count()
+        head = PAGE.evaluate("() => ['#chanMap', '#strips', '#mixer'].map(q => document.querySelector(q).getBoundingClientRect()).map(r => [r.top, r.bottom, r.left])")
+        assert head[0][1] <= head[1][0] + 1 and head[1][1] <= head[2][1] + 1, head
+        select(25)                                   # further on: it comes into the window
+        wait("in view", lambda: PAGE.evaluate("() => { const r = document.querySelector('.strip.sel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && document.querySelector('.strip.sel').children.length > 0; }"))
+        assert PAGE.evaluate("() => document.querySelector('#chanMap').getBoundingClientRect().left") == head[0][2]          # the map stays put
+        u.track_names[:] = ["Track %d" % n for n in range(1, 9)]
+        wait("the UF8 banked: its eight in view", lambda: PAGE.evaluate(left) < 5)
+        box = PAGE.locator(".chans").bounding_box()
+        PAGE.mouse.click(box["x"] + box["width"] - 4, box["y"] + 6)
+        wait("the end of the map", lambda: 31 in PAGE.evaluate(drawn) and PAGE.evaluate(left) > 1000)
+        to_cubase.clear()
+        PAGE.locator(".strip").nth(29).locator(".lcdwrap .lcd").click()
+        wait("the UF8 there", lambda: asked(0x31) == [[8 + 29]])
+        PAGE.locator(".strip").nth(29).locator('[data-sw="cut"]').click()
+        wait("its CUT", lambda: any(m[:2] == [8 + 29, 10] for m in asked(0x1F)))
+        for w in ("narrow", "wide", "normal"):
+            PAGE.evaluate("v => localStorage.setItem('mixer.view', JSON.stringify({ width: v, one: true }))", w)
+            go("mixer.html")
+            wait(w, lambda: PAGE.locator(".strip").count() == 32)
+            assert not PAGE.evaluate(CUT_OFF), (w, PAGE.evaluate(CUT_OFF))
+        for n in range(32, 48):
+            u.on_midi(sx(0x38, 0x5F, 8 + n, 60, 60, 60, 1, *T("Track %d" % (n + 1))))
+        wait("48, and a way on", lambda: PAGE.locator('[data-chan="next"]').is_visible())
+        to_cubase.clear()
+        PAGE.click('[data-chan="next"]')
+        wait("the next ones", lambda: asked(0x31) == [[127]] and PAGE.locator('[data-chan="first"]').is_visible())
+        PAGE.click('[data-chan="first"]')
+        wait("back", lambda: asked(0x31) == [[127], [126]])
+        for n in range(47, 3, -1):                   # spilled: four left
+            u.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
+        wait("four, and four empty places", lambda: PAGE.locator(".strip").count() == 8 and PAGE.locator(".strip.empty").count() == 4)
+    finally:
+        u.track_names[:] = was
+        go("index.html")
+        PAGE.evaluate("() => localStorage.removeItem('mixer.view')")
+        M.hello()
         world()
 
 

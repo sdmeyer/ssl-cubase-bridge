@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.61.0: **The Mixer shows every channel** of the MixConsole, not only the UF8's eight: as many strips as fit, the rest by
+  scrolling sideways or on a map of all channels over the strips. The UF8's eight are marked, the selected track and the
+  UF8's bank come into view, and a click on a strip's screen brings the UF8 there. **Spill** works from any strip and no
+  longer says it failed when Cubase did it. On a **VCA's strip** what a VCA doesn't have is faint and dashed. After a **paste** the paste buttons go; an insert's buttons show in place of its
+  name. MIDI CC faders no longer follow recorded CC (v0.60): tracks fought over them. The UF8's Cubase script changed:
+  Reload Scripts.
 - v0.60.0: **Spill**: press SEL twice on a VCA fader, group or FX channel, on the UF8 or in the Mixer, and only it and what is
   connected to it are on the strips; twice again brings the rest back. Also a Spill button on a VCA's strip, a command for
   any key, and on the Views bank in place of Connected (SHIFT: a new VCA fader for the selected tracks). It opens the

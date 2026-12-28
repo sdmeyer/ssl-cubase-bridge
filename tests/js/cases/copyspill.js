@@ -2,7 +2,7 @@
 // with the MixConsole open, and closed: then it is opened and the command given again
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  H(/states arriving at start-up/)[0](M.ad,M.am); const title=H(/chTitle\[i\] !== String/), seen=H(/spillSeen\[n\]/), sel=H(/stripSel\[i\] = v/);
+  H(/states arriving at start-up/)[0](M.ad,M.am); const uf8=H(/chTitle\[i\] !== String/), title=H(/mixTitle\[i\] = String\(title/), sel=H(/stripSel\[i\] = v/);
   let sm=M.sent.length; const lines=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o; };
   const msg=(...b)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]), poll=n=>{ for(let k=0;k<(n||1);k++) msg(0x14,0); };
   const say=re=>lines(re).map(x=>{ const f=x.split(' '); return f.slice(2,re.source.includes('59')?5:4).join(' ')+' '+f.slice(re.source.includes('59')?5:4).join('').trim(); }).join(' ; ')||'-';
@@ -12,21 +12,25 @@ module.exports=function(M){
   on(0,0,'Vox'); on(1,1,'Bass');
   const A=plug(0), B=plug(1); A.params.forEach((p,n)=>{ p.v=(n%10)/10; }); B.params.forEach(p=>{ p.v=0.5; });
   const same=()=>B.params.filter((p,n)=>Math.abs(p.v-A.params[n].v)<1e-6).length+' of '+B.params.length+' as on Vox';
-  M.setCur(1); msg(0x30,1,1,1); console.log('paste with nothing copied ->', say(/^sx 59/));
-  M.setCur(0); msg(0x30,0,1,0); console.log('copy ->', say(/^sx 59/));
-  M.setCur(1); console.log('before:', same()); msg(0x30,1,1,1); poll(12); console.log('paste ->', say(/^sx 59/), '|', same());
+  M.setCur(1); msg(0x30,9,1,1); console.log('paste with nothing copied ->', say(/^sx 59/));
+  M.setCur(0); msg(0x30,8,1,0); console.log('copy ->', say(/^sx 59/));
+  M.setCur(1); console.log('before:', same()); msg(0x30,9,1,1); poll(12); console.log('paste ->', say(/^sx 59/), '|', same());
   msg(0x30,0,0,2); poll(12); console.log('undo ->', say(/^sx 59/), '|', B.params.every(p=>p.v===0.5)?'as it was':'NOT as it was');
   msg(0x30,0,0,2); console.log('undo again ->', say(/^sx 59/));
-  msg(0x30,1,2,1); console.log('another plug-in, or none ->', say(/^sx 59/));
+  msg(0x30,9,2,1); console.log('another plug-in, or none ->', say(/^sx 59/));
   // ---- spill
-  const all=['Vox','Kick','Snare','Hat','Drums','Keys','Pad','Git','Bass','FX'], show=l=>{ for(let n=0;n<40;n++) seen[n](M.ad,M.am,l[n]||''); for(let n=0;n<8;n++) title[n](M.ad,M.am,l[n]||''); };
-  show(all); let open=true, vis=all, was=null; const drums=['Kick','Snare','Hat','Drums'];
-  const cubase=()=>{ for (const c of M.pressed.splice(0)) { did.push(c.split(' / ')[1]); if (/Devices/.test(c)) open=!open; if (!open) continue;
+  let at=0; const bank=()=>{ for(let n=0;n<8;n++) uf8[n](M.ad,M.am,vis[at+n]||''); };
+  const all=['Vox','Kick','Snare','Hat','Drums','Keys','Pad','Git','Bass','FX'], show=l=>{ for(let n=0;n<40;n++) title[n](M.ad,M.am,l[n]||''); at=0; bank();  };
+  let open=true, vis=all, was=null; show(all); const drums=['Kick','Snare','Hat','Drums'];
+  const cubase=()=>{ for (const a of M.acted.splice(0)) if (/mShift/.test(a)) { at=Math.max(0,Math.min(vis.length-1,at+(/Right/.test(a)?1:-1))); bank(); }
+   for (const c of M.pressed.splice(0)) { did.push(c.split(' / ')[1]); if (/Devices/.test(c)) open=!open; if (!open) continue;
     if (/ShowConnected/.test(c)) { was=vis; show(vis=drums); } if (/OrganizerUndo/.test(c)&&was) { show(vis=was); was=null; } } };
-  let did=[]; const go=(...b)=>{ did=[]; sm=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<30;k++) { msg(0x37,0,0x7C); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/)); };
+  let did=[]; const go=(...b)=>{ did=[]; sm=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<40;k++) { msg(0x37,0,0x7C); msg(0x37,0,0x7B); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/), '| the UF8 starts at', vis[at]); };
+  const uf8To=n=>{ msg(0x31,8+n); for (let k=0;k<20;k++) { msg(0x37,0,0x7B); cubase(); } console.log('the UF8 to channel', n+1, '-> it starts at', vis[at]); };
+  uf8To(3);
   sel[4](M.ad,1);
-  console.log('spill Drums'); go(4); poll();
-  console.log('the same again: back'); go(3);
+  console.log('spill Drums, from the Mixer (channel 5)'); go(8+4); poll();
+  console.log('the same again, from the UF8: back'); go(3);
   console.log('with the MixConsole closed'); open=false; go(4); console.log('   open now:', open);
   console.log('shown again in Cubase itself'); sm=M.sent.length; show(vis=all); poll(); console.log('   told:', say(/^sx 5e/));
   console.log('nothing is spilled: nothing to do'); go(126);

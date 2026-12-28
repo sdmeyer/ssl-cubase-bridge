@@ -23,14 +23,14 @@ function cpSame(a, b) { return a && b && (a.cid && b.cid ? a.cid === b.cid : a.n
 function cpName(c, track) { return mixClean(c.name) + '|' + mixClean(track) + '|' + mixClean(c.cid) }
 
 function cpMessage(activeDevice, i, slot, op) {
-    if (op === 2) {                              // the track it went to, wherever it is on the UF8 now
+    if (op === 2) {                              // the track it went to, wherever it is now
         if (!cpBefore) { cpSay(activeDevice, 2, false, 'nothing to undo'); return }
         i = -1; slot = cpBefore.slot
-        for (var s = 0; s < 8; s++) if (chTitle[s] === cpBefore.track) i = s
-        if (i < 0) { cpSay(activeDevice, 2, false, mixClean(cpBefore.track) + ' is not on the eight strips'); return }
+        for (var s = MIX0; s < MIX_END; s++) if (chTitle[s] === cpBefore.track) i = s
+        if (i < 0) { cpSay(activeDevice, 2, false, mixClean(cpBefore.track) + ' is not in the Mixer now'); return }
     }
     if (cpJob) { cpSay(activeDevice, op, false, 'still pasting'); return }
-    var at = i < 8 ? cpFind(i, slot) : null
+    var at = i < MIX_END ? cpFind(i, slot) : null
     if (!at) { cpSay(activeDevice, op, false, 'no plug-in in that slot'); return }
     if (op === 0) {
         cpClip = { name: at.ins.name, cid: at.ins.cid, track: chTitle[i], vals: cpRead(at) }

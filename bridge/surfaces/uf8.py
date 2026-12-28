@@ -137,7 +137,6 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.cc = [100 if c == 7 else 127 if c == 11 else 64 for c, _ in self.cc_def]
         self.cc_v = [64] * 8                 # LAYER 3: the V-Pots' own CCs (when the profile gives them)
         self.cc_k = [0] * 8                  # ... and the soft keys' (0 / 127)
-        self.cc_hand = {}                    # ('fader' | 'vpot' | 'key', n) -> when the hand last moved it
         self.sel_tap = (-1, 0.0)             # the SEL pressed last, and when: twice spills a VCA, group or effect
         self.top_zone = [""] * 8             # the label over each soft key (SysEx 24 from the script)
         self.bank = 0                        # DAW Control: the top soft keys' bank (0 = their own job)
@@ -150,7 +149,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.comp_hold = [0] * 8
         self.sel_mask = -1
         self.slot_poll = 0.0
-        self.cc_port = MidiPort(settings.SETTINGS["orchestral"].get("port", "SSL CC"), self.cc_heard)
+        self.cc_port = MidiPort(settings.SETTINGS["orchestral"].get("port", "SSL CC"), lambda m: None)
 
     # ---------------------------------------------------------- UF8 -> Cubase
 
@@ -429,7 +428,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         if len(msg) < 7:
             return
         s, data = msg[5], list(msg[6:-1])
-        if 0x50 <= cmd <= 0x5E:              # the app's Mixer view (services/mixer.py)
+        if 0x50 <= cmd <= 0x61:              # the app's Mixer view (services/mixer.py)
             mixer.on_script(cmd, s, data)
             return
         if 0x40 <= cmd <= 0x46 and cmd != 0x45:   # learned maps (see maps.py)

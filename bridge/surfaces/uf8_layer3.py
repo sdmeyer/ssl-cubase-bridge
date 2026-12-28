@@ -8,10 +8,7 @@ from protocol import uf8_protocol as P
 from core.common import ascii_text, log, smart_abbrev
 from protocol.uf8_global_leds import top_soft_frames
 from core import settings
-from services import mixer
 from surfaces.uf8_common import (cc_line, RING_MODES)
-
-CC_HAND = 0.3                    # seconds after the hand's last move before a CC from Cubase moves that control
 
 
 class Layer3Mixin:
@@ -55,37 +52,6 @@ class Layer3Mixin:
                 self.l2_refresh()
             self.paint_top_keys()
 
-    def cc_heard(self, msg):
-        """a CC from Cubase (a track's MIDI send to our port): the fader, V-Pot or key that has it
-        follows, so what was recorded plays back under the fingers. A control in the hand, or just
-        let go, isn't pulled: what is heard then is mostly the hand's own movement coming back."""
-        if not msg or msg[0] & 0xF0 != 0xB0 or len(msg) < 3:
-            return
-        cc, v, now = msg[1], msg[2], time.monotonic()
-        free = lambda kind, n: now - self.cc_hand.get((kind, n), -9.0) > CC_HAND
-        with self.lock:
-            if not self.orch:                        # not on the layer: what it was set to then may be old
-                self.cc_def = settings.orchestral_faders()
-                self.cc_vdef, self.cc_kdef = settings.orchestral_controls()
-            show = self.orch and self.dev.ready.is_set()
-            for s in range(8):
-                if self.cc_def[s][0] == cc and v != self.cc[s] and not self.touched[s] and free("fader", s):
-                    self.cc[s] = v
-                    if show:
-                        self.dev.send(P.fader_db_readout(s, str(v), ""))
-                        frames, self.motor_on[s] = P.fader_drive(s, self.cc_pb(s), self.motor_on[s])
-                        self.dev.send_many(frames)
-                        self.paint_ring_values()
-                if self.cc_vdef[s][0] == cc and v != self.cc_v[s] and free("vpot", s):
-                    self.cc_v[s] = v
-                    if show:
-                        self.dev.send(P.value_line(s, cc_line(self.cc_vdef[s][1], v)))
-                        self.paint_ring_values()
-                if self.cc_kdef[s][0] == cc and v != self.cc_k[s] and free("key", s):
-                    self.cc_k[s] = v
-                    if show:
-                        self.dev.send_many(top_soft_frames(s, 2 if v >= 64 else 1, (127, 127, 127)))
-
     def cc_pb(self, s):
         return round(self.cc[s] * P.FADER_PB_MAX / 127)
 
@@ -95,7 +61,6 @@ class Layer3Mixin:
         if cc is None or v == self.cc[s]:
             return
         self.cc[s] = v
-        self.cc_hand["fader", s] = time.monotonic()
         self.cc_port.send([0xB0 | self.cc_chan, cc, v])
         self.dev.send(P.fader_db_readout(s, str(v), ""))
         self.paint_ring_values()
@@ -110,7 +75,6 @@ class Layer3Mixin:
         if cc is None or v == self.cc_v[s]:
             return
         self.cc_v[s] = v
-        self.cc_hand["vpot", s] = time.monotonic()
         self.cc_port.send([0xB0 | self.cc_chan, cc, v])
         self.dev.send(P.value_line(s, cc_line(name, v)))
         self.paint_ring_values()
@@ -121,8 +85,7 @@ class Layer3Mixin:
         if cc is None:
             return
         with self.lock:
-            self.cc_k[i] = 0 if self.cc_k[i] >= 64 else 127
-            self.cc_hand["key", i] = time.monotonic()
+            self.cc_k[i] = 0 if self.cc_k[i] else 127
             self.cc_port.send([0xB0 | self.cc_chan, cc, self.cc_k[i]])
             self.dev.send_many(top_soft_frames(i, 2 if self.cc_k[i] else 1, (127, 127, 127)))
 
@@ -150,7 +113,7 @@ class Layer3Mixin:
             for cls in (P.SOLO, P.CUT, P.SEL):
                 self.dev.send_many(P.strip_led(s, cls, False, P.LED_WHITE))
             kcc = self.cc_kdef[s][0]
-            self.dev.send_many(top_soft_frames(s, 0 if kcc is None else 2 if self.cc_k[s] >= 64 else 1, (127, 127, 127)))
+            self.dev.send_many(top_soft_frames(s, 0 if kcc is None else 2 if self.cc_k[s] else 1, (127, 127, 127)))
             if not self.touched[s]:                 # never yank a fader out of the hand
                 frames, self.motor_on[s] = P.fader_drive(s, self.cc_pb(s) if cc is not None else 0, False)
                 self.dev.send_many(frames)
@@ -169,7 +132,6 @@ class Layer3Mixin:
             self.numbers[s] = text[:3]
         elif cmd == 0x3F:
             self.track_types[s] = text[:7]
-            mixer.track_type(s, text[:7])
         elif cmd == 0x03:
             self.lower[s] = text
         elif cmd == 0x04:

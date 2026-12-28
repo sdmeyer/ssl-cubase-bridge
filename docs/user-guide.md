@@ -207,11 +207,20 @@ effect** (and **As its bundle says** to undo). Kept in `plugin_kinds.json`. This
 only sorts the app's lists: what Cubase loads it as decides how the controllers
 treat it.
 
-### Mixer (the UF8's eight strips on screen)
+### Mixer (every channel on screen)
 
 ![Mixer page](images/mixer.png)
 
-**Mixer** shows the eight channels on the UF8's strips, each laid out like an SSL channel strip:
+**Mixer** shows every channel the MixConsole shows (not the input and output channels), in its order, each laid out like an
+SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strips or 16 normal ones. Scroll sideways for
+the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
+
+- **The map** over the strips, when they don't all fit: every channel in its color, those in the window framed. Click or
+  drag on it to go there. In a project with more than 48 channels, **›** at its end shows the next ones, **‹** the first again.
+- **The UF8's eight** have a white line over them, on the strips and on the map. When you bank the UF8 or select a track,
+  it comes into view. Click a strip's **screen** to bring the UF8 to it.
+- The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
+  out of view can take a moment to show when you scroll to it.
 
 - **The UF8's screen** at the top: name, track colour, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
@@ -220,7 +229,7 @@ treat it.
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
-  × twice); they appear to the left of the power button, which stays where it is.
+  × twice); they appear in place of the name, to the left of the power button, which stays where it is.
   Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, **Ins** in the
   bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
   (each with its power button), and the heading alone.
@@ -243,12 +252,13 @@ treat it.
   parts are filled: FILT orange, DYN green, EQ blue. Grey is switched off, or not in use. A plug-in that doesn't say how
   it is routed shows NO ROUTING.
 - **Copy a plug-in's settings**: point at the insert shown (or one in the list) and click its copy button. Every insert
-  shown that is the same plug-in then has a yellow **paste** button. All its settings go over, and **Undo** in the
-  message puts back what was there. **⌘C** and **⌘V** do the same for the plug-in shown on the selected track, **⌘Z**
-  undoes the last paste. The copy stays until you copy something else or the Cubase scripts load again.
+  shown that is the same plug-in then has a yellow **paste** button. All its settings go over, the paste buttons go, and **Undo**
+  in the message puts back what was there. **⌘C** and **⌘V** do the same for the plug-in shown on the selected track, **⌘Z**
+  undoes the last paste. ⌘V keeps working after a paste, for the next track.
 - **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
   to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
-  others back. A VCA's strip has a **Spill** button where the others have inserts. **Spill** is also a command for any
+  others back. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
+  (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
   UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
   is open, so the bridge opens it if need be.
 - Then the shown insert:
@@ -579,9 +589,8 @@ MIDI Remote Mapping Assistant.
 ## Which controllers do what
 
 Any one of the three works on its own, and so does any pair. The bridge doesn't mind what isn't
-plugged in, and the app doesn't remind you of it. The app's pages work with any of them. One
-limit: the Mixer page shows the eight tracks the UF8 is on, and only the UF8's BANK and PAGE keys
-move it, so without a UF8 it stays on the first eight.
+plugged in, and the app doesn't remind you of it. The app's pages work with any of them:
+the Mixer page shows every channel, with or without a UF8.
 
 | You have | You get | What needs another controller |
 |---|---|---|
@@ -747,12 +756,6 @@ The default profile is Spitfire's standard CC set:
 **SSL CC** is active and *In 'All MIDI Inputs'* is ticked, so a
 record-enabled instrument track hears it. CC you record goes into the MIDI
 part, like a mod wheel.
-
-**Faders that follow the recording:** the faders, V-Pots and soft keys can move with the CCs already on a track. On the
-**MIDI track** you're working on, open **MIDI Sends** in the Inspector and choose **SSL CC** as a send's output. The
-track's CCs then come back to the UF8 as it plays, on any MIDI channel, whichever faders have them. A fader you hold, or
-just let go of, isn't pulled, so you can take over and record again. Have it on one track at a time: with two, both move
-the same faders. Cubase has MIDI Sends on MIDI tracks; for an instrument, use a MIDI track routed to it.
 
 **Changing the CCs:** edit `settings.json` (created in the bridge's folder the
 first time the bridge runs). Each fader is `[CC number, "Name"]`. Add your own

@@ -71,7 +71,7 @@ function projSelCallback(activeDevice, token) {
     if (token === TOKEN_PROJSEL_1) {
         // Cubase ignores deselecting the only selected channel, so the selection never changes and
         // the Project window has nothing to follow: select a neighbouring channel first, then back
-        var nb = projSel + 1 < strips.length && chTitle[projSel + 1] ? projSel + 1 : projSel > 0 && chTitle[projSel - 1] ? projSel - 1 : -1
+        var nb = projSel + 1 < 8 && chTitle[projSel + 1] ? projSel + 1 : projSel > 0 && chTitle[projSel - 1] ? projSel - 1 : -1
         if (nb >= 0) {
             projLog(activeDevice, 'step to strip ' + (nb + 1) + ' "' + chTitle[nb] + '" (track selection "' + selName + '")')
             strips[nb].selVar.setProcessValue(activeDevice, 1)
@@ -105,7 +105,7 @@ for (var qk = 0; qk < quickCmds.length; qk++) (function (Q) {
 // ---- CHANNEL encoder (Track mode): step through the channels on the UF8's strips.
 // Next / previous strip; at the right or left edge the bank shifts by one channel and
 // the new edge strip is selected once Cubase has moved the bank (a bridge call-back).
-var TOKEN_STEP = 0x7E, TOKEN_LATCH = 0x7D
+var TOKEN_STEP = 0x7E, TOKEN_LATCH = 0x7D, TOKEN_BANK = 0x7B
 var stripSel = [], stepPending = null
 function selectedStrip() {
     for (var i = 0; i < 8; i++) if (stripSel[i]) return i

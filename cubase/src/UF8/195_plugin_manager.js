@@ -139,7 +139,7 @@ function pmScan(activeDevice, i, slot) {
 
 function pmMessage(activeDevice, cmd, message) {
     var i = message[5]
-    if (!(i < 8)) return
+    if (!(i < MIX_END)) return
     if (cmd === 0x25) pmLoad(activeDevice, i, message[6], pmText(message, 7))
     else if (cmd === 0x27) pmRemove(activeDevice, i, message[6])
     else if (cmd === 0x2E) pmScan(activeDevice, i, message[6])

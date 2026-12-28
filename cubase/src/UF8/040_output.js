@@ -49,7 +49,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
     if (cmd === 0x7F) {                           // bridge (re)started: repaint everything
         midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))   // which build this is
         for (var i = 0; i < cacheKeys.length; i++)
-            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]])
+            if (!hidden(cacheKeys[i]) && cache[cacheKeys[i]] && !/^m[a-z]\w*_?\d/.test(cacheKeys[i]))      // (the Mixer page's: asked for when it is open)
                 midiOutput.sendMidi(activeDevice, cache[cacheKeys[i]])
         midiOutput.sendMidi(activeDevice, sysex(0x30, 0, [fxView ? 1 : 0]))
         midiOutput.sendMidi(activeDevice, sysex(0x32, 0, [encMode]))
@@ -88,6 +88,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
+        else if (message[6] === TOKEN_BANK) bankStep(activeDevice)
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
@@ -96,6 +97,9 @@ midiInput.mOnSysex = function (activeDevice, message) {
         spillPoll(activeDevice)
     } else if (cmd === 0x30 && message.length >= 9) {   // a plug-in's settings: copy, paste, undo (196_copy_paste.js)
         cpMessage(activeDevice, message[5], message[6], message[7])
+    } else if (cmd === 0x31) {                          // the UF8 to a channel of the Mixer page, or that page's own bank (182_mixer_channels.js)
+        if (message[5] >= 126) pressCommand(activeDevice, message[5] === 126 ? mixHomeVar : mixNextVar)
+        else if (message[5] >= MIX0) bankGo(activeDevice, message[5] - MIX0)
     } else if (cmd === 0x2F) {                          // spill (197_spill.js)
         spill(activeDevice, message[5])
     } else if ((cmd >= 0x25 && cmd <= 0x27) || cmd === 0x2E) {           // plug-ins into slots (195_plugin_manager.js)
@@ -106,7 +110,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         var ws = selectedStrip()
         if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
     } else if (cmd === 0x16 && message.length >= 8) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
-        soloMute(activeDevice, message[6], strips[message[5] & 7].soloVar)
+        soloMute(activeDevice, message[6], (strips[message[5]] || {}).soloVar)
     } else if (cmd === 0x13 && message.length >= 8) {   // SHIFT on the UF1, relayed by the bridge
         shiftHeld = message[6] === 1
     } else if (cmd >= 0x28 && cmd <= 0x2D) {             // LAYER 2 instrument maps (see imapMessage)

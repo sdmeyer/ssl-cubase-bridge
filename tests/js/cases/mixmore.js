@@ -2,10 +2,10 @@
 // output stages, and Cubase's own channel: IN, opened on every track and closed again.
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  H(/states arriving at start-up/)[0](M.ad,M.am); const title=H(/chTitle\[i\] !== String/); title[0](M.ad,M.am,'Vocal'); title[1](M.ad,M.am,'Bass');
+  H(/states arriving at start-up/)[0](M.ad,M.am); const title=H(/mixTitle\[i\] = String\(title/); title[0](M.ad,M.am,'Vocal'); title[1](M.ad,M.am,'Bass');
   const parts=M.cubeStrip();
-  const msg=(cmd,s,a,b,c)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,cmd,s,a||0,b===undefined?0:b,c===undefined?0:c,0xF7]);
-  const text=(cmd,s)=>{ const m=M.sent.filter(m=>m[0]===0xF0&&m[4]===cmd&&m[5]===s).pop(); return m?m[6]+' '+m.slice(7,-1).map(x=>String.fromCharCode(x)).join(''):'-'; };
+  const msg=(cmd,s,a,b,c)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,cmd,s+8,a||0,b===undefined?0:b,c===undefined?0:c,0xF7]);
+  const text=(cmd,s)=>{ const m=M.sent.filter(m=>m[0]===0xF0&&m[4]===cmd&&m[5]===(cmd===0x7D?0:s+8)).pop(); return m?m[6]+' '+m.slice(7,-1).map(x=>String.fromCharCode(x)).join(''):'-'; };
   const poll=()=>msg(0x1C,0,1), order=()=>{ poll(); return (text(0x56,0).match(/o~[^|]*/)||['none'])[0]; };
   const plug=n=>Object.keys(M.O).find(id=>M.O[id].title===n), P=(n,t)=>M.O[plug(n)].params.find(p=>p.title===t);
   poll(); console.log('4K G ->', text(0x56,0));

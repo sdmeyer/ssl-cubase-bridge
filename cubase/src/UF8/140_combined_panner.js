@@ -59,8 +59,8 @@ function readDests(activeDevice, i) {
         }
         destRead[i] = true
         if (!changed) return
-        if (sendMode()) paintSendStrip(activeDevice, i)
-        if (mixOn) mixDests(activeDevice, i)
+        if (i < 8) { if (sendMode()) paintSendStrip(activeDevice, i) }
+        else if (mixOn) mixDests(activeDevice, i)
     } catch (e) { sendObjs[i] = null; destRead[i] = false; oops('combined_panner.readDests', e) }
 }
 function checkPanner(i) {
@@ -154,23 +154,27 @@ function sendColour(activeDevice, i) {
     if (isInput(i) && c[0] + c[1] + c[2] < 20) { c = [64, 64, 64]; on = 1 }
     send(activeDevice, 'col' + i, sysex(0x02, i, c.concat([on])))
 }
+function numberAndType(i) {
+    var n = '', t = '', d = chTitle[i] ? stripAccess(i) : null
+    if (d && gMapping) {
+        try {
+            var obj = d.getBaseObjectID(gMapping)
+            if (!typeOf[i] || typeOf[i].obj !== obj || typeOf[i].title !== chTitle[i])
+                typeOf[i] = { obj: obj, title: chTitle[i], type: PluginRoles.channelType(d, gMapping) }
+            t = typeOf[i].type
+            // Cubase's own track number (its index already counts from 1: the first track = 1;
+            // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
+            var idx = d.getMixerChannelIndex(gMapping, obj)
+            if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
+        } catch (e) { oops('combined_panner.stripNumbers', e) }
+    }
+    return [n, t]
+}
 function stripNumbers(activeDevice) {
     for (var i = 0; i < 8; i++) {
-        var n = '', t = '', d = chTitle[i] ? stripAccess(i) : null
-        if (d && gMapping) {
-            try {
-                var obj = d.getBaseObjectID(gMapping)
-                if (!typeOf[i] || typeOf[i].obj !== obj || typeOf[i].title !== chTitle[i])
-                    typeOf[i] = { obj: obj, title: chTitle[i], type: PluginRoles.channelType(d, gMapping) }
-                t = typeOf[i].type
-                // Cubase's own track number (its index already counts from 1: the first track = 1;
-                // the Stereo Out reads -1); input and output channels carry none, as in the MixConsole
-                var idx = d.getMixerChannelIndex(gMapping, obj)
-                if (chActive[i] !== false && t !== 'INPUT' && t !== 'OUTPUT' && idx >= 1) n = String(idx)
-            } catch (e) { oops('combined_panner.stripNumbers', e) }
-        }
-        send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(n, 3)))
-        send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(t, 7)))
+        var nt = numberAndType(i)
+        send(activeDevice, 'num' + i, sysex(0x3E, i, ascii(nt[0], 3)))
+        send(activeDevice, 'type' + i, sysex(0x3F, i, ascii(nt[1], 7)))
         sendColour(activeDevice, i)
     }
 }
@@ -179,7 +183,7 @@ function panPoll(activeDevice) {
     stripNumbers(activeDevice)
     var changed = false
     for (var i = 0; i < 8; i++) if (panStale[i] || panPolls % 3 === 0) {
-        if (mixOn || sendMode()) readDests(activeDevice, i)
+        if (sendMode()) readDests(activeDevice, i)
         changed = checkPanner(i) || changed
     }
     panRoute(activeDevice, changed)

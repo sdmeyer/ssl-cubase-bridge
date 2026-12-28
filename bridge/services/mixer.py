@@ -1,9 +1,11 @@
 """
 The app's Mixer view (ui/web/mixer.html).
 
-The UF8 script (cubase/src/UF8/190_mixer_feed.js) tells us about the eight strips the UF8
-shows: volume, pan and sends 1-8 always (SysEx 50); while the Mixer page is open also each
-strip's inserts (51), the controls of the insert shown on it (52: the UC1's knob numbers, the
+The page shows every channel the MixConsole shows (48 at a time), not only the UF8's eight. The UF8 script
+(cubase/src/UF8/182_mixer_channels.js, 190_mixer_feed.js) tells us about them while the page is open. In its
+messages strip 8 is the page's first channel (0-7 are the UF8's own): FIRST here. Name and color (SysEx 5F),
+number and type (60), levels (61), volume, pan, switches and sends (50), each
+channel's inserts (51), the controls of the insert shown on it (52: the UC1's knob numbers, the
 plug-in's own value text and parameter name; bK~on for the switches SSL's maps name), the
 send destinations (53), the shown insert's EQ (54, as for the UF1's graph) and whether the
 UF8 is in PLUGIN mode (55: the page shows plug-in controls then, otherwise the sends).
@@ -41,13 +43,15 @@ import time
 
 from core import oops, settings
 from core.common import log
-from services import eq_curve, plugin_names, surface_config
+from services import eq_curve, plugin_names, solo_mute, surface_config
 from ui import mirror
 from core import paths as _paths
 
 DEV = 0x38                     # the UF8 script's SysEx device byte
 OPEN_FOR = 6.0
+FIRST, MOST = 8, 48             # the page's first channel in the script's strip numbers, and how many it has
 SENDS = 8
+SWITCH = 10                    # the script's fields: 10 mute, 11 solo, 12 select
 SEND_ON = 13                   # the script's fields: 13-20 send 1-8 on, 21-28 pre-fader
 AUTO = 29                      # 29 automation read, 30 write
 CUES, CUE = 4, 31              # 31-34 cue sends 1-4, 35-38 on, 39-42 pre-fader
@@ -61,6 +65,9 @@ _burst_until = 0.0             # after a load or removal: the strips re-read qui
 _last_burst = 0.0
 BURST = 3.0
 _lock = threading.Lock()
+_wide = False                  # the script has channels of the page's own (it was heard for one)
+_levels, _levels_t = [], 0.0   # SysEx 61, and when
+_view = [0, 8]                 # the channels in the page's view: from, how many
 
 
 NONE = 127                     # "shown": no insert
@@ -76,7 +83,8 @@ def _strip():
 
 
 mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip() for _ in range(8)],
-                         "load": None, "catalogue": None, "kinds": {}, "clip": None, "paste": None, "spill": None}
+                         "load": None, "catalogue": None, "kinds": {}, "clip": None, "paste": None, "spill": None,
+                         "at": 0, "wide": False}             # at: the channel the UF8 starts at (-1: none of these)
 _list = None                   # Cubase's plug-in list coming in: [entries]
 _stream = None                 # which of the two 0x58 continues
 _scan_asked = set()            # class IDs asked for a scan this run
@@ -117,6 +125,8 @@ def _copied(op, ok, text):
         st["paste"] = said
         if op == 0 and ok:
             st["clip"] = {"name": name, "cid": cid.upper(), "track": track}
+        elif op == 1 and ok:                     # pasted: no more offers (Cmd-V still does it again)
+            st["clip"] = None
     _update(fn)
 
 
@@ -131,13 +141,37 @@ def _spilled(what, track):
 
 def track_type(s, text):
     """the strip's track: AUDIO, INST, BUS, FX, VCA ... (the UF8's 3F)"""
-    if mirror.STATE["mixer"]["strips"][s].get("type") != text:
+    if not _wide and mirror.STATE["mixer"]["strips"][s].get("type") != text:
         _update(lambda st: st["strips"][s].__setitem__("type", text))
 
 
+def _to(s):
+    """the page's channel s in the script's strip numbers"""
+    return s + FIRST if _wide else s
+
+
 def spill(strip):
-    """only this strip's track and what's connected to it, or back; 127: the selected one, 126: back"""
+    """only this strip's track and what's connected to it, or back; 127: the selected one, 126: back.
+    0-7 are the UF8's strips, the page's channels start at FIRST"""
     _send(0x2F, strip)
+
+
+def _named(st, s, data):
+    """SysEx 5F: a channel's color and name. The list is as long as the channels go, eight at least"""
+    name = _text(data[4:]) if data[3] else ""
+    L = st["strips"]
+    if not st["wide"]:
+        L[:] = [_strip() for _ in range(8)]
+    st["wide"] = True
+    while name and len(L) <= s:
+        L.append(_strip())
+    if s < len(L):
+        if L[s]["name"] != name:                     # another track: nothing of the one before it stays
+            keep = {k: L[s][k] for k in ("vol", "pan", "read", "write", "cut", "solo", "sel")}      # (these come by themselves)
+            L[s] = dict(_strip(), **keep)
+        L[s]["name"], L[s]["colour"] = name, [min(255, c * 2 + (c >> 6)) for c in data[:3]]
+    while len(L) > FIRST and not L[-1]["name"]:
+        L.pop()
 
 
 def _curve(data):
@@ -157,15 +191,24 @@ def _curve(data):
 
 
 def on_script(cmd, s, data):
-    """a SysEx 50-5D from the UF8 script: strip s, payload data"""
+    """a SysEx 50-61 from the UF8 script: strip s, payload data"""
+    global _wide, _levels, _levels_t
     if cmd in (0x58, 0x5B, 0x5C, 0x5D):
         return _plugin_manager(cmd, _text(data))
     if cmd == 0x59 and len(data) >= 2:  # a plug-in's settings copied, pasted, or the paste undone
         return _copied(data[0], bool(data[1]), _text(data[2:]))
     if cmd == 0x5E and data:
         return _spilled(data[0], _text(data[1:]))
-    if not 0 <= s < 8:
+    if cmd == 0x61:
+        _levels, _levels_t = list(data), time.monotonic()
         return
+    if s >= FIRST:
+        s -= FIRST
+        _wide = True
+    if not 0 <= s < MOST:
+        return
+    if cmd == 0x5F and len(data) >= 4:
+        return _update(lambda st: _named(st, s, data))
     ins = None
     if cmd == 0x51:                     # the inserts, with your names (looked up outside the lock)
         ins = []
@@ -184,8 +227,14 @@ def on_script(cmd, s, data):
         _scan_unknown(s, ins)
 
     def apply(st):
+        if s >= len(st["strips"]):                   # its name comes first; without one it isn't there
+            return
         m = st["strips"][s]
-        if cmd == 0x55:
+        if cmd == 0x60:
+            m["number"], _, m["type"] = _text(data).partition("|")
+        elif cmd == 0x50 and len(data) >= 3 and SWITCH <= data[0] < SWITCH + 3:
+            m[("cut", "solo", "sel")[data[0] - SWITCH]] = data[1] >= 64
+        elif cmd == 0x55:
             st["plugin_mode"] = bool(data and data[0])
         elif cmd == 0x50 and len(data) >= 3 and data[0] < 2 + SENDS:
             v, t = ((data[1] << 7) | data[2]) / 16383.0, _text(data[3:])
@@ -368,10 +417,12 @@ def _burst():
 def hello():
     """the UF8 script (re)started (its 7F): if the page is open, the feed again, fresh"""
     global _last_on
-    _update(lambda st: st.update(clip=None, spill=None))         # a script just loaded holds neither
+    global _wide
+    _wide = False                                                # heard for again, if it has channels of the page's own
+    _update(lambda st: st.update(clip=None, spill=None, wide=False, at=0, strips=(st["strips"] + [_strip() for _ in range(8)])[:8]))      # a script just loaded holds none of it
     if _on:
         _last_on = time.monotonic()
-        _send(0x1C, 0, 1, 1)
+        _send(0x1C, 0, 1, 1, *_view)
 
 
 def _scan_unknown(s, ins):
@@ -387,7 +438,7 @@ def _scan_unknown(s, ins):
     for it in want:
         _scan_asked.add(it["cid"])
         if it["cid"] not in known:
-            _send(0x2E, s, it["slot"])
+            _send(0x2E, _to(s), it["slot"])
 
 
 def _send(cmd, s, *data):
@@ -418,57 +469,72 @@ def _b(v, lo=0, hi=127):
 
 
 def _act(act, a):
-    global _last_open
+    global _last_open, _view
     s = int(a.get("strip", 0))
+    n = len(mirror.STATE["mixer"]["strips"])
     if act == "open":
         _last_open = time.monotonic()
+        view = [_b(a.get("from", 0), 0, MOST - 1), _b(a.get("many", 8), 1, MOST)]
+        moved, _view = view != _view, view
         if not _on:
             tick(force=True)
+        elif moved:
+            _send(0x1C, 0, 1, 0, *_view)
     elif act == "spill":                # strip: that one, or back if it is the spilled one; none: back
-        spill(_b(a["strip"], 0, 7) if "strip" in a else 126)
+        spill(_to(_b(a["strip"], 0, n - 1)) if "strip" in a else 126)
     elif act == "unpaste":
         _send(0x30, 0, 0, 2)
     elif act == "bank":                 # not the Mixer's: DAW Control's soft-key bank on the UF8
         ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 10))
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
-    elif not 0 <= s < 8:
+    elif act == "channels":             # the page's own bank: from the start, or the next 48
+        if _wide:
+            _send(0x31, 127 if a.get("next") else 126)
+    elif not 0 <= s < n:
         return 400, "application/json", b'{"message":"strip"}'
+    elif act == "uf8":                  # the UF8's eight to this channel
+        if _wide:
+            _send(0x31, _to(s))
     elif act == "pick":                 # slot 0: Cubase's own channel; 127: back to the insert before it
-        n = _b(a.get("slot", 0))
-        _send(0x1D, s, n, 0)
-        if 1 <= n <= 16 and s == _selected():
-            _uc1(0x12, n)               # the UC1 goes to it too, as when the UF8 opens it
+        slot = _b(a.get("slot", 0))
+        _send(0x1D, _to(s), slot, 0)
+        if 1 <= slot <= 16 and s == _selected():
+            _uc1(0x12, slot)               # the UC1 goes to it too, as when the UF8 opens it
     elif act == "cs":                   # Cubase's own channel, opened or closed on every track
         _send(0x1D, 0, 0, 2 if a.get("open") else 3)
     elif act == "only":                 # Shift-click: SOLO this strip alone, CUT every mute off
         if _uf8 is not None:
-            _uf8.solo_mute(s, "cut" if a.get("what") == "cut" else "solo")
+            m, i = mirror.STATE["mixer"]["strips"][s], _to(s)
+            if _wide:
+                solo_mute.shifted("cut" if a.get("what") == "cut" else "solo", m["name"], m["solo"], lambda what: _send(0x16, i, what))
+            else:
+                _uf8.solo_mute(s, "cut" if a.get("what") == "cut" else "solo")
     elif act in ("copy", "paste"):      # the settings of the plug-in in a slot
-        _send(0x30, s, _b(a.get("slot", 0), 0, 16), act == "paste")
+        _send(0x30, _to(s), _b(a.get("slot", 0), 0, 16), act == "paste")
     elif act == "bypass":
-        _send(0x1D, s, _b(a.get("slot", 0)), 1)
+        _send(0x1D, _to(s), _b(a.get("slot", 0)), 1)
     elif act == "turn":
-        _send(0x1E, s, _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
+        _send(0x1E, _to(s), _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
     elif act == "key":
-        _send(0x1E, s, 64 + _b(a.get("key", 0), 0, 63), 64)
+        _send(0x1E, _to(s), 64 + _b(a.get("key", 0), 0, 63), 64)
     elif act == "set":
-        n = max(0, min(16383, int(round(float(a.get("value", 0)) * 16383))))
-        _send(0x1F, s, _b(a.get("field", 0)), n >> 7, n & 0x7F)
+        v = max(0, min(16383, int(round(float(a.get("value", 0)) * 16383))))
+        _send(0x1F, _to(s), _b(a.get("field", 0)), v >> 7, v & 0x7F)
     elif act == "load":
         uid = str(a.get("uid") or "")
         if not uid or not 1 <= int(a.get("slot", 0)) <= 16:
             return 400, "application/json", b'{"message":"slot and uid"}'
         _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "loading", "t": time.time()}))
-        _send(0x25, s, int(a["slot"]), *[ord(c) & 0x7F for c in uid[:120]])
+        _send(0x25, _to(s), int(a["slot"]), *[ord(c) & 0x7F for c in uid[:120]])
         _burst()
     elif act == "remove":
         if not 1 <= int(a.get("slot", 0)) <= 16:
             return 400, "application/json", b'{"message":"slot"}'
         _update(lambda st: st.__setitem__("load", {"strip": s, "slot": int(a["slot"]), "ok": None, "text": "removing", "t": time.time()}))
-        _send(0x27, s, int(a["slot"]))
+        _send(0x27, _to(s), int(a["slot"]))
         _burst()
     elif act == "catalogue":
-        _send(0x26, s)
+        _send(0x26, _to(s))
     else:
         return 404, "application/json", b'{"message":"unknown"}'
     return 200, "application/json", b'{"ok":true}'
@@ -485,6 +551,8 @@ def _uc1(cmd, value):
 
 def _selected():
     """the strip of the selected track (its SEL lamp), or None"""
+    if _wide:
+        return next((s for s, m in enumerate(mirror.STATE["mixer"]["strips"]) if m["sel"] and m["name"]), None)
     if _uf8 is None:
         return None
     return next((s for s in range(8) if _uf8.leds.get((s, 2))), None)
@@ -501,11 +569,19 @@ def _hold_uc1(now):
     s = _selected() if _on else None
     if s is not None:
         with mirror._lock:
-            m = mirror.STATE["mixer"]["strips"][s]
+            m = mirror.STATE["mixer"]["strips"][min(s, len(mirror.STATE["mixer"]["strips"]) - 1)]
             want = m["shown"] == 0 and any(i["slot"] == 0 for i in m["inserts"])
     if want != _held or (want and now - _held_t >= KEEP_ON):
         _held, _held_t = want, now
         _uc1(0x28, 1 if want else 0)
+
+
+def _uf8_at(names, uf8):
+    """where in the page's channels the UF8's eight are, or -1"""
+    uf8 = [n for n in uf8 if n]
+    if not uf8:
+        return -1
+    return next((k for k in range(len(names) - len(uf8) + 1) if names[k:k + len(uf8)] == uf8), -1)
 
 
 _kinds_for = None
@@ -533,16 +609,16 @@ def tick(force=False):
     if want != _on or force:
         _on = want
         _last_on = now
-        _send(0x1C, 0, 1 if want else 0, 1)          # on: everything, fresh
+        _send(0x1C, 0, 1 if want else 0, 1, *_view)          # on: everything, fresh
         _update(lambda st: st.__setitem__("open", want))
     elif _on and now < _burst_until and now - _last_burst >= 0.12:
         _last_burst = _last_on = now                 # Cubase loads / removes a moment later: look again soon
-        _send(0x1C, 0, 1, 0)
+        _send(0x1C, 0, 1, 0, *_view)
     elif _on and now - _last_on >= KEEP_ON:
         # again while the page is open: a script Cubase has just reloaded starts with the feed
         # off and would never hear that the page is open
         _last_on = now
-        _send(0x1C, 0, 1, 0)
+        _send(0x1C, 0, 1, 0, *_view)
     _hold_uc1(now)
     _kinds()
     if not _on or _uf8 is None or now < _next_meter:
@@ -554,11 +630,8 @@ def tick(force=False):
     except Exception:
         core = None
     u = _uf8
-    rows = []
-    for s in range(8):
-        name = u.track_names[s] if s < len(u.track_names) else ""
-        fresh = now - u.meter_t[s] < 0.5
-        level = (u.meters[s] / 127.0 * 60.0 - 60.0) if fresh else -60.0
+
+    def reduction(name):
         gr = None
         if core and name:
             try:
@@ -571,6 +644,27 @@ def tick(force=False):
                         gr = {"bus": round(b, 1)}
             except Exception:
                 gr = None
+        return gr
+
+    if _wide:
+        names = [m["name"] for m in mirror.STATE["mixer"]["strips"]]
+        fresh = now - _levels_t < 1.0
+        level = [round(v / 127.0 * 60.0 - 60.0, 1) for v in _levels] if fresh else []
+        gr = [reduction(n) if n else None for n in names]
+        at = _uf8_at(names, u.track_names)
+
+        def wide(st):
+            for s, m in enumerate(st["strips"]):
+                m["level"], m["gr"] = level[s] if s < len(level) else -60.0, gr[s] if s < len(gr) else None
+            st["at"] = at
+        _update(wide)
+        return
+    rows = []
+    for s in range(8):
+        name = u.track_names[s] if s < len(u.track_names) else ""
+        fresh = now - u.meter_t[s] < 0.5
+        level = (u.meters[s] / 127.0 * 60.0 - 60.0) if fresh else -60.0
+        gr = reduction(name)
         lamp = [bool(u.leds.get((s, k))) for k in (0, 1, 2)]      # SOLO, CUT, SEL as Cubase lights them
         rows.append((name, list(u.colours[s]), u.numbers[s], round(level, 1), gr, lamp))
 

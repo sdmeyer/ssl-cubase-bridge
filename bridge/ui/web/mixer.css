@@ -29,7 +29,7 @@ body.mixer { overflow: hidden; }
 /* the strips fill the window's height: the bottom always shows, the middle scrolls */
 #mixer { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow-x: auto; overflow-y: hidden; padding: 3px; }
 /* 150 px strips, their screens square as the UF8's; Wide (.wide): they share the window's width, 240 px at most */
-#strips { --footH: 400px; display: flex; gap: 3px; min-width: 1221px; align-items: stretch; height: 100%; }
+#strips { --footH: 400px; display: flex; gap: 3px; width: max-content; min-width: 100%; align-items: stretch; height: calc(100% - var(--headH, 0px)); }
 .foldbar { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 6px; }      /* all as wide as the widest */
 .foldbar > button { min-height: var(--ctlh); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
 .foldbar > button[hidden] { display: none; }
@@ -508,7 +508,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 
 /* v0.58: Narrow (.narrow): strips 86 px wide (.slim, what a whole fader cap needs) with each part's graph or lights, its switch, small knobs and the mixing; the
    selected track's stays 150 px with its knobs, and slides open. What a slim strip leaves out is left out in mixer.js */
-#strips.narrow { min-width: 0; }
+
 .strip { transition: flex-basis .16s ease-out; }
 @media (prefers-reduced-motion: reduce) { .strip { transition: none; } }
 .narrow .strip.slim { flex-basis: 86px; }
@@ -540,10 +540,31 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .toast button { margin-left: 14px; min-height: 26px; padding: 0 12px; }
 #spillBar { height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 6px 3px; font-size: 13px; color: #d9dbdf; }
 #spillBar[hidden] { display: none; } #spillBar b { color: #fff; } #spillBar button { min-height: 28px; padding: 0 12px; }
-#spillBar:not([hidden]) + #strips { height: calc(100% - 36px); }
 .spl { width: 100%; min-height: 30px; padding: 0; font-size: 12px; } .spl.on { color: #1c1d20; background: #ffd84a; border-color: #8a7426; }
 .slim .tk { margin-left: -7px; margin-right: -7px; } .slim .tk .l { overflow: visible; letter-spacing: -.1px; } .slim .tk .u.db { display: none; } .slim .tk .v { font-size: 9px; }
 .slim .route .lcd { height: auto; } .route svg { flex: none; }
 .sends { max-height: min(45%, var(--sendMax, 45%)); } .short .route svg { display: none; } .short .route .ends { border: 0; }
 .sec.ins, .sends { box-sizing: border-box; }
 .slim .tk .v { letter-spacing: -.45px; } .slim .tk .u { font-size: 7px; letter-spacing: -.2px; } .slim .tk .vw { padding: 0; gap: 0; }
+/* v0.61: every channel of the MixConsole. What's over the strips stays put as they scroll sideways */
+#mixer { scrollbar-width: none; overscroll-behavior-x: contain; } #mixer::-webkit-scrollbar { display: none; }
+#mixHead { position: sticky; left: 0; width: 100%; box-sizing: border-box; }
+#chanMap { display: flex; gap: 6px; align-items: center; height: 22px; box-sizing: border-box; padding: 1px 3px 5px; } #chanMap[hidden] { display: none; }
+#chanMap button { flex: none; width: 24px; height: 16px; min-height: 0; padding: 0; line-height: 1; } #chanMap button[hidden] { display: none; }
+.chans { position: relative; flex: 1; display: flex; gap: 2px; height: 16px; border-radius: 3px; cursor: pointer; touch-action: none; }
+.chans i { flex: 1; min-width: 0; position: relative; background: linear-gradient(var(--c) 0 7px, transparent 7px); margin-top: 2px; }
+.chans i.sel { background: linear-gradient(var(--c) 0 9px, transparent 9px); margin-top: 0; }
+.chans i.u8::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: 0; height: 2px; background: #e9eaec; }
+.chans b { position: absolute; top: -1px; bottom: -1px; box-sizing: border-box; border: 1px solid #e9eaec; border-radius: 3px; background: rgba(255,255,255,.07); pointer-events: none; }
+.strip { position: relative; } .strip.u8::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 2px; background: #e9eaec; pointer-events: none; }
+.strip:not(.u8):not(.empty) > .lcdwrap .lcd { cursor: pointer; }
+/* the buttons on an insert: in place of its name, not beside it */
+.slot.on:not(.none):hover .nm, .slot.on:not(.none):focus-within .nm, .li:not(.none):hover .nm { display: none; } .slot.on:hover .dot { margin-right: auto; } .slot.on:focus-within .dot { margin-right: auto; }
+/* a VCA: what it doesn't have, faint and dashed */
+.vca .route .lcd, .vca .lcd .low, .vca .lcd .meters, .vca .lcd .grdots { opacity: .3; } .vca .lcd .low .bar i { display: none; }
+.vca .route rect { stroke-dasharray: 2.5 2; fill: none; } .vca .route .ln, .vca .route .cut { stroke-dasharray: 2.5 2; }
+.vca .boxes.na .box { background: transparent; border: 1px dashed #4d5058; box-shadow: none; opacity: .7; pointer-events: none; }
+.vca .bhead b, .vca .bhead .fold svg { opacity: .55; } .vca .ins .bhead b, .vca .ins .bhead .fold svg { opacity: 1; }
+.vca .hole { border-color: #4d5058; opacity: .8; } .vca .rlab { opacity: .35; } .vca .eqb .scope, .vca .fltb .fgr { opacity: .3; }
+.vca .pot .hole { width: 27px; height: 27px; margin: 6.5px auto; } .vca .sends .cell.no { min-height: 0; display: flex; justify-content: center; }
+.vca .mtr { opacity: .28; outline: 1px dashed #8f939a; } .vca .mtr .col { visibility: hidden; } .vca .grm { visibility: hidden; }

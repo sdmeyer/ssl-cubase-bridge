@@ -40,7 +40,7 @@ function cubeWire(i) {
     wire(CUBE_TYPES, c.type, 't')
     cube[i] = c
 }
-for (var cj = 0; cj < 8; cj++) cubeWire(cj)
+for (var cj = MIX0; cj < MIX_END; cj++) cubeWire(cj)      // the Mixer page's channels
 
 function cubeShown(i) { var x = mixShown[i]; return !!(x && x.cubase) }
 function cubeChanged(activeDevice, i) {
