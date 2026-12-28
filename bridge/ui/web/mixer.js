@@ -121,7 +121,7 @@
   // rt the routing screen (input, output, the order things are in), pre, flt, dyn, eq, eqg the EQ graph, cs, snd (sends), cue (cue sends), sndAuto (the sends only
   // while the UF8 is in send mode, PLUGIN off), pan, fader, name (the track's colour and name);
   // and in the bar, legend (the plug-in colors) and kbd (the keys on the buttons)
-  var SHOW = { scr: true, ins: true, rt: true, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, snd: true, sndAuto: true, cue: false, pan: true, fader: true, name: false, legend: true, kbd: true };
+  var SHOW = { scr: true, ins: true, rt: true, pre: false, flt: true, dyn: true, eq: true, eqg: true, cs: false, snd: true, sndAuto: true, cue: false, pan: true, fader: true, name: true, legend: false, kbd: true };
   if (!view.show) {                               // set before v0.50, one by one
     view.show = {};
     ['pre', 'flt', 'cs', 'eqg', 'legend'].forEach(function (w) { if (view[w]) view.show[w] = view[w] !== 'hide'; delete view[w]; });
@@ -139,14 +139,14 @@
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', 220 px and up;
   // texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
   // and two colors, '#rrggbb' or unset for the built-in one: meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
-  var CHOICE = { meter: 'seg', screens: 'top', names: 'below', fgraph: 'wide', width: 'normal', selFull: 'on', plate: 'gray', texture: 'smooth', panels: 'off', lines: 'on' };
+  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   if (view.finish) {                                                                                         // v0.66: one choice of four
-    if (view.finish !== 'smooth') view.texture = 'textured';
-    if (view.finish === 'panels' || view.finish === 'color') view.panels = view.finish === 'panels' ? 'muted' : 'color';
+    view.texture = view.finish === 'smooth' ? 'smooth' : 'textured'; view.lines = 'on';
+    view.panels = { panels: 'muted', color: 'color' }[view.finish] || 'off';
     delete view.finish;
   }
-  [['meterCol', { amber: '#f09a34' }], ['drawCol', { amber: '#f3bb80', green: '#3fbf5f' }]].forEach(function (c) {      // before v0.67, by name
+  [['meterCol', { amber: '#f09a34', green: '#3fbf5f' }], ['drawCol', { amber: '#f3bb80', green: '#3fbf5f', yellow: Look.GRAPH }]].forEach(function (c) {      // before v0.67, by name
     if (view[c[0]] && view[c[0]][0] !== '#') { view[c[0]] = c[1][view[c[0]]]; if (!view[c[0]]) delete view[c[0]]; }
   });
   function option(o) { return view[o] || CHOICE[o]; }
@@ -154,18 +154,20 @@
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
   function setOption(o, v) { view[o] = v; keepView(); }
   function keepView() { save('mixer.view', view); applyOptions(); applyWide(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
-  // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
+  // the four places gain reduction shows, 'vu' and 'leds' to start with: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
-  function grOn(w) { return !(view.grOff && view.grOff[w]); }
+  var GR_OFF = { screen: true, vu: false, leds: false, fader: true };
+  function grOn(w) { return !(view.grOff && view.grOff[w] !== undefined ? view.grOff[w] : GR_OFF[w]); }
   function setGr(w, on) { view.grOff = view.grOff || {}; view.grOff[w] = !on; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
-  // the colors you choose: the swatch, and what is drawn in it. An unset one is as the style sheet has it
-  var COLORS = { meterCol: ['#3fbf5f', 'Meter color'], drawCol: [Look.GRAPH, 'Graphs and clock color'] }, colorSw = {}, meterOn = null;
+  // the colors you choose: the swatch, and what is drawn in it
+  var COLORS = { meterCol: ['#00f900', 'Meter color'], drawCol: ['#00f900', 'Graphs and clock color'] }, colorSw = {}, meterOn = COLORS.meterCol[0];
   function putColor(o, h) {
-    if (o === 'drawCol') { if (h) document.body.style.setProperty('--draw', Look.seen(h)); else document.body.style.removeProperty('--draw'); }
+    var now = Look.seen(h || COLORS[o][0]), c = Look.rgbOf(now);
+    if (o === 'drawCol') document.body.style.setProperty('--draw', now);
     else {
-      meterOn = h ? Look.seen(h) : null;
-      var c = meterOn && Look.rgbOf(meterOn), gas = { '--gas': c, '--gas2': c && Look.mix(c, [255, 255, 255], 0.62), '--gas0': c && Look.mix(c, [6, 6, 7], 0.88) };
-      Object.keys(gas).forEach(function (k) { if (c) stripsEl.style.setProperty(k, Look.hexOf(gas[k])); else stripsEl.style.removeProperty(k); });
+      meterOn = now;
+      var gas = { '--gas': c, '--gas2': Look.mix(c, [255, 255, 255], 0.62), '--gas0': Look.mix(c, [6, 6, 7], 0.88) };
+      Object.keys(gas).forEach(function (k) { stripsEl.style.setProperty(k, Look.hexOf(gas[k])); });
     }
     if (colorSw[o]) { colorSw[o].set(h || COLORS[o][0]); colorSw[o].back.disabled = !h; }
   }
@@ -705,7 +707,7 @@
       '" style="--a:' + (v * 270).toFixed(1) + 'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div><div class="vw"><div class="v">' + esc(vu[0]) + '</div></div></div>';
   }
   // the kinds' colours: yours (Options; the UF8's slot keys show the same), else the built-in ones
-  var KIND_COL = {}, KIND_BUILT = { strip: '#3fc9d6', eq: '#79aaff', comp: '#6bdc86', fx: '#b08cff', other: '#f2f2f2' }, kindSw = {}, kindMine = null, kindSig = '';
+  var KIND_COL = {}, KIND_BUILT = { strip: '#3fc9d6', eq: '#f2dc3a', comp: '#6bdc86', fx: '#ff7dbd', other: '#f2f2f2' }, kindSw = {}, kindMine = null, kindSig = '';
   function kinds() {
     var mine = kindMine || (state && state.mixer && state.mixer.kinds) || {}, sg = JSON.stringify(mine);
     if (sg === kindSig) return;
@@ -841,8 +843,8 @@
   function lvBars() { return option('meter') === 'plasma' ? '<b></b>' : new Array(25).join('<i></i>'); }
   function lvColour(i, n) {
     if (i > n * 0.86) return '#e0524f';
-    if (i <= n * 0.68) return meterOn || '#3fbf5f';
-    var c = meterOn ? Look.rgbOf(meterOn) : [0, 1, 0];           // the step before red: yellow, or orange over a yellow or an amber of yours
+    if (i <= n * 0.68) return meterOn;
+    var c = Look.rgbOf(meterOn);           // the step before red: yellow, or orange over a yellow or an amber of yours
     return c[0] > 150 && c[1] > c[0] * 0.45 && c[2] < c[1] * 0.75 ? '#f2702c' : '#e0b030';
   }
   function meters(el, m) {

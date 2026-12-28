@@ -72,6 +72,19 @@ def world():
     u.on_midi(sx(0x38, 0x55, 0, 1))
 
 
+# what most tests look at is not how the Mixer starts (test_the_mixer_as_it_starts), so its Options are set here: whatever a
+# test leaves unsaid is every part of a strip on, the screens at the top, no panels
+ARRANGED = """(() => { try {
+  const V = { screens: 'top', names: 'below', fgraph: 'wide', width: 'normal', selFull: 'on', plate: 'gray', texture: 'smooth', panels: 'off', lines: 'on', meterCol: '#3fbf5f', drawCol: '#c8f03c', grOff: { screen: false, vu: false, leds: false, fader: false } };
+  const S = { name: false, legend: true }, v = JSON.parse(localStorage.getItem('mixer.view') || '{}'), old = !v.show && !v.one && Object.keys(v).length > 0;
+  const said = k => k in v || (v.finish && ['texture', 'panels', 'lines'].includes(k)) || (old && k === 'names') || (k === 'width' && v.wide !== undefined);
+  Object.keys(V).forEach(k => { if (!said(k)) v[k] = V[k]; });
+  if (!old) v.show = Object.assign({}, S, v.show);
+  if (!old) v.one = true;
+  localStorage.setItem('mixer.view', JSON.stringify(v));
+} catch (e) { } })()"""
+
+
 def mixer(**show):
     """the Mixer with these parts switched on or off (as Options > Show on the strips keeps them), the rest as they start"""
     go("mixer.html")
@@ -297,7 +310,7 @@ def test_a_uf8_key_looks_the_same_on_every_page():
     keys = mirror.STATE["uf8"]["keys"]
     lamps = [(b, [1]) for b, n in mirror.UF8_KEYS.items() if n[:4] not in ("SOFT", "LAYE")]   # every key dim white...
     lamps += [(0x50, [1, 0, 127, 0]), (0x51, [1, 64, 0, 127]), (0x73, [1, 64, 0, 127]),     # ...PLUGIN, CHANNEL and NAV on
-              (0x48, [2, 50, 120, 120]), (0x49, [1, 60, 95, 127]), (0x6E, [2]),              # an insert, a bypassed one, PAN lit
+              (0x48, [2, 31, 100, 107]), (0x49, [1, 121, 110, 29]), (0x6E, [2]),              # an insert, a bypassed one, PAN lit
               (0x59, [1, 0, 127, 0]), (0x5B, [1, 0, 56, 127])]                                # READ waiting, TRIM
     for bid, data in lamps:
         u.on_sysex([0xF0, 0x7D, 0x55, 0x38, 0x07, bid] + data + [0xF7])
@@ -332,7 +345,7 @@ def test_strip_keys_match_in_the_mixer():
 
 
 def test_one_colour_for_on_power_and_picked():
-    on, graph, pick = "rgb(243, 187, 128)", "rgb(200, 240, 60)", "rgb(176, 140, 255)"
+    on, graph, pick = "rgb(243, 187, 128)", "rgb(200, 240, 60)", "rgb(163, 163, 163)"
     css = "(e, p) => getComputedStyle(e)[p]"
     build()["uf8"].on_midi(sx(0x38, 0x52, 0, 1, *T("28~450~-12.0 dB~Comp Threshold|29~160~4.0~Comp Ratio|b20~1|b22~1")))
     go("mixer.html")
@@ -950,15 +963,19 @@ PICK = "([q, h, live]) => { const i = document.querySelector(q); i.value = h; i.
 
 
 def test_the_accent_is_yours_and_reads_well():
-    """any colour, one for every page; text on it and in it at least 4.5 to 1, and none of the purple left behind"""
+    """any colour, one for every page; text on it and in it at least 4.5 to 1, and none of the start's gray left behind"""
     var = "n => getComputedStyle(document.documentElement).getPropertyValue(n).trim()"
     rgb = lambda h: "rgb(%d, %d, %d)" % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
     nav = "() => getComputedStyle(document.querySelector('.sections a.on')).backgroundColor"
     go("mixer.html")
     open_options()
     q, back = "#accentRow input[type=color]", PAGE.locator("#accentRow button")
-    assert PAGE.input_value(q) == "#7340d8" and not back.is_visible() and PAGE.evaluate(var, "--sel") == "#7340d8"
-    for n in ("#7340d8", "#2563d6", "#0b7680", "#dcc800", "#ff8a1a", "#ff0000", "#808080", "#767676", "#ffffff", "#000000", "#00ff00", "#0000ff", "#3a1010"):
+    assert PAGE.input_value(q) == "#929292" and not back.is_visible() and PAGE.evaluate(var, "--sel") == "#929292"
+    start = {v: PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link")}      # as the style sheet has it
+    PAGE.evaluate(PICK, [q, "#929293", False])                         # as good as the same, but worked out
+    for v, h in start.items():
+        assert all(abs(int(h[i:i + 2], 16) - int(PAGE.evaluate(var, v)[i:i + 2], 16)) <= 2 for i in (1, 3, 5)), (v, h, PAGE.evaluate(var, v))
+    for n in ("#929292", "#7340d8", "#2563d6", "#0b7680", "#dcc800", "#ff8a1a", "#ff0000", "#808080", "#767676", "#ffffff", "#000000", "#00ff00", "#0000ff", "#3a1010"):
         PAGE.evaluate(PICK, [q, n, False])
         sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
         assert sel == n or n in ("#000000", "#3a1010"), (n, sel)
@@ -974,7 +991,7 @@ def test_the_accent_is_yours_and_reads_well():
         assert PAGE.evaluate(var, "--sel") == "#0b7680" and PAGE.evaluate(nav) == rgb(PAGE.evaluate(var, "--selbg")), path
     open_options()
     back.click()
-    assert PAGE.evaluate(nav) == "rgb(42, 29, 74)" and not back.is_visible() and PAGE.input_value(q) == "#7340d8"
+    assert PAGE.evaluate(nav) == "rgb(60, 61, 62)" and not back.is_visible() and PAGE.input_value(q) == "#929292"
 
 
 def test_no_purple_is_written_into_a_rule():
@@ -983,7 +1000,7 @@ def test_no_purple_is_written_into_a_rule():
     web = os.path.join(ROOT, "bridge", "ui", "web")
     for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css", "system.css"):
         for line in open(os.path.join(web, f), encoding="utf-8"):
-            if "--sel: #7340d8" in line or "CYCLE" in line:
+            if "CYCLE" in line:
                 continue
             for h in re.findall(r"#([0-9a-fA-F]{6})\b", line):
                 hue, sat, val = colorsys.rgb_to_hsv(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
@@ -1108,7 +1125,7 @@ def test_the_kinds_of_plug_in_have_your_colours():
     box = "() => [...document.querySelectorAll('.strip')[0].querySelectorAll('button.box:not(.empty)')].map(b => getComputedStyle(b).backgroundColor)"
     try:
         go("mixer.html")
-        wait("boxes", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"])
+        wait("boxes", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(242, 220, 58)"])
         open_options()
         assert PAGE.locator("#kinds .kswatch").count() == 5 and not PAGE.locator("#kinds button").first.is_visible()
         PAGE.evaluate(PICK, ['[data-kind="strip"] input', "#ffa14a", False])
@@ -1124,7 +1141,7 @@ def test_the_kinds_of_plug_in_have_your_colours():
         open_options()
         wait("back to offer", lambda: PAGE.locator('[data-kind="strip"] button').is_visible() and PAGE.input_value('[data-kind="strip"] input') == "#123456")
         PAGE.click('[data-kind="strip"] button')
-        wait("as built", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(121, 170, 255)"] and not ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours"))
+        wait("as built", lambda: PAGE.evaluate(box) == ["rgb(63, 201, 214)", "rgb(242, 220, 58)"] and not ((settings.read_raw().get("surfaces") or {}).get("uf8") or {}).get("colours"))
     finally:
         settings.put_section("surfaces", "uf8", ((had or {}).get("surfaces") or {}).get("uf8") or {})
 
@@ -1228,7 +1245,6 @@ def test_graphs_and_clock_share_a_colour():
         wait("drawn", lambda: all(PAGE.evaluate(look)))
         assert set(PAGE.evaluate(look)) == {"rgb(200, 240, 60)"}
         open_options()
-        assert not PAGE.locator('[data-color="drawCol"] button').is_visible()      # Default: once there is something to go back from
         for val, want in (("#4aa3ff", "rgb(74, 163, 255)"), ("#3fbf5f", "rgb(63, 191, 95)")):
             PAGE.evaluate(PICK, ['[data-color="drawCol"] input', val, False])
             wait(val, lambda: set(PAGE.evaluate(look)) == {want})
@@ -1241,7 +1257,7 @@ def test_graphs_and_clock_share_a_colour():
         wait("amber", lambda: set(PAGE.evaluate(look)) == {"rgb(243, 187, 128)"})
         open_options()
         PAGE.click('[data-color="drawCol"] button')
-        wait("back", lambda: set(PAGE.evaluate(look)) == {"rgb(200, 240, 60)"})
+        wait("back", lambda: set(PAGE.evaluate(look)) == {"rgb(0, 249, 0)"} and not PAGE.locator('[data-color="drawCol"] button').is_visible())
     finally:
         world()
 
@@ -1531,6 +1547,22 @@ def test_key_mapping_in_tabs():
     wait("by the arrow", lambda: on() == "Soft keys" and PAGE.evaluate("() => document.activeElement.id") == "tabof-soft")
 
 
+def test_the_mixer_as_it_starts():
+    """a new install, nothing chosen: the screens and names at the bottom, muted panels without lines, green meters and graphs, gray accent"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1100})
+    go("mixer.html"); open_options()
+    on = PAGE.evaluate("""() => { const o = {}; document.querySelectorAll('#optPanel [data-opt].on').forEach(b => { o[b.dataset.opt] = b.dataset.val; }); return o; }""")
+    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below"}, on      # (switches that are off: no lines, not the selected in full)
+    off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
+    assert off == ["pre", "cs", "cue", "legend"], off
+    assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["vu", "leds"]
+    assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol")] == ["#00f900", "#00f900"] and PAGE.input_value("#accentRow input") == "#929292"
+    assert [PAGE.input_value('[data-kind="%s"] input' % k) for k in ("strip", "eq", "comp", "fx", "other")] == ["#3fc9d6", "#f2dc3a", "#6bdc86", "#ff7dbd", "#f2f2f2"]
+    assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button, .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from
+    r = PAGE.evaluate("() => { const s = document.querySelector('.strip'), y = q => s.querySelector(q).getBoundingClientRect().top; return [y('.sec.ins') < y('.lcdwrap'), y('.lcdwrap') < y('.track'), y('.track') < y('.tname'), Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1]; }")
+    assert all(r), r
+
+
 def test_the_tabs_of_options():
     """one at a time, remembered, by the arrows too; Reset, asked twice, puts back only its own tab"""
     PAGE.set_viewport_size({"width": 1900, "height": 1000})
@@ -1542,16 +1574,16 @@ def test_the_tabs_of_options():
     assert shown() == ["look"] and PAGE.evaluate("() => document.activeElement.dataset.totab") == "look"
     go("mixer.html"); open_options(False)
     assert shown() == ["look"]
-    PAGE.click('[data-opt="panels"][data-val="muted"]')
+    PAGE.click('[data-opt="panels"][data-val="color"]')
     PAGE.evaluate(PICK, ['[data-color="meterCol"] input', "#4aa3ff", False])
     PAGE.click('[data-totab="layout"]'); PAGE.click('[data-opt="names"][data-val="above"]')
     PAGE.click('[data-totab="look"]')
     reset = PAGE.locator("#tab-look .oreset")
     reset.click()
-    assert "again" in reset.inner_text() and PAGE.locator('[data-opt="panels"][data-val="muted"].on').count() == 1
+    assert "again" in reset.inner_text() and PAGE.locator('[data-opt="panels"][data-val="color"].on').count() == 1
     reset.click()
-    assert reset.inner_text() == "Reset to defaults" and PAGE.locator('[data-opt="panels"][data-val="off"].on').count() == 1
-    assert PAGE.input_value('[data-color="meterCol"] input') == "#3fbf5f"
+    assert reset.inner_text() == "Reset to defaults" and PAGE.locator('[data-opt="panels"][data-val="muted"].on').count() == 1
+    assert PAGE.input_value('[data-color="meterCol"] input') == "#00f900"
     PAGE.click('[data-totab="layout"]')
     assert PAGE.locator('[data-opt="names"][data-val="above"].on').count() == 1
     PAGE.locator("#tab-layout .oreset").dblclick()
@@ -1954,6 +1986,8 @@ def main():
             return skip("no Chrome or Chromium found")
         for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
             ctx = br.new_context(viewport={"width": 1920, "height": 1000})
+            if name != "test_the_mixer_as_it_starts":
+                ctx.add_init_script(ARRANGED)
             PAGE = ctx.new_page()
             errors.clear()
             PAGE.on("pageerror", lambda e: errors.append(str(e)))

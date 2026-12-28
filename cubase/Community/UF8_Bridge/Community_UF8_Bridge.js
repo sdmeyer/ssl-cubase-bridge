@@ -2784,10 +2784,10 @@ function slotList() {
 // Slot key colours by plug-in type. The bridge puts yours in their place (surface_config.py); another
 // kind's white is a hair off the other keys' white, so that it can be told from them.
 var SLOT_COLOURS = {          // light shades
-    strip: [50, 120, 120],    // channel strip: light teal (it is EQ + compressor)
-    eq: [60, 95, 127],        // EQ: light blue
+    strip: [31, 100, 107],    // channel strip: turquoise (it is EQ + compressor)
+    eq: [121, 110, 29],       // EQ: yellow
     comp: [60, 127, 70],      // compressor: light green
-    fx: [100, 70, 127],       // reverb, delay, modulation: light purple
+    fx: [127, 62, 94],        // reverb, delay, modulation: pink
     other: [126, 126, 126]
 }
 // PLUGIN and CHANNEL when on: the dim green READ shows when it is off

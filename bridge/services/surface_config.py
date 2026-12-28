@@ -90,10 +90,10 @@ def _roles_uf8():
     role("Plugin: on", "PLUGIN while the SEND keys are insert slots", ["Plugin"], (0, 127, 0))
     role("Channel: on", "CHANNEL while windows follow the selection", ["Channel"], (64, 0, 127))
     role("Encoder mode: chosen", "NAV / NUDGE / FOCUS: the CHANNEL encoder's mode", ["Nav", "Nudge", "Focus"], (64, 0, 127))
-    role("Slot: channel strip", "SEND keys as insert slots: a channel strip", ["Send %d" % n for n in range(1, 9)], (50, 120, 120))
-    role("Slot: EQ", "SEND keys as insert slots: an EQ", ["Send %d" % n for n in range(1, 9)], (60, 95, 127))
+    role("Slot: channel strip", "SEND keys as insert slots: a channel strip", ["Send %d" % n for n in range(1, 9)], (31, 100, 107))
+    role("Slot: EQ", "SEND keys as insert slots: an EQ", ["Send %d" % n for n in range(1, 9)], (121, 110, 29))
     role("Slot: compressor", "SEND keys as insert slots: a compressor", ["Send %d" % n for n in range(1, 9)], (60, 127, 70))
-    role("Slot: effect", "SEND keys as insert slots: reverb, delay, modulation", ["Send %d" % n for n in range(1, 9)], (100, 70, 127))
+    role("Slot: effect", "SEND keys as insert slots: reverb, delay, modulation", ["Send %d" % n for n in range(1, 9)], (127, 62, 94))
     role("Slot: other", "SEND keys as insert slots: any other plug-in", ["Send %d" % n for n in range(1, 9)], (126, 126, 126))
     role("Soft-key bank: chosen", "SOFT 1-5 on DAW Control: the bank on the top soft keys",
          ["Soft %d" % n for n in range(1, 6)], (127, 90, 0), True)

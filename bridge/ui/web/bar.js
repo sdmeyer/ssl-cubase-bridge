@@ -97,15 +97,15 @@
   window.addEventListener('storage', function (e) { if (e.key === 'barPlace') putBar(place()); });
 
   // ---------------------------------------------------------------- the accent (the colors: mirror.css)
-  var PURPLE = '#7340d8', acc = null;
+  var GRAY = '#929292', acc = null;
   var NAMED = { blue: '#2563d6', teal: '#0b7680', green: '#2e8443', yellow: '#dcc800', orange: '#ff8a1a', magenta: '#c02a7c' };      // as v0.52 to v0.54 kept it
   function accent() {
     var a = ''; try { a = localStorage.getItem('accent') || ''; } catch (e) { }
     a = NAMED[a] || a;
-    return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : PURPLE;
+    return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : GRAY;
   }
   function putAccent(a) {
-    var root = document.documentElement.style, own = a !== PURPLE, t = Look.shadesOf(a);
+    var root = document.documentElement.style, own = a !== GRAY, t = Look.shadesOf(a);
     for (var k in t) if (own) root.setProperty('--' + k, t[k]); else root.removeProperty('--' + k);
     if (acc) { acc.set(a); acc.back.disabled = !own; }
   }
@@ -135,9 +135,9 @@
     var all = document.createElement('div');
     all.innerHTML = '<b>App</b><div class="line" id="barPos" role="group" aria-label="Menu bar position"><span>Menu bar position</span><span class="pick2">' +
       '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
-      '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to purple">Default</button></span></div>';
+      '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to gray">Default</button></span></div>';
     acc = Look.swatch(accent(), 'Accent color', function (c, h) { keepAccent(h); }, putAccent);
-    acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(PURPLE); };
+    acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(GRAY); };
     acc.back.parentNode.appendChild(acc);
     var tab = panel.querySelector('#barAt');                       // the Mixer's Options are in tabs: each of these in its place there
     if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); } else panel.querySelector('.obody').appendChild(all);

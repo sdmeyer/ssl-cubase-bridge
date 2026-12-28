@@ -2,7 +2,7 @@
    which places these parts but doesn't restyle them. docs/design-system.md says what each is for; system.html shows them all.
 
    Three rules
-   - The accent (purple, or your color) says where you are and what you picked: the page, a track, an insert, a plug-in in a list,
+   - The accent (a plain gray, or your color) says where you are and what you picked: the page, a track, an insert, a plug-in in a list,
      a key on a drawing. A setting that's on is never in the accent: it is light gray, raised.
    - What you press stands up (light on its top edge, a shadow under it); what holds something is sunk in (dark, a shadow inside).
    - Four sizes of text: a page's title, a section's heading, a label, a note. */

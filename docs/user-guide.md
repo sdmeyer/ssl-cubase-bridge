@@ -116,7 +116,7 @@ macOS screen recording (Cmd-Shift-5) instead of filming the controllers.
 - **More** (top bar) holds whatever doesn't fit a narrow window.
 - **Options** opens a panel at the right, on every page; the page draws beside it where the window has room. It closes
   with ×, Esc or the button. Every page's has the **menu bar's position** (top or bottom) and the **accent color** (click
-  its swatch for any color; **Default** is purple; the text on it and its shades are worked out so they stay readable), both for the whole app, the
+  its swatch for any color; **Default** is a plain gray; the text on it and its shades are worked out so they stay readable), both for the whole app, the
   **version** and **About** (on the Mixer: in the panel's **App** tab): the once-a-day check for new versions (on by default; it asks GitHub and
   sends nothing about you), and **Copy diagnostics** for a bug report, which shows exactly what it copies.
 - On Controllers it also has:
@@ -225,7 +225,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
   out of view can take a moment to show when you scroll to it.
 
-- **The UF8's screen** at the top: name, track color, fader readout, level and, for SSL's
+- **The UF8's screen**, over the pan and fader (or at the top; Options > Layout): name, track color, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
 - **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category color (dim
   when bypassed); the one shown in the strip has an outline in your accent color. Click a box to show that
@@ -315,8 +315,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     filter and EQ graphs, gain-reduction LEDs, each part's IN switch, small knobs with their values (filters, dynamics, EQ,
     sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
     in dB there without saying so. Everything else, **Pre** among it, is on
-    the **selected track's** strip, which stays at its normal width and follows the selection. **Options > Layout >
-    Selected in full** switches that off, so all of them are narrow.
+    the **selected track's** strip, which stays at its normal width and follows the selection, when **Options > Layout >
+    Selected in full** is on; as it starts, all of them are narrow.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). It has four tabs and
@@ -327,38 +327,38 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
   **Show**
   - **On the strips**: each part on or off, with the icons of the menu bar. On to start with: **Screens**, **Routing**,
-    **Inserts**, **Filters**, **Dynamics**, **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL).
-    Off to start with: **Pre**, **Cubase** (Cubase CS), **Cues** and **Names** (the track's color and name). A section that is off keeps
+    **Inserts**, **Filters**, **Dynamics**, **EQ**, **EQ graph**, **Sends** (above), **Pan**, **Faders** (with SOLO, CUT and SEL)
+    and **Names** (the track's color and name). Off to start with: **Pre**, **Cubase** (Cubase CS) and **Cues**. A section that is off keeps
     its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show sends**: see above.
-  - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
+  - **Gain reduction**, in any mix of four places (the VU and the LEDs to start with): the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
 
   **Look**
-  - **Texture**: **Smooth**, or **Textured** with a fine grain, softer shadows and ribbed knobs.
+  - **Texture**: **Smooth** (to start with), or **Textured** with a fine grain, softer shadows and ribbed knobs.
   - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
-    colors or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none.
+    colors (to start with) or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none (to start with).
   - **Fader area**: dark, gray or light.
 
     ![The Mixer smooth without panels, with gray ones, and textured with muted and with full colors](images/mixer-looks.png)
 
-  - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any **color**. The LED ladder's top stays yellow and red
+  - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any **color**, green to start with. The LED ladder's top stays yellow and red
     (orange and red over a yellow or an amber).
-  - **Graphs**: **Filter graphs**, **one** over both filters, **two** (a small one by each knob), or none. **Graphs and clock**:
-    any color for the EQ and filter graphs and the transport's clock (in the app only; the UF1's screen stays as it is).
+  - **Graphs**: **Filter graphs**, **two** (a small one by each knob, to start with), **one** over both filters, or none. **Graphs and clock**:
+    any color for the EQ and filter graphs and the transport's clock, green to start with (in the app only; the UF1's screen stays as it is).
     The filters are drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping), and the app's **accent color**. Click a swatch to choose; **Default** beside it, or the
     **×** on its corner, goes back.
 
-  **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the
-  fader; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the
+  **Layout**: **strip width** and **selected in full** (above); the **screens** at the bottom of the strips, over the fader (to start with), or at
+  the top; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the
   bottom, under the fader.
 
   **App**
-  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window), the
+  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; off to start with, and the first to go in a narrow window), the
     **shortcut keys**, a small letter on each icon, and its **position**. Each icon's name, key and what a click does show under the pointer.
   - **Shortcut keys**: click a key, then press the new one.
   - The **version** and **About**.
@@ -830,8 +830,8 @@ want, and restart the bridge.
 
 Press **PLUG-IN**. The eight SEND keys now show the selected track's insert
 slots 1–8: **lit** = plug-in active, **dim** = bypassed, **off** = empty. The
-color says what kind of plug-in it is: **amber** channel strip, **blue** EQ,
-**red** compressor, **purple** reverb, delay or modulation, **white** anything
+color says what kind of plug-in it is: **turquoise** channel strip, **yellow** EQ,
+**green** compressor, **pink** reverb, delay or modulation, **white** anything
 else (saturation, tape, consoles, utilities).
 
 - **Press a slot key:** opens that plug-in's window and closes the window you

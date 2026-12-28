@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.69.0: **How the app starts has changed**: anything you have set yourself stays; what you never touched is the new way. In the Mixer
+  the screens are at the bottom, over the pan and fader, with the names under them; the functions are on panels in muted colors, without
+  lines; each filter has its own small graph; gain reduction is on the VU and the LEDs; the meters, graphs and clock are green; the key to
+  the plug-in colors is off the menu bar; and in Narrow the selected track is narrow too. The accent is a plain gray. EQs are yellow and
+  effects pink, in the app and on the UF8's slot keys, where channel strips are turquoise. The UF8's Cubase script changed: Reload Scripts.
 - v0.68.1: **Wide strips are wide again.** Wide only shared out the room left over in the window, and since the Mixer shows every
   channel there was none, so it looked the same as Normal. It is 220 px now, up to 240, however many channels there are, with the
   compressor's switches beside its knobs and the EQ's band names beside their rows. The filters in the plug-in browser and the

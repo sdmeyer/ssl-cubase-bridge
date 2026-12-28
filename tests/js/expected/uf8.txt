@@ -7,4 +7,4 @@ V-Pot 3 +2 -> []
 SHIFT+slot 2 -> [] | lamps sx 7 49 2
 slot 3 again (close) -> [] 
 OFF -> []
-PLUG-IN off -> lamps sx 7 50 1 0 7f 0 ; sx 7 48 2 2 x x ; sx 7 49 2 < 7f F
+PLUG-IN off -> lamps sx 7 50 1 0 7f 0 ; sx 7 48 2 1f d k ; sx 7 49 2 < 7f F

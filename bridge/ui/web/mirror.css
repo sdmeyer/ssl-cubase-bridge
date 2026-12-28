@@ -29,10 +29,10 @@
   /* a lit key's glow, from its top and left only (raise() in look.js does the same) */
   --g: transparent;
   --cando: #7fb2ef;       /* blue: can take a command; where a drop lands */
-  /* the accent: purple, or your colour (Options, bar.js), its shades then worked out by Look.shadesOf. sel: the page you're
+  /* the accent: gray, or your colour (Options, bar.js), its shades then worked out by Look.shadesOf. sel: the page you're
      on, the item you picked; onsel: text on it, white or dark; selhov: it under the pointer; selbg: the ground of what's
      switched on; pick: the track, insert, key or row you chose; link: text in the accent. tests/ui/pages.py checks them */
-  --sel: #7340d8; --onsel: #fff; --selhov: #6538be; --selbg: #2a1d4a; --pick: #b08cff; --link: #c9b6f2;
+  --sel: #929292; --onsel: #17181a; --selhov: #9f9f9f; --selbg: #3c3d3e; --pick: #a3a3a3; --link: #cbcbcb;
   --barh: 58px;
 }
 * { box-sizing: border-box; }

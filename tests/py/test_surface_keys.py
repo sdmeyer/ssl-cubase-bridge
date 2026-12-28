@@ -50,7 +50,7 @@ def test_colours_swapped():
     with Mine():
         assert SC.lamp_colour("uf8", 0x5D, (0, 56, 127)) == (127, 0, 0)           # TOUCH's blue: red
         assert SC.lamp_colour("uf8", 0x5B, (0, 56, 127)) == (0, 56, 127)          # TRIM's blue stays
-        assert SC.lamp_colour("uf8", 0x4A, (60, 95, 127)) == (100, 50, 0)         # SEND 3 as an EQ slot
+        assert SC.lamp_colour("uf8", 0x4A, (121, 110, 29)) == (100, 50, 0)         # SEND 3 as an EQ slot
         assert SC.lamp_colour("uf8", 0x4A, (60, 127, 70)) == (60, 127, 70)        # ... a compressor stays
         assert SC.lamp_colour("uf8", 0x54, (127, 127, 127)) == (127, 55, 0)       # FLIP's white: orange
         assert SC.own_colour("uf8", "Instruments layer", (55, 90, 127)) == (0, 127, 0)
