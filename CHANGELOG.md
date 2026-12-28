@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.58.0: **Narrow strips** in the Mixer: 78 px each, with the graphs, gain-reduction LEDs, switches, small send and cue
+  knobs and the mixing. The selected track's strip stays at its normal width with all its knobs, and follows the selection
+  (Options > Layout > Selected in full). **Size** in the bar (key W, before: Wide) goes through narrow, normal and wide.
+  **Auto-show sends** is the new, shorter name of "Sends in send mode only". Options has a color for the **graphs and
+  clock** in the Mixer: yellow, amber as a lit button, or green as the meters. In the app only; the UF1's screen stays as
+  it is. The Cubase scripts are unchanged.
 - v0.57.0: In the Mixer, **READ and WRITE** on every strip for its automation. **Cues** (the Control Room's cue sends) and
   **In / Out** (where the track comes from and goes) are new sections, off until you switch them on in Options > Strips.
   About has a **routing test**: whether this Cubase lets the app change inputs, outputs and send destinations, tried on a

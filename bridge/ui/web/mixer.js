@@ -127,12 +127,15 @@
   }
   // and choices: the meters' type and colour; fgraph, the filters' graph: 'wide' over both knobs, 'small' beside each, or 'off'; screens at the 'top' of the strip or 'low', over the pan and fader;
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
-  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide' };
+  // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', sharing the window;
+  // drawCol: the EQ and filter graphs and the transport's clock, here only: 'yellow' as on the UF1's screen, 'amber' as a lit key, 'green' as the meters
+  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on' };
+  if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   function option(o) { return view[o] || CHOICE[o]; }
   function low() { return option('screens') === 'low' && shows('scr'); }
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
   function setOption(o, v) { view[o] = v; keepView(); }
-  function keepView() { save('mixer.view', view); applyOptions(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
+  function keepView() { save('mixer.view', view); applyOptions(); applyWide(); applyFoot(); setFoot(footWant()); paintFoldBar(); redraw(); window.dispatchEvent(new Event('resize')); }
   // the four places gain reduction shows, each on until switched off: 'screen' (dots on the strip's screen),
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
   function grOn(w) { return !(view.grOff && view.grOff[w]); }
@@ -141,6 +144,7 @@
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
     stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
+    ['amber', 'green'].forEach(function (c) { document.body.classList.toggle('draw-' + c, option('drawCol') === c); });      // the graphs and the clock
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
     stripsEl.classList.toggle('nameup', option('names') === 'above' && !low());
@@ -150,9 +154,15 @@
   }
   // F: the pan and fader area at the foot of every strip hidden or shown; no heading for it
   function setFootHidden(hide) { view.noFoot = hide; save('mixer.view', view); applyFoot(); paintFoldBar(); }
-  // W (Wide): the strips widen to fill the window; off (to start with), 150 px and square screens as on the UF8
-  function setWide(on) { view.wide = on; save('mixer.view', view); applyWide(); paintFoldBar(); }
-  function applyWide() { stripsEl.classList.toggle('wide', !!view.wide); if (built.length) { fitZones(); moreHints(); } }
+  // W, round and round: narrow, normal, wide
+  var WIDTHS = ['narrow', 'normal', 'wide'], WIDTH_IS = { narrow: 'Narrow', normal: 'Normal', wide: 'Wide' };
+  function nextWidth() { return WIDTHS[(WIDTHS.indexOf(option('width')) + 1) % 3]; }
+  function applyWide() { WIDTHS.forEach(function (w) { stripsEl.classList.toggle(w, option('width') === w); }); if (built.length) { fitZones(); moreHints(); } }
+  // a narrow strip: what says how it's set and what mixes it; the knobs are on the selected track's, which stays in full
+  function slim(m) { return option('width') === 'narrow' && !(option('selFull') === 'on' && m.sel); }
+  var thin = false;                               // while one is drawn
+  var SHORT = { INSERTS: 'INS', FILTERS: 'FILT', DYNAMICS: 'DYN', SENDS: 'SEND', CUES: 'CUE', 'CUBASE CS': 'CS', 'UC1 MAP': 'MAP' };
+  function word(t) { return thin ? SHORT[t] || t : t; }
   function applyFoot() { var st = document.getElementById('strips'); if (st) st.classList.toggle('nofoot', shows('fader') ? !!view.noFoot : !shows('pan') && !plateInFoot()); if (built.length) { fitZones(); moreHints(); } }
   // a section the plug-in has switched off (DYN IN / EQ IN out) folds on its own and opens again
   // when it's switched on; clicking its heading opens it anyway until its switch changes
@@ -160,9 +170,9 @@
   function autoOff(w, m) { return m.keys && m.keys[IN_KEY[w]] === false; }
   function isFolded(i, w, m) { return openAnyway[i + w] ? false : !!(fold[w] || autoOff(w, m)); }
   function foldHead(which, title, keys, folded) {
-    return '<div class="bhead"><button type="button" class="fold" data-fold="' + which + '" aria-expanded="' + !folded + '" title="' + (folded ? 'Show' : 'Hide') +
+    return '<div class="bhead"><button type="button" class="fold" data-fold="' + which + '" aria-expanded="' + !folded + '"' + (thin ? ' aria-label="' + esc(title) + '"' : '') + ' title="' + (folded ? 'Show' : 'Hide') +
       ' (' + keyName(keysFor[which]) + ')"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>' +
-      esc(title) + '</b></button><span class="keys">' + (keys || '') + '</span></div>';
+      esc(word(title)) + '</b></button><span class="keys">' + (keys || '') + '</span></div>';
   }
   function keyName(k) { return !k ? 'no key' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k; }
   function redraw() { sig = []; render(); }
@@ -186,17 +196,18 @@
   function allCs() { var L = hasCs(); return L.length > 0 && L.every(csOpen); }
   function press(w) {                             // a button in the bar, or its key: every strip's section, wherever it sits
     if (!offered(w)) return;
-    if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setWide(!view.wide);
+    if (w === 'ins') nextIns(); else if (w === 'fader') setFootHidden(!view.noFoot); else if (w === 'wide') setOption('width', nextWidth());
     else if (w === 'cs') post('cs', { open: !allCs() });
     else setFold(w, !fold[w]);
   }
   function paintFoldBar() {
     inBoth('[data-foldall]').forEach(function (b) {
-      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? !!view.wide : !fold[w];
+      var w = b.getAttribute('data-foldall'), on = w === 'ins' ? view.ins !== 'off' : w === 'cs' ? allCs() : w === 'fader' ? !view.noFoot : w === 'wide' ? option('width') !== 'normal' : !fold[w];
       b.hidden = !offered(w);
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
       b.querySelector('kbd').textContent = keyName(keysFor[w]);
+      if (w === 'wide') b.title = 'Strip width: ' + WIDTH_IS[option('width')] + '. Click for ' + WIDTH_IS[nextWidth()];
       b.title = b.title.replace(/ \(key [^)]*\)$|$/, ' (key ' + keyName(keysFor[w]) + ')');
     });
     inBoth('[data-setkey]').forEach(function (b) {
@@ -209,6 +220,7 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
     document.getElementById('legend').hidden = !shows('legend');
+    document.getElementById('selFull').hidden = option('width') !== 'narrow';
     inBoth('[data-show]').forEach(function (b) {
       var is = b.getAttribute('data-is'), on = shows(b.getAttribute('data-show')) === (is !== '0');      // data-is: one of an Off / On pair
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -299,12 +311,12 @@
     return '<svg class="fgr' + (off ? ' off' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="' + label + '"><path class="fl" d="' + d + 'V' + (h + 2) + 'H0Z"/><path class="ln" d="' + d + '" vector-effect="non-scaling-stroke"/></svg>';
   }
   function fltRows(m, named) {
-    var how = option('fgraph'), hc = m.controls['1'], lc = m.controls['0'], hp = cornerOf(hc, true), lp = cornerOf(lc, false), off = autoOff('flt', m);
+    var how = thin ? 'wide' : option('fgraph'), hc = m.controls['1'], lc = m.controls['0'], hp = cornerOf(hc, true), lp = cornerOf(lc, false), off = autoOff('flt', m);
     var no = '<div class="fgr blank" aria-hidden="true"></div>', small = how === 'small';
     var say = function (f) { return f ? ' at ' + Math.round(f) + ' Hz' : ', out'; };
-    return (how !== 'wide' ? '' : !hc && !lc ? '<div class="fgr wide blank" aria-hidden="true"></div>' : fltSvg(hp, lp, 20, 20000, 172, 44, off, 'High pass' + say(hp) + ', low pass' + say(lp)).replace('class="fgr', 'class="fgr wide')) +
+    return (how !== 'wide' ? '' : !hc && !lc ? '<div class="fgr wide blank" aria-hidden="true"></div>' : fltSvg(hp, lp, 20, 20000, 172, 44, off, 'High pass' + say(hp) + ', low pass' + say(lp)).replace('class="fgr', 'class="fgr wide')) + (thin ? '' :
       '<div class="ritems two">' + knobHtml(m, 1, 'HPF', hc, 'flt', named, small ? hc ? fltSvg(hp, null, 10, 1500, 27, 32, off, 'High pass' + say(hp)) : no : '') +
-      knobHtml(m, 0, 'LPF', lc, 'flt', named, small ? lc ? fltSvg(null, lp, 1000, 40000, 27, 32, off, 'Low pass' + say(lp)) : no : '') + '</div>';
+      knobHtml(m, 0, 'LPF', lc, 'flt', named, small ? lc ? fltSvg(null, lp, 1000, 40000, 27, 32, off, 'Low pass' + say(lp)) : no : '') + '</div>');
   }
   function keyHtml(spec, keys) {                   // 'key:<id>:<LABEL>': one switch, a knob's width
     var p = spec.split(':'), id = p[1];
@@ -385,7 +397,7 @@
     if (which === 'bus') return m.gr.bus != null ? m.gr.bus : m.gr.comp;
     return m.gr[which] || 0;
   }
-  function eqGraph(m) { return !shows('eqg') ? '' : m.eq ? curveSvg(m.eq) : BLANK; }     // (an outline where a strip has no curve)
+  function eqGraph(m) { return !shows('eqg') && !thin ? '' : m.eq ? curveSvg(m.eq) : BLANK; }     // (an outline where a strip has no curve)
   function curveSvg(pts) {
     var d = '', f = 'M0 35';
     pts.forEach(function (db, i) {
@@ -393,7 +405,7 @@
       d += (i ? ' L' : 'M') + x + ' ' + y; f += ' L' + x + ' ' + y;
     });
     return '<svg class="scope" viewBox="0 0 172 70" preserveAspectRatio="none" role="img" aria-label="EQ curve"><path d="M0 35H172M43 0V70M86 0V70M129 0V70" stroke="#26301a"/>' +
-      '<path d="' + f + ' L172 35 Z" fill="rgba(200,240,60,.22)"/><path d="' + d + '" fill="none" stroke="' + Look.GRAPH + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+      '<path d="' + f + ' L172 35 Z" class="eqfill"/><path d="' + d + '" class="eqline" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   }
   function vuSvg(live) {
     if (!live) {                                  // not available: the scale only, dimmed
@@ -462,13 +474,13 @@
   function csBar(m, open) {
     var c = cubeOf(m);
     return '<div class="sec csb' + (open ? '' : ' folded') + (c ? '' : ' none') + '"><div class="bhead"><button type="button" class="fold" data-cs="1"' + (c ? '' : ' disabled') + ' aria-expanded="' + open +
-      '" title="' + (!c ? 'This track has none' : open ? 'Back to the plug-in' : 'Cubase\u2019s own pre-filter and EQ, on the UC1 too') + '">' + CHEV + '<b>CUBASE CS</b></button><span class="keys">' + (c ? '<button type="button" class="hk' + (c.on ? ' on' : '') + '" data-bypass="0" aria-pressed="' + !!c.on + '" title="Cubase\u2019s channel in or out"><i></i><span>IN</span></button>' : '') + '</span></div></div>';
+      '" title="' + (!c ? 'This track has none' : open ? 'Back to the plug-in' : 'Cubase\u2019s own pre-filter and EQ, on the UC1 too') + '">' + CHEV + '<b>' + word('CUBASE CS') + '</b></button><span class="keys">' + (c ? '<button type="button" class="hk' + (c.on ? ' on' : '') + '" data-bypass="0" aria-pressed="' + !!c.on + '" title="Cubase\u2019s channel in or out"><i></i><span>IN</span></button>' : '') + '</span></div></div>';
   }
-  function csZone(m) { return '<div class="sec izone cszone"><div class="block"><div class="brows">' + eqGraph(m) + rowsHtml(CUBE, m, false) + '</div></div></div>'; }
+  function csZone(m) { return '<div class="sec izone cszone"><div class="block"><div class="brows">' + eqGraph(m) + (thin ? '' : rowsHtml(CUBE, m, false)) + '</div></div></div>'; }
   var PARTS = [['pre', 'PRE'], ['flt', 'FILTERS'], ['dyn', 'DYNAMICS'], ['eq', 'EQ']];
   function shutBars() {
     return '<div class="sec shut">' + PARTS.filter(function (p) { return shows(p[0]); }).map(function (p) {
-      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + p[1] + '</b></button></div>';
+      return '<div class="bhead folded"><button type="button" class="fold" data-cs="1" aria-expanded="false" title="Back to the plug-in">' + CHEV + '<b>' + word(p[1]) + '</b></button></div>';
     }).join('') + '</div>';
   }
 
@@ -507,6 +519,7 @@
   // ---------------------------------------------------------------- one strip
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
+    if (thin) return thinZone(m, i, ins);
     if (!ins) return '<div class="znote">' + (shows('ins') ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
     if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
     var mapped = Object.keys(m.controls).length > 0;
@@ -523,6 +536,18 @@
       (shows('flt') ? block(m, i, 'flt', 'FILTERS', FLT, '', headKey('54', 'IN', m.keys), named) : '') +
       (shows('dyn') ? dynBlock(m, i, DYN, gr, named) : '') +
       (shows('eq') || named ? block(m, i, 'eq', named ? 'UC1 MAP' : 'EQ', EQ, eqGraph(m), tk, named) : '');      // (an effect's own controls sit here)
+  }
+  // a narrow strip's: each section's graph or lights and its IN switch, no knobs
+  function thinZone(m, i, ins) {
+    if (ins && ins.pending) return '<div class="znote">Loading\u2026</div>';
+    var bc = m.controls['14'] || m.controls['18'] || m.controls['16'], DYN = bc ? BC_DYN : CS_DYN;
+    var part = function (w, title, rows, inside, keys) {
+      var fd = isFolded(i, w, m), has = anyMapped(rows, m);
+      return '<div class="block ' + w + 'b' + (fd ? ' folded' : '') + (autoOff(w, m) ? ' out' : '') + (has ? '' : ' none') + '">' + foldHead(w, title, has ? keys : '', fd) + '<div class="brows">' + inside(has) + '</div></div>';
+    };
+    return (shows('flt') ? part('flt', 'FILTERS', FLT, function () { return fltRows(m, false); }, headKey('54', 'IN', m.keys)) : '') +
+      (shows('dyn') ? part('dyn', 'DYNAMICS', DYN, function (has) { return '<div class="grrow' + (has ? '' : ' blank" aria-hidden="true') + '">' + (has ? grLeds(!bc) : ledsBlank()) + '</div>'; }, headKey('22', 'IN', m.keys)) : '') +
+      (shows('eq') ? part('eq', 'EQ', EQ, function () { return eqGraph(m); }, headKey('10', 'IN', m.keys)) : '');
   }
   function block(m, i, w, title, rows, top, keys, named) {
     var fd = isFolded(i, w, m), has = anyMapped(rows, m);
@@ -545,6 +570,7 @@
     (m[S.list] || []).forEach(function (sd, k) {
       if (!sd[2]) return;
       n++;
+      if (thin) { out += thinSend(sd, S, k); return; }
       var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', S.f[0] + 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]), one = S.one + ' ' + (k + 1);
       out += '<div class="cell duo send' + (on ? '' : ' off') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="' + one + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (S.f[0] + k) + '" style="--a:' + (v * 270).toFixed(1) +
         'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div>',
@@ -552,7 +578,13 @@
         '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-flip="' + (S.f[2] + k) + '" aria-pressed="' + pre + '" aria-label="' + one + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
         '<div class="l" title="' + one + ': ' + to + '">' + to + '</div><div class="vw"><div class="v">' + esc(vu[0]) + '</div>' + (vu[1] && /\d/.test(vu[0]) ? '<small class="u">' + esc(vu[1]) + '</small>' : '') + '</div></div>';
     });
-    return '<div class="sec sends' + (w === 'cue' ? ' cues' : '') + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead(w, S.title, '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">' + S.none + '</div>') + '</div></div></div>';
+    return '<div class="sec sends' + (w === 'cue' ? ' cues' : '') + (fd ? ' folded' : '') + (n ? '' : ' none') + '">' + foldHead(w, S.title, '', fd) + '<div class="brows"><div class="ritems two">' + (out || '<div class="znote">' + (thin ? 'None' : S.none) + '</div>') + '</div></div></div>';
+  }
+  // on a narrow strip: a small knob and its level; where it goes is in its tip, dimmed is off
+  function thinSend(sd, S, k) {
+    var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', S.f[0] + 's' + k), what = S.one + ' ' + (k + 1) + ', ' + esc(sd[2]);
+    return '<div class="cell send' + (sd[3] ? '' : ' off') + '" title="' + esc(sd[2]) + (sd[3] ? '' : ' (off)') + (sd[4] ? ', before the fader' : '') + '"><div class="knob" tabindex="0" role="slider" aria-label="' + what + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (S.f[0] + k) +
+      '" style="--a:' + (v * 270).toFixed(1) + 'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div><div class="vw"><div class="v">' + esc(vu[0]) + '</div></div></div>';
   }
   // where the strip comes from and goes, on a small screen
   function ioHtml(m) {
@@ -632,15 +664,17 @@
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + (it.slot === m.shown) + '"></button>';
     }
     out += '</div>';
+    if (thin) return out;
     if (!ins) return out + '<div class="slot none"><span class="nm">No inserts</span></div>';
     return out + '<div class="slot on' + (ins.on ? '' : ' off') + (ins.pending ? ' pending' : '') + '" title="' + ins.slot + ': ' + esc(ins.name) + '"><span class="dot k-' + esc(ins.kind) + '"></span><span class="nm">' + esc(nameOf(ins)) + '</span>' +
       replaceBtn(ins) + removeBtn(ins) + bypassBtn(ins) + '</div>';
   }
   function stripHtml(i, m, u, rows, plug) {
+    thin = slim(m);
     potN = i * 100;                                // the V-Pots' gradient IDs: the same every redraw
     var ins = shownInsert(m), col = m.colour || [0, 0, 0], ink = luma(col) > 110 ? '#111' : '#f2f2f2';
     var sel = m.sel, pan = m.pan[1] || 'C';
-    var ticks = MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
+    var ticks = thin ? '' : MARKS.map(function (t) { return '<div class="tick" style="top:' + t[1] + '%"><i></i>' + t[0] + '</div>'; }).join('');
     // SOLO / CUT / SEL as the UF8's own lamps (as the Controllers page draws them); without a UF8, the same colours
     var ON = { solo: Look.SOLO, cut: Look.CUT, sel: m.name ? col : [242, 242, 242], read: [0, 200, 60], write: [255, 32, 32] };
     function lampOf(k) { return Look.any(u && u[k]) ? u[k] : m[k] ? ON[k] : Look.rest(k === 'sel' ? ON.sel : [255, 255, 255]); }
@@ -652,25 +686,25 @@
     var grip = '<div class="grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Fader area height" title="Drag to resize the fader area (double-click: default)"></div>';
     var plate = '<div class="tname" title="' + esc(m.name) + '" style="background:' + (m.name ? rgb(col) + ';color:' + ink : '#1a1b1d') + '">' + esc(m.name) + '</div>';
     var screen = !shows('scr') ? '' : '<div class="lcdwrap">' + (low() ? grip : '') + '<div class="lcd">' +
-      '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>' +
+      (thin ? '' : '<div class="zone">' + esc((plug || csOpen(m)) && ins ? nameOf(ins) : '') + '</div>') +
       '<div class="band" style="background:' + (m.name ? rgb(col) : '#1a1b1d') + '"><b style="background:' + (sel ? '#f4f4f4' : 'transparent') + ';color:' + (sel ? '#111' : ink) + '">' + esc(m.number || (i + 1)) + '</b><i style="color:' + ink + '">' + esc(ins ? TYP[ins.kind] || '' : '') + '</i></div>' +
       '<div class="mid"><div class="meters"><div class="seg" data-seg="0">' + new Array(17).join('<i></i>') + '</div><div class="seg" data-seg="1">' + new Array(17).join('<i></i>') + '</div></div>' +
-      (grOn('screen') ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
+      (grOn('screen') && !thin ? '<div class="grdots"><div data-dots="comp">' + new Array(6).join('<i></i>') + '</div><div data-dots="gate">' + new Array(6).join('<i></i>') + '</div></div>' : '') +
       '<div class="right"><div class="name">' + esc(m.name || '—') + '</div><div class="ro"><b>' + esc(plain(m.vol[1])) + '</b><span>dB</span></div></div></div>' +
       '<div class="low"><div><span>Pan</span><span>' + esc(pan) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
     var open = csOpen(m), cs = open || shows('cs'), back = m;
     if (open) { var pb = plugBehind(m); back = Object.create(m); back.shown = pb ? pb.slot : 127; }
     var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
-      (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>INSERTS</b></button></div>' + slotsHtml(back, rows) + '</div>';
+      (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>' + word('INSERTS') + '</b></button></div>' + slotsHtml(back, rows) + '</div>';
     var own = cs ? csBar(m, open) + (open ? csZone(m) : '') : '';
-    return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('io') ? ioHtml(m) : '') + insBox + (shows('rt') ? routeHtml(m, shownInsert(back)) : '') +
+    return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('io') ? ioHtml(m) : '') + insBox + (shows('rt') && !thin ? routeHtml(m, shownInsert(back)) : '') +
       (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + potHtml(1, 'Pan', m.pan[0], pan, 'bare') + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
       '<div class="fcap" style="top:' + capTop(m.vol).toFixed(1) + '%"><i></i><i></i><i></i><i class="c"></i><i></i><i></i><i></i></div></div>' +
       '<div class="mtr"><div class="col" data-lv="0">' + lvBars() + '</div><div class="col" data-lv="1">' + lvBars() + '</div></div>' +
-      (m.gr && grOn('fader') ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' + (plateInFoot() ? plate : '') + '</div>';
+      (m.gr && grOn('fader') && !thin ? '<div class="grm" title="Gain reduction"><i data-grm="1"></i></div>' : '') + '</div>' + (plateInFoot() ? plate : '') + '</div>';
   }
 
   // ---------------------------------------------------------------- meters, every update
@@ -767,9 +801,9 @@
       settle(i, m);
       noteHot(i, m);
       if (m.shown > 0 && m.shown < 127) lastPlug[m.name] = m.shown;
-      var mv = viewOf(i, m);
+      var mv = viewOf(i, m), sl = slim(m);
       var s = JSON.stringify([m.name, m.colour, m.number, m.vol, m.pan, m.sends, m.cues, m.input, m.output, m.read, m.write, m.inserts, m.shown, m.controls, m.keys, m.order, m.sc, m.behind, m.eq, !!m.gr,
-                              m.solo, m.cut, m.sel, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
+                              m.solo, m.cut, m.sel, sl, u && [u.solo, u.cut, u.sel], plug, sendsUp(), view.ins, rows, openAnyway[i + 'dyn'], openAnyway[i + 'eq'], openAnyway[i + 'flt'], pend[i] || null, hotK && hotK.i === i ? hotK.k : null]);
       if (s !== sig[i] && !busy[i]) {
         sig[i] = s; changed = true;
         // update the strip in place: only what changed (a value, a lamp, a name), never emptied and
@@ -778,6 +812,7 @@
         tmpl.innerHTML = stripHtml(i, mv, u, rows, plug);
         morphKids(built[i], tmpl);
         built[i].classList.toggle('sel', !!m.sel);
+        built[i].classList.toggle('slim', sl);
         built[i].classList.toggle('empty', !m.name);
       }
       meters(built[i], m);
@@ -841,28 +876,33 @@
 
   // the knob areas line up across the strips: every part (PRE, FILTERS, DYNAMICS, EQ) as tall as its tallest, and
   // every area as tall to scroll, so they scroll together
+  // narrow strips are lined up with each other, the full one beside them on its own
   function fitZones() {
-    var zones = stripsEl.querySelectorAll('.izone:not(.cszone)'), h = 0, sh = 0;
-    var top = scrollTopNow;                       // where they're scrolled to (taking the heights off to measure would clamp it)
+    var full = built.filter(function (b) { return !b.classList.contains('slim'); }), slims = built.filter(function (b) { return b.classList.contains('slim'); });
+    var top = scrollTopNow, got = [full, slims].map(function (g) { return g.length ? fitGroup(g, top) : -1; });       // where they're scrolled to (taking the heights off to measure would clamp it)
+    if (Math.max.apply(null, got) >= 0) scrollTopNow = got[0] >= 0 ? got[0] : got[1];                               // as far as it can go now
+  }
+  function fitGroup(strips, top) {
+    var all = function (q) { return Array.prototype.concat.apply([], strips.map(function (b) { return Array.prototype.slice.call(b.querySelectorAll(q)); })); };
+    var zones = all('.izone:not(.cszone)'), h = 0, sh = 0;
     ['.izone .preb', '.izone .fltb', '.izone .dynb', '.izone .eqb', '.sends:not(.cues)', '.cues'].forEach(function (w) {      // the same part, the same height on every strip
-      var L = Array.prototype.slice.call(stripsEl.querySelectorAll(w));
+      var L = all(w);
       L.forEach(function (d) { d.style.minHeight = d.style.paddingBottom = ''; });
-      h = Math.max.apply(null, L.map(function (d) { return d.offsetHeight; }).concat(0));
+      h = Math.ceil(Math.max.apply(null, L.map(function (d) { return d.getBoundingClientRect().height; }).concat(0)));      // (whole pixels: half ones put neighbours a pixel apart)
       L.forEach(function (d) { d.style.minHeight = h + 'px'; });
     });
     // each area's content measured itself: scrollHeight is never less than the area's own height, so
     // a strip with little on it came out too tall, got too little room, and stopped the others short
     // of their end. The room goes inside the last section, where every browser counts it
-    var lasts = Array.prototype.map.call(zones, function (z) { return z.lastElementChild; });
+    var lasts = zones.map(function (z) { return z.lastElementChild; });
     lasts.forEach(function (l) { if (l) l.style.paddingBottom = ''; });
-    var ends = Array.prototype.map.call(zones, function (z, n) {
-      return lasts[n] ? lasts[n].getBoundingClientRect().bottom - z.getBoundingClientRect().top + z.scrollTop : 0;
-    });
+    var ends = zones.map(function (z, n) { return lasts[n] ? lasts[n].getBoundingClientRect().bottom - z.getBoundingClientRect().top + z.scrollTop : 0; });
     sh = Math.max.apply(null, ends.concat(0));
     lasts.forEach(function (l, n) { if (l && sh - ends[n] > 0.5) l.style.paddingBottom = 'calc(' + (sh - ends[n]).toFixed(1) + 'px + ' + getComputedStyle(l).paddingBottom + ')'; });
-    Array.prototype.forEach.call(zones, function (z) { if (Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
-    if (zones.length) scrollTopNow = Math.max.apply(null, Array.prototype.map.call(zones, function (z) { return z.scrollTop; }));   // as far as it can go now
+    zones.forEach(function (z) { if (Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
+    return zones.length ? Math.max.apply(null, zones.map(function (z) { return z.scrollTop; })) : -1;
   }
+  stripsEl.addEventListener('transitionend', function (e) { if (e.propertyName === 'flex-basis') { fitZones(); moreHints(); } });      // the selected strip has slid open
   // scroll one area from here: where it really got to is remembered, so its scroll event isn't taken for a hand's
   function put(z, top) { z.scrollTop = top; z._mine = z.scrollTop; }
   // one scroll for all: turning the wheel over any strip's knobs moves every strip's

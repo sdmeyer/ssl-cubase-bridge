@@ -16,7 +16,7 @@ body.mixer { overflow: hidden; }
 #mixTransport .tk[data-t="CYCLE"].on { color: #a873ff; }   /* purple, as CYCLE on the UF1 */
 /* the clock in the UF1's segment digits and its timecode yellow (the EQ curve's) */
 #mixTransport .tclock { min-width: 150px; margin: 0 8px; text-align: center; font-family: "DSEG7", "SF Mono", Menlo, monospace; font-size: 17px;
-  font-weight: 400; color: var(--graph); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px rgba(200, 240, 60, .35); }
+  font-weight: 400; color: var(--draw); letter-spacing: .04em; white-space: pre; text-shadow: 0 0 6px color-mix(in srgb, var(--draw) 35%, transparent); }
 #mixTransport.none .tclock { color: var(--muted); font-size: 13px; font-family: inherit; text-shadow: none; }
 #legend { display: inline-flex; gap: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; }
 #legend[hidden] { display: none; }
@@ -41,6 +41,8 @@ body.mixer { overflow: hidden; }
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 /* the selected track and the shown insert: a lighter shade of the accent than --sel, with a soft glow, so they
  read at a glance on the dark strips */
+/* the graphs and the clock (Options): yellow, a lit key's amber or the meters' green */
+body { --draw: var(--graph); } body.draw-amber { --draw: #f3bb80; } body.draw-green { --draw: #3fbf5f; }
 :root { --ring: var(--pick); --ringglow: color-mix(in srgb, var(--pick) 50%, transparent); }
 .strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
@@ -492,7 +494,8 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* the filters' graphs, on the EQ graph's dark screen */
 .fgr { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 46px; height: 32px; display: block; background: #050506; border: 1px solid #45474c; border-radius: 3px; }
 .fgr.wide { flex: none; width: 100%; max-width: none; height: 40px; }
-.fgr .ln { fill: none; stroke: var(--graph); stroke-width: 1.5; } .fgr .fl { fill: rgba(200, 240, 60, .22); }
+.fgr .ln { fill: none; stroke: var(--draw); stroke-width: 1.5; } .fgr .fl, .eqfill { fill: color-mix(in srgb, var(--draw) 22%, transparent); }
+.eqline { fill: none; stroke: var(--draw); }
 .fgr.off .ln { stroke: #6a6d73; } .fgr.off .fl { fill: rgba(255, 255, 255, .06); }
 .fgr.blank { background: none; border: 1px dashed #43464c; }
 .sbt .prepost.on { background: var(--on); border-color: var(--on); color: #2a1704; }
@@ -503,3 +506,27 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
   #bar .sections a { padding: 8px; } #bar .foldbar { gap: 3px; } #bar .foldbar > button { padding: 0 3px; }
   #bar > #legend { gap: 6px; } #bar > #legend span { gap: 3px; }
 }
+
+/* v0.58: Narrow (.narrow): strips 78 px wide (.slim) with each part's graph or lights, its switch and the mixing; the
+   selected track's stays 150 px with its knobs, and slides open. What a slim strip leaves out is left out in mixer.js */
+#strips.narrow { min-width: 0; }
+.strip { transition: flex-basis .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .strip { transition: none; } }
+.narrow .strip.slim { flex-basis: 78px; }
+.slim .lcdwrap { padding: 4px; } .slim .lcd { height: 82px; }
+.slim .band i { font-size: 9px; } .slim .lcd .mid { padding: 4px 3px 2px; gap: 2px; }
+.slim .meters { width: 10px; gap: 1px; } .slim .meters .seg { width: 4px; }
+.slim .right { min-width: 0; } .slim .right .name { font-size: 9.5px; letter-spacing: -.03em; margin-left: -6px; max-width: calc(100% + 6px); line-height: 12px; max-height: 24px; white-space: normal; overflow: hidden; text-align: right; overflow-wrap: anywhere; }
+.slim .ro b { font-size: 11.5px; } .slim .ro span, .slim .lcd .low > div:first-child, .slim .dbro small { display: none; }
+.slim .io { padding: 4px 5px; } .slim .io span { display: none; }
+.slim .bhead .fold { gap: 3px; } .slim .bhead b { letter-spacing: .06em; font-size: 11px; } .slim .bhead .hk span { display: none; } .slim .bhead .hk { padding: 0; }
+.slim .ins { padding: 6px 5px; } .slim .boxes { grid-template-columns: repeat(4, 1fr); }
+.slim .li .rep, .slim .li .rem, .slim .li .byp, .slim .li .n { display: none; } .slim .li .pick { padding-left: 4px; font-size: 10px; }
+.slim .block .brows, .slim .cszone .brows { padding-left: 5px; padding-right: 5px; }
+.slim .grrow { justify-content: center; } .slim .fgr.wide { height: 32px; } .slim .block .scope { height: 40px; width: 100%; aspect-ratio: auto; }
+.slim .sends { padding: 0 5px 6px; } .slim .sends .ritems { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 4px; }
+.slim .send .knob { zoom: .72; } .slim .send .vw { width: 100%; margin-top: 2px; } .slim .send .v { font-size: 9.5px; } .slim .znote { padding: 4px 5px; font-size: 11px; }
+.slim .foot { padding-left: 4px; padding-right: 4px; } .slim .fz { gap: 3px; justify-content: space-between; }
+.slim .fleft { width: 32px; } .slim .track { width: 22px; } .slim .track .fcap { left: 0; } .slim .track .slotline { left: 9px; } .slim .dbro { font-size: 9.5px; }
+.slim .autos { gap: 6px; } .shortfoot .slim .autos { gap: 0; } .shortfoot .slim .autos i { width: 16px; }
+.slim .tname { font-size: 10.5px; padding-left: 4px; padding-right: 4px; }

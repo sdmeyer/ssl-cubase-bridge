@@ -142,6 +142,9 @@
     info.className = 'line verline'; info.innerHTML = '<span>Version <span id="version"></span></span>';
     panel.querySelector('.obody').appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
+    var ob = panel.querySelector('.obody'), below = function () { ob.classList.toggle('more', ob.scrollHeight - ob.scrollTop - ob.clientHeight > 4); };
+    ob.addEventListener('scroll', below); ob.addEventListener('click', function () { setTimeout(below, 50); });
+    window.addEventListener('resize', below); window.addEventListener('options', function () { setTimeout(below, 50); });
     head.lastChild.onclick = function () { options(false); opt.focus({ preventScroll: true }); };
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || document.querySelector('.modal:not([hidden]), #about')) return;

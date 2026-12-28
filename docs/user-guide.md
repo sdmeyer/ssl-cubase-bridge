@@ -278,7 +278,7 @@ treat it.
   two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
   the knob, where it goes and its level below.
   They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
-  switch **Sends in send mode only** off to have them always, or **Sends** off for never. **Send** in the top bar
+  switch **Auto-show sends** off to have them always, or **Sends** off for never. **Send** in the top bar
   (key **S**), or their heading, folds them.
 - On the hardware's dark strip panel: **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
@@ -288,25 +288,33 @@ treat it.
   beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
   **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to centre it.
   **Fader** in the top bar (key **F**) hides or shows the faders and pan on every strip.
-  **Wide** (key **W**) lets the strips widen to fill the window; off, they are 150 px with square
-  screens, as on the UF8. The app remembers it.
+  **Size** (key **W**) changes the strips' width, one press after another; the app remembers it:
+  - **Normal**: 150 px with square screens, as on the UF8.
+  - **Wide**: they widen to fill the window.
+  - **Narrow**: 78 px, for a small window or a corner of the screen. Each strip keeps its screen, insert boxes, filter and
+    EQ graphs, gain-reduction LEDs, each part's IN switch, small send and cue knobs with their levels (point at one for
+    where it goes; dimmed is off), pan, fader, meter and all five buttons. The plug-in's knobs, **Pre** and **Routing** are on
+    the **selected track's** strip, which stays at its normal width and follows the selection. **Options > Layout >
+    Selected in full** switches that off, so all eight are narrow.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
   - **Strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
     **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **In / Out**, **Routing**,
-    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off has no button in the bar. **Sends in send
-    mode only**: see above.
+    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off has no button in the bar. **Auto-show
+    sends**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
   - **Meters and graphs**: meters as an **LED** ladder or **Plasma** (one glowing bar), green or amber. **Filter graphs**:
-    **one** over both filters, **two** (a small one by each knob), or none. It is drawn from the frequency the plug-in shows, with an SSL
+    **one** over both filters, **two** (a small one by each knob), or none. **Graphs and clock**: the color
+    of the EQ and filter graphs and the transport's clock, yellow, amber as a lit button or green as the meters (in the app
+    only; the UF1's screen stays as it is). It is drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
-  - **Position**: the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
+  - **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
     the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
   - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors) and the **shortcut keys** on the
     buttons. In a narrow window these give way first; the keys are in the buttons' tips too.

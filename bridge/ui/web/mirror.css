@@ -183,11 +183,11 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .ohead h2 { font-size: 14px; margin: 0; }
 .obody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 12px; }
 .obody::-webkit-scrollbar { display: none; }
-.obody b { display: block; font-size: 12px; margin: 22px 0 8px; }        /* a section: its heading, with room over it */
+.obody b { display: block; font-size: 12px; margin: 20px 0 7px; }        /* a section: its heading, with room over it */
 .obody > b:first-child, .obody > div:first-child > b:first-child { margin-top: 0; }
 .obody button { min-height: 28px; min-width: 34px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .obody .line, .obody .keys2 > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
-.obody .line + .line { margin-top: 6px; }
+.obody .line + .line { margin-top: 5px; }
 .obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .obody .many + .line { margin-top: 8px; }
 .obody .line { min-height: 28px; } .obody .line > span:first-child { white-space: nowrap; }
@@ -208,7 +208,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 #order { display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .obody #recBtn { margin: 10px 0 12px; width: 100%; justify-content: center; }
 .obody .line.verline { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
-.obody #version { color: var(--muted); margin-left: 4px; } .obody #aboutBtn { width: 120px; }
+.obody #version { color: var(--muted); margin-left: 4px; } .obody #aboutBtn { width: 150px; }
 
 /* the bar's menu: More (bar.js) */
 .barmenu { position: relative; }
@@ -254,8 +254,10 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 body.render #notices, body.render #optPanel { display: none !important; }
 
 /* a choice of two or three, side by side, in a menu */
-.pick2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: 120px; }      /* each the same width, so that they line up */
+.pick2 { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; width: 150px; }      /* each the same width, so that they line up */
 .pick2 button { border-radius: 0; margin-left: -1px; padding: 0; min-width: 0; }
+.obody .line[hidden] { display: none; }
+.obody.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }      /* there's more below */
 .pick2 button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
 .pick2 button:last-child { border-radius: 0 6px 6px 0; }
 .pick2 button.on { position: relative; }
@@ -285,5 +287,5 @@ body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
 .kswatch:focus-within { outline: 2px solid var(--pick); outline-offset: 2px; }
 .colrow > span:last-child { display: inline-flex; align-items: center; gap: 10px; }
 .colrow .kswatch { width: 46px; height: 20px; border-radius: 5px; }
-.obody .colrow + .colrow { margin-top: 5px; }
+.obody .colrow { min-height: 26px; } .obody .colrow + .colrow { margin-top: 4px; }
 .obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled, .krole button:disabled { visibility: hidden; }      /* Default: only once there's something to go back from */

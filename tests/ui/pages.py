@@ -31,6 +31,9 @@ to_cubase = []
 errors = []
 
 
+EQ_BYTES = [1, 1, 64, 0, 70, 0, 55, 0]          # one bell, for the graph
+
+
 def T(t):
     return [ord(c) for c in t]
 
@@ -522,8 +525,8 @@ def test_every_part_can_be_switched_off():
     open_options()
     PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = false; })")      # as it opens
     r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
-      return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight <= b.clientHeight]; }""")
-    assert r == [True, 320, 0, True, True], (r, PAGE.evaluate("() => { const b = document.querySelector('.obody'); return [b.scrollHeight, b.clientHeight]; }"))                       # beside the strips, all of it in sight
+      return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight - b.clientHeight < 90 && b.classList.contains('more') === b.scrollHeight - b.clientHeight > 4]; }""")
+    assert r == [True, 320, 0, True, True], (r, PAGE.evaluate("() => { const b = document.querySelector('.obody'); return [b.scrollHeight, b.clientHeight]; }"))                       # beside the strips, nearly all of it in sight, a fade where there's more
     for k in off:
         PAGE.click('[data-show="%s"]' % k)
     wait("everything", lambda: PAGE.evaluate(look, parts) == list(parts) and PAGE.evaluate(full))
@@ -1137,6 +1140,95 @@ def test_automation_cues_and_in_out():
         world()
 
 
+def test_graphs_and_clock_share_a_colour():
+    """Options > Graphs and clock: yellow, a lit key's amber or the meters' green, on the Mixer only; the drawn UF1 stays as it is"""
+    u = build()["uf8"]
+    look = """() => { const g = (q, p) => { const e = document.querySelector(q); return e && getComputedStyle(e)[p]; };
+      return [g('.eqb .eqline', 'stroke'), g('.fltb .fgr .ln', 'stroke'), g('#mixTransport:not(.none) .tclock', 'color')]; }"""
+    try:
+        PAGE.set_viewport_size({"width": 2400, "height": 1200})
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T("1~300~47 Hz~HPF|0~900~12.0 kHz~LPF|b10~1|b54~1")))
+        u.on_midi(sx(0x38, 0x54, 0, 1, *EQ_BYTES))
+        mirror.transport(clock=[0x06, 0x5B, 0x4F])
+        mixer()
+        wait("drawn", lambda: all(PAGE.evaluate(look)))
+        assert set(PAGE.evaluate(look)) == {"rgb(200, 240, 60)"}
+        open_options()
+        for val, want in (("amber", "rgb(243, 187, 128)"), ("green", "rgb(63, 191, 95)")):
+            PAGE.click('[data-opt="drawCol"][data-val="%s"]' % val)
+            wait(val, lambda: set(PAGE.evaluate(look)) == {want})
+        go("index.html")
+        assert PAGE.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--graph').trim()") == "#c8f03c"
+        go("mixer.html")
+        wait("kept", lambda: set(PAGE.evaluate(look)) == {"rgb(63, 191, 95)"})
+    finally:
+        world()
+
+
+def test_narrow_strips():
+    """Strip width > Narrow: 78 px strips of graphs, lights and mixing; the selected track's stays in full; small knobs turn the sends"""
+    u = build()["uf8"]
+    widths = "() => [...document.querySelectorAll('.strip')].map(e => Math.round(e.getBoundingClientRect().width))"
+    # anything past its strip's sides, or one part's top not level with the other slim strips'
+    past = """() => [...document.querySelectorAll('.strip.slim')].flatMap(s => { const r = s.getBoundingClientRect(); return [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect();
+      return b.width && b.height && !e.closest('.fold, .li') && (b.left < r.left - 1 || b.right > r.right + 1); }).map(e => e.className.baseVal || e.className || e.tagName); })"""
+    level = """() => ['.ins', '.fltb', '.dynb', '.eqb', '.csb', '.sends:not(.cues)', '.cues', '.foot', '.track'].filter(q => new Set([...document.querySelectorAll('.strip.slim ' + q)].map(e => Math.round(e.getBoundingClientRect().top))).size > 1)"""
+    def use(**view):
+        go("mixer.html")
+        PAGE.evaluate("v => localStorage.setItem('mixer.view', JSON.stringify(v))", view)
+        go("mixer.html")
+        wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+        PAGE.wait_for_timeout(300)
+    def select(n):
+        for s in range(8):
+            u.leds[(s, 2)] = 1 if s == n else 0
+    try:
+        select(1)
+        for f, hi, txt in ((2, 64, "-9.0"), (13, 127, ""), (3, 90, "-4.0"), (14, 0, ""), (31, 64, "-12.0"), (35, 127, "")):
+            u.on_midi(sx(0x38, 0x50, 0, f, hi, 0, *T(txt)))
+        for k, t in ((0, "Drum Verb"), (1, "Room")):
+            u.on_midi(sx(0x38, 0x53, 0, k, *T(t)))
+        u.on_midi(sx(0x38, 0x57, 0, 2, *T("Drummer")))
+        PAGE.set_viewport_size({"width": 1400, "height": 1200})
+        use(wide=True)                              # as v0.57 kept it
+        assert PAGE.locator("#strips.wide").count() == 1
+        use(width="narrow", show={"cue": True, "sndAuto": False})
+        assert PAGE.evaluate(widths) == [78, 150] + [78] * 6, PAGE.evaluate(widths)
+        assert PAGE.locator(".strip.slim .dynb .knob, .strip.slim .eqb .knob, .strip.slim .fltb .knob").count() == 0 and PAGE.locator(".strip:not(.slim) .dynb .knob").count() > 0
+        z = PAGE.locator(".strip").first
+        assert z.locator(".bhead b").all_inner_texts() == ["INS", "FILT", "DYN", "EQ", "SEND", "CUE"], z.locator(".bhead b").all_inner_texts()
+        assert z.locator(".dynb .grled").count() == 1 and z.locator(".lamp:visible").count() == 5
+        sends = z.locator(".sends:not(.cues) .send")
+        assert sends.count() == 2 and [sends.nth(n).get_attribute("title") for n in (0, 1)] == ["Drum Verb", "Room (off)"] and "off" in sends.nth(1).get_attribute("class").split()
+        assert sends.nth(0).locator(".knob").bounding_box()["width"] < 32 and sends.nth(0).locator(".v").inner_text() == "-9.0"
+        for q, field in ((".sends:not(.cues)", 2), (".cues", 31)):
+            to_cubase.clear()
+            z.locator(q + " .knob").first.hover()
+            PAGE.mouse.wheel(0, -100)
+            wait("its level", lambda: any(m[4] == 0x1F and m[6] == field and (m[7] << 7 | m[8]) / 16383 > .5 for m in to_cubase))
+        select(4)                                   # the full one follows the selection
+        wait("moved", lambda: PAGE.evaluate(widths) == [78] * 4 + [150] + [78] * 3)
+        open_options()
+        PAGE.click('[data-opt="selFull"][data-val="off"]')
+        wait("all alike", lambda: PAGE.evaluate(widths) == [78] * 8)
+        PAGE.click('[data-opt="width"][data-val="normal"]')
+        wait("normal", lambda: PAGE.evaluate(widths) == [150] * 8)
+        assert not PAGE.locator("#selFull").is_visible()
+        every = dict({k: True for k in ("cue", "io", "rt", "pre", "cs", "name")}, sndAuto=False)
+        for view in ({}, {"ins": "list", "names": "above", "screens": "low"}, {"meter": "plasma", "gr": {"screen": True, "vu": True, "leds": False, "fader": True}, "fgraph": "off"}, {"noFoot": True}):
+            for h in (1200, 700, 600):
+                PAGE.set_viewport_size({"width": 900, "height": h})
+                use(width="narrow", show=every, **view)
+                assert not PAGE.evaluate(past) and not PAGE.evaluate(level), (view, h, PAGE.evaluate(past)[:8], PAGE.evaluate(level))
+                assert PAGE.evaluate("() => document.querySelectorAll('.strip')[7].getBoundingClientRect().right") <= 900
+                assert not PAGE.evaluate(CLASH), (view, h, PAGE.evaluate(CLASH))
+    finally:
+        go("mixer.html")
+        PAGE.evaluate("() => localStorage.removeItem('mixer.view')")
+        select(-1)
+        world()
+
+
 def test_the_routing_test_from_about():
     u = build()["uf8"]
     go("mixer.html")
@@ -1202,7 +1294,8 @@ def test_buttons_in_a_group_are_one_size():
             text = PAGE.inner_text("body")
             assert "olour" not in text, (path, re.findall(r".{20}olour.{20}", text)[:3])
             assert PAGE.evaluate("() => [...document.querySelectorAll('.obody .line > span:first-child')].every(e => e.offsetHeight < 24)"), path
-            assert len(set(PAGE.evaluate("() => [...document.querySelectorAll('.obody .pick2')].map(e => e.offsetWidth)"))) <= 1, path
+            assert not PAGE.evaluate("() => { const b = document.querySelector('.obody'), r = b.getBoundingClientRect().right - parseFloat(getComputedStyle(b).paddingRight); return [...b.querySelectorAll('.line > *, .many')].filter(e => e.getBoundingClientRect().right > r + 1).map(e => e.textContent); }"), path      # nothing past the panel's margin
+            assert len(set(PAGE.evaluate("() => [...document.querySelectorAll('.obody .pick2')].map(e => e.offsetWidth).filter(w => w)"))) <= 1, path
 
 
 def test_the_controllers_options():
@@ -1301,9 +1394,9 @@ def test_mixer_options():
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
     b = state()
     assert b["plasma"] and b["amber"] and b["gas"] == 2 and b["bars"] == 0 and b["name"] is None and b["fader"] == a["fader"], (a, b)
-    PAGE.keyboard.press("g")
-    assert PAGE.locator("#strips.wide").count() == 1
-    PAGE.keyboard.press("g")
+    for cls in ("wide", "narrow", "normal"):       # its key goes round
+        PAGE.keyboard.press("g")
+        assert PAGE.locator("#strips." + cls).count() == 1, cls
     open_options()
     pick("meter", "seg"); pick("meterCol", "green"); PAGE.click('[data-show="name"]'); pick("names", "above")
     up = state()
