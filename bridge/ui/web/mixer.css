@@ -456,13 +456,12 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .nofader.nopan .foot { padding: 0 6px; border-top: 0; }
 .nofader.nopan .tname { order: 0; margin: 0 -6px; border: 0; }
 /* the routing screen, as the strip's own above */
-/* where the strip comes from and goes */
-.io { flex: none; padding: 4px 8px 5px; background: #0b0c0d; border-bottom: 1px solid #45474c; font-size: 11px; line-height: 15px; }
-.io div { display: flex; gap: 6px; } .io span { flex: none; width: 24px; font-size: 9px; font-weight: 600; letter-spacing: .04em; color: #abafb7; }
-.io b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f2f2f2; }
 .route { flex: none; padding: 6px; background: #0b0c0d; border-top: 1px solid #17181a; border-bottom: 1px solid #45474c; }
-.route .lcd { height: 66px; }
-.route svg { display: block; width: 100%; height: 66px; }
+.route .lcd { height: auto; }
+.route .ends { padding: 4px 7px 3px; border-bottom: 1px solid #2e3034; font-size: 11px; line-height: 14px; }
+.route .ends div { display: flex; gap: 6px; align-items: baseline; } .route .ends span { flex: none; width: 22px; font-size: 9px; font-weight: 600; letter-spacing: .04em; color: #abafb7; }
+.route .ends b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f2f2f2; }
+.route svg { display: block; width: 100%; height: 45px; } .route svg.sides { height: 66px; }
 .route rect { fill: #17181a; stroke: #c8cacd; stroke-width: 1; }
 .route text { font: 700 8px -apple-system, "Helvetica Neue", Arial, sans-serif; letter-spacing: .03em; text-anchor: middle; fill: #f2f2f2; }
 .route .ln { fill: none; stroke: #8a8d93; stroke-width: 1.2; }
@@ -507,26 +506,44 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
   #bar > #legend { gap: 6px; } #bar > #legend span { gap: 3px; }
 }
 
-/* v0.58: Narrow (.narrow): strips 78 px wide (.slim) with each part's graph or lights, its switch and the mixing; the
+/* v0.58: Narrow (.narrow): strips 86 px wide (.slim, what a whole fader cap needs) with each part's graph or lights, its switch, small knobs and the mixing; the
    selected track's stays 150 px with its knobs, and slides open. What a slim strip leaves out is left out in mixer.js */
 #strips.narrow { min-width: 0; }
 .strip { transition: flex-basis .16s ease-out; }
 @media (prefers-reduced-motion: reduce) { .strip { transition: none; } }
-.narrow .strip.slim { flex-basis: 78px; }
+.narrow .strip.slim { flex-basis: 86px; }
 .slim .lcdwrap { padding: 4px; } .slim .lcd { height: 82px; }
 .slim .band i { font-size: 9px; } .slim .lcd .mid { padding: 4px 3px 2px; gap: 2px; }
 .slim .meters { width: 10px; gap: 1px; } .slim .meters .seg { width: 4px; }
 .slim .right { min-width: 0; } .slim .right .name { font-size: 9.5px; letter-spacing: -.03em; margin-left: -6px; max-width: calc(100% + 6px); line-height: 12px; max-height: 24px; white-space: normal; overflow: hidden; text-align: right; overflow-wrap: anywhere; }
 .slim .ro b { font-size: 11.5px; } .slim .ro span, .slim .lcd .low > div:first-child, .slim .dbro small { display: none; }
-.slim .io { padding: 4px 5px; } .slim .io span { display: none; }
+.slim .route { padding: 5px 4px; } .slim .route .ends { padding: 4px 4px 3px; font-size: 10px; } .slim .route .ends span { display: none; }
 .slim .bhead .fold { gap: 3px; } .slim .bhead b { letter-spacing: .06em; font-size: 11px; } .slim .bhead .hk span { display: none; } .slim .bhead .hk { padding: 0; }
 .slim .ins { padding: 6px 5px; } .slim .boxes { grid-template-columns: repeat(4, 1fr); }
 .slim .li .rep, .slim .li .rem, .slim .li .byp, .slim .li .n { display: none; } .slim .li .pick { padding-left: 4px; font-size: 10px; }
 .slim .block .brows, .slim .cszone .brows { padding-left: 5px; padding-right: 5px; }
 .slim .grrow { justify-content: center; } .slim .fgr.wide { height: 32px; } .slim .block .scope { height: 40px; width: 100%; aspect-ratio: auto; }
-.slim .sends { padding: 0 5px 6px; } .slim .sends .ritems { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 4px; }
-.slim .send .knob { zoom: .72; } .slim .send .vw { width: 100%; margin-top: 2px; } .slim .send .v { font-size: 9.5px; } .slim .znote { padding: 4px 5px; font-size: 11px; }
+.slim .sends { padding: 0 5px 6px; } .slim .sends .ritems, .slim .tk { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 4px; }
+.slim .send .knob, .slim .tk .knob { zoom: .72; } .slim .send .vw, .slim .tk .vw { width: 100%; margin-top: 2px; } .slim .send .v, .slim .tk .v { font-size: 9.5px; } .slim .znote { padding: 4px 5px; font-size: 11px; }
 .slim .foot { padding-left: 4px; padding-right: 4px; } .slim .fz { gap: 3px; justify-content: space-between; }
-.slim .fleft { width: 32px; } .slim .track { width: 22px; } .slim .track .fcap { left: 0; } .slim .track .slotline { left: 9px; } .slim .dbro { font-size: 9.5px; }
+.slim .fleft { width: 32px; } .slim .track { width: 22px; flex: none; } .slim .track .fcap { left: 0; } .slim .track .slotline { left: 9px; } .slim .dbro { font-size: 9.5px; }
 .slim .autos { gap: 6px; } .shortfoot .slim .autos { gap: 0; } .shortfoot .slim .autos i { width: 16px; }
 .slim .tname { font-size: 10.5px; padding-left: 4px; padding-right: 4px; }
+/* v0.60: small knobs on a narrow strip's filters, dynamics and EQ, as on its sends; copy and paste; the spill's line */
+.slim .tk { margin-top: 5px; } .slim .tk .cell { gap: 0; } .slim .tk .l { font-size: 9px; line-height: 11px; } .slim .tk .vw { margin-top: 0; }
+.slim .tk .cell.no, .slim .tk .cell.no.sq { min-height: 0; } .slim .tk .cell.no .hole { zoom: .72; } .slim .tk .sw { margin-bottom: 2px; }
+.cpy { width: 18px; height: 18px; flex: none; border-radius: 3px; background: #1c1d20; border: 1px solid #4a4c51; color: #c8cacd; display: none; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.cpy:hover { color: #fff; border-color: #8a8d93; } .slot .cpy { width: 17px; height: 17px; }
+.slot.on:hover .cpy, .slot.on:focus-within .cpy, .li:hover .cpy, .li:focus-within .cpy, .cpy.pst { display: inline-flex; }
+.li:hover .cpy ~ .byp, .li:focus-within .cpy ~ .byp { display: none; }
+.cpy.pst { color: #ffd84a; border-color: #8a7426; } .slim .cpy { display: none; }
+.toast button { margin-left: 14px; min-height: 26px; padding: 0 12px; }
+#spillBar { height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 6px 3px; font-size: 13px; color: #d9dbdf; }
+#spillBar[hidden] { display: none; } #spillBar b { color: #fff; } #spillBar button { min-height: 28px; padding: 0 12px; }
+#spillBar:not([hidden]) + #strips { height: calc(100% - 36px); }
+.spl { width: 100%; min-height: 30px; padding: 0; font-size: 12px; } .spl.on { color: #1c1d20; background: #ffd84a; border-color: #8a7426; }
+.slim .tk { margin-left: -7px; margin-right: -7px; } .slim .tk .l { overflow: visible; letter-spacing: -.1px; } .slim .tk .u.db { display: none; } .slim .tk .v { font-size: 9px; }
+.slim .route .lcd { height: auto; } .route svg { flex: none; }
+.sends { max-height: min(45%, var(--sendMax, 45%)); } .short .route svg { display: none; } .short .route .ends { border: 0; }
+.sec.ins, .sends { box-sizing: border-box; }
+.slim .tk .v { letter-spacing: -.45px; } .slim .tk .u { font-size: 7px; letter-spacing: -.2px; } .slim .tk .vw { padding: 0; gap: 0; }

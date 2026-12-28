@@ -106,26 +106,6 @@
       };
       var cr = el('div', 'arow sub'); cr.appendChild(copy); cr.appendChild(said); body.appendChild(cr);
       get('/api/diagnostics').then(function (d) { pre.textContent = d.text; }).catch(function () { pre.textContent = 'Not available.'; });
-      // the routing test: 197_routing_test.js in the UF8 script
-      body.appendChild(el('h3', '', 'Routing test'));
-      body.appendChild(el('p', 'anote', 'Finds out whether this Cubase lets the app change inputs, outputs and send destinations, and what it shows of the Control Room. Make an empty audio track called TEST, one of the eight on the UF8, with a send on it if you like. Only that track is written to, and it may end up disconnected; everything else is only read. It takes about half a minute.'));
-      var tr = el('div', 'arow sub'), tb = el('button', 'abtn', 'Run the test'), ts = el('span', 'asaid'), M = 'http://' + location.hostname + ':8760'; tb.type = 'button';
-      tb.onclick = function () {
-        var t0 = Date.now(), end = function (t) { ts.textContent = t; tb.disabled = false; };
-        tb.disabled = true; ts.textContent = 'Running\u2026';
-        fetch(M + '/mixer/test', { method: 'POST', body: '{}' }).then(function look() {
-          setTimeout(function () {
-            if (!panel) return;
-            fetch(M + '/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-              var t = s.mixer && s.mixer.test;
-              if (t) end(!t.file ? 'Couldn\u2019t save the answers.' : 'Done' + (t.track ? '' : ', but no track called TEST was on the strips, so routing was only read') + '. Saved as probes/' + t.file);
-              else if (Date.now() - t0 > 90000) end('No answer. Is Cubase open, with the scripts reloaded?');
-              else look();
-            }).catch(function () { end('The bridge isn\u2019t running.'); });
-          }, 1000);
-        }).catch(function () { end('The bridge isn\u2019t running.'); });
-      };
-      tr.appendChild(tb); tr.appendChild(ts); body.appendChild(tr);
       body.appendChild(el('p', 'adisc', 'SSL Cubase Bridge is an independent community project. It is not affiliated with, endorsed by or supported by Solid State Logic or Steinberg. SSL, UF8, UF1, UC1 and SSL 360\u00b0 are trademarks of Solid State Logic; Cubase is a trademark of Steinberg Media Technologies GmbH. MIT licence; see LICENSE and LICENSE-THIRD-PARTY.'));
     }).catch(function () { body.appendChild(el('p', 'anote', 'About is shown in the SSL Bridge app.')); });
   }

@@ -235,12 +235,22 @@ treat it.
   strip. Closing it, clicking one of those bars or picking an insert
   goes back to the plug-in shown before, on the UC1 too, with the sections as they were. (Cubase gives
   scripts its channel EQ and pre-filter, not the channel strip's gate, compressor or other modules.)
-- **Routing** (off until **Options** shows it) is a second screen, under the inserts, with two lines. The first is the
-  track: its **inserts** and **Cubase CS**, in the order Cubase has them. The second is the shown plug-in: its
-  filters, EQ and dynamics in the order they are routed, as ROUTING on the UC1 has it. A part that feeds the
-  dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's parts are filled: FILT orange, DYN
-  green, EQ blue. Grey is switched off, or not in use. A
-  plug-in that doesn't say how it is routed shows NO ROUTING.
+- **Routing**, at the top of every strip under its screen, or alone where the screens are at the bottom. **Route** in the
+  menu bar (key **R**) hides or shows it. First where the track comes from and goes, **IN** and **OUT**, as Cubase names
+  them (to look at only: Cubase doesn't let a script change them). Then the track: its **inserts** and **Cubase CS**, in the
+  order Cubase has them. Then the shown plug-in: its filters, EQ and dynamics in the order they are routed, as ROUTING on
+  the UC1 has it. A part that feeds the dynamics' side-chain is on a line below, up into DYN, marked S/C. The plug-in's
+  parts are filled: FILT orange, DYN green, EQ blue. Grey is switched off, or not in use. A plug-in that doesn't say how
+  it is routed shows NO ROUTING.
+- **Copy a plug-in's settings**: point at the insert shown (or one in the list) and click its copy button. Every insert
+  shown that is the same plug-in then has a yellow **paste** button. All its settings go over, and **Undo** in the
+  message puts back what was there. **⌘C** and **⌘V** do the same for the plug-in shown on the selected track, **⌘Z**
+  undoes the last paste. The copy stays until you copy something else or the Cubase scripts load again.
+- **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
+  to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
+  others back. A VCA's strip has a **Spill** button where the others have inserts. **Spill** is also a command for any
+  UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
+  is open, so the bridge opens it if need be.
 - Then the shown insert:
   - **The plug-in's controls**, placed the way SSL 360° lays out a channel
     strip, at most three knobs or switches to a row, in sections with a bar each:
@@ -273,7 +283,6 @@ treat it.
     hardware control smoothly: the script sends a plug-in's values as they change.
 - **READ** and **WRITE**, over the level at the foot of the strip, switch the track's automation, as Cubase's own R and W.
 - **Cues** (off to start with; Options > Strips): the track's cue sends, for the Control Room's cue mixes, laid out as the sends.
-- **In / Out** (off to start with): the track's input and output, as Cubase names them. To look at only, for now.
 - **Sends**, over the pan and fader: one knob for each send the track has in Cubase (empty send slots aren't shown),
   two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
   the knob, where it goes and its level below.
@@ -291,16 +300,17 @@ treat it.
   **Size** (key **W**) changes the strips' width, one press after another; the app remembers it:
   - **Normal**: 150 px with square screens, as on the UF8.
   - **Wide**: they widen to fill the window.
-  - **Narrow**: 78 px, for a small window or a corner of the screen. Each strip keeps its screen, insert boxes, filter and
-    EQ graphs, gain-reduction LEDs, each part's IN switch, small send and cue knobs with their levels (point at one for
-    where it goes; dimmed is off), pan, fader, meter and all five buttons. The plug-in's knobs, **Pre** and **Routing** are on
+  - **Narrow**: 86 px, for a small window or a corner of the screen. Each strip keeps its screen, routing, insert boxes,
+    filter and EQ graphs, gain-reduction LEDs, each part's IN switch, small knobs with their values (filters, dynamics, EQ,
+    sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
+    in dB there without saying so. Everything else, **Pre** among it, is on
     the **selected track's** strip, which stays at its normal width and follows the selection. **Options > Layout >
     Selected in full** switches that off, so all eight are narrow.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
   **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
-  - **Strips**: each part on or off. On to start with: **Screens**, **Inserts**, **Filters**, **Dynamics**,
-    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with: **In / Out**, **Routing**,
+  - **Strips**: each part on or off. On to start with: **Screens**, **Routing**, **Inserts**, **Filters**, **Dynamics**,
+    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with:
     **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off has no button in the bar. **Auto-show
     sends**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
@@ -496,7 +506,7 @@ do: a Cubase command or a keyboard shortcut. The starting banks:
 | 3 | Markers | Insert marker, previous / next marker, locators to selection, Cycle, to start, to end, Punch In |
 | 4 | Channel strip | one control of every track's channel strip across the strips (below) |
 | 5 | (empty) | yours to fill |
-| SHIFT + 1 | Views | the MixConsole's Channel and Rack Configurations 1–4 (SHIFT: 5–8), Show All, Connected (the channels connected to the selected one), Selected, Undo (SHIFT: Redo) |
+| SHIFT + 1 | Views | the MixConsole's Channel and Rack Configurations 1–4 (SHIFT: 5–8), Show All, **Spill** (the selected VCA, group or FX channel with what is connected to it, and back; SHIFT: a new VCA fader for the selected tracks), Selected, Undo (SHIFT: Redo) |
 | SHIFT + 2 | Automation | the modes Touch, Auto-Latch, Cross-Over and Trim, Punch Out, Fill To End (SHIFT: To Start), Fill Loop (SHIFT: Gaps), Back and play |
 | SHIFT + 3 | Snapshots | recall MixConsole Snapshots 1–6 (SHIFT on 1–4: 7–10), Undo (SHIFT: Redo) for the MixConsole's history, Save |
 | SHIFT + 4 | Control Room | Dim, Reference Level, Talkback, next speakers, next source, next downmix, Click, Listen off |
@@ -737,6 +747,12 @@ The default profile is Spitfire's standard CC set:
 **SSL CC** is active and *In 'All MIDI Inputs'* is ticked, so a
 record-enabled instrument track hears it. CC you record goes into the MIDI
 part, like a mod wheel.
+
+**Faders that follow the recording:** the faders, V-Pots and soft keys can move with the CCs already on a track. On the
+**MIDI track** you're working on, open **MIDI Sends** in the Inspector and choose **SSL CC** as a send's output. The
+track's CCs then come back to the UF8 as it plays, on any MIDI channel, whichever faders have them. A fader you hold, or
+just let go of, isn't pulled, so you can take over and record again. Have it on one track at a time: with two, both move
+the same faders. Cubase has MIDI Sends on MIDI tracks; for an instrument, use a MIDI track routed to it.
 
 **Changing the CCs:** edit `settings.json` (created in the bridge's folder the
 first time the bridge runs). Each fader is `[CC number, "Name"]`. Add your own

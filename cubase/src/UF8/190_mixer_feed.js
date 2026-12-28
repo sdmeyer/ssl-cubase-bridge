@@ -239,14 +239,22 @@ function mixDests(activeDevice, i) {
 }
 
 // where the strip comes from and goes, and its cue sends, as Cubase names them (0x57: 0 input, 1 output, 2-5 cues 1-4)
-var mixRouteObj = []
+// Only shown: Cubase 16 ignores a script that writes them (tried by number and by name, on inputs, outputs, sends and cues)
+var TAG_INPUT = 4101, TAG_OUTPUT = 4102, mixRouteObj = []
+function mixKid(d, obj, re) {                             // the object below another, by its name
+    for (var k = 0, n = d.getNumberOfChildObjects(gMapping, obj); k < n; k++) {
+        var id = d.getChildObjectID(gMapping, obj, k)
+        if (re.test(String(d.getObjectTitle(gMapping, id)))) return id
+    }
+    return -1
+}
 function mixRoutes(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, names = ['', '', '', '', '', '']
     if (d && am) try {
         var base = d.getBaseObjectID(am), c = mixRouteObj[i]
-        if (!c || c.base !== base) c = mixRouteObj[i] = { base: base, cues: rtKid(d, base, /^cue sends$/i), slots: [] }
+        if (!c || c.base !== base) c = mixRouteObj[i] = { base: base, cues: mixKid(d, base, /^cue sends$/i), slots: [] }
         if (c.cues >= 0 && !c.slots.length) for (var s = 0, n = Math.min(MIX_CUES, d.getNumberOfChildObjects(am, c.cues)); s < n; s++) c.slots.push(d.getChildObjectID(am, c.cues, s))
-        names[0] = mixBus(d, am, base, RT_IN); names[1] = mixBus(d, am, base, RT_OUT)
+        names[0] = mixBus(d, am, base, TAG_INPUT); names[1] = mixBus(d, am, base, TAG_OUTPUT)
         for (var q = 0; q < c.slots.length; q++) names[2 + q] = mixBus(d, am, c.slots[q], TAG_SEND_OUT)
     } catch (e) { mixRouteObj[i] = null; oops('mixer_feed.mixRoutes', e) }
     for (var k = 0; k < names.length; k++) send(activeDevice, 'mr' + k + '_' + i, sysex(0x57, i, [k].concat(ascii(mixClean(names[k]), 32))))

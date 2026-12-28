@@ -28,7 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, "cubase", "Community")
 TRACKS = "SSL Native Channel Strip 2,SSL Native Bus Compressor 2;SSL 4K G"   # two tracks
-CASE_TRACKS = {"eq": "SSL 4K E;-", "mixmore": "SSL 4K G,SSL Native Channel Strip 2;-"}
+CASE_TRACKS = {"copyspill": "SSL 4K G,-;SSL 4K G,SSL 4K E",
+               "eq": "SSL 4K E;-", "mixmore": "SSL 4K G,SSL Native Channel Strip 2;-"}
 
 
 def script_for(case):

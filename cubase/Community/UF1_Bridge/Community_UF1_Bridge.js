@@ -57,12 +57,14 @@ function oopsRows() {
 // A key's command, bound: something with setProcessValue(activeDevice, 1), whether it is Cubase's
 // ([category, name] as in Key Commands) or one of the bridge's own, category 'SSL Bridge':
 //   Back and play   the cursor 5 seconds back, and playing from there if it was stopped
+//   Spill           the selected VCA, group or effect with only what is connected to it; again: all back (197_spill.js)
 function bindCommand(id, category, name) {
     if (category !== 'SSL Bridge') {
         var v = surface.makeCustomValueVariable(id)
         page.makeCommandBinding(v, category, name)
         return v
     }
+    if (name === 'Spill') return { setProcessValue: function (activeDevice, x) { if (x > 0.5) ownSpill(activeDevice) } }
     var back = surface.makeCustomValueVariable(id + 'Back'), play = surface.makeCustomValueVariable(id + 'Play')
     page.makeCommandBinding(back, 'Transport', 'Nudge Cursor -5 Seconds')
     page.makeValueBinding(play, page.mHostAccess.mTransport.mValue.mStart)
@@ -1437,6 +1439,7 @@ function sysex(cmd, data) {
     m.push(0xF7)
     return m
 }
+function ownSpill(activeDevice) { midiOutput.sendMidi(activeDevice, sysex(0x10, [])) }      // the Spill key: the UF8's script does it
 function ascii(text, max) {
     var out = [], s = text ? String(text) : ''
     for (var i = 0; i < s.length && out.length < max; i++) {

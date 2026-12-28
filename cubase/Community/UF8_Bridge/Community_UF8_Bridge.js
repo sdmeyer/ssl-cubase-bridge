@@ -74,12 +74,14 @@ function oopsRows() {
 // A key's command, bound: something with setProcessValue(activeDevice, 1), whether it is Cubase's
 // ([category, name] as in Key Commands) or one of the bridge's own, category 'SSL Bridge':
 //   Back and play   the cursor 5 seconds back, and playing from there if it was stopped
+//   Spill           the selected VCA, group or effect with only what is connected to it; again: all back (197_spill.js)
 function bindCommand(id, category, name) {
     if (category !== 'SSL Bridge') {
         var v = surface.makeCustomValueVariable(id)
         page.makeCommandBinding(v, category, name)
         return v
     }
+    if (name === 'Spill') return { setProcessValue: function (activeDevice, x) { if (x > 0.5) ownSpill(activeDevice) } }
     var back = surface.makeCustomValueVariable(id + 'Back'), play = surface.makeCustomValueVariable(id + 'Play')
     page.makeCommandBinding(back, 'Transport', 'Nudge Cursor -5 Seconds')
     page.makeValueBinding(play, page.mHostAccess.mTransport.mValue.mStart)
@@ -1806,13 +1808,17 @@ midiInput.mOnSysex = function (activeDevice, message) {
         else if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
         else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
+        else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
         mixPoll(activeDevice)
-        rtStep(activeDevice)
-    } else if (cmd === 0x2F) {                          // About: the routing test (197_routing_test.js)
-        rtStart(activeDevice)
+        cpStep(activeDevice)
+        spillPoll(activeDevice)
+    } else if (cmd === 0x30 && message.length >= 9) {   // a plug-in's settings: copy, paste, undo (196_copy_paste.js)
+        cpMessage(activeDevice, message[5], message[6], message[7])
+    } else if (cmd === 0x2F) {                          // spill (197_spill.js)
+        spill(activeDevice, message[5])
     } else if ((cmd >= 0x25 && cmd <= 0x27) || cmd === 0x2E) {           // plug-ins into slots (195_plugin_manager.js)
         pmMessage(activeDevice, cmd, message)
     } else if (cmd >= 0x1C && cmd <= 0x1F) {           // the app's Mixer view (190_mixer_feed.js)
@@ -1947,7 +1953,7 @@ function userToggle(name, value) {
 // The bridge says which bank is on (19); the Cubase commands on them are written in here when
 // the bridge installs this script: {"bank.key": {plain: [category, name], shift: [...]}}.
 // Labels, colours and keyboard shortcuts stay in the bridge.
-var USER_BANKS = {"1.0": {"plain": ["Edit", "Undo"], "shift": ["Edit", "Redo"]}, "1.1": {"plain": ["Edit", "Redo"]}, "1.2": {"plain": ["File", "Save"], "shift": ["File", "Save New Version"]}, "1.3": {"plain": ["Edit", "Split at Cursor"]}, "1.4": {"plain": ["Edit", "Glue"]}, "1.5": {"plain": ["Edit", "Duplicate"]}, "1.6": {"plain": ["Edit", "Delete"]}, "1.7": {"plain": ["Edit", "Mute"]}, "2.0": {"plain": ["Devices", "Mixer"]}, "2.1": {"plain": ["Edit", "Open Key Editor"]}, "2.2": {"plain": ["Window Zones", "Show/Hide Left Zone"]}, "2.3": {"plain": ["Window Zones", "Show/Hide Lower Zone"]}, "2.4": {"plain": ["Devices", "VST Instruments"]}, "2.5": {"plain": ["Media", "Open MediaBay"]}, "2.6": {"plain": ["Project", "Open Pool"]}, "2.7": {"plain": ["Windows", "Close All Plug-in Windows"]}, "3.0": {"plain": ["Transport", "Insert Marker"]}, "3.1": {"plain": ["Transport", "Locate Previous Marker"]}, "3.2": {"plain": ["Transport", "Locate Next Marker"]}, "3.3": {"plain": ["Transport", "Locators to Selection"]}, "3.4": {"plain": ["Transport", "Cycle"]}, "3.5": {"plain": ["Transport", "Return to Zero"]}, "3.6": {"plain": ["Transport", "Goto End"]}, "3.7": {"plain": ["Transport", "Auto Punch In"]}, "6.0": {"plain": ["Mixer", "Channel and Rack Configuration 1"], "shift": ["Mixer", "Channel and Rack Configuration 5"]}, "6.1": {"plain": ["Mixer", "Channel and Rack Configuration 2"], "shift": ["Mixer", "Channel and Rack Configuration 6"]}, "6.2": {"plain": ["Mixer", "Channel and Rack Configuration 3"], "shift": ["Mixer", "Channel and Rack Configuration 7"]}, "6.3": {"plain": ["Mixer", "Channel and Rack Configuration 4"], "shift": ["Mixer", "Channel and Rack Configuration 8"]}, "6.4": {"plain": ["Mixer", "ShowAll"]}, "6.5": {"plain": ["Mixer", "ShowConnected"]}, "6.6": {"plain": ["Mixer", "ShowSelected"]}, "6.7": {"plain": ["Mixer", "channelOrganizerUndo"], "shift": ["Mixer", "channelOrganizerRedo"]}, "7.0": {"plain": ["Automation", "Automation Mode - Touch"]}, "7.1": {"plain": ["Automation", "Automation Mode - Auto-Latch"]}, "7.2": {"plain": ["Automation", "Automation Mode - Cross-Over"]}, "7.3": {"plain": ["Automation", "Automation Mode - Trim"]}, "7.4": {"plain": ["Automation", "Punch Out of Latch Automation"]}, "7.5": {"plain": ["Automation", "Fill To End"], "shift": ["Automation", "Fill To Start"]}, "7.6": {"plain": ["Automation", "Fill Loop"], "shift": ["Automation", "Fill Gaps"]}, "7.7": {"plain": ["SSL Bridge", "Back and play"]}, "8.0": {"plain": ["MixConsole Snapshots", "Recall Snapshot 1"], "shift": ["MixConsole Snapshots", "Recall Snapshot 7"]}, "8.1": {"plain": ["MixConsole Snapshots", "Recall Snapshot 2"], "shift": ["MixConsole Snapshots", "Recall Snapshot 8"]}, "8.2": {"plain": ["MixConsole Snapshots", "Recall Snapshot 3"], "shift": ["MixConsole Snapshots", "Recall Snapshot 9"]}, "8.3": {"plain": ["MixConsole Snapshots", "Recall Snapshot 4"], "shift": ["MixConsole Snapshots", "Recall Snapshot 10"]}, "8.4": {"plain": ["MixConsole Snapshots", "Recall Snapshot 5"]}, "8.5": {"plain": ["MixConsole Snapshots", "Recall Snapshot 6"]}, "8.6": {"plain": ["MixConsole History", "Undo MixConsole Step"], "shift": ["MixConsole History", "Redo MixConsole Step"]}, "8.7": {"plain": ["MixConsole Snapshots", "Save MixConsole Snapshot"]}, "9.0": {"plain": ["Control Room", "Switch: Dim Active"]}, "9.1": {"plain": ["Control Room", "Switch: Reference Level Active"]}, "9.2": {"plain": ["Control Room", "Switch: Talkback Active"]}, "9.3": {"plain": ["Control Room", "Switch: Speakers Select"]}, "9.4": {"plain": ["Control Room", "Switch: Source Select"]}, "9.5": {"plain": ["Control Room", "Switch: Folddown Select"]}, "9.6": {"plain": ["Control Room", "Switch: Click Active"]}, "9.7": {"plain": ["Control Room", "Switch: Listen Cancel"]}}   // @@USER_BANKS@@ (the starting banks)
+var USER_BANKS = {"1.0": {"plain": ["Edit", "Undo"], "shift": ["Edit", "Redo"]}, "1.1": {"plain": ["Edit", "Redo"]}, "1.2": {"plain": ["File", "Save"], "shift": ["File", "Save New Version"]}, "1.3": {"plain": ["Edit", "Split at Cursor"]}, "1.4": {"plain": ["Edit", "Glue"]}, "1.5": {"plain": ["Edit", "Duplicate"]}, "1.6": {"plain": ["Edit", "Delete"]}, "1.7": {"plain": ["Edit", "Mute"]}, "2.0": {"plain": ["Devices", "Mixer"]}, "2.1": {"plain": ["Edit", "Open Key Editor"]}, "2.2": {"plain": ["Window Zones", "Show/Hide Left Zone"]}, "2.3": {"plain": ["Window Zones", "Show/Hide Lower Zone"]}, "2.4": {"plain": ["Devices", "VST Instruments"]}, "2.5": {"plain": ["Media", "Open MediaBay"]}, "2.6": {"plain": ["Project", "Open Pool"]}, "2.7": {"plain": ["Windows", "Close All Plug-in Windows"]}, "3.0": {"plain": ["Transport", "Insert Marker"]}, "3.1": {"plain": ["Transport", "Locate Previous Marker"]}, "3.2": {"plain": ["Transport", "Locate Next Marker"]}, "3.3": {"plain": ["Transport", "Locators to Selection"]}, "3.4": {"plain": ["Transport", "Cycle"]}, "3.5": {"plain": ["Transport", "Return to Zero"]}, "3.6": {"plain": ["Transport", "Goto End"]}, "3.7": {"plain": ["Transport", "Auto Punch In"]}, "6.0": {"plain": ["Mixer", "Channel and Rack Configuration 1"], "shift": ["Mixer", "Channel and Rack Configuration 5"]}, "6.1": {"plain": ["Mixer", "Channel and Rack Configuration 2"], "shift": ["Mixer", "Channel and Rack Configuration 6"]}, "6.2": {"plain": ["Mixer", "Channel and Rack Configuration 3"], "shift": ["Mixer", "Channel and Rack Configuration 7"]}, "6.3": {"plain": ["Mixer", "Channel and Rack Configuration 4"], "shift": ["Mixer", "Channel and Rack Configuration 8"]}, "6.4": {"plain": ["Mixer", "ShowAll"]}, "6.5": {"plain": ["SSL Bridge", "Spill"], "shift": ["Mixer", "Add Track To Selected: VCA Fader"]}, "6.6": {"plain": ["Mixer", "ShowSelected"]}, "6.7": {"plain": ["Mixer", "channelOrganizerUndo"], "shift": ["Mixer", "channelOrganizerRedo"]}, "7.0": {"plain": ["Automation", "Automation Mode - Touch"]}, "7.1": {"plain": ["Automation", "Automation Mode - Auto-Latch"]}, "7.2": {"plain": ["Automation", "Automation Mode - Cross-Over"]}, "7.3": {"plain": ["Automation", "Automation Mode - Trim"]}, "7.4": {"plain": ["Automation", "Punch Out of Latch Automation"]}, "7.5": {"plain": ["Automation", "Fill To End"], "shift": ["Automation", "Fill To Start"]}, "7.6": {"plain": ["Automation", "Fill Loop"], "shift": ["Automation", "Fill Gaps"]}, "7.7": {"plain": ["SSL Bridge", "Back and play"]}, "8.0": {"plain": ["MixConsole Snapshots", "Recall Snapshot 1"], "shift": ["MixConsole Snapshots", "Recall Snapshot 7"]}, "8.1": {"plain": ["MixConsole Snapshots", "Recall Snapshot 2"], "shift": ["MixConsole Snapshots", "Recall Snapshot 8"]}, "8.2": {"plain": ["MixConsole Snapshots", "Recall Snapshot 3"], "shift": ["MixConsole Snapshots", "Recall Snapshot 9"]}, "8.3": {"plain": ["MixConsole Snapshots", "Recall Snapshot 4"], "shift": ["MixConsole Snapshots", "Recall Snapshot 10"]}, "8.4": {"plain": ["MixConsole Snapshots", "Recall Snapshot 5"]}, "8.5": {"plain": ["MixConsole Snapshots", "Recall Snapshot 6"]}, "8.6": {"plain": ["MixConsole History", "Undo MixConsole Step"], "shift": ["MixConsole History", "Redo MixConsole Step"]}, "8.7": {"plain": ["MixConsole Snapshots", "Save MixConsole Snapshot"]}, "9.0": {"plain": ["Control Room", "Switch: Dim Active"]}, "9.1": {"plain": ["Control Room", "Switch: Reference Level Active"]}, "9.2": {"plain": ["Control Room", "Switch: Talkback Active"]}, "9.3": {"plain": ["Control Room", "Switch: Speakers Select"]}, "9.4": {"plain": ["Control Room", "Switch: Source Select"]}, "9.5": {"plain": ["Control Room", "Switch: Folddown Select"]}, "9.6": {"plain": ["Control Room", "Switch: Click Active"]}, "9.7": {"plain": ["Control Room", "Switch: Listen Cancel"]}}   // @@USER_BANKS@@ (the starting banks)
 var softBank = 0, softBankKind = 0      // 0 = the keys' own job; kind 1 = channel strip
 var bankVars = {}
 function bindBanks() {                  // once the page is made (060)
@@ -4249,14 +4255,22 @@ function mixDests(activeDevice, i) {
 }
 
 // where the strip comes from and goes, and its cue sends, as Cubase names them (0x57: 0 input, 1 output, 2-5 cues 1-4)
-var mixRouteObj = []
+// Only shown: Cubase 16 ignores a script that writes them (tried by number and by name, on inputs, outputs, sends and cues)
+var TAG_INPUT = 4101, TAG_OUTPUT = 4102, mixRouteObj = []
+function mixKid(d, obj, re) {                             // the object below another, by its name
+    for (var k = 0, n = d.getNumberOfChildObjects(gMapping, obj); k < n; k++) {
+        var id = d.getChildObjectID(gMapping, obj, k)
+        if (re.test(String(d.getObjectTitle(gMapping, id)))) return id
+    }
+    return -1
+}
 function mixRoutes(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, names = ['', '', '', '', '', '']
     if (d && am) try {
         var base = d.getBaseObjectID(am), c = mixRouteObj[i]
-        if (!c || c.base !== base) c = mixRouteObj[i] = { base: base, cues: rtKid(d, base, /^cue sends$/i), slots: [] }
+        if (!c || c.base !== base) c = mixRouteObj[i] = { base: base, cues: mixKid(d, base, /^cue sends$/i), slots: [] }
         if (c.cues >= 0 && !c.slots.length) for (var s = 0, n = Math.min(MIX_CUES, d.getNumberOfChildObjects(am, c.cues)); s < n; s++) c.slots.push(d.getChildObjectID(am, c.cues, s))
-        names[0] = mixBus(d, am, base, RT_IN); names[1] = mixBus(d, am, base, RT_OUT)
+        names[0] = mixBus(d, am, base, TAG_INPUT); names[1] = mixBus(d, am, base, TAG_OUTPUT)
         for (var q = 0; q < c.slots.length; q++) names[2 + q] = mixBus(d, am, c.slots[q], TAG_SEND_OUT)
     } catch (e) { mixRouteObj[i] = null; oops('mixer_feed.mixRoutes', e) }
     for (var k = 0; k < names.length; k++) send(activeDevice, 'mr' + k + '_' + i, sysex(0x57, i, [k].concat(ascii(mixClean(names[k]), 32))))
@@ -4529,150 +4543,159 @@ function pmMessage(activeDevice, cmd, message) {
         pmSendList(activeDevice, d, am, s)
     }
 }
-// ---- a test, run from About: can this Cubase's routing be changed from a script, and what of the Control Room shows?
-// Writing a bus is not documented, and in some versions it disconnects the channel instead. So it writes to one
-// track only, one of the eight on the strips and called TEST; everything else is only read. The answers go to the bridge
-// line by line (0x59), which keeps them in probes/. One step a poll (0x14, ~3 a second): Cubase shows a change a moment later.
-//   bridge -> script  0x2F                   run it
-//   script -> bridge  0x59 <0 begins, 1 a line (goes on with 2), 3 ends> <text>
-var RT_NAME = 1024, RT_IN = 4101, RT_OUT = 4102, RT_ROUTES = [['input', RT_IN], ['output', RT_OUT]]
-var rtJobs = null, rtCon = null, rtRoom = {}
+// ---- a plug-in's settings, copied to the same plug-in on another track (the app's Mixer)
+// Every parameter's value is read and written as Cubase holds it, so it lands exactly. Writing one can move another (a
+// preset, a linked pair), so what still differs is written again, up to three times; a meter the plug-in calls a
+// parameter never takes, and is let be. Undo writes back what was there before the last paste.
+//   bridge -> script  0x30 <strip> <slot> <0 copy, 1 paste, 2 undo the last paste>
+//   script -> bridge  0x59 0 <0 copied, 1 pasted, 2 undone> <0 failed, 1 done> <name|track|class ID, or why not>
+var CP_CHUNK = 150, CP_PASSES = 3                // at most so many writes a poll: a plug-in can have thousands
+var cpClip = null, cpJob = null, cpBefore = null
 
-function rtSay(activeDevice, text) {
-    var t = esc(text)
-    for (var at = 0; at === 0 || at < t.length; at += 200) midiOutput.sendMidi(activeDevice, sysex(0x59, 0, [at === 0 ? 1 : 2].concat(ascii(t.substring(at, at + 200), 200))))
+function cpSay(activeDevice, op, ok, text) { midiOutput.sendMidi(activeDevice, sysex(0x59, 0, [op, ok ? 1 : 0].concat(ascii(text, 120)))) }
+function cpFind(i, slot) {                       // the plug-in in a strip's slot
+    var d = chTitle[i] ? stripAccess(i) : null, list = []
+    if (d && gMapping) try { list = PluginRoles.inserts(d, gMapping) } catch (e) { oops('copy_paste.cpFind', e) }
+    for (var n = 0; n < list.length; n++) if (list[n].slot === slot) return { d: d, ins: list[n] }
+    return null
 }
-function rtTry(fn) { try { return fn() } catch (e) { return 'ERROR ' + e } }
-function rtGet(d, obj, tag) {
-    return { v: rtTry(function () { return d.getParameterProcessValue(gMapping, obj, tag) }), t: String(rtTry(function () { return d.getParameterDisplayValue(gMapping, obj, tag) })) }
+function cpRead(at) {                            // [[tag, value]] of all its parameters
+    var ps = PluginRoles.params(at.d, gMapping, at.ins.obj), out = []
+    for (var n = 0; n < ps.length; n++) if (!/^midi cc/i.test(ps[n].title)) try { out.push([ps[n].tag, at.d.getParameterProcessValue(gMapping, at.ins.obj, ps[n].tag)]) } catch (e) { continue }
+    return out
 }
-function rtShow(g) { return '"' + g.t + '" (' + g.v + ')' }
-function rtAccess(what) {                        // on demand, never as the script loads
-    var d = null
-    try { d = host.makeDirectAccess(what); if (d && d.activate) d.activate(gMapping) } catch (e) { return null }
-    return d
-}
-function rtKid(d, obj, re) {
-    var n = rtTry(function () { return d.getNumberOfChildObjects(gMapping, obj) })
-    for (var k = 0; k < n; k++) {
-        var id = d.getChildObjectID(gMapping, obj, k)
-        if (re.test(String(rtTry(function () { return d.getObjectTitle(gMapping, id) })))) return id
+function cpSame(a, b) { return a && b && (a.cid && b.cid ? a.cid === b.cid : a.name === b.name) }
+function cpName(c, track) { return mixClean(c.name) + '|' + mixClean(track) + '|' + mixClean(c.cid) }
+
+function cpMessage(activeDevice, i, slot, op) {
+    if (op === 2) {                              // the track it went to, wherever it is on the UF8 now
+        if (!cpBefore) { cpSay(activeDevice, 2, false, 'nothing to undo'); return }
+        i = -1; slot = cpBefore.slot
+        for (var s = 0; s < 8; s++) if (chTitle[s] === cpBefore.track) i = s
+        if (i < 0) { cpSay(activeDevice, 2, false, mixClean(cpBefore.track) + ' is not on the eight strips'); return }
     }
-    return -1
+    if (cpJob) { cpSay(activeDevice, op, false, 'still pasting'); return }
+    var at = i < 8 ? cpFind(i, slot) : null
+    if (!at) { cpSay(activeDevice, op, false, 'no plug-in in that slot'); return }
+    if (op === 0) {
+        cpClip = { name: at.ins.name, cid: at.ins.cid, track: chTitle[i], vals: cpRead(at) }
+        cpSay(activeDevice, 0, true, cpName(cpClip, cpClip.track))
+        return
+    }
+    var from = op === 1 ? cpClip : cpBefore
+    if (!cpSame(from, at.ins)) { cpSay(activeDevice, op, false, from ? 'not the same plug-in' : 'nothing copied yet'); return }
+    if (op === 1) cpBefore = { name: at.ins.name, cid: at.ins.cid, track: chTitle[i], slot: slot, vals: cpRead(at) }
+    cpJob = { i: i, track: chTitle[i], at: at, vals: from.vals, op: op, from: from, k: 0, pass: 0, wrote: 0, left: 0, first: 0 }
+    cpStep(activeDevice)
 }
+function cpStep(activeDevice) {                  // from the poll, until all of it is there
+    var j = cpJob
+    if (!j) return
+    if (chTitle[j.i] !== j.track) { cpJob = null; cpSay(activeDevice, j.op, false, 'the strips moved while pasting'); return }
+    lastOwnWrite = new Date().getTime()
+    for (var n = 0; j.k < j.vals.length && n < CP_CHUNK; j.k++) try {
+        var t = j.vals[j.k][0], v = j.vals[j.k][1]
+        if (Math.abs(j.at.d.getParameterProcessValue(gMapping, j.at.ins.obj, t) - v) < 0.0005) continue
+        j.at.d.setParameterProcessValue(gMapping, j.at.ins.obj, t, v)
+        j.wrote++; n++
+    } catch (e) { continue }
+    if (j.k < j.vals.length) return
+    if (j.pass === 0) j.first = j.wrote
+    if (j.wrote && ++j.pass < CP_PASSES) { j.k = 0; j.wrote = 0; return }          // look again at the next poll
+    cpJob = null
+    var ok = !j.first || j.wrote < j.first       // nothing took at all: this plug-in can't be written to
+    if (j.op === 2 && ok) cpBefore = null
+    cpSay(activeDevice, j.op, ok, ok ? cpName(j.from, j.track) : 'the plug-in did not take the settings')
+    if (mixOn) mixStrip(activeDevice, j.i)
+}
+// ---- spill: a VCA (or group, or effect) and only what is connected to it, on the strips; and back
+// Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility the
+// strips follow; back is its visibility undo. Both only work with the MixConsole open, and a script can't see whether
+// it is: so when nothing changes, the MixConsole is brought up and the command given again.
+//   bridge -> script  0x2F <strip, 127: the selected track>   spill it; the spilled one again, or 126: back
+//   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work> <the track>
+//   UF1 -> bridge -> here: its Spill key (own_commands.js)
+var SPILL_SEES = 40                              // how many of the MixConsole's visible channels are watched
+var TOKEN_SPILL = 0x7C                           // the bridge's call-back, ~150 ms
+var spillSeen = [], spills = [], spillJob = null
+var spillZone = host.mMixConsole.makeMixerBankZone('UF8 Visible').excludeInputChannels().excludeOutputChannels()
+try { spillZone.setFollowVisibility(true) } catch (e) { oops('spill.load', e) }
+for (var sw = 0; sw < SPILL_SEES; sw++) (function (n) {
+    spillSeen[n] = ''
+    spillZone.makeMixerBankChannel().mOnTitleChange = function (activeDevice, am, title) { spillSeen[n] = String(title || '') }
+})(sw)
+function spillVar(id, category, name) {
+    var v = surface.makeCustomValueVariable(id)
+    try { page.makeCommandBinding(v, category, name) } catch (e) { oops('spill.' + id, e) }
+    return v
+}
+var spillShowVar = spillVar('spillShow', 'Mixer', 'ShowConnected'), spillBackVar = spillVar('spillBack', 'Mixer', 'channelOrganizerUndo')
+var spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
+var spillHomeVar = surface.makeCustomValueVariable('spillHome')
+try { page.makeActionBinding(spillHomeVar, bank.mAction.mResetBank) } catch (e) { oops('spill.home', e) }
 
-// the ways to write a bus, the likeliest first
-var RT_WAYS = [
-    ['the number', function (d, o, t, to) { d.setParameterProcessValue(gMapping, o, t, to.v) }],
-    ['the number as a plain value', function (d, o, t, to) { d.setParameterProcessValue(gMapping, o, t, d.convertParameterPlainToProcessValue(gMapping, o, t, to.v)) }],
-    ['the name', function (d, o, t, to) { d.setParameterDisplayValue(gMapping, o, t, to.t) }],
-    ['the number, locked for editing', function (d, o, t, to) { d.setParameterEditLockState(gMapping, o, t, true); try { d.setParameterProcessValue(gMapping, o, t, to.v) } finally { d.setParameterEditLockState(gMapping, o, t, false) } }],
-    ['the name, locked for editing', function (d, o, t, to) { d.setParameterEditLockState(gMapping, o, t, true); try { d.setParameterDisplayValue(gMapping, o, t, to.t) } finally { d.setParameterEditLockState(gMapping, o, t, false) } }],
-    ['the number, through the MixConsole', function (d, o, t, to) { rtCon.setParameterProcessValue(gMapping, o, t, to.v) }],
-    ['the name, through the MixConsole', function (d, o, t, to) { rtCon.setParameterDisplayValue(gMapping, o, t, to.t) }]
-]
-
-function rtStart(activeDevice) {
-    if (rtJobs || !gMapping) return
-    rtJobs = []
-    midiOutput.sendMidi(activeDevice, sysex(0x59, 0, [0]))
-    var strip = -1
-    for (var i = 0; i < 8; i++) if (/^test$/i.test(chTitle[i] || '')) { strip = i; break }
-    rtCon = rtCon || rtAccess(host.mMixConsole)
-    var buses = { input: {}, output: {} }, other = null
-    rtJobs.push(function () {
-        var n = 0, base = rtCon ? rtTry(function () { return rtCon.getBaseObjectID(gMapping) }) : -1
-        n = rtCon ? rtTry(function () { return rtCon.getNumberOfChildObjects(gMapping, base) }) : 0
-        rtSay(activeDevice, 'channels in the MixConsole: ' + n)
-        for (var k = 0; k < Math.min(n, 400); k++) try {
-            var id = rtCon.getChildObjectID(gMapping, base, k)
-            for (var r = 0; r < RT_ROUTES.length; r++) {
-                var g = rtGet(rtCon, id, RT_ROUTES[r][1])
-                if (typeof g.v === 'number' && g.v > 0 && !/^no bus$/i.test(g.t)) buses[RT_ROUTES[r][0]][g.t] = g.v
+function spillNow() { return spillSeen.join('\n') }
+function spillSay(activeDevice, what, track) { midiOutput.sendMidi(activeDevice, sysex(0x5E, 0, [what].concat(ascii(track, 24)))) }
+function spillTell(activeDevice) {
+    var s = spills[spills.length - 1]
+    spillSay(activeDevice, s ? 1 : 0, s ? s.track : '')
+}
+function spill(activeDevice, i) {
+    if (spillJob) return
+    var top = spills[spills.length - 1]
+    if (i === 127) i = top ? 126 : selectedStrip()
+    if (i !== 126 && !(i >= 0 && i < 8 && chTitle[i])) return
+    if (i === 126 || (top && top.track === chTitle[i])) {
+        if (!top) return
+        spillJob = { back: true, track: top.track }
+    } else {
+        spillJob = { back: false, track: chTitle[i], strip: i, at: Math.max(0, spillSeen.indexOf(chTitle[0])) }
+        for (var o = 0; o < 8; o++) if (o !== i && stripSel[o]) spillJob.pick = true
+        if (!stripSel[i]) spillJob.pick = true
+        if (spillJob.pick) selectStrip(activeDevice, i)          // the command goes by the selection: that first
+    }
+    spillJob.before = spillNow(); spillJob.step = spillJob.pick ? 'press' : 'go'; spillJob.waits = 0; spillJob.opened = 0
+    if (spillJob.step === 'go') spillPress(activeDevice)
+    bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
+}
+function spillPress(activeDevice) {
+    pressCommand(activeDevice, spillJob.back ? spillBackVar : spillShowVar)
+    spillJob.step = 'look'; spillJob.waits = 0
+}
+function spillCallback(activeDevice) {
+    var j = spillJob
+    if (!j) return
+    if (j.step === 'press') spillPress(activeDevice)
+    else if (j.step === 'look') {
+        if (spillNow() !== j.before) {
+            if (j.back) { j.at = (spills.pop() || {}).at || 0 }
+            else { spills.push({ track: j.track, at: j.at, before: j.before }); j.at = 0 }
+            pressCommand(activeDevice, spillHomeVar)
+            j.step = 'home'; j.waits = 0
+            spillTell(activeDevice)
+        } else if (++j.waits >= 4) {                               // nothing in ~0.6 s: the MixConsole isn't open, or not in front
+            if (j.opened >= 2) {
+                spillJob = null
+                if (j.back) spills = []                            // shown again by other means
+                spillSay(activeDevice, 2, j.track)
+                spillTell(activeDevice)
+                return
             }
-        } catch (e) { continue }
-        for (var w in buses) for (var b in buses[w]) rtSay(activeDevice, w + ' bus in use: "' + b + '" = ' + buses[w][b])
-    })
-    if (strip < 0) rtJobs.push(function () { rtSay(activeDevice, 'NO TRACK CALLED TEST on the eight strips: routing was only read') })
-    else {
-        var d = stripAccess(strip), base = d ? d.getBaseObjectID(gMapping) : -1
-        rtRoute(activeDevice, d, 'output', function () { return base }, RT_OUT, function () { return buses.output })
-        rtRoute(activeDevice, d, 'input', function () { return base }, RT_IN, function () { return buses.input })
-        rtRoute(activeDevice, d, 'send 1', function () { return rtSlot(d, base, /^sends$/i) }, TAG_SEND_OUT, function () { return buses.output })
-        rtRoute(activeDevice, d, 'cue 1', function () { return rtSlot(d, base, /^cue sends$/i) }, TAG_SEND_OUT, function () { return buses.output })
+            j.opened++; j.step = 'open'; j.waits = 0
+            pressCommand(activeDevice, spillMixVar)
+        }
+    } else if (j.step === 'open') { if (++j.waits >= 4) spillPress(activeDevice) }
+    else {                                                         // the strips to where they were (the start, for a spill)
+        var here = spillSeen.indexOf(chTitle[0]), off = j.at - here
+        if (++j.waits > 20 || (j.waits > 2 && here >= 0 && off === 0)) { spillJob = null; return }
+        if (j.waits > 2 && here >= 0) for (var n = 0; n < Math.min(8, Math.abs(off)); n++) pressCommand(activeDevice, off > 0 ? shiftRightVar : shiftLeftVar)
     }
-    var CR = host.mControlRoom
-    function room(name, get) {
-        rtJobs.push(function () {
-            var o = rtTry(get)
-            if (!o || typeof o === 'string') { rtSay(activeDevice, 'CONTROL ROOM ' + name + ': ' + (o || 'none')); return }
-            var a = rtRoom[name] = rtRoom[name] || rtAccess(o)
-            if (!a) { rtSay(activeDevice, 'CONTROL ROOM ' + name + ': no access'); return }
-            rtSay(activeDevice, 'CONTROL ROOM ' + name)
-            rtWalk(activeDevice, a, a.getBaseObjectID(gMapping), 0, { n: 0 })
-        })
-    }
-    room('main', function () { return CR.mMainChannel })
-    room('monitor 1', function () { return CR.getMonitorChannelByIndex(0) })
-    room('monitor 2', function () { return CR.getMonitorChannelByIndex(1) })
-    room('phones 1', function () { return CR.getPhonesChannelByIndex(0) })
-    room('cue 1', function () { return CR.getCueChannelByIndex(0) })
+    bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
-function rtSlot(d, base, re) {
-    var f = rtKid(d, base, re)
-    return f < 0 ? -1 : rtTry(function () { return d.getChildObjectID(gMapping, f, 0) })
+function spillPoll(activeDevice) {                                 // all shown again in Cubase itself: not spilled any more
+    if (spillJob || !spills.length) return
+    var now = spillNow()
+    for (var n = spills.length - 1; n >= 0; n--) if (spills[n].before === now) { spills.length = n; spillTell(activeDevice); return }
+    if (spillSeen.indexOf(spills[spills.length - 1].track) < 0) { spills = []; spillTell(activeDevice) }
 }
-
-// one route of the TEST track: each way in turn until the bus is what was asked, then back to what it was
-function rtRoute(activeDevice, d, name, object, tag, choices) {
-    var was = null, to = null, obj = -1, done = false, way = 0
-    rtJobs.push(function () {
-        obj = object()
-        if (typeof obj !== 'number' || obj < 0) { rtSay(activeDevice, name + ': not found on the track'); done = true; return }
-        was = rtGet(d, obj, tag)
-        rtSay(activeDevice, name + ' of TEST is ' + rtShow(was) + ', type ' + rtTry(function () { return d.getParameterProcessValueType(gMapping, obj, tag) }) +
-            ', plain ' + rtTry(function () { return d.convertParameterProcessValueToPlain(gMapping, obj, tag, was.v) }))
-        var c = choices()
-        for (var t in c) if (c[t] !== was.v) { to = { t: t, v: c[t] }; break }
-        if (!to) { rtSay(activeDevice, name + ': no other bus seen to try'); done = true }
-    })
-    function set(what, bus) {
-        var e = rtTry(function () { RT_WAYS[way][1](d, obj, tag, bus); return '' })
-        rtSay(activeDevice, name + ': ' + what + ' "' + bus.t + '" by ' + RT_WAYS[way][0] + (e ? ' -> ' + e : ''))
-    }
-    for (var w = 0; w < RT_WAYS.length; w++) {
-        rtJobs.push(function () { if (!done) set('write', to) })
-        rtJobs.push(function () { })                 // a moment for Cubase
-        rtJobs.push(function () {
-            if (done) return
-            var now = rtGet(d, obj, tag)
-            if (now.t === to.t) { rtSay(activeDevice, name + ' WORKS by ' + RT_WAYS[way][0] + ': now ' + rtShow(now)); done = true; set('back to', was) }
-            else { rtSay(activeDevice, name + ': no, it reads ' + rtShow(now)); way++ }
-        })
-    }
-    rtJobs.push(function () { })
-    rtJobs.push(function () { if (to) rtSay(activeDevice, name + ' ends as ' + rtShow(rtGet(d, obj, tag)) + (done ? '' : '. NONE OF THE WAYS WORKS')) })
-}
-
-// what a Control Room channel holds, only read: its objects, their parameters, and for an insert slot whether plug-ins can be put in
-function rtWalk(activeDevice, d, obj, depth, count) {
-    if (depth > 3 || ++count.n > 60) return
-    var am = gMapping, n = rtTry(function () { return d.getNumberOfParameters(am, obj) }), ps = []
-    for (var p = 0; p < Math.min(n, 24); p++) try {
-        var tag = d.getParameterTagByIndex(am, obj, p)
-        ps.push(tag + ' ' + d.getParameterTitle(am, obj, tag, 40) + '=' + d.getParameterDisplayValue(am, obj, tag))
-    } catch (e) { ps.push('ERROR ' + e) }
-    var pm = pmManager(d), lists = pm ? rtTry(function () { return pm.getNumberOfPluginCollections(am, obj) }) : 'no plug-in manager'
-    rtSay(activeDevice, new Array(depth + 2).join('  ') + rtTry(function () { return d.getObjectTypeName(am, obj) }) + ' "' + rtTry(function () { return d.getObjectTitle(am, obj) }) + '" lists ' + lists + ' | ' + ps.join(' | '))
-    var kids = rtTry(function () { return d.getNumberOfChildObjects(am, obj) })
-    for (var k = 0; k < Math.min(kids, 16); k++) {
-        var id = rtTry(function () { return d.getChildObjectID(am, obj, k) })
-        if (typeof id === 'number') rtWalk(activeDevice, d, id, depth + 1, count)
-    }
-}
-function rtStep(activeDevice) {                      // from the poll
-    if (!rtJobs) return
-    var job = rtJobs.shift()
-    if (job) try { job() } catch (e) { rtSay(activeDevice, 'ERROR ' + e) }
-    if (!rtJobs.length) { rtJobs = null; midiOutput.sendMidi(activeDevice, sysex(0x59, 0, [3])) }
-}
+function ownSpill(activeDevice) { spill(activeDevice, 127) }       // the key's (own_commands.js)

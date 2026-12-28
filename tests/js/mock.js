@@ -59,5 +59,5 @@ const cubeStrip=()=>{ const slot=(n,on,kids)=>obj(String(n),[mkp('On',4098,on),m
 // the channel's sends as Cubase 16 lists them: eight slots, each with its bus under Out; none: "No Bus", 0
 const sends=names=>{ const slots=[0,1,2,3,4,5,6,7].map(n=>obj(names[n]?(n+1)+'- '+names[n]:String(n+1),[mkp('On',4096,0),mkp('Level',4097,0.7482),mkp('Pre',4098,0),mkp('Out',4099,names[n]?60+n:0,names[n]||'No Bus')]));
   O[bases[cur]].kids.push(obj('Sends',[mkp('Bypass',4096,0),mkp('Reset Section',4099,0)],slots)); return slots; };
-module.exports={sends,stripPre,cubeStrip,pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
+module.exports={setCur:i=>{cur=i;},sends,stripPre,cubeStrip,pressed,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
 const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

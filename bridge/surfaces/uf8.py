@@ -63,7 +63,7 @@ from services import instrument_maps
 from services import mixer
 from core import settings
 from services import surface_config as SC
-from surfaces.uf8_common import (PORT_NAME, FOOT, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FINE_KEY, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
+from surfaces.uf8_common import (PORT_NAME, FOOT, SEL_TWICE, SPILLS, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FINE_KEY, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
 from surfaces.uf8_device import UF8Device
 from surfaces.uf8_layer3 import Layer3Mixin
 from surfaces.uf8_banks import BanksMixin
@@ -137,6 +137,8 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.cc = [100 if c == 7 else 127 if c == 11 else 64 for c, _ in self.cc_def]
         self.cc_v = [64] * 8                 # LAYER 3: the V-Pots' own CCs (when the profile gives them)
         self.cc_k = [0] * 8                  # ... and the soft keys' (0 / 127)
+        self.cc_hand = {}                    # ('fader' | 'vpot' | 'key', n) -> when the hand last moved it
+        self.sel_tap = (-1, 0.0)             # the SEL pressed last, and when: twice spills a VCA, group or effect
         self.top_zone = [""] * 8             # the label over each soft key (SysEx 24 from the script)
         self.bank = 0                        # DAW Control: the top soft keys' bank (0 = their own job)
         self.fx_pages = 0                    # a plug-in's pages on the top soft keys (they win over a bank)
@@ -148,7 +150,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.comp_hold = [0] * 8
         self.sel_mask = -1
         self.slot_poll = 0.0
-        self.cc_port = MidiPort(settings.SETTINGS["orchestral"].get("port", "SSL CC"), lambda m: None)
+        self.cc_port = MidiPort(settings.SETTINGS["orchestral"].get("port", "SSL CC"), self.cc_heard)
 
     # ---------------------------------------------------------- UF8 -> Cubase
 
@@ -310,6 +312,14 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                     return
                 if kind == "solo":
                     solo_mute.plain()
+            if 0x20 <= bid < 0x38 and (bid - 0x20) % 3 == P.SEL and pressed and not self.sel_rec:
+                s, now = (bid - 0x20) // 3, time.monotonic()
+                was, self.sel_tap = self.sel_tap, (s, now)
+                if was[0] == s and now - was[1] < SEL_TWICE and self.track_types[s] in SPILLS:
+                    self.sel_tap = (-1, 0.0)
+                    self.held_shortcut.add(bid)
+                    mixer.spill(s)
+                    return
             if bid in self.held_shortcut and not pressed:
                 self.held_shortcut.discard(bid)   # the release of a key that fired your shortcut
                 return
@@ -419,7 +429,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         if len(msg) < 7:
             return
         s, data = msg[5], list(msg[6:-1])
-        if 0x50 <= cmd <= 0x5D:              # the app's Mixer view (services/mixer.py)
+        if 0x50 <= cmd <= 0x5E:              # the app's Mixer view (services/mixer.py)
             mixer.on_script(cmd, s, data)
             return
         if 0x40 <= cmd <= 0x46 and cmd != 0x45:   # learned maps (see maps.py)
@@ -562,6 +572,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             self.paint_sel_mask()
         elif cmd == 0x3F:
             self.track_types[s] = text[:7]
+            mixer.track_type(s, text[:7])
             self.paint_strip_types()
         elif cmd == 0x03:
             self.lower[s] = text

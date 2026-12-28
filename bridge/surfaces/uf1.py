@@ -59,7 +59,7 @@ from services import lights
 import time
 
 from protocol import uf1_protocol as F
-from services import keys
+from services import keys, mixer
 from core import settings
 from services import surface_config as SC
 from services import eq_curve
@@ -441,6 +441,8 @@ class UF1Surface:
         elif cmd == 0x17 and data:
             self.meter = data[0]
             self.meter_t = time.monotonic()
+        elif cmd == 0x10:                        # its Spill key: the UF8's script does it
+            mixer.spill(127)
         elif cmd == 0x16 and data:
             uc1 = self.peers.get("uc1")
             if uc1:

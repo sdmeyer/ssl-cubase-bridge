@@ -40,6 +40,7 @@ import threading
 import time
 
 from core import oops, settings
+from core.common import log
 from services import eq_curve, plugin_names, surface_config
 from ui import mirror
 from core import paths as _paths
@@ -66,7 +67,7 @@ NONE = 127                     # "shown": no insert
 
 
 def _strip():
-    return {"name": "", "colour": [0, 0, 0], "number": "",
+    return {"name": "", "type": "", "colour": [0, 0, 0], "number": "",
             "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", "", False, False] for _ in range(SENDS)],
             "cues": [[0.0, "", "", False, False] for _ in range(CUES)], "input": "", "output": "", "read": False, "write": False,
             "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
@@ -75,7 +76,7 @@ def _strip():
 
 
 mirror.STATE["mixer"] = {"open": False, "plugin_mode": True, "strips": [_strip() for _ in range(8)],
-                         "load": None, "catalogue": None, "kinds": {}, "test": None}
+                         "load": None, "catalogue": None, "kinds": {}, "clip": None, "paste": None, "spill": None}
 _list = None                   # Cubase's plug-in list coming in: [entries]
 _stream = None                 # which of the two 0x58 continues
 _scan_asked = set()            # class IDs asked for a scan this run
@@ -100,6 +101,45 @@ def _update(fn):
         oops.note()
 
 
+def _copied(op, ok, text):
+    """SysEx 59: what was copied (the page then offers to paste it), and how a paste went"""
+    name, track, cid = (text.split("|") + ["", ""])[:3] if ok else ("", "", "")
+    said = {"op": ("copy", "paste", "undo")[min(2, op)], "ok": ok, "name": name, "track": track, "why": "" if ok else text, "t": time.time()}
+    if ok and name:
+        try:
+            said["name"] = plugin_names.short_for(name) or name
+        except Exception:
+            oops.note()
+    log("UF8: %s" % ({"copy": "copied %s on '%s'", "paste": "pasted %s to '%s'", "undo": "undid the paste of %s on '%s'"}[said["op"]] % (name, track)
+                     if ok else "no %s: %s" % (said["op"], text)))
+
+    def fn(st):
+        st["paste"] = said
+        if op == 0 and ok:
+            st["clip"] = {"name": name, "cid": cid.upper(), "track": track}
+    _update(fn)
+
+
+def _spilled(what, track):
+    """SysEx 5E: a track spilled (1), everything back (0), or Cubase didn't do it (2)"""
+    log("UF8: %s" % ("spilled '%s'" % track if what == 1 else "every channel is back" if what == 0 else "couldn't spill '%s'" % track))
+    if what == 2:
+        _update(lambda st: st.__setitem__("paste", {"op": "spill", "ok": False, "name": "", "track": track, "why": "", "t": time.time()}))
+    else:
+        _update(lambda st: st.__setitem__("spill", track if what else None))
+
+
+def track_type(s, text):
+    """the strip's track: AUDIO, INST, BUS, FX, VCA ... (the UF8's 3F)"""
+    if mirror.STATE["mixer"]["strips"][s].get("type") != text:
+        _update(lambda st: st["strips"][s].__setitem__("type", text))
+
+
+def spill(strip):
+    """only this strip's track and what's connected to it, or back; 127: the selected one, 126: back"""
+    _send(0x2F, strip)
+
+
 def _curve(data):
     """SysEx 54 (the UF1's EQ bytes) -> 48 points of dB from 20 Hz to 20 kHz, or None"""
     try:
@@ -120,8 +160,10 @@ def on_script(cmd, s, data):
     """a SysEx 50-5D from the UF8 script: strip s, payload data"""
     if cmd in (0x58, 0x5B, 0x5C, 0x5D):
         return _plugin_manager(cmd, _text(data))
-    if cmd == 0x59:
-        return _routing_test(data[0] if data else 3, _text(data[1:]))
+    if cmd == 0x59 and len(data) >= 2:  # a plug-in's settings copied, pasted, or the paste undone
+        return _copied(data[0], bool(data[1]), _text(data[2:]))
+    if cmd == 0x5E and data:
+        return _spilled(data[0], _text(data[1:]))
     if not 0 <= s < 8:
         return
     ins = None
@@ -200,36 +242,6 @@ def on_script(cmd, s, data):
         elif cmd == 0x5A and len(data) >= 2:
             st["load"] = {"strip": s, "slot": data[0], "ok": bool(data[1]), "text": _text(data[2:]), "t": time.time()}
     _update(apply)
-
-
-# ---------------------------------------------------------------- the routing test (About)
-_test = None                   # its lines as they come
-
-
-def _routing_test(what, text):
-    """the script's answers, kept in probes/ (outside git: they name your buses and plug-ins)"""
-    global _test
-    if what == 0:
-        _test = []
-    elif _test is None:
-        return
-    elif what == 2 and _test:
-        _test[-1] += text
-    elif what != 3:
-        _test.append(text)
-    else:
-        lines, _test = _test, None
-        name = time.strftime("routing %Y-%m-%d %H%M%S.txt")
-        try:
-            folder = os.path.join(paths.ROOT, "probes")
-            os.makedirs(folder, exist_ok=True)
-            with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
-                fh.write("\n".join(lines) + "\n")
-        except OSError:
-            oops.note()
-            name = ""
-        _update(lambda st: st.__setitem__("test", {"file": name, "lines": len(lines), "t": time.time(),
-                                                   "track": not any(x.startswith("NO TRACK") for x in lines)}))
 
 
 # ---------------------------------------------------------------- the Plugin Manager
@@ -356,6 +368,7 @@ def _burst():
 def hello():
     """the UF8 script (re)started (its 7F): if the page is open, the feed again, fresh"""
     global _last_on
+    _update(lambda st: st.update(clip=None, spill=None))         # a script just loaded holds neither
     if _on:
         _last_on = time.monotonic()
         _send(0x1C, 0, 1, 1)
@@ -411,9 +424,10 @@ def _act(act, a):
         _last_open = time.monotonic()
         if not _on:
             tick(force=True)
-    elif act == "test":                 # About: the routing test
-        _update(lambda st: st.__setitem__("test", None))
-        _send(0x2F, 0)
+    elif act == "spill":                # strip: that one, or back if it is the spilled one; none: back
+        spill(_b(a["strip"], 0, 7) if "strip" in a else 126)
+    elif act == "unpaste":
+        _send(0x30, 0, 0, 2)
     elif act == "bank":                 # not the Mixer's: DAW Control's soft-key bank on the UF8
         ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 10))
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
@@ -429,6 +443,8 @@ def _act(act, a):
     elif act == "only":                 # Shift-click: SOLO this strip alone, CUT every mute off
         if _uf8 is not None:
             _uf8.solo_mute(s, "cut" if a.get("what") == "cut" else "solo")
+    elif act in ("copy", "paste"):      # the settings of the plug-in in a slot
+        _send(0x30, s, _b(a.get("slot", 0), 0, 16), act == "paste")
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
     elif act == "turn":

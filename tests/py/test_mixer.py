@@ -311,28 +311,67 @@ def test_automation_cues_and_where_a_strip_goes():
     assert m["cues"][1][1:] == ["-9.0", "Cue 2", True, True] and abs(m["cues"][1][0] - .5) < .01 and m["cues"][0][2:] == ["", False, False]
 
 
-def test_the_routing_tests_answers_are_kept():
-    """the script's lines, joined and saved in probes/, and what About says of them"""
-    import os
-    import shutil
-    import tempfile
-    from core import paths
+def test_settings_copied_and_pasted():
+    """copy, paste, undo to the script, and what it answers"""
     S = build()
-    u8, was, root = S["uf8"], paths.ROOT, tempfile.mkdtemp()
-    sent = []
-    midi, u8.midi = u8.midi, lambda m: sent.append(list(m))
+    u8, sent = S["uf8"], []
+    midi, u8.midi = u8.midi, lambda m: sent.append(list(m)[4:-1])
+    now = lambda k: json.loads(mirror.snapshot()[0])["mixer"][k]
     try:
-        paths.ROOT = root
-        assert mixer.handle("/mixer/test", b"{}")[0] == 200
-        assert [0xF0, 0x7D, 0x55, 0x38, 0x2F, 0, 0xF7] in sent
-        u8.on_midi(sx(0x38, 0x59, 0, 1, *T("a line before it began")))
-        for w, t in ((0, ""), (1, "output of TEST"), (2, " is MIX"), (1, "output WORKS by the name"), (3, "")):
-            u8.on_midi(sx(0x38, 0x59, 0, w, *T(t)))
-        t = json.loads(mirror.snapshot()[0])["mixer"]["test"]
-        assert t["lines"] == 2 and t["track"] and t["file"].startswith("routing ")
-        with open(os.path.join(root, "probes", t["file"])) as f:
-            assert f.read() == "output of TEST is MIX\noutput WORKS by the name\n"
+        for act, b in (("copy", b'{"strip": 2, "slot": 3}'), ("paste", b'{"strip": 5, "slot": 1}'), ("unpaste", b"{}")):
+            assert mixer.handle("/mixer/" + act, b)[0] == 200
+        assert [m for m in sent if m[0] == 0x30] == [[0x30, 2, 3, 0], [0x30, 5, 1, 1], [0x30, 0, 0, 2]], sent
+        u8.on_midi(sx(0x38, 0x59, 0, 0, 1, *T("SSL 4K G|Vox|ABC")))
+        assert now("clip") == {"name": "SSL 4K G", "cid": "ABC", "track": "Vox"}
+        u8.on_midi(sx(0x38, 0x59, 0, 1, 1, *T("SSL 4K G|Bass|ABC")))
+        p = now("paste")
+        assert (p["op"], p["ok"], p["name"], p["track"]) == ("paste", True, "SSL 4K G", "Bass")
+        u8.on_midi(sx(0x38, 0x59, 0, 2, 0, *T("nothing to undo")))
+        p = now("paste")
+        assert (p["op"], p["ok"], p["why"]) == ("undo", False, "nothing to undo") and now("clip")
+        mixer.hello()                                   # the script loaded again: its copy is gone
+        assert now("clip") is None
     finally:
-        paths.ROOT, u8.midi = was, midi
-        mixer._update(lambda st: st.__setitem__("test", None))
-        shutil.rmtree(root)
+        u8.midi = midi
+        mixer._update(lambda st: st.update(clip=None, paste=None))
+
+
+def test_spill_from_the_uf8_and_the_uf1():
+    """SEL twice on a VCA, group or effect; the UF1's Spill key; what the script says of it"""
+    S = build()
+    u8, u1, sent = S["uf8"], S["uf1"], []
+
+    def key(u, bid):
+        u.on_uf8_frame(bytes([0x66, 0x22, 0x03, bid, 0, 1]))
+        u.on_uf8_frame(bytes([0x66, 0x22, 0x03, bid, 0, 0]))
+
+    midi, u8.midi = u8.midi, lambda m: sent.append(list(m))
+    spills = lambda: [m[5] for m in sent if m[:5] == [0xF0, 0x7D, 0x55, 0x38, 0x2F]]
+    now = lambda k: json.loads(mirror.snapshot()[0])["mixer"][k]
+    try:
+        for s, t in ((1, "VCA"), (2, "AUDIO"), (3, "BUS")):
+            u8.on_midi(sx(0x38, 0x3F, s, *T(t)))
+        assert _strip(1)["type"] == "VCA"
+        for s in (1, 2, 3):
+            for _ in range(2):
+                key(u8, 0x20 + s * 3 + 2)
+        assert spills() == [1, 3]
+        notes = [m for m in sent if m[0] & 0xF0 == 0x90 and m[1] == 0x25]
+        assert len(notes) == 2, notes                   # the second press isn't Cubase's
+        key(u8, 0x25)
+        u8.sel_tap = (1, u8.sel_tap[1] - 1)             # a second later: only selects
+        key(u8, 0x25)
+        assert spills() == [1, 3]
+        u1.on_midi(sx(0x46, 0x10, 0))
+        assert spills() == [1, 3, 127]
+        u8.on_midi(sx(0x38, 0x5E, 0, 1, *T("Drums")))
+        assert now("spill") == "Drums"
+        u8.on_midi(sx(0x38, 0x5E, 0, 0))
+        assert now("spill") is None
+        u8.on_midi(sx(0x38, 0x5E, 0, 2, *T("Drums")))
+        assert now("paste")["op"] == "spill" and not now("paste")["ok"]
+    finally:
+        u8.midi = midi
+        for s in (1, 2, 3):
+            u8.on_midi(sx(0x38, 0x3F, s, *T("")))
+        mixer._update(lambda st: st.update(paste=None, spill=None))

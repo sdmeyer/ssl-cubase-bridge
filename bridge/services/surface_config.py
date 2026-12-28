@@ -189,7 +189,7 @@ COMMON = [
     ("Navigate", "Up"), ("Navigate", "Down"), ("Navigate", "Left"),
     ("Navigate", "Right"), ("Nudge", "Left"), ("Nudge", "Right"), ("Tool", "Draw Tool"), ("Tool", "Select Tool"),
     ("Tool", "Split Tool"), ("MIDI", "Quantize"), ("Automation", "Show Used Automation (Selected Tracks)"),
-    ("SSL Bridge", "Back and play"),          # the bridge's own (OWN_COMMANDS)
+    ("SSL Bridge", "Back and play"), ("SSL Bridge", "Spill"),          # the bridge's own (OWN_COMMANDS)
 ]
 
 SHIFT = [False]                  # SHIFT, held (services/shift.py: the UF1's, or the UF8's FINE without one)
@@ -202,7 +202,7 @@ SHIFT = [False]                  # SHIFT, held (services/shift.py: the UF1's, or
 BANK_LABEL = 8
 BANKS = 10
 OWN = "SSL Bridge"               # the category of the bridge's own commands (cubase/shared/own_commands.js)
-OWN_COMMANDS = ["Back and play"]
+OWN_COMMANDS = ["Back and play", "Spill"]
 
 
 def _k(label, cat=None, name=None, colour=None, shift=None):
@@ -235,7 +235,7 @@ DEFAULT_BANKS = [
     # with SHIFT + SOFT. The MixConsole's Channel and Rack Configurations, then what it shows
     {"name": "Views", "keys": [_k("View %d" % n, "Mixer", "Channel and Rack Configuration %d" % n, "cyan",
                                   shift=("Mixer", "Channel and Rack Configuration %d" % (n + 4))) for n in range(1, 5)] +
-                              [_k("Show All", "Mixer", "ShowAll"), _k("Connect", "Mixer", "ShowConnected"),
+                              [_k("Show All", "Mixer", "ShowAll"), _k("Spill", OWN, "Spill", "yellow", shift=("Mixer", "Add Track To Selected: VCA Fader")),
                                _k("Selected", "Mixer", "ShowSelected"),
                                _k("Undo", "Mixer", "channelOrganizerUndo", shift=("Mixer", "channelOrganizerRedo"))]},
     {"name": "Automation", "keys": [_k("Touch", "Automation", "Automation Mode - Touch", "green"),

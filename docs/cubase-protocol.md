@@ -52,11 +52,12 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `56` | mixer_more | `slot <p~slot|o~FDE~sc|knob~value~text~name|bK~on|...>` | the app's Mixer: the insert behind Cubase Channel, the order of the strip's filters, EQ and dynamics (then those in the side-chain), its input and output stages (knobs 48-51, switches 48-54) |
 | `57` | mixer_route | `what <text>` | the app's Mixer: the strip's input (0), output (1) and where cue send 1-4 goes (2-5) |
 | `58` | pm_more | `<text>` | the last plug-in-list line goes on |
-| `59` | routing_test | `0|1|2|3 <text>` | the routing test: begins (0), a line (1), that line goes on (2), ends (3) |
+| `59` | copy_paste | `0|1|2 ok <text>` | a plug-in's settings copied (0), pasted (1), the paste undone (2): name|track|class ID, or why not |
 | `5A` | pm_loaded | `slot ok <text>` | a plug-in load into the strip's slot: done (1) or not (0), and what Cubase said |
 | `5B` | pm_list_begin |  | Cubase's plug-in list (its Plugin Manager collections) begins |
 | `5C` | pm_list_entry | `<uid TAB name TAB vendor TAB category TAB collection>` | a plug-in in Cubase's list |
 | `5D` | pm_list_end | `<count TAB note>` | Cubase's plug-in list ends |
+| `5E` | spill | `1|0|2 <track>` | spilled (1), every channel back (0), it didn't work (2) |
 | `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
@@ -88,7 +89,8 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `2C` | imap_changed | `<cid>` | the map was changed in the app: ask again |
 | `2D` | imap_page | `page <name>` | a page's name |
 | `2E` | scan_slot | `slot` | scan the plug-in in the strip's slot (scan lines 20-23), for one the library lacks |
-| `2F` | routing_test_run |  | About: test whether routing can be changed (writes only to a track called TEST) and read the Control Room |
+| `2F` | spill | `strip` | only this strip's track and what is connected to it, or back; 127 the selected track, 126 back |
+| `30` | copy_paste | `strip slot 0|1|2` | the app's Mixer: copy (0) or paste (1) a plug-in's settings, undo the last paste (2) |
 | `37` | call_back | `token` | the call back asked for with 37 |
 | `41` | map | `cid surface control tag title` | a learned map entry |
 | `43` | maps_begin |  | learned maps follow |
@@ -115,6 +117,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `0D` | scroll | `0|1` | scroll the timeline under the mouse left / right |
 | `0E` | vpots_sysex | `0|1` | V-Pots 1-4 as SysEx 10 (synth) or as CCs (Quick Controls) |
 | `0F` | soft_label | `i <text>` | label under display soft key i |
+| `10` | spill |  | its Spill key: the UF8's script does it (UF8 2F) |
 | `11` | eq | `on <8 bytes a band>` | EQ graph of the selected track (eq_curve.py) |
 | `16` | eq_key | `slot` | an EQ key was pressed: the UC1 follows insert <slot> |
 | `17` | level | `level` | the shown strip's meter, 0-127 = -60..0 dB |

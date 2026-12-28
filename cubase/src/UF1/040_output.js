@@ -23,6 +23,7 @@ function sysex(cmd, data) {
     m.push(0xF7)
     return m
 }
+function ownSpill(activeDevice) { midiOutput.sendMidi(activeDevice, sysex(0x10, [])) }      // the Spill key: the UF8's script does it
 function ascii(text, max) {
     var out = [], s = text ? String(text) : ''
     for (var i = 0; i < s.length && out.length < max; i++) {

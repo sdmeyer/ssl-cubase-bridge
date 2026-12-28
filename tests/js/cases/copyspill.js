@@ -1,0 +1,34 @@
+// A plug-in's settings copied to the same plug-in on another track, and undone (0x30 -> 0x59); spill and back (0x2F -> 0x5E),
+// with the MixConsole open, and closed: then it is opened and the command given again
+module.exports=function(M){
+  const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
+  H(/states arriving at start-up/)[0](M.ad,M.am); const title=H(/chTitle\[i\] !== String/), seen=H(/spillSeen\[n\]/), sel=H(/stripSel\[i\] = v/);
+  let sm=M.sent.length; const lines=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o; };
+  const msg=(...b)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]), poll=n=>{ for(let k=0;k<(n||1);k++) msg(0x14,0); };
+  const say=re=>lines(re).map(x=>{ const f=x.split(' '); return f.slice(2,re.source.includes('59')?5:4).join(' ')+' '+f.slice(re.source.includes('59')?5:4).join('').trim(); }).join(' ; ')||'-';
+  // ---- copy, paste, undo: the mock's strips all read the current track's tree, so the track is switched under them
+  const on=(t,i,n)=>{ M.setCur(t); title[i](M.ad,M.am,n); };
+  const plug=t=>{ const ins=M.O[M.bases[t]].kids.map(k=>M.O[k]).find(o=>o.title==='Inserts'); return M.O[M.O[ins.kids[0]].kids[0]]; };
+  on(0,0,'Vox'); on(1,1,'Bass');
+  const A=plug(0), B=plug(1); A.params.forEach((p,n)=>{ p.v=(n%10)/10; }); B.params.forEach(p=>{ p.v=0.5; });
+  const same=()=>B.params.filter((p,n)=>Math.abs(p.v-A.params[n].v)<1e-6).length+' of '+B.params.length+' as on Vox';
+  M.setCur(1); msg(0x30,1,1,1); console.log('paste with nothing copied ->', say(/^sx 59/));
+  M.setCur(0); msg(0x30,0,1,0); console.log('copy ->', say(/^sx 59/));
+  M.setCur(1); console.log('before:', same()); msg(0x30,1,1,1); poll(12); console.log('paste ->', say(/^sx 59/), '|', same());
+  msg(0x30,0,0,2); poll(12); console.log('undo ->', say(/^sx 59/), '|', B.params.every(p=>p.v===0.5)?'as it was':'NOT as it was');
+  msg(0x30,0,0,2); console.log('undo again ->', say(/^sx 59/));
+  msg(0x30,1,2,1); console.log('another plug-in, or none ->', say(/^sx 59/));
+  // ---- spill
+  const all=['Vox','Kick','Snare','Hat','Drums','Keys','Pad','Git','Bass','FX'], show=l=>{ for(let n=0;n<40;n++) seen[n](M.ad,M.am,l[n]||''); for(let n=0;n<8;n++) title[n](M.ad,M.am,l[n]||''); };
+  show(all); let open=true, vis=all, was=null; const drums=['Kick','Snare','Hat','Drums'];
+  const cubase=()=>{ for (const c of M.pressed.splice(0)) { did.push(c.split(' / ')[1]); if (/Devices/.test(c)) open=!open; if (!open) continue;
+    if (/ShowConnected/.test(c)) { was=vis; show(vis=drums); } if (/OrganizerUndo/.test(c)&&was) { show(vis=was); was=null; } } };
+  let did=[]; const go=(...b)=>{ did=[]; sm=M.sent.length; msg(0x2F,...b); cubase(); for (let k=0;k<30;k++) { msg(0x37,0,0x7C); cubase(); } console.log('   Cubase was asked:', did.join(', ')||'-', '| told:', say(/^sx 5e/)); };
+  sel[4](M.ad,1);
+  console.log('spill Drums'); go(4); poll();
+  console.log('the same again: back'); go(3);
+  console.log('with the MixConsole closed'); open=false; go(4); console.log('   open now:', open);
+  console.log('shown again in Cubase itself'); sm=M.sent.length; show(vis=all); poll(); console.log('   told:', say(/^sx 5e/));
+  console.log('nothing is spilled: nothing to do'); go(126);
+  console.log('Cubase never does it'); show(vis=all); const real=show; open=true; M.pressed.length=0; did=[]; sm=M.sent.length; msg(0x2F,4); for (let k=0;k<60;k++) { msg(0x37,0,0x7C); did.push(...M.pressed.splice(0).map(c=>c.split(' / ')[1])); } console.log('   Cubase was asked:', did.join(', '), '| told:', say(/^sx 5e/));
+};

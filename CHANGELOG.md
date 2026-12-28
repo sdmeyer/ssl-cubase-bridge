@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.60.0: **Spill**: press SEL twice on a VCA fader, group or FX channel, on the UF8 or in the Mixer, and only it and what is
+  connected to it are on the strips; twice again brings the rest back. Also a Spill button on a VCA's strip, a command for
+  any key, and on the Views bank in place of Connected (SHIFT: a new VCA fader for the selected tracks). It opens the
+  MixConsole if it has to. **Copy and paste a plug-in's settings** to the same plug-in on another track, with Undo (⌘C,
+  ⌘V, ⌘Z, or the buttons on the insert). **MIDI CC faders follow what's recorded** on a MIDI track that sends to SSL CC.
+  In the Mixer, **Routing and In / Out are one screen** at the top of every strip, with a **Route** button in the menu bar
+  (key R). **Narrow strips** have small knobs for filters, dynamics and EQ, and are 86 px instead of 78, so the whole
+  fader cap shows. The routing test is gone from About: Cubase 16 doesn't let a script change inputs, outputs or send
+  destinations. The UF8 and UF1 Cubase scripts changed: Reload Scripts.
 - v0.59.0: **Five more soft-key banks** on the UF8, with SHIFT + SOFT 1-5: **Views** (the MixConsole's eight Channel and Rack
   Configurations, Show All, Connected, Selected), **Automation** (its modes, Punch Out, Fill), **Snapshots** and **Control
   Room**, and one to fill. **Back and play**, a command of the bridge's own for any key: 5 seconds back, and playing.
