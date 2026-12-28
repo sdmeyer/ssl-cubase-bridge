@@ -1389,6 +1389,7 @@ def test_a_vca_shows_only_what_it_has():
             wait("the VCA", lambda: PAGE.locator(".strip.vca").count() == 1)
             PAGE.wait_for_timeout(200)
             r = PAGE.evaluate(look)
+            assert PAGE.evaluate("() => [...document.querySelectorAll('.strip.vca .bhead, .strip.vca .boxes .box')].every(e => getComputedStyle(e).pointerEvents === 'none')"), w      # nothing there to click
             assert r == {"live": 0, "holes": True, "pan": 1, "sends": 2, "lamps": 5, "fader": 1, "spill": 1, "lines": []}, (w, r)
     finally:
         go("index.html")

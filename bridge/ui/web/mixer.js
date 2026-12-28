@@ -1108,6 +1108,7 @@
         post('set', { strip: i, field: SW_FIELD[k], value: k === 'sel' ? 1 : on ? 0 : 1 });
         return;
       }
+      if (el.classList.contains('vca') && e.target.closest('.bhead')) return;      // its headings: nothing under them
       var ia = e.target.closest('[data-foldall="ins"]');
       if (ia) { nextIns(); return; }
       var fb = e.target.closest('[data-fold]');
@@ -1346,7 +1347,7 @@
     var p = state && state.mixer && state.mixer.paste;
     if (!p || p.t <= pasteT) return;
     pasteT = p.t;
-    if (!p.ok) { toast(p.op === 'spill' ? 'Couldn\u2019t show only ' + p.track + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
+    if (!p.ok) { toast(p.op === 'spill' ? (p.track ? 'Couldn\u2019t show only ' + p.track : 'Couldn\u2019t show all channels') + '. Is the MixConsole open in Cubase?' : 'Couldn\u2019t ' + p.op + ': ' + p.why + '.', true); return; }
     if (p.op !== 'copy') canUndo = p.op === 'paste';
     toast(p.op === 'copy' ? 'Copied ' + p.name + ' from ' + p.track : p.op === 'paste' ? 'Pasted ' + p.name + ' to ' + p.track : p.name + ' on ' + p.track + ' is as it was', false,
           p.op === 'paste' ? ['Undo', function () { post('unpaste', {}); }] : null);

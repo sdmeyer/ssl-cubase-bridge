@@ -1,7 +1,8 @@
 // ---- spill: a VCA (or group, or effect) and only what is connected to it, on the strips; and back
 // Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility
-// the strips follow; back is its visibility undo. Both only work with the MixConsole open, and a script can't see whether
-// it is: so when nothing changes, the MixConsole is brought up and the command given once more.
+// the strips follow. Back is its visibility undo, and if that changes nothing, Show All. They only work with the
+// MixConsole open, and a script can't see whether it is: so when nothing changes, it is brought up and they are given
+// again. What counts as a change is the Mixer page's channels, never the UF8's: those also move when it banks.
 //   bridge -> script  0x2F <strip, 127: the selected track>   spill it; the spilled one again, or 126: back
 //   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work> <the track>
 //   UF1 -> bridge -> here: its Spill key (own_commands.js)
@@ -14,10 +15,9 @@ function spillVar(id, category, name) {
     return v
 }
 var spillShowVar = spillVar('spillShow', 'Mixer', 'ShowConnected'), spillBackVar = spillVar('spillBack', 'Mixer', 'channelOrganizerUndo')
-var spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
+var spillAllVar = spillVar('spillAll', 'Mixer', 'ShowAll'), spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
 
-function spillNow() { return chTitle.slice(0, MIX_END).join('\n') }      // the UF8's channels and the Mixer page's
-function spillAll() { return chTitle.slice(MIX0, MIX_END).join('\n') }
+function spillNow() { return chTitle.slice(MIX0, MIX_END).join('\n') }
 function spillSay(activeDevice, what, track) { midiOutput.sendMidi(activeDevice, sysex(0x5E, 0, [what].concat(ascii(track, 24)))) }
 function spillTell(activeDevice) {
     var s = spills[spills.length - 1]
@@ -44,45 +44,53 @@ function spill(activeDevice, i) {
             else if (mixVars[i][MIX_SWITCH + 2]) mixVars[i][MIX_SWITCH + 2].setProcessValue(activeDevice, 1)
         }
     }
-    spillJob.before = spillNow(); spillJob.all = spillAll(); spillJob.step = spillJob.pick ? 'press' : 'go'; spillJob.waits = 0; spillJob.opened = false
-    if (spillJob.step === 'go') spillPress(activeDevice)
+    spillJob.was = spillNow()
+    spillJob.steps = spillJob.back ? [spillBackVar, spillAllVar, spillMixVar, spillBackVar, spillAllVar] : [spillShowVar, spillMixVar, spillShowVar]
+    if (spillJob.pick) spillJob.waits = SPILL_WAIT - 1             // a moment for the selection
+    else spillPress(activeDevice)
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
 function spillPress(activeDevice) {
-    pressCommand(activeDevice, spillJob.back ? spillBackVar : spillShowVar)
-    spillJob.step = 'look'; spillJob.waits = 0
+    var v = spillJob.steps.shift()
+    pressCommand(activeDevice, v)
+    spillJob.last = v
+    spillJob.waits = v === spillMixVar ? SPILL_WAIT / 2 : 0        // (it opens faster than channels come and go)
 }
 function spillCallback(activeDevice) {
     var j = spillJob
     if (!j) return
-    if (j.step === 'press') spillPress(activeDevice)
-    else if (j.step === 'look') {
-        if (spillNow() !== j.before) {
-            var at = 0
-            if (j.back) at = (spills.pop() || {}).at || 0          // the UF8 to where it was; a spill: to its first
-            else spills.push({ track: j.track, at: j.at, before: j.all })
+    if (j.last && j.last !== spillMixVar && spillNow() !== j.was) {
+        var at = 0, how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
+        if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to its first
+        else spills.push({ track: j.track, at: j.at, before: j.was, set: null })
+        if (j.last === spillAllVar) spills = []
+        spillJob = null
+        try { bridgeMsg(activeDevice, 0x1A, ascii((j.back ? 'spill: back by ' : 'spill: by ') + how, 60)) } catch (e) { oops('spill.log', e) }
+        spillTell(activeDevice)
+        bankGo(activeDevice, at)
+        return
+    }
+    if (++j.waits >= SPILL_WAIT) {
+        if (!j.steps.length) {                                     // it won't: say so, and keep what is known
             spillJob = null
-            spillTell(activeDevice)
-            bankGo(activeDevice, at)
+            pressCommand(activeDevice, spillMixVar)                // the MixConsole as it was, open or not
+            spillSay(activeDevice, 2, j.back ? '' : j.track)
             return
         }
-        if (++j.waits >= SPILL_WAIT) {                             // the MixConsole isn't open, or not in front
-            if (j.opened) {
-                spillJob = null
-                if (j.back) { spills = []; spillTell(activeDevice) }        // shown again by other means
-                else spillSay(activeDevice, 2, j.track)
-                return
-            }
-            j.opened = true; j.step = 'open'; j.waits = 0
-            pressCommand(activeDevice, spillMixVar)
-        }
-    } else if (++j.waits >= 4) spillPress(activeDevice)            // open
+        spillPress(activeDevice)
+    }
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
 }
-function spillPoll(activeDevice) {                                 // all shown again in Cubase itself: not spilled any more
-    if (spillJob || bankJob || !spills.length) return
-    var now = spillAll()
+// from the poll: other channels shown again in Cubase itself: not spilled any more. Whether the track is among those
+// left says nothing (Cubase may hide it), nor does a list that is still changing
+var spillLast = ''
+function spillPoll(activeDevice) {
+    var now = spillNow(), still = now === spillLast, top = spills[spills.length - 1]
+    spillLast = now
+    if (spillJob || bankJob || !top || !still) return
     for (var n = spills.length - 1; n >= 0; n--) if (spills[n].before === now) { spills.length = n; spillTell(activeDevice); return }
-    if (chTitle.indexOf(spills[spills.length - 1].track) < 0) { spills = []; spillTell(activeDevice) }
+    var names = now.split('\n')
+    if (!top.set) { top.set = names; return }
+    for (var k = 0; k < names.length; k++) if (names[k] && top.set.indexOf(names[k]) < 0) { spills = []; spillTell(activeDevice); return }
 }
 function ownSpill(activeDevice) { spill(activeDevice, 127) }       // the key's (own_commands.js)

@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.61.1: **Spill** can be undone: the way back stays offered until Cubase shows every channel again, and when Cubase's
+  own undo does nothing, Show All is used. A **VCA** that takes another one's place in the Mixer is drawn as a VCA, with its Spill button; its
+  headings and insert boxes can't be clicked. The UF8's Cubase script changed: Reload Scripts.
 - v0.61.0: **The Mixer shows every channel** of the MixConsole, not only the UF8's eight: as many strips as fit, the rest by
   scrolling sideways or on a map of all channels over the strips. The UF8's eight are marked, the selected track and the
   UF8's bank come into view, and a click on a strip's screen brings the UF8 there. **Spill** works from any strip and no

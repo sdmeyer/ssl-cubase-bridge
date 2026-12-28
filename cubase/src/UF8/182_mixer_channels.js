@@ -20,6 +20,19 @@ function mixName(activeDevice, i) {
     var c = chRgb[i] || [0, 0, 0], on = chActive[i] === false ? 0 : 1
     mixSend(activeDevice, 'mn_' + i, sysex(0x5F, i, c.concat([on], ascii(on ? chTitle[i] : '', 40))))
 }
+// another channel in this place: the bridge drops what it knew of the one before, so all that is read is sent again,
+// also what reads the same (a second VCA is as much a VCA as the first)
+function mixNow(activeDevice, i, title) {
+    if (chTitle[i] !== title) {
+        var ks = ['mi' + i, 'mc' + i, 'me' + i, 'mp' + i, 'mt' + i], k
+        for (k = 0; k < 6; k++) ks.push('mr' + k + '_' + i)
+        for (k = 0; k < MIX_SENDS; k++) ks.push('md' + k + '_' + i)
+        for (k = 2; k < MIX_CUE + 3 * MIX_CUES; k++) if (!mixVars[i] || !mixVars[i][k]) ks.push('mx' + k + '_' + i)      // (the bound ones come by themselves)
+        for (k = 0; k < ks.length; k++) if (cache[ks[k]]) cache[ks[k]] = null
+    }
+    chTitle[i] = title
+    mixName(activeDevice, i)
+}
 function mixMeters(activeDevice, now) {          // all of them in one message, at most ~20 a second
     if (!mixOn || !mixLevelsNew || now - mixLevelsAt < 48) return
     mixLevelsAt = now; mixLevelsNew = false
@@ -33,14 +46,12 @@ for (var mc = 0; mc < MIX_N; mc++) (function (n) {
     chTitle[i] = ''; mixSel[i] = false; mixLevels[n] = 0
     ch.mOnTitleChange = function (activeDevice, am, title) {
         mixTitle[i] = String(title || '')
-        chTitle[i] = chActive[i] === false ? '' : mixTitle[i]
-        mixName(activeDevice, i)
+        mixNow(activeDevice, i, chActive[i] === false ? '' : mixTitle[i])
     }
     ch.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
         chRgb[i] = [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127)]
         chActive[i] = !!isActive
-        chTitle[i] = isActive ? mixTitle[i] || '' : ''
-        mixName(activeDevice, i)
+        mixNow(activeDevice, i, isActive ? mixTitle[i] || '' : '')
     }
     var m = surface.makeCustomValueVariable('mixMeter' + n)
     try { if (ch.mValue.mVUMeter) page.makeValueBinding(m, ch.mValue.mVUMeter) } catch (e) { oops('mixer_channels.meter', e) }

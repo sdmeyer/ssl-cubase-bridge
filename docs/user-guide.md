@@ -257,7 +257,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   undoes the last paste. ⌘V keeps working after a paste, for the next track.
 - **Spill** a VCA fader, group or FX channel: press its **SEL twice**, on the UF8 or here, and only it and what is connected
   to it are on the strips (and in the MixConsole). SEL twice again, or **Show all again** over the strips, brings the
-  others back. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
+  others back. That is Cubase's visibility undo, or Show All when the undo does nothing. A VCA's strip has a **Spill** button where the others have inserts; what a VCA doesn't have
   (pan, meter, inserts, EQ, sends ...) is drawn faint and dashed. **Spill** is also a command for any
   UF8 or UF1 key, for the selected track, and is on the **Views** soft-key bank. Cubase does this only while its MixConsole
   is open, so the bridge opens it if need be.

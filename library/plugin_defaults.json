@@ -1473,6 +1473,16 @@
    "bands": []
   }
  },
+ "ABCDEF019182FAEB52656C624C583434": {
+  "name": "LX480 v4",
+  "uc1": {
+   "kind": "reverb",
+   "exact": false,
+   "knobs": {},
+   "keys": {}
+  },
+  "eq": null
+ },
  "56535457616D676D6167696337000000": {
   "name": "Magic7",
   "uc1": {

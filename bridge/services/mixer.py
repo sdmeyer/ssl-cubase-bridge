@@ -132,7 +132,7 @@ def _copied(op, ok, text):
 
 def _spilled(what, track):
     """SysEx 5E: a track spilled (1), everything back (0), or Cubase didn't do it (2)"""
-    log("UF8: %s" % ("spilled '%s'" % track if what == 1 else "every channel is back" if what == 0 else "couldn't spill '%s'" % track))
+    log("UF8: %s" % ("spilled '%s'" % track if what == 1 else "every channel is back" if what == 0 else "couldn't spill '%s'" % track if track else "couldn't bring every channel back"))
     if what == 2:
         _update(lambda st: st.__setitem__("paste", {"op": "spill", "ok": False, "name": "", "track": track, "why": "", "t": time.time()}))
     else:

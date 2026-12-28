@@ -564,7 +564,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .vca .route .lcd, .vca .lcd .low, .vca .lcd .meters, .vca .lcd .grdots { opacity: .3; } .vca .lcd .low .bar i { display: none; }
 .vca .route rect { stroke-dasharray: 2.5 2; fill: none; } .vca .route .ln, .vca .route .cut { stroke-dasharray: 2.5 2; }
 .vca .boxes.na .box { background: transparent; border: 1px dashed #4d5058; box-shadow: none; opacity: .7; pointer-events: none; }
-.vca .bhead b, .vca .bhead .fold svg { opacity: .55; } .vca .ins .bhead b, .vca .ins .bhead .fold svg { opacity: 1; }
+.vca .bhead b, .vca .bhead .fold svg { opacity: .55; } .vca .bhead, .vca .bhead .fold { pointer-events: none; cursor: default; }
 .vca .hole { border-color: #4d5058; opacity: .8; } .vca .rlab { opacity: .35; } .vca .eqb .scope, .vca .fltb .fgr { opacity: .3; }
 .vca .pot .hole { width: 27px; height: 27px; margin: 6.5px auto; } .vca .sends .cell.no { min-height: 0; display: flex; justify-content: center; }
 .vca .mtr { opacity: .28; outline: 1px dashed #8f939a; } .vca .mtr .col { visibility: hidden; } .vca .grm { visibility: hidden; }

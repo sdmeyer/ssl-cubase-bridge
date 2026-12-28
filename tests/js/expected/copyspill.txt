@@ -10,12 +10,19 @@ spill Drums, from the Mixer (channel 5)
    Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
 the same again, from the UF8: back
    Cubase was asked: channelOrganizerUndo | told: 0 0  | the UF8 starts at Hat
+Cubase hides the track itself, and the UF8 is banked meanwhile: still spilled
+   Cubase was asked: ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
+   told: -
+back, and its undo does nothing
+   Cubase was asked: channelOrganizerUndo, ShowAll | told: 0 0  | the UF8 starts at Hat
 with the MixConsole closed
-   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 1 Git | the UF8 starts at Kick
+   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 1 Drums | the UF8 starts at Kick
    open now: true
-shown again in Cubase itself
+shown again in Cubase itself, by another view
    told: 0 0 
 nothing is spilled: nothing to do
    Cubase was asked: - | told: - | the UF8 starts at Vox
+a VCA -> |VCA
+another VCA in its place is told as one too -> |VCA
 Cubase never does it
-   Cubase was asked: ShowConnected, Mixer, ShowConnected | told: 0 2 Drums
+   Cubase was asked: ShowConnected, Mixer, ShowConnected, Mixer | told: 0 2 Drums
