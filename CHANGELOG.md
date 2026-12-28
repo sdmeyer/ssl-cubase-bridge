@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.61.3: **Bringing every channel back after a spill**. Cubase's undo and Show All go to whichever of its windows is active;
+  when that isn't the MixConsole, it is closed and opened again, which makes it the active one, and then they work. The map
+  over the strips goes when they all fit. The UF8's Cubase script changed: Reload Scripts.
 - v0.61.2: The Mixer and the UF8 follow **channels shown and hidden in the MixConsole** at once, also after a **spill**. Cubase
   tells scripts of it only once something else happens, so names, faders and buttons stayed those of the channels before
   while the inserts were already the new ones', and spill said it had failed. After a spill the UF8 starts at the first

@@ -1,20 +1,23 @@
 // ---- spill: a VCA (or group, or effect) and only what is connected to it, on the strips; and back
 // Cubase does it: "Show Channels that are Connected to the First Selected Channel" in the MixConsole, whose visibility
-// the strips follow. Back is its visibility undo, and if that changes nothing, Show All. They only work with the
-// MixConsole open, and a script can't see whether it is: so when nothing changes, it is brought up and they are given
+// the strips follow. It works with the MixConsole open, whichever window is in front; a script can't see whether it is
+// open, so when nothing changes, it is opened and the command given again. Back is Cubase's visibility undo, or Show
+// All. Those two the Project window has as well, and they go to the window that is active in Cubase: so when they change
+// nothing here, the MixConsole is closed and opened, which makes it the active one, and they are given
 // again. What counts as a change is the Mixer page's channels, never the UF8's: those also move when it banks.
 //   bridge -> script  0x2F <strip, 127: the selected track>   spill it; the spilled one again, or 126: back
 //   script -> bridge  0x5E 0 <1 spilled, 0 all back, 2 it didn't work> <the track>
 //   UF1 -> bridge -> here: its Spill key (own_commands.js)
 var TOKEN_SPILL = 0x7C                           // the bridge's call-back, ~150 ms
 var SPILL_WAIT = 8                               // call-backs until nothing seen means nothing happened (~1.2 s)
-var spills = [], spillJob = null
+var spills = [], spillJob = null, spillFront = false
 function spillVar(id, category, name) {
     var v = surface.makeCustomValueVariable(id)
     try { page.makeCommandBinding(v, category, name) } catch (e) { oops('spill.' + id, e) }
     return v
 }
 var spillShowVar = spillVar('spillShow', 'Mixer', 'ShowConnected'), spillBackVar = spillVar('spillBack', 'Mixer', 'channelOrganizerUndo')
+var spillRedoVar = spillVar('spillRedo', 'Mixer', 'channelOrganizerRedo')      // an undo that went to the Project window: taken back there
 var spillAllVar = spillVar('spillAll', 'Mixer', 'ShowAll'), spillMixVar = spillVar('spillMix', 'Devices', 'Mixer')
 
 function spillNow() { return chTitle.slice(MIX0, MIX_END).join('\n') }
@@ -47,7 +50,12 @@ function spill(activeDevice, i) {
         }
     }
     spillJob.was = spillNow()
-    spillJob.steps = spillJob.back ? [spillBackVar, spillAllVar, spillMixVar, spillBackVar, spillAllVar] : [spillShowVar, spillMixVar, spillShowVar]
+    spillJob.steps = !spillJob.back ? [spillShowVar, spillMixVar, spillShowVar] :
+        (spillFront ? [] : [spillBackVar, spillRedoVar]).concat(
+            [spillMixVar, spillMixVar, spillBackVar, spillRedoVar,     // closed and opened: now it is the active one
+             spillMixVar, spillBackVar, spillRedoVar,                  // or it had been closed before
+             spillMixVar, spillAllVar])
+    spillJob.mix = 0
     if (spillJob.pick) spillJob.waits = SPILL_WAIT - 1             // a moment for the selection
     else spillPress(activeDevice)
     bridgeMsg(activeDevice, 0x37, [TOKEN_SPILL])
@@ -56,14 +64,17 @@ function spillPress(activeDevice) {
     var v = spillJob.steps.shift()
     pressCommand(activeDevice, v)
     spillJob.last = v
-    spillJob.waits = v === spillMixVar ? SPILL_WAIT / 2 : 0        // (it opens faster than channels come and go)
+    if (v === spillMixVar) spillJob.mix++
+    if (v === spillAllVar || v === spillBackVar) spillJob.way = (spillJob.mix ? 'with the MixConsole in front, ' : '') + (v === spillAllVar ? 'Show All' : 'its undo')
+    spillJob.waits = v === spillRedoVar ? SPILL_WAIT - 1 : v === spillMixVar ? SPILL_WAIT / 2 : 0        // (it opens faster than channels come and go)
 }
 function spillCallback(activeDevice) {
     var j = spillJob
     if (!j) return
     checkChannels(activeDevice, true)                              // Cubase doesn't say so by itself (183_visibility.js)
-    if (j.last && j.last !== spillMixVar && spillNow() !== j.was) {
-        var at = 0, old = j.was.split('\n'), how = j.last === spillAllVar ? 'Show All' : j.back ? 'its undo' : 'Show Connected'
+    if (j.last && j.last !== spillMixVar && j.last !== spillRedoVar && spillNow() !== j.was) {
+        var at = 0, old = j.was.split('\n'), how = j.back ? j.way : 'Show Connected'
+        if (j.back) spillFront = j.mix > 0                         // the next time straight to what worked
         if (j.back) at = (spills.pop() || {}).at || 0              // the UF8 to where it was; a spill: to the first that is new
         else {
             spills.push({ track: j.track, at: j.at, before: j.was, set: null })
@@ -80,7 +91,7 @@ function spillCallback(activeDevice) {
     if (++j.waits >= SPILL_WAIT) {
         if (!j.steps.length) {                                     // it won't: say so, and keep what is known
             spillJob = null
-            pressCommand(activeDevice, spillMixVar)                // the MixConsole as it was, open or not
+            if (j.mix % 2) pressCommand(activeDevice, spillMixVar)      // the MixConsole as it was, open or not
             spillSay(activeDevice, 2, j.back ? '' : j.track)
             return
         }

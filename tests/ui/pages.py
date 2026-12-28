@@ -1451,7 +1451,11 @@ def test_every_channel_of_the_mixconsole():
         wait("the next ones", lambda: asked(0x31) == [[127]] and PAGE.locator('[data-chan="first"]').is_visible())
         PAGE.click('[data-chan="first"]')
         wait("back", lambda: asked(0x31) == [[127], [126]])
-        for n in range(47, 3, -1):                   # spilled: four left
+        PAGE.set_viewport_size({"width": 2560, "height": 1000})
+        for n in range(47, 11, -1):                  # fewer, and they all fit: no map
+            u.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
+        wait("no map", lambda: PAGE.locator(".strip").count() == 12 and not PAGE.locator("#chanMap").is_visible())
+        for n in range(11, 3, -1):                   # spilled: four left
             u.on_midi(sx(0x38, 0x5F, 8 + n, 0, 0, 0, 0))
         wait("four, and four empty places", lambda: PAGE.locator(".strip").count() == 8 and PAGE.locator(".strip.empty").count() == 4)
     finally:

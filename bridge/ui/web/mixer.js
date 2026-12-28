@@ -841,7 +841,7 @@
   }
   // over the strips when they don't all fit: every channel in its color, those in the window framed, the UF8's underlined
   function paintMap(mx) {
-    var w = mixEl.scrollWidth, over = w > mixEl.clientWidth + 2 || channelsOn, at = uf8From();
+    var w = mixEl.scrollWidth, over = w > mixEl.clientWidth + 2 || channelsOn > 0, at = uf8From();
     if (mapEl.hidden === over) { mapEl.hidden = !over; headHeight(); fitZones(); }
     if (!over) return;
     var s = JSON.stringify([at, mx.map(function (m) { return [m.colour, m.name, m.sel]; })]);
