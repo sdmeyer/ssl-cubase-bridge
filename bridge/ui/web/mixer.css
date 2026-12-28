@@ -41,8 +41,8 @@ body.mixer { overflow: hidden; }
   background: linear-gradient(168deg, #3a3c40, #232427 78%); border: 1px solid #55575c; box-shadow: var(--sh2); }
 /* the selected track and the shown insert: a lighter shade of the accent than --sel, with a soft glow, so they
  read at a glance on the dark strips */
-/* the graphs and the clock (Options): yellow, a lit key's amber or the meters' green */
-body { --draw: var(--graph); } body.draw-amber { --draw: #f3bb80; } body.draw-green { --draw: #3fbf5f; }
+/* the graphs and the clock: a color of yours (Options), or the UF1's yellow */
+body { --draw: var(--graph); }
 :root { --ring: var(--pick); --ringglow: color-mix(in srgb, var(--pick) 50%, transparent); }
 .strip.sel { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 16px var(--ringglow), inset 0 3px 0 var(--ring), var(--sh2); }
 .strip button { min-height: 0; box-shadow: none; }       /* the app's 34 px buttons don't fit a strip */
@@ -389,7 +389,6 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .grrow.blank span { color: #565a61; }
 /* plasma meters: a bar of glowing gas behind dark glass, brightest along its middle, one colour */
 #strips { --gas: #35d768; --gas2: #b9ffcb; --gas0: #0c1a10; }
-#strips.amber { --gas: #ff7d1c; --gas2: #ffd09a; --gas0: #1e1209; }
 .plasma .mtr { gap: 3px; padding: 1px 2px; background: #060607; }
 .plasma .mtr .col { display: block; position: relative; background: linear-gradient(90deg, #060607, var(--gas0) 50%, #060607); }
 .plasma .mtr .col b { position: absolute; inset: 0; transform: scaleY(0); transform-origin: 50% 100%; transition: transform 70ms linear;
@@ -568,8 +567,8 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 /* v0.62: the sections as icons. Lit: open; plain: closed; faint and dashed: not on the strips */
 .foldbar.icons { gap: 3px; } #bar .foldbar.icons { gap: 3px; }
 #bar .foldbar.icons > button, .menu .foldbar.icons > button { position: relative; width: 34px; padding: 0; gap: 0; }
-.foldbar.icons svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.foldbar.icons .f { fill: currentColor; }
+.foldbar.icons svg, .sico svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.foldbar.icons .f, .sico .f { fill: currentColor; }
 .foldbar.icons > button { color: #c3c6cc; } .foldbar.icons > button.on { color: #fff; }
 .foldbar.icons > button.off { color: #7d8189; background: transparent; border: 1px dashed #55585f; } .foldbar.icons > button.off:hover { color: #c3c6cc; }
 /* its key: a letter in the corner, so it takes no width */

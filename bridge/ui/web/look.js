@@ -155,8 +155,11 @@
     return { sel: hexOf(sel), onsel: hexOf(on), selhov: hexOf(hov), selbg: hexOf(bg), pick: hexOf(lighter(4.6, [51, 54, 59])), link: hexOf(lighter(6.5, [57, 60, 66])) };
   }
 
+  // a line or a light of yours on black: nearly black ones made light enough to see
+  function seen(hex) { var c = rgbOf(hex), r = c, k; for (k = 0.05; contrast(r, [11, 12, 13]) < 3 && k < 1; k += 0.05) r = mix(c, [255, 255, 255], k); return hexOf(r); }
+
   window.Look = {
-    swatch: swatch, shadesOf: shadesOf, hexOf: hexOf, rgbOf: rgbOf,
+    seen: seen, mix: mix, swatch: swatch, shadesOf: shadesOf, hexOf: hexOf, rgbOf: rgbOf,
     knob: knob, lift: lift, arc: arc, cross: cross, uc1Lines: uc1Lines, LINE: LINE, pointer: pointer, raise: raise, led: led, lit: lit,
     // the same for a key that is an HTML box (styled by .lit and --g in mirror.css)
     paint: function (b, c) {

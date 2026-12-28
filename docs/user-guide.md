@@ -291,14 +291,14 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     parameter last turned, on the hardware or here, is in peach. Knobs follow a
     hardware control smoothly: the script sends a plug-in's values as they change.
 - **READ** and **WRITE**, over the level at the foot of the strip, switch the track's automation, as Cubase's own R and W.
-- **Cues** (off to start with; Options > Strips): the track's cue sends, for the Control Room's cue mixes, laid out as the sends.
+- **Cues** (off to start with; Options > Show): the track's cue sends, for the Control Room's cue mixes, laid out as the sends.
 - **Sends**, over the pan and fader: one knob for each send the track has in Cubase (empty send slots aren't shown),
   two to a row. Its power button and **PRE** or **POST** (before or after the fader; click to change) are to the right of
   the knob, where it goes and its level below.
   They come up when the UF8 goes into **send mode** (PLUGIN off), open, and go when PLUGIN is back on. In **Options**,
   switch **Auto-show sends** off to have them always, or **Sends** off for never. The icon in the menu bar
   (key **S**), or their heading, folds them.
-- On a plate of its own (**Options > Finish > Fader area**: dark, gray or light): **pan** (its value is on the screen above), then as on the UF8
+- On a plate of its own (**Options > Look > Fader area**: dark, gray or light): **pan** (its value is on the screen above), then as on the UF8
   **SOLO / CUT / SEL** down the left of the **fader** (lit as the UF8 lights them; click to solo,
   cut or select the track) with the dB
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
@@ -317,29 +317,44 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     Selected in full** switches that off, so all of them are narrow.
 
   **Options** in the bar opens a panel at the right, which stays open while the strips change beside it (×, Esc or
-  **Options** again closes it; in a window too narrow for both it lies over the last strips). All of it is remembered:
-  - **Strips**: each part on or off. On to start with: **Screens**, **Routing**, **Inserts**, **Filters**, **Dynamics**,
-    **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL). Off to start with:
-    **Pre**, **Cubase CS**, **Cues** and **Names** (the track's color and name). A section that is off keeps its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show
-    sends**: see above.
-  - **Finish**: **Smooth**, **Paint** (a fine grain, softer shadows), **Panels** (each function on a painted panel of its own)
-    or **Color** (the panels in muted colors, ribbed knobs); and the **Fader area**, dark, gray or light.
+  **Options** again closes it; in a window too narrow for both it lies over the last strips). It has four tabs and
+  opens at the one you had last; all of it is remembered. **Reset to defaults** at the foot of the first three puts back
+  that tab only; click it twice.
+
+  **Show**
+  - **On the strips**: each part on or off, with the icons of the menu bar. On to start with: **Screens**, **Routing**,
+    **Inserts**, **Filters**, **Dynamics**, **EQ**, **EQ graph**, **Sends** (above), **Pan** and **Faders** (with SOLO, CUT and SEL).
+    Off to start with: **Pre**, **Cubase** (Cubase CS), **Cues** and **Names** (the track's color and name). A section that is off keeps
+    its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show sends**: see above.
   - **Gain reduction**, in any mix of four places: the dots on the strip's **Screen**, the **VU** and the **LEDs** in
     DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
     dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
     from left to right).
-  - **Meters and graphs**: meters as an **LED** ladder or **Plasma** (one glowing bar), green or amber. **Filter graphs**:
-    **one** over both filters, **two** (a small one by each knob), or none. **Graphs and clock**: the color
-    of the EQ and filter graphs and the transport's clock, yellow, amber as a lit button or green as the meters (in the app
-    only; the UF1's screen stays as it is). It is drawn from the frequency the plug-in shows, with an SSL
+
+  **Look**
+  - **Texture**: **Smooth**, or **Textured** with a fine grain, softer shadows and ribbed knobs.
+  - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
+    colors or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none.
+  - **Fader area**: dark, gray or light.
+  - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any **color**. The LED ladder's top stays yellow and red
+    (orange and red over a yellow or an amber).
+  - **Graphs**: **Filter graphs**, **one** over both filters, **two** (a small one by each knob), or none. **Graphs and clock**:
+    any color for the EQ and filter graphs and the transport's clock (in the app only; the UF1's screen stays as it is).
+    The filters are drawn from the frequency the plug-in shows, with an SSL
     filter's slopes (18 dB an octave for the high pass, 12 for the low pass): another maker's may be steeper or gentler.
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
-    same colors as **Slot: …** in Key Mapping). Click a swatch to choose; **Default** beside it goes back.
-  - **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the fader; the **names** at the top (over
-    the fader, or at the top of the strip when the screens are at the bottom) or at the bottom, under the fader.
-  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window) and the
-    **shortcut keys**, a small letter on each icon. Each icon's name, key and what a click does show under the pointer.
-  - **Change shortcut keys** (folded; click the heading): click a key, then press the new one.
+    same colors as **Slot: …** in Key Mapping), and the app's **accent color**. Click a swatch to choose; **Default** beside it, or the
+    **×** on its corner, goes back.
+
+  **Layout**: **strip width** and **selected in full** (above); the **screens** at the top of the strips, or at the bottom, over the
+  fader; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the
+  bottom, under the fader.
+
+  **App**
+  - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; the first to go in a narrow window), the
+    **shortcut keys**, a small letter on each icon, and its **position**. Each icon's name, key and what a click does show under the pointer.
+  - **Shortcut keys**: click a key, then press the new one.
+  - The **version** and **About**.
 
   Drag the grip on the fader area's top edge to make every strip's fader area taller or shorter
   (the knobs above get what's left; double-click it for the default); the app remembers it.

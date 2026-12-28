@@ -137,9 +137,18 @@
   // and choices: the meters' type and colour; fgraph, the filters' graph: 'wide' over both knobs, 'small' beside each, or 'off'; screens at the 'top' of the strip or 'low', over the pan and fader;
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', sharing the window;
-  // drawCol: the EQ and filter graphs and the transport's clock, here only: 'yellow' as on the UF1's screen, 'amber' as a lit key, 'green' as the meters
-  var CHOICE = { meter: 'seg', meterCol: 'green', screens: 'top', names: 'below', fgraph: 'wide', drawCol: 'yellow', width: 'normal', selFull: 'on', plate: 'gray', finish: 'smooth' };
+  // texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors or 'color'; lines: their edges (finish.css);
+  // and two colors, '#rrggbb' or unset for the built-in one: meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
+  var CHOICE = { meter: 'seg', screens: 'top', names: 'below', fgraph: 'wide', width: 'normal', selFull: 'on', plate: 'gray', texture: 'smooth', panels: 'off', lines: 'on' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
+  if (view.finish) {                                                                                         // v0.66: one choice of four
+    if (view.finish !== 'smooth') view.texture = 'textured';
+    if (view.finish === 'panels' || view.finish === 'color') view.panels = view.finish === 'panels' ? 'muted' : 'color';
+    delete view.finish;
+  }
+  [['meterCol', { amber: '#f09a34' }], ['drawCol', { amber: '#f3bb80', green: '#3fbf5f' }]].forEach(function (c) {      // before v0.67, by name
+    if (view[c[0]] && view[c[0]][0] !== '#') { view[c[0]] = c[1][view[c[0]]]; if (!view[c[0]]) delete view[c[0]]; }
+  });
   function option(o) { return view[o] || CHOICE[o]; }
   function low() { return option('screens') === 'low' && shows('scr'); }
   function plateInFoot() { return shows('name') && !(option('names') === 'above' && low()); }
@@ -149,14 +158,31 @@
   // 'vu' and 'leds' (in DYNAMICS), 'fader' (the bar beside the level meter)
   function grOn(w) { return !(view.grOff && view.grOff[w]); }
   function setGr(w, on) { view.grOff = view.grOff || {}; view.grOff[w] = !on; save('mixer.view', view); applyOptions(); paintFoldBar(); redraw(); }
+  // the colors you choose: the swatch, and what is drawn in it. An unset one is as the style sheet has it
+  var COLORS = { meterCol: ['#3fbf5f', 'Meter color'], drawCol: [Look.GRAPH, 'Graphs and clock color'] }, colorSw = {}, meterOn = null;
+  function putColor(o, h) {
+    if (o === 'drawCol') { if (h) document.body.style.setProperty('--draw', Look.seen(h)); else document.body.style.removeProperty('--draw'); }
+    else {
+      meterOn = h ? Look.seen(h) : null;
+      var c = meterOn && Look.rgbOf(meterOn), gas = { '--gas': c, '--gas2': c && Look.mix(c, [255, 255, 255], 0.62), '--gas0': c && Look.mix(c, [6, 6, 7], 0.88) };
+      Object.keys(gas).forEach(function (k) { if (c) stripsEl.style.setProperty(k, Look.hexOf(gas[k])); else stripsEl.style.removeProperty(k); });
+    }
+    if (colorSw[o]) { colorSw[o].set(h || COLORS[o][0]); colorSw[o].back.disabled = !h; }
+  }
+  Object.keys(COLORS).forEach(function (o) {
+    var row = document.querySelector('[data-color="' + o + '"]'), back = row.querySelector('button');
+    colorSw[o] = Look.swatch(COLORS[o][0], COLORS[o][1], function (c, h) { view[o] = h; keepView(); }, function (h) { putColor(o, h); });
+    colorSw[o].back = back; back.setAttribute('aria-label', COLORS[o][1] + ': default'); back.onclick = function () { delete view[o]; keepView(); };
+    back.parentNode.appendChild(colorSw[o]);
+  });
   function applyOptions() {
     stripsEl.classList.toggle('nogrbar', !grOn('fader'));
     stripsEl.classList.toggle('plasma', option('meter') === 'plasma');
-    stripsEl.classList.toggle('amber', option('meterCol') === 'amber');
     ['dark', 'gray', 'light'].forEach(function (c) { stripsEl.classList.toggle('plate-' + c, option('plate') === c); });      // the fader area's ground
-    var finish = option('finish');                               // finish.css: painted, then a panel for each function, then in color
-    stripsEl.classList.toggle('paint', finish !== 'smooth'); stripsEl.classList.toggle('panels', finish === 'panels' || finish === 'color'); stripsEl.classList.toggle('tinted', finish === 'color');
-    ['amber', 'green'].forEach(function (c) { document.body.classList.toggle('draw-' + c, option('drawCol') === c); });      // the graphs and the clock
+    var tiles = panel.querySelector('.ptiles'), pan = option('panels');                                      // finish.css
+    [stripsEl, tiles].forEach(function (e) { e.classList.toggle('textured', option('texture') === 'textured'); e.classList.toggle('lined', option('lines') === 'on'); });
+    stripsEl.classList.toggle('panels', pan !== 'off'); ['gray', 'muted', 'color'].forEach(function (c) { stripsEl.classList.toggle('pan-' + c, pan === c); });
+    putColor('meterCol', view.meterCol); putColor('drawCol', view.drawCol);
     stripsEl.classList.toggle('low', low());
     stripsEl.classList.toggle('named', plateInFoot());           // the fader area is taller by the plate
     stripsEl.classList.toggle('nameup', option('names') === 'above' && !low());
@@ -269,6 +295,51 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
   }
+  // Options > Show: the icons as in the bar, and one each for the parts that have none there
+  (function () {
+    var OWN = { scr: '<rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5"/><path d="M7 17h6"/>', eqg: '<path d="M3 3v14h14" opacity=".55"/><path d="M5 11c2.5 0 2.5-5 5-5s2.5 7 6.5 7"/>',
+      pan: '<circle cx="10" cy="11" r="6"/><path d="M10 11V5"/>', name: '<rect x="2.5" y="6" width="15" height="8" rx="1.5"/><path d="M6 10h8"/>' };
+    panel.querySelectorAll('.sico button').forEach(function (b) {
+      var w = b.getAttribute('data-show'), i = foldBar.querySelector('[data-foldall="' + w + '"] svg');
+      b.insertAdjacentHTML('afterbegin', i ? i.outerHTML : '<svg viewBox="0 0 20 20" aria-hidden="true">' + OWN[w] + '</svg>');
+    });
+  })();
+  // its tabs: one at a time, remembered
+  var tabs = Array.prototype.slice.call(panel.querySelectorAll('[data-totab]'));
+  function openTab(t) {
+    if (!tabs.some(function (b) { return b.getAttribute('data-totab') === t; })) t = 'show';
+    tabs.forEach(function (b) { var on = b.getAttribute('data-totab') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; document.getElementById('tab-' + b.getAttribute('data-totab')).hidden = !on; });
+    if (capturing) { capturing = null; paintFoldBar(); }
+    var body = panel.querySelector('.obody'); body.scrollTop = 0; body.dispatchEvent(new Event('scroll'));
+    save('mixer.optTab', t);
+  }
+  tabs.forEach(function (b, n) {
+    b.onclick = function () { openTab(b.getAttribute('data-totab')); };
+    b.onkeydown = function (e) {
+      var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); var to = tabs[(n + d + tabs.length) % tabs.length]; openTab(to.getAttribute('data-totab')); to.focus();
+    };
+  });
+  // a tab's settings as they came: asked twice, since there is no way back
+  var RESETS = {
+    show: function () { if (shows('cs')) setShow('cs', false); var was = view.show; view.show = {}; ['legend', 'kbd'].forEach(function (w) { if (was[w] !== undefined) view.show[w] = was[w]; }); delete view.grOff; },
+    look: function () {
+      ['texture', 'panels', 'lines', 'plate', 'meter', 'meterCol', 'fgraph', 'drawCol'].forEach(function (o) { delete view[o]; });
+      if (Object.keys(kindSw).some(function (k) { return !kindSw[k].back.disabled; })) { var none = {}; Object.keys(KIND_BUILT).forEach(function (k) { none[k] = null; }); setKinds(none); }
+      var acc = document.querySelector('#accentRow button'); if (acc) acc.click();
+    },
+    layout: function () { ['width', 'selFull', 'screens', 'names'].forEach(function (o) { delete view[o]; }); }
+  };
+  panel.querySelectorAll('.oreset').forEach(function (b) {
+    var sure = null, say = b.textContent, t = b.closest('.otab').getAttribute('data-tab');
+    function rest() { clearTimeout(sure); sure = null; b.textContent = say; }
+    b.onblur = rest;
+    b.onclick = function () {
+      if (!sure) { b.textContent = 'Click again to reset ' + { show: 'Show', look: 'Look', layout: 'Layout' }[t]; sure = setTimeout(rest, 4000); return; }
+      rest(); RESETS[t](); keepView();
+    };
+  });
   var KEYED = ['rt', 'ins', 'pre', 'flt', 'dyn', 'eq', 'cs', 'snd', 'cue', 'fader', 'wide'];
   var capturing = null;                           // which fold is waiting for a new key
   [foldBar, panel].forEach(function (el) {
@@ -290,7 +361,7 @@
       }
     });
   });
-  paintFoldBar();
+  paintFoldBar(); openTab(load('mixer.optTab', 'show'));
   window.addEventListener('options', function (e) { if (!e.detail && capturing) { capturing = null; paintFoldBar(); } });
   document.addEventListener('keydown', function (e) {
     if (capturing) {
@@ -663,15 +734,15 @@
   (function () {
     var box = document.getElementById('kinds');
     if (!box || location.port === '8760') { if (box) box.hidden = true; return; }      // (needs the app)
-    var W = { strip: 'Channel strip', eq: 'EQ', comp: 'Compressor', fx: 'Effects', other: 'Other' };
+    var W = { strip: ['Channel strip', 'Strip'], eq: ['EQ', 'EQ'], comp: ['Compressor', 'Comp'], fx: ['Effects', 'Effects'], other: ['Other', 'Other'] };
     Object.keys(W).forEach(function (k) {
-      var row = document.createElement('div'), end = document.createElement('span'), back = document.createElement('button');
+      var cell = document.createElement('div'), name = document.createElement('span'), back = document.createElement('button');
       function put(c) { var o = {}; o[k] = c; setKinds(o); }
-      row.className = 'line colrow'; row.setAttribute('data-kind', k); row.innerHTML = '<span>' + W[k] + '</span>';
-      back.type = 'button'; back.textContent = 'Default'; back.disabled = true; back.setAttribute('aria-label', W[k] + ': default color'); back.onclick = function () { put(null); };
-      kindSw[k] = Look.swatch(KIND_BUILT[k], W[k] + ': color', put); kindSw[k].back = back;
-      end.appendChild(back); end.appendChild(kindSw[k]); row.appendChild(end);
-      box.querySelector('.krows').appendChild(row);
+      cell.setAttribute('data-kind', k); name.textContent = W[k][1];
+      back.type = 'button'; back.textContent = '\u00d7'; back.disabled = true; back.title = 'Back to the default color'; back.setAttribute('aria-label', W[k][0] + ': default color'); back.onclick = function () { put(null); };
+      kindSw[k] = Look.swatch(KIND_BUILT[k], W[k][0] + ': color', put); kindSw[k].back = back;
+      cell.appendChild(kindSw[k]); cell.appendChild(back); cell.appendChild(name);
+      box.querySelector('.krows').appendChild(cell);
     });
   })();
   function listHtml(m, rows) {                    // the full list: every slot up to the fullest strip's last
@@ -775,8 +846,10 @@
   // segmented: 24 blocks, warmer towards the top; plasma: one glowing bar, a single colour (mixer.css)
   function lvBars() { return option('meter') === 'plasma' ? '<b></b>' : new Array(25).join('<i></i>'); }
   function lvColour(i, n) {
-    var amber = view.meterCol === 'amber';
-    return i > n * 0.86 ? '#e0524f' : i > n * 0.68 ? (amber ? '#f2702c' : '#e0b030') : amber ? '#f09a34' : '#3fbf5f';
+    if (i > n * 0.86) return '#e0524f';
+    if (i <= n * 0.68) return meterOn || '#3fbf5f';
+    var c = meterOn ? Look.rgbOf(meterOn) : [0, 1, 0];           // the step before red: yellow, or orange over a yellow or an amber of yours
+    return c[0] > 150 && c[1] > c[0] * 0.45 && c[2] < c[1] * 0.75 ? '#f2702c' : '#e0b030';
   }
   function meters(el, m) {
     var lv = Math.max(0, Math.min(1, (m.level + 60) / 60));

@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.67.0: **The Mixer's Options are in four tabs**: **Show** (the strips' parts, now with the menu bar's icons, and gain reduction),
+  **Look**, **Layout** and **App** (menu bar, shortcut keys, version). It opens at the tab you had last, and each of the first three has a
+  **Reset to defaults**. **The finish is three settings now**: **Texture** (smooth or textured), **Panels** (none, gray, muted colors
+  or color) and **Panel lines** (on or off), in any mix; what you had chosen carries over. **Any color for the meters, and for the
+  graphs and clock**, from the color picker, in place of the two or three there were. The plug-in colors are in one row.
 - v0.66.0: **Finishes for the Mixer** (Options > **Finish**). **Smooth** is as it was. **Paint** gives the strips a fine grain and the
   knobs and fader caps longer, softer shadows. **Panels** puts each function on a painted panel of its own with a thin light edge:
   filters, compressor, gate, each EQ band, sends. **Color** is the same in muted colors, with ribbed knobs. None of them moves or

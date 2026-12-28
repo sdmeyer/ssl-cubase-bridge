@@ -80,12 +80,13 @@ def mixer(**show):
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
 
 
-def open_options():
+def open_options(every=True):
     """Options, at the right end of every page's bar: the panel at the right"""
     if not PAGE.locator("#optPanel").is_visible():                 # (it stays open from one tab of a page to the next)
         PAGE.click("#optBtn")
     assert PAGE.locator("#optPanel").is_visible()
-    PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = true; })")
+    if every:                                                      # the Mixer's are in tabs: here all of them under each other
+        PAGE.evaluate("() => { if (!document.getElementById('allTabs')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'allTabs', textContent: '.otab[hidden] { display: block !important; }' })); }")
     return "#optPanel"
 
 
@@ -591,11 +592,13 @@ def test_every_part_can_be_switched_off():
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
     assert PAGE.evaluate(look, parts) == [k for k in parts if k not in off], PAGE.evaluate(look, parts)
     height = PAGE.evaluate("() => document.querySelector('.track').offsetHeight")
+    open_options(False)
+    for t in ("show", "look", "layout", "app"):                    # beside the strips, each tab in sight without scrolling
+        PAGE.click('[data-totab="%s"]' % t)
+        r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
+          return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight <= b.clientHeight, b.classList.contains('more')]; }""")
+        assert r == [True, 320, 0, True, True, False], (t, r)
     open_options()
-    PAGE.evaluate("() => document.querySelectorAll('.ofold').forEach(d => { d.open = false; })")      # as it opens
-    r = PAGE.evaluate("""() => { const r = document.querySelector('#optPanel').getBoundingClientRect(), m = document.querySelector('#mixer').getBoundingClientRect(), b = document.querySelector('.obody');
-      return [r.right === innerWidth, r.width, Math.round(m.right - r.left), m.top === r.top && m.bottom === r.bottom, b.scrollHeight - b.clientHeight < 130 && b.classList.contains('more') === b.scrollHeight - b.clientHeight > 4]; }""")
-    assert r == [True, 320, 0, True, True], (r, PAGE.evaluate("() => { const b = document.querySelector('.obody'); return [b.scrollHeight, b.clientHeight]; }"))                       # beside the strips, nearly all of it in sight, a fade where there's more
     for k in off:
         PAGE.click('[data-show="%s"]' % k)
     wait("everything", lambda: PAGE.evaluate(look, parts) == list(parts) and PAGE.evaluate(full))
@@ -1050,7 +1053,7 @@ def test_options_show_on_and_off_without_the_accent():
     look = """q => [...document.querySelectorAll('#optPanel ' + q)].map(b => { const s = getComputedStyle(b); return [s.color, s.backgroundColor, s.borderTopColor]; })"""
     grey = lambda c: max(c) - min(c) <= 12
     rgb = lambda t: [int(x) for x in t[t.index("(") + 1:-1].split(",")[:3]]
-    for q in (".many button", ".pick2 button"):
+    for q in (".many:not(.ptiles) button", ".pick2 button"):      # (the panels are pictures, the chosen one outlined)
         on, off = PAGE.evaluate(look, q + ".on"), PAGE.evaluate(look, q + '[aria-pressed="false"]')
         assert len(on) > 2 and len(off) > 2 and len({str(x) for x in on}) == 1 and len({str(x) for x in off}) == 1, (q, on, off)
         assert all(grey(rgb(c)) for c in on[0] + off[0]), (q, on[0], off[0])
@@ -1224,13 +1227,20 @@ def test_graphs_and_clock_share_a_colour():
         wait("drawn", lambda: all(PAGE.evaluate(look)))
         assert set(PAGE.evaluate(look)) == {"rgb(200, 240, 60)"}
         open_options()
-        for val, want in (("amber", "rgb(243, 187, 128)"), ("green", "rgb(63, 191, 95)")):
-            PAGE.click('[data-opt="drawCol"][data-val="%s"]' % val)
+        assert not PAGE.locator('[data-color="drawCol"] button').is_visible()      # Default: once there is something to go back from
+        for val, want in (("#4aa3ff", "rgb(74, 163, 255)"), ("#3fbf5f", "rgb(63, 191, 95)")):
+            PAGE.evaluate(PICK, ['[data-color="drawCol"] input', val, False])
             wait(val, lambda: set(PAGE.evaluate(look)) == {want})
         go("index.html")
         assert PAGE.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--graph').trim()") == "#c8f03c"
         go("mixer.html")
         wait("kept", lambda: set(PAGE.evaluate(look)) == {"rgb(63, 191, 95)"})
+        PAGE.evaluate("() => { const v = JSON.parse(localStorage.getItem('mixer.view')); v.drawCol = 'amber'; localStorage.setItem('mixer.view', JSON.stringify(v)); }")
+        go("mixer.html")                                           # chosen by its name, before v0.67
+        wait("amber", lambda: set(PAGE.evaluate(look)) == {"rgb(243, 187, 128)"})
+        open_options()
+        PAGE.click('[data-color="drawCol"] button')
+        wait("back", lambda: set(PAGE.evaluate(look)) == {"rgb(200, 240, 60)"})
     finally:
         world()
 
@@ -1421,36 +1431,74 @@ def test_the_fader_area_is_a_plate_of_its_own():
         seen[p] = PAGE.evaluate(look)
         assert seen[p][1] >= 4.5, (p, seen[p])
     assert seen["dark"][0] < seen["gray"][0] < seen["light"][0], seen
-    lines = PAGE.evaluate("() => [...document.querySelectorAll('.obody > b, .obody > div > b:first-child')].map(b => parseFloat(getComputedStyle(b).borderTopWidth))")
-    assert lines[0] == 0 and len(lines) >= 5 and all(lines[1:]), lines
+    lines = PAGE.evaluate("() => [...document.querySelectorAll('.otab')].map(t => [...t.querySelectorAll('b')].map(b => parseFloat(getComputedStyle(b).borderTopWidth)))")
+    assert [len(x) for x in lines] == [2, 4, 1, 2] and all(x[0] == 0 and all(x[1:]) for x in lines), lines
     PAGE.click('[data-opt="plate"][data-val="gray"]')
 
 
-def test_the_finish_changes_no_size():
-    """Options > Finish: smooth to start with; paint, panels and color look different, but every part of a strip stays where it was"""
+def test_texture_and_panels_change_no_size():
+    """Options > Look: texture, panels and their lines each on its own; every part of a strip stays where it was. v0.66's one choice carries over"""
     PAGE.set_viewport_size({"width": 1900, "height": 1300})
     boxes = """() => [...document.querySelectorAll('.strip:nth-child(-n+3) :is(.bhead, .row, .cell, .knob, .vw, .foot, .fcap)')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' ')"""
-    look = """() => { const r = document.querySelector('.strip .row'), a = r && getComputedStyle(r, '::after');
-      return [getComputedStyle(document.querySelector('.strip')).backgroundImage.includes('grain.png'), !!a && a.content !== 'none', a ? a.backgroundColor + a.backgroundImage : '']; }"""
+    look = """() => { const r = document.querySelector('.strip .fn-comp'), f = r && getComputedStyle(r, '::after'), e = r && getComputedStyle(r, '::before');
+      return [getComputedStyle(document.querySelector('.strip')).backgroundImage.includes('grain.png'), !!f && f.content !== 'none' && f.backgroundColor, !!e && e.content !== 'none' && e.backgroundColor !== 'rgba(0, 0, 0, 0)']; }"""
+    pick = lambda o, v: PAGE.click('[data-opt="%s"][data-val="%s"]' % (o, v))
+    on = lambda: [PAGE.locator('[data-opt="%s"].on' % o).get_attribute("data-val") for o in ("texture", "panels", "lines")]
     try:
         for width in ("normal", "narrow"):
             mixer(); open_options()
-            PAGE.click('[data-opt="width"][data-val="%s"]' % width)
-            assert width == "narrow" or PAGE.locator('[data-opt="finish"].on').get_attribute("data-val") == "smooth"
-            PAGE.click('[data-opt="finish"][data-val="smooth"]')
-            was, seen = PAGE.evaluate(boxes), []
-            assert len(was) > 200
-            for f in ("smooth", "paint", "panels", "color"):
-                PAGE.click('[data-opt="finish"][data-val="%s"]' % f)
-                assert PAGE.evaluate(boxes) == was, (width, f)
-                seen.append(PAGE.evaluate(look))
-            assert [x[0] for x in seen] == [False, True, True, True], seen
+            pick("width", width)
             if width == "normal":
-                assert [x[1] for x in seen] == [False, False, True, True], seen
-            r = PAGE.evaluate("() => fetch('grain.png').then(r => [r.status, r.headers.get('content-type')])")
-            assert r == [200, "image/png"], r
+                assert on() == ["smooth", "off", "on"], on()
+            PAGE.wait_for_timeout(500)                             # (the new width settles)
+            was, faces = PAGE.evaluate(boxes), set()
+            assert len(was) > 200
+            for t in ("smooth", "textured"):
+                for p in ("off", "gray", "muted", "color"):
+                    for n in ("off", "on"):
+                        pick("texture", t); pick("panels", p); pick("lines", n)
+                        assert PAGE.evaluate(boxes) == was, (width, t, p, n)
+                        if width == "normal":
+                            r = PAGE.evaluate(look)
+                            assert r[0] == (t == "textured") and bool(r[1]) == (p != "off") and r[2] == (p != "off" and n == "on"), (t, p, n, r)
+                            faces.add(r[1])
+            assert width == "narrow" or len(faces) == 4, faces     # none and three
+            pick("texture", "smooth"); pick("panels", "off")
+        assert PAGE.evaluate("() => fetch('grain.png').then(r => [r.status, r.headers.get('content-type')])") == [200, "image/png"]
+        for old, new in (("paint", ["textured", "off", "on"]), ("panels", ["textured", "muted", "on"]), ("color", ["textured", "color", "on"]), ("smooth", ["smooth", "off", "on"])):
+            PAGE.evaluate("f => { const v = JSON.parse(localStorage.getItem('mixer.view')); ['texture', 'panels', 'lines'].forEach(k => delete v[k]); v.finish = f; localStorage.setItem('mixer.view', JSON.stringify(v)); }", old)
+            go("mixer.html"); open_options()
+            assert on() == new, (old, on())
     finally:
-        PAGE.click('[data-opt="finish"][data-val="smooth"]'); PAGE.click('[data-opt="width"][data-val="normal"]')
+        pick("texture", "smooth"); pick("panels", "off"); pick("lines", "on"); pick("width", "normal")
+
+
+def test_the_tabs_of_options():
+    """one at a time, remembered, by the arrows too; Reset, asked twice, puts back only its own tab"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1000})
+    mixer(); open_options(False)
+    shown = lambda: PAGE.evaluate("() => [...document.querySelectorAll('.otab')].filter(t => t.offsetHeight).map(t => t.dataset.tab)")
+    PAGE.click('[data-totab="show"]')
+    assert shown() == ["show"] and PAGE.locator(".sico button").count() == PAGE.locator(".sico button svg").count() == 14
+    PAGE.keyboard.press("ArrowRight")
+    assert shown() == ["look"] and PAGE.evaluate("() => document.activeElement.dataset.totab") == "look"
+    go("mixer.html"); open_options(False)
+    assert shown() == ["look"]
+    PAGE.click('[data-opt="panels"][data-val="muted"]')
+    PAGE.evaluate(PICK, ['[data-color="meterCol"] input', "#4aa3ff", False])
+    PAGE.click('[data-totab="layout"]'); PAGE.click('[data-opt="names"][data-val="above"]')
+    PAGE.click('[data-totab="look"]')
+    reset = PAGE.locator("#tab-look .oreset")
+    reset.click()
+    assert "again" in reset.inner_text() and PAGE.locator('[data-opt="panels"][data-val="muted"].on').count() == 1
+    reset.click()
+    assert reset.inner_text() == "Reset to defaults" and PAGE.locator('[data-opt="panels"][data-val="off"].on').count() == 1
+    assert PAGE.input_value('[data-color="meterCol"] input') == "#3fbf5f"
+    PAGE.click('[data-totab="layout"]')
+    assert PAGE.locator('[data-opt="names"][data-val="above"].on').count() == 1
+    PAGE.locator("#tab-layout .oreset").dblclick()
+    assert PAGE.locator('[data-opt="names"][data-val="below"].on').count() == 1
+    PAGE.click('[data-totab="show"]')
 
 
 def test_section_icons():
@@ -1665,7 +1713,7 @@ def test_mixer_options():
     """Options: the meters' type and colour, the name plate and the keys, all remembered"""
     def state():
         return PAGE.evaluate("""() => { const s = document.querySelector('.strip'), c = document.getElementById('strips').classList, t = s.querySelector('.tname'), z = s.querySelector('.track').getBoundingClientRect();
-          return { plasma: c.contains('plasma'), amber: c.contains('amber'), bars: s.querySelectorAll('.mtr .col > i').length, gas: s.querySelectorAll('.mtr .col > b').length,
+          return { plasma: c.contains('plasma'), amber: getComputedStyle(document.getElementById('strips')).getPropertyValue('--gas').trim() === '#f09a34', bars: s.querySelectorAll('.mtr .col > i').length, gas: s.querySelectorAll('.mtr .col > b').length,
                    name: t && t.getBoundingClientRect().height > 0 ? t.textContent : null, fader: Math.round(z.height), below: t ? t.getBoundingClientRect().top - z.bottom : 0 }; }""")
     def pick(o, v):
         PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
@@ -1675,7 +1723,7 @@ def test_mixer_options():
     a = state()
     assert not a["plasma"] and not a["amber"] and a["bars"] == 48 and a["name"] == PAGE.inner_text(".strip .lcd .name") and a["below"] > 0, a
     open_options()
-    pick("meter", "plasma"); pick("meterCol", "amber"); PAGE.click('[data-show="name"]')
+    pick("meter", "plasma"); PAGE.evaluate(PICK, ['[data-color="meterCol"] input', "#f09a34", False]); PAGE.click('[data-show="name"]')
     PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("g")
     assert PAGE.inner_text('[data-setkey="wide"]') == "G"
     PAGE.keyboard.press("Escape")
@@ -1688,7 +1736,7 @@ def test_mixer_options():
         PAGE.keyboard.press("g")
         assert PAGE.locator("#strips." + cls).count() == 1, cls
     open_options()
-    pick("meter", "seg"); pick("meterCol", "green"); PAGE.click('[data-show="name"]'); pick("names", "above")
+    pick("meter", "seg"); PAGE.click('[data-color="meterCol"] button'); PAGE.click('[data-show="name"]'); pick("names", "above")
     up = state()
     assert up["below"] < 0 and up["name"] and up["fader"] == a["fader"], up
     pick("names", "below")
