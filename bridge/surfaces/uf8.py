@@ -99,6 +99,8 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.gcolour = {}                    # id -> (r, g, b) 0-127; white if absent
         self.topsoft = [0] * 8               # keys above the scribble strips: 0 off / 1 dim / 2 lit
         self.topsoft_rgb = [(127, 127, 127)] * 8
+        self.automation_mode = None
+        self.automation_trim = False
         self.gfollow = set()                 # keys Cubase lights through their binding
         self.ring = [0.5] * 8
         self.ring_mode = [1] * 8             # V-Pot ring style per strip: 1 dot, 2 fill from the left
@@ -328,8 +330,37 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 self.held_shortcut.add(bid)
                 keys.send(sc, "UF8 key")
                 return
+            if pressed and bid in (0x5B, 0x5C, 0x5D):
+                name = ("Trim", "Latch", "Touch")[bid - 0x5B]
+                binding = SC.script_keys("uf8").get(name, {})
+                self.automation_press(binding.get("shift" if SC.SHIFT[0] else "plain"))
             if bid < 128:
                 self.midi([0x90 | CH_BUTTON, bid, 127 if pressed else 0])
+
+    def automation_press(self, command):
+        if not command or tuple(command[:2]) != ("cmd", "Automation"):
+            return
+        mode = command[2]
+        if not mode.startswith("Automation Mode - "):
+            return
+        if mode == "Automation Mode - Trim":
+            self.automation_trim = not self.automation_trim
+        else:
+            self.automation_mode = mode
+        for bid, lit in self.automation_lamps().items():
+            self.gfollow.discard(bid)
+            self.gleds[bid] = 2 if lit else 1
+            self.paint_gled(bid)
+
+    def automation_lamps(self):
+        # A command has no persistent MIDI value. Keep the UF8 selection on resync.
+        bindings = SC.script_keys("uf8")
+        lamps = {}
+        for bid, name in enumerate(("Trim", "Latch", "Touch"), 0x5B):
+            cmd = bindings.get(name, {}).get("plain")
+            if cmd and cmd[:2] == ["cmd", "Automation"] and cmd[2].startswith("Automation Mode - "):
+                lamps[bid] = self.automation_trim if cmd[2] == "Automation Mode - Trim" else self.automation_mode == cmd[2]
+        return lamps
 
     def solo_mute(self, s, kind):
         """SHIFT + SOLO or CUT on strip s (also Shift-click in the app's Mixer)"""
@@ -517,6 +548,10 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 if s == FLIP_KEY and data[0] and self.synth_layer():
                     data = [0]                       # LAYER 2: no FLIP
                 st = data[0]
+                if s in (0x5B, 0x5C, 0x5D) and st:
+                    lit = self.automation_lamps().get(s)
+                    if lit is not None:
+                        st = 2 if lit else 1
                 if st == 3:                          # 3 = dim until Cubase lights it
                     self.gfollow.add(s)
                     st = 2 if self.gleds[s] == 2 else 1
