@@ -20,6 +20,7 @@ MIDI_PB_MAX = 16383
 TOUCH_NOTE0 = 104
 TOUCH_RELEASE_QUIET = 0.15
 FINE_KEY = 0x6F                      # SHIFT while held, without a UF1 (services/shift.py)
+FOOT = (0x00, 0x01)                         # the foot switches' ids
 FLIP_KEY = 0x54                            # FLIP: off on LAYER 2 and 3
 
 

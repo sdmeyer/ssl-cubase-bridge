@@ -28,12 +28,34 @@
     return e;
   }
   function api(path, body) {
-    var o = body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) };
+    var o = { headers: { 'X-Page': sec === 'softkeys' ? 'keys' : sec } };          // whose Undo it is
+    if (body !== undefined) { o.method = 'POST'; o.body = JSON.stringify(body); }
     return fetch(path, o).then(function (r) {
-      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); if (body !== undefined) undoState(); return j; });
     });
   }
-  function state(msg, err) { var s = $('saveState'); s.textContent = msg; s.title = msg; s.className = err ? 'err' : ''; }
+  // ---- Undo and Redo: each page's own changes, one save a step (services/undo.py)
+  var ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5H10a3.5 3.5 0 0 1 0 7H6.5M6 3.2 2.8 6.5 6 9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('undoBtn').innerHTML = $('redoBtn').innerHTML = ARROW;
+  function undoState(d) {
+    var show = function (x) { $('undoBtn').disabled = !x.undo; $('redoBtn').disabled = !x.redo; };
+    if (d) show(d); else api('/api/undo').then(show).catch(function () { });
+  }
+  var saving = false;                                // a change on its way: Undo waits for it
+  function undo(redo, tries) {
+    if (saving && !(tries > 20)) { setTimeout(function () { undo(redo, (tries || 0) + 1); }, 100); return; }
+    api(redo ? '/api/redo' : '/api/undo', {}).then(function (r) {
+      undoState(r);
+      return Promise.resolve(refresh(r.cids || [])).then(function () { state(r.message || (redo ? 'Put back' : 'Undone')); });
+    }).catch(function (e) { state(e.message, true); undoState(); });
+  }
+  $('undoBtn').onclick = function () { undo(false); };
+  $('redoBtn').onclick = function () { undo(true); };
+  document.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    e.preventDefault(); undo(e.shiftKey);
+  });
+  function state(msg, err) { saving = /^Saving/.test(msg); var s = $('saveState'); s.textContent = msg; s.title = msg; s.className = err ? 'err' : ''; }
   function later(fn) { state('Saving\u2026'); clearTimeout(saveTimer); saveTimer = setTimeout(fn, 350); }
   function saved() { state('Saved \u00b7 the controllers show it within a second'); }
 

@@ -19,11 +19,12 @@ http://127.0.0.1:8760/events. The page's actions come back as POST /mixer/<actio
   open                  the page is showing (sent every 2 s; the feed stops 6 s after the last)
   pick    strip slot    show that insert on the strip
   bypass  strip slot    insert on / off (slot 0: Cubase's channel EQ)
-  bank    bank          DAW Control: put soft-key bank 1-5 on the UF8 (the app's DAW Control page)
+  bank    bank          DAW Control: put soft-key bank 1-10 on the UF8 (the app's DAW Control page)
   turn    strip knob steps   a control of the shown insert (steps +-1 = 0.5 %, the script
                         steps on until the plug-in's value text changes)
   key     strip key     a switch of the shown insert (SSL's maps)
   set     strip field value  0 volume, 1 pan, 2-9 sends 1-8, 10 mute, 11 solo, 12 select (0..1)
+  only    strip what    "solo": that strip alone, "cut": every mute off (as SHIFT + SOLO / CUT)
   load    strip slot uid    put that plug-in into the slot (Cubase 15.0.20+: its Plugin Manager);
                         the result comes back as STATE["mixer"]["load"]
   remove  strip slot   take the plug-in out of the slot (answer as for load)
@@ -414,7 +415,7 @@ def _act(act, a):
         _update(lambda st: st.__setitem__("test", None))
         _send(0x2F, 0)
     elif act == "bank":                 # not the Mixer's: DAW Control's soft-key bank on the UF8
-        ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 5))
+        ok = _uf8 is not None and _uf8.app_bank(_b(a.get("bank", 0), 0, 10))
         return 200, "application/json", json.dumps({"ok": bool(ok)}).encode()
     elif not 0 <= s < 8:
         return 400, "application/json", b'{"message":"strip"}'
@@ -425,6 +426,9 @@ def _act(act, a):
             _uc1(0x12, n)               # the UC1 goes to it too, as when the UF8 opens it
     elif act == "cs":                   # Cubase's own channel, opened or closed on every track
         _send(0x1D, 0, 0, 2 if a.get("open") else 3)
+    elif act == "only":                 # Shift-click: SOLO this strip alone, CUT every mute off
+        if _uf8 is not None:
+            _uf8.solo_mute(s, "cut" if a.get("what") == "cut" else "solo")
     elif act == "bypass":
         _send(0x1D, s, _b(a.get("slot", 0)), 1)
     elif act == "turn":

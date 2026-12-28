@@ -9,6 +9,7 @@ scans are never touched. It uses the mirror's port, 8760: stop the bridge first.
 Playwright, Chrome or the port the tests are skipped; in GitHub's checks (SSL_BRIDGE_UI=must)
 that fails instead.
 """
+import json
 import os
 import re
 import sys
@@ -188,6 +189,71 @@ def test_soft_key_bank_goes_to_the_uf8():
     wait("bank 2", lambda: mirror.STATE["uf8"]["bank"] == 2)
     PAGE.get_by_text("SOFT 1", exact=True).first.click()
     wait("bank 1", lambda: mirror.STATE["uf8"]["bank"] == 1)
+
+
+def test_ten_banks_undo_and_clearing():
+    """Key Mapping: the banks with SHIFT in a second row; Clear this bank, Undo and Redo; the other pages' Undo is their own"""
+    saved = open(SETTINGS).read()
+    banks = lambda: (json.loads(open(SETTINGS).read()).get("surfaces") or {}).get("uf8", {}).get("banks")
+    rows = lambda: PAGE.locator(".sklist .skrowkey b").all_inner_texts()
+    try:
+        PAGE.set_viewport_size({"width": 1760, "height": 1000})
+        go("mapping.html#keys")
+        assert PAGE.locator(".skpills").count() == 2 and PAGE.locator(".skpills button").count() == 10
+        assert PAGE.locator("#undoBtn").is_disabled() and PAGE.locator("#redoBtn").is_disabled()
+        for n, first, name in ((5, "View 1", "Views"), (6, "Touch", "Automation"), (7, "Snap 1", "Snapshots"), (8, "Dim", "Control Room")):
+            PAGE.locator(".skpills button").nth(n).click()
+            wait(name, lambda: rows()[:1] == [first] and mirror.STATE["uf8"]["bank"] == n + 1)
+            assert PAGE.locator(".skname").input_value() == name and len(rows()) == 8
+        PAGE.get_by_role("button", name="Clear this bank").click()
+        wait("cleared", lambda: banks() and not any(k.get("press") for k in banks()[8]["keys"]) and rows() == ["\u2014"] * 8)
+        assert banks()[6]["keys"][7]["press"] == {"cubase": ["SSL Bridge", "Back and play"]}       # the others as they were
+        wait("a step", lambda: PAGE.locator("#undoBtn").is_enabled())
+        PAGE.click("#undoBtn")
+        wait("back", lambda: rows()[:1] == ["Dim"] and banks() is None and PAGE.locator("#undoBtn").is_disabled())
+        PAGE.keyboard.press("Meta+Shift+z")
+        wait("redone", lambda: rows() == ["\u2014"] * 8 and PAGE.locator("#redoBtn").is_disabled())
+        go("mapping.html#midicc")                                   # its own steps: none yet
+        wait("the CC's name", lambda: box("Dynamics"))
+        assert PAGE.locator("#undoBtn").is_disabled()
+        name = box("Dynamics")
+        name.fill("Swell")
+        name.press("Tab")
+        wait("saved", lambda: "Swell" in open(SETTINGS).read())
+        wait("a step", lambda: PAGE.locator("#undoBtn").is_enabled())
+        PAGE.locator("#undoBtn").click()
+        wait("Dynamics again", lambda: box("Dynamics") and "Swell" not in open(SETTINGS).read())
+        assert banks()                                              # Key Mapping's change is left alone
+    finally:
+        with open(SETTINGS, "w") as f:
+            f.write(saved)
+        from core import settings as S
+        S.reread()
+
+
+def test_clear_page_on_instruments():
+    PAGE.set_viewport_size({"width": 1760, "height": 1000})
+    go("mapping.html#instruments")
+    used = lambda: PAGE.evaluate("() => +((document.querySelector('.tab.sel .cnt') || {}).textContent || 0)")
+    wait("a page with controls", lambda: used() > 0)
+    n = used()
+    PAGE.get_by_role("button", name="Clear page").click()
+    wait("empty", lambda: used() == 0)
+    wait("a step", lambda: PAGE.locator("#undoBtn").is_enabled())
+    PAGE.click("#undoBtn")
+    wait("back", lambda: used() == n)
+
+
+def test_shift_click_solo_in_the_mixer():
+    world()
+    go("mixer.html")
+    wait("strips", lambda: PAGE.locator(".strip").count() == 8)
+    steps = lambda: [m[5:-1] for m in to_cubase if m[0] == 0xF0 and m[4] == 0x16]
+    to_cubase.clear()
+    PAGE.locator('.strip [data-sw="solo"]').nth(2).click(modifiers=["Shift"])
+    wait("that one alone", lambda: steps() == [[2, 0], [2, 2]])
+    PAGE.locator('.strip [data-sw="cut"]').nth(1).click(modifiers=["Shift"])
+    wait("every mute off", lambda: steps()[2:] == [[1, 1]])
 
 
 def test_midi_cc_is_saved_and_a_broken_file_is_not_touched():
@@ -1275,7 +1341,7 @@ def test_the_mixer_clears_when_the_bridge_stops():
 
 def test_buttons_in_a_group_are_one_size():
     """the Mixer's section buttons, and each group in the panels at the right, on every page; one spelling of color"""
-    groups = """() => ['#foldBar', '.obody .many', '.obody .pick2', '#order', '.skpills', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
+    groups = """() => ['#foldBar', '.obody .many', '.obody .pick2', '#order', '.skpills', '.skacts', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
       [q, [...new Set([...g.querySelectorAll('button')].filter(b => b.offsetWidth).map(b => Math.round(b.getBoundingClientRect().width) + 'x' + b.offsetHeight))], [...g.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent)]))"""
     for size in (1280, 1920, 2560):
         PAGE.set_viewport_size({"width": size, "height": 1200})

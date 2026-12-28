@@ -589,7 +589,7 @@ def turned(dev_name, ident):
 
 
 def uf8_bank(n):
-    """the soft-key bank SOFT 1-5 has on the top soft keys (0: none), for DAW Control"""
+    """the soft-key bank SOFT 1-5 (6-10: with SHIFT) has on the top soft keys (0: none), for DAW Control"""
     try:
         with _lock:
             if STATE["uf8"].get("bank") != n:

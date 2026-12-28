@@ -2,6 +2,7 @@
 
 var page = deviceDriver.mMapping.makePage('Mixer')
 bindBanks()
+bindSoloMute()
 var host = page.mHostAccess
 // the track channels the MixConsole shows: not the input channels (Cubase hands them over
 // among the tracks, not first) nor the outputs (handed over first; MASTER on the UF1 has them)

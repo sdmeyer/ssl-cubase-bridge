@@ -189,16 +189,20 @@ COMMON = [
     ("Navigate", "Up"), ("Navigate", "Down"), ("Navigate", "Left"),
     ("Navigate", "Right"), ("Nudge", "Left"), ("Nudge", "Right"), ("Tool", "Draw Tool"), ("Tool", "Select Tool"),
     ("Tool", "Split Tool"), ("MIDI", "Quantize"), ("Automation", "Show Used Automation (Selected Tracks)"),
+    ("SSL Bridge", "Back and play"),          # the bridge's own (OWN_COMMANDS)
 ]
 
 SHIFT = [False]                  # SHIFT, held (services/shift.py: the UF1's, or the UF8's FINE without one)
 
 # ------------------------------------------------------- the UF8's top soft-key banks
-# On the DAW Control layer, SOFT 1-5 pick one of five banks for the eight keys above the
+# On the DAW Control layer, SOFT 1-5 (and SHIFT + SOFT 1-5) pick one of ten banks for the eight keys above the
 # strips (V-POT: their own job, the track's instrument). A key: label (the strip screen's top
 # zone), colour, a command for the press and one for SHIFT + press (unset: as the press). A
 # bank of kind "strip" is the channel strip across the strips (the keys pick the control).
 BANK_LABEL = 8
+BANKS = 10
+OWN = "SSL Bridge"               # the category of the bridge's own commands (cubase/shared/own_commands.js)
+OWN_COMMANDS = ["Back and play"]
 
 
 def _k(label, cat=None, name=None, colour=None, shift=None):
@@ -228,6 +232,33 @@ DEFAULT_BANKS = [
                                  _k("To End", "Transport", "Goto End"), _k("Punch In", "Transport", "Auto Punch In")]},
     {"name": "Channel strip", "kind": "strip", "keys": []},
     {"name": "Bank 5", "keys": []},
+    # with SHIFT + SOFT. The MixConsole's Channel and Rack Configurations, then what it shows
+    {"name": "Views", "keys": [_k("View %d" % n, "Mixer", "Channel and Rack Configuration %d" % n, "cyan",
+                                  shift=("Mixer", "Channel and Rack Configuration %d" % (n + 4))) for n in range(1, 5)] +
+                              [_k("Show All", "Mixer", "ShowAll"), _k("Connect", "Mixer", "ShowConnected"),
+                               _k("Selected", "Mixer", "ShowSelected"),
+                               _k("Undo", "Mixer", "channelOrganizerUndo", shift=("Mixer", "channelOrganizerRedo"))]},
+    {"name": "Automation", "keys": [_k("Touch", "Automation", "Automation Mode - Touch", "green"),
+                                    _k("Latch", "Automation", "Automation Mode - Auto-Latch", "green"),
+                                    _k("X-Over", "Automation", "Automation Mode - Cross-Over", "green"),
+                                    _k("Trim", "Automation", "Automation Mode - Trim", "green"),
+                                    _k("PunchOut", "Automation", "Punch Out of Latch Automation", "red"),
+                                    _k("Fill End", "Automation", "Fill To End", shift=("Automation", "Fill To Start")),
+                                    _k("FillLoop", "Automation", "Fill Loop", shift=("Automation", "Fill Gaps")),
+                                    _k("BackPlay", OWN, "Back and play", "yellow")]},
+    {"name": "Snapshots", "keys": [_k("Snap %d" % n, "MixConsole Snapshots", "Recall Snapshot %d" % n, "purple",
+                                      shift=("MixConsole Snapshots", "Recall Snapshot %d" % (n + 6)) if n < 5 else None) for n in range(1, 7)] +
+                                  [_k("Undo", "MixConsole History", "Undo MixConsole Step", shift=("MixConsole History", "Redo MixConsole Step")),
+                                   _k("Save", "MixConsole Snapshots", "Save MixConsole Snapshot", "orange")]},
+    {"name": "Control Room", "keys": [_k("Dim", "Control Room", "Switch: Dim Active", "yellow"),
+                                      _k("Ref Lvl", "Control Room", "Switch: Reference Level Active"),
+                                      _k("Talkback", "Control Room", "Switch: Talkback Active", "red"),
+                                      _k("Speakers", "Control Room", "Switch: Speakers Select"),
+                                      _k("Source", "Control Room", "Switch: Source Select"),
+                                      _k("Downmix", "Control Room", "Switch: Folddown Select"),
+                                      _k("Click", "Control Room", "Switch: Click Active"),
+                                      _k("NoListen", "Control Room", "Switch: Listen Cancel")]},
+    {"name": "Bank 10", "keys": []},
 ]
 
 
@@ -236,13 +267,16 @@ def _bank_ok(b):
 
 
 def my_banks():
-    """your five banks from settings.json (surfaces.uf8.banks), or None"""
+    """your banks from settings.json (surfaces.uf8.banks), or None; the five saved before v0.59 get
+    the starting ones after them"""
     mine = _section("uf8").get("banks")
-    return mine if isinstance(mine, list) and len(mine) == 5 and all(_bank_ok(b) for b in mine) else None
+    if not isinstance(mine, list) or not 5 <= len(mine) <= BANKS or not all(_bank_ok(b) for b in mine):
+        return None
+    return mine + DEFAULT_BANKS[len(mine):]
 
 
 def banks(src=None):
-    """the five banks: yours (settings.json surfaces.uf8.banks), else the starting ones"""
+    """the ten banks: yours (settings.json surfaces.uf8.banks), else the starting ones"""
     import copy as _copy
     src = src or my_banks() or DEFAULT_BANKS
     out = []
@@ -256,7 +290,7 @@ def banks(src=None):
 
 
 def bank_key(bank, i, src=None):
-    """bank 1-5, key 0-7 -> {"label", "rgb" (0-127), "press", "shift"} with commands checked
+    """bank 1-10, key 0-7 -> {"label", "rgb" (0-127), "press", "shift"} with commands checked
     (("cmd", cat, name) / ("keys", s) / None); SHIFT unset = the press"""
     b = banks(src)[bank - 1]
     k = b["keys"][i]
@@ -279,7 +313,7 @@ def script_banks(surface, src=None):
     UF8's soft-key banks, or the UF1's USER keys, for the installed script"""
     out = {}
     if surface == "uf8":
-        for b in range(1, 6):
+        for b in range(1, BANKS + 1):
             for i in range(8):
                 k = bank_key(b, i, src)
                 if k["kind"] != "keys":
@@ -573,7 +607,7 @@ def _clean_colour(v):
 
 
 def softkeys():
-    """the Soft keys tab: the UF8's five banks (yours or the starting ones) and the UF1's USER
+    """the Soft keys tab: the UF8's ten banks (yours or the starting ones) and the UF1's USER
     banks, as stored, with the starting banks beside them"""
     def raw(b):
         return {"name": b["name"], "kind": b["kind"],
@@ -619,7 +653,7 @@ def save_softkeys(bank_list=None, user=None, reset=False, users=None, vpots=None
             sec.pop("banks", None)
         else:
             out = []
-            for n in range(5):
+            for n in range(BANKS):
                 b = bank_list[n] if n < len(bank_list) and isinstance(bank_list[n], dict) else {}
                 keys = []
                 for k in (b.get("keys") or [])[:8]:

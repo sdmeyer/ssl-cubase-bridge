@@ -50,7 +50,7 @@ MIDI protocol with Community_UF1_Bridge.js (channels 1-based):
 """
 
 from core import oops
-from services import scriptcheck, shift
+from services import scriptcheck, shift, solo_mute
 from ui import mirror
 import re
 import threading
@@ -69,6 +69,7 @@ from protocol.init_data_uc1_uf1 import UF1_INIT
 PORT_NAME = "UF1 Bridge"
 DEV_BYTE = 0x46
 SHIFT_KEY = 0x36
+FOOT = (0x00, 0x01)                   # the foot switches' ids
 # the keys the app's transport shows, as Cubase lights them
 TRANSPORT = {0x3A: "REW", 0x3B: "FWD", 0x3C: "STOP", 0x3D: "PLAY", 0x3E: "REC", 0x32: "CYCLE", 0x33: "CLICK"}
 CH_STRIP, CH_BUTTON, CH_PULSE = 0, 1, 2
@@ -271,8 +272,8 @@ class UF1Surface:
 
     def on_frame(self, op, p):
         if op == 0x22 and len(p) >= 3:              # only a hand keeps the surfaces lit (lights.py)
-            if lights.hand("uf1", p[0], arrives=bool(p[2])):
-                return                               # it woke them from sleep: nothing else
+            if lights.hand("uf1", p[0], arrives=bool(p[2]), swallow=p[0] not in FOOT):
+                return                               # it woke them from sleep: nothing else (a foot switch works even so)
         elif op == 0x24 and len(p) >= 2:
             if lights.hand("uf1"):
                 return
@@ -341,12 +342,18 @@ class UF1Surface:
                 self.user_key(p[0], bool(p[2]))
         elif op == 0x22 and len(p) >= 3 and p[0] in self.held_shortcut and not p[2]:
             self.held_shortcut.discard(p[0])       # the release of a key that fired your shortcut
+        elif op == 0x22 and len(p) >= 3 and p[2] and p[0] in (0x1D, 0x1E) and self.shift:
+            self.held_shortcut.add(p[0])           # SHIFT + SOLO / CUT: this one alone, every mute off
+            solo_mute.shifted("solo" if p[0] == 0x1D else "cut", self.name, bool(self.leds.get(0x1D)),
+                              lambda what: self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x16, what, 0xF7]))
         elif op == 0x22 and len(p) >= 3 and p[2] and SC.shortcut("uf1", p[0], self.shift):
             self.held_shortcut.add(p[0])           # your keyboard shortcut on this key: not Cubase's
             keys.send(SC.shortcut("uf1", p[0], self.shift), "UF1 key")
         elif op == 0x22 and len(p) >= 3:
             if p[0] == SHIFT_KEY:
                 self.shift = bool(p[2])
+            elif p[0] == 0x1D and p[2]:
+                solo_mute.plain()
             uf8 = self.peers.get("uf8")
             if p[0] == FLIP_KEY and uf8:           # FLIP is the UF8's FLIP (its lamp follows it)
                 uf8.midi([0x90 | CH_BUTTON, UF8_FLIP, 127 if p[2] else 0])

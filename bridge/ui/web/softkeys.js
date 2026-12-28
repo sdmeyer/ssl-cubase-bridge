@@ -1,6 +1,6 @@
 // Soft keys, in DAW Control > Key Mapping's right-hand panel (keys.js): the UF8's eight top soft keys in
-// five banks, or the UF1's USER 1-3 (eight V-Pots and four keys each) -> settings.json
-// surfaces.uf8.banks, user_vpots and user_keys. On the DAW Control layer SOFT 1-5 pick a bank for the keys above the strips (the
+// ten banks, or the UF1's USER 1-3 (eight V-Pots and four keys each) -> settings.json
+// surfaces.uf8.banks, user_vpots and user_keys. On the DAW Control layer SOFT 1-5 (SHIFT: five more) pick a bank for the keys above the strips (the
 // same SOFT key again, or V-POT: the keys' own job, the track's instrument). Each key has a
 // label (the top of its strip's screen), a colour and what a press and SHIFT + press do: a
 // Cubase command (written into the installed scripts: Cubase then reloads them) or a keyboard
@@ -15,6 +15,7 @@
   var NAMED = { white: [255, 255, 255], red: [255, 0, 0], orange: [255, 128, 0], yellow: [255, 220, 0], green: [0, 200, 0],
     cyan: [0, 220, 255], blue: [0, 80, 255], purple: [128, 0, 255], magenta: [255, 0, 255], pink: [255, 100, 180] };
   function rgb(c) { return Array.isArray(c) ? c : NAMED[String(c || '').toLowerCase()] || null; }
+  function softName(b) { return (b > 4 ? 'SHIFT + ' : '') + 'SOFT ' + (b % 5 + 1); }     // the key that picks bank b (0-9)
   function cmdText(c) { return !c ? '' : c.cubase ? c.cubase[1] : c.keys ? c.keys : ''; }
 
   // ---------------------------------------------------------------- saving
@@ -62,9 +63,11 @@
   }
   function uf8Section(c) {
     c.appendChild(el('h3', '', 'Soft-key banks'));
-    c.appendChild(el('div', 'sub', 'The eight keys above the strips. On the DAW Control layer SOFT 1\u20135 pick a bank; again, or V-POT, gives the keys back their own job.'));
-    c.appendChild(pills(data.banks.map(function (b, i) { return ['SOFT ' + (i + 1), 'SOFT ' + (i + 1) + ': ' + b.name]; }), sel.bank,
-      function (i) { sel = { where: 'uf8', set: 0, bank: i, key: null }; toUF8(i); changed(); }));
+    c.appendChild(el('div', 'sub', 'The eight keys above the strips. On the DAW Control layer SOFT 1\u20135 pick a bank, with SHIFT five more; again, or V-POT, gives the keys back their own job.'));
+    [0, 5].forEach(function (from) {
+      c.appendChild(pills(data.banks.slice(from, from + 5).map(function (b, i) { return [(from ? '\u21e7 ' : 'SOFT ') + (i + 1), softName(from + i) + ': ' + b.name]; }), sel.bank - from,
+        function (i) { sel = { where: 'uf8', set: 0, bank: from + i, key: null }; toUF8(from + i); changed(); }));
+    });
     var b = data.banks[sel.bank];
     var nm = el('input', 'skname'); nm.value = b.name; nm.maxLength = 16; nm.title = 'The bank\u2019s name';
     nm.onchange = function () { b.name = nm.value.trim() || 'Bank ' + (sel.bank + 1); save('uf8'); };
@@ -86,10 +89,14 @@
       })(i);
       c.appendChild(list);
     }
-    var reset = el('button', 'mini' + (data.mine ? ' custom' : ''), 'Back to the starting banks');
-    reset.type = 'button'; reset.disabled = !data.mine;
-    reset.onclick = function () { if (confirm('Put all five banks back to the starting ones?')) { sel.key = null; save('reset'); } };
-    c.appendChild(reset);
+    var acts = el('div', 'skacts'), empty = el('button', 'mini', 'Clear this bank');
+    empty.type = 'button'; empty.disabled = b.kind === 'strip' || !b.keys.some(function (k) { return k.label || k.press || k.shift; });
+    empty.onclick = function () { b.keys = [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { label: '', colour: null, press: null, shift: null }; }); sel.key = null; save('uf8'); };
+    acts.appendChild(empty);
+    var reset = el('button', 'mini' + (data.mine ? ' custom' : ''), 'Starting banks');
+    reset.title = 'All ten banks as they were to start with'; reset.type = 'button'; reset.disabled = !data.mine;
+    reset.onclick = function () { if (confirm('Put all ten banks back to the starting ones?')) { sel.key = null; save('reset'); } };
+    acts.appendChild(reset); c.appendChild(acts);
   }
   var uset = 0, ubank = 0;                        // the USER mode shown (one set of keys each: bank 0)
   var BRIDGE = location.port === '8760' ? '' : 'http://127.0.0.1:8760', mapped = null;
@@ -148,7 +155,7 @@
 
   // ---------------------------------------------------------------- the key's editor
   function keyTitle(st) {
-    var where = sel.where === 'uf8' ? 'SOFT ' + (sel.bank + 1) + ', strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ', key ' + (sel.key + 1);
+    var where = sel.where === 'uf8' ? softName(sel.bank) + ', strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ', key ' + (sel.key + 1);
     return where + (st === 'shift' ? ' \u00b7 SHIFT + press' : ' \u00b7 press');
   }
   // a key with no label yet takes the command's name, cut to fit
@@ -190,7 +197,7 @@
     var k = sel.key === null ? null : uf8 ? data.banks[sel.bank].keys[sel.key] : data.users[sel.set][sel.bank][sel.key];
     if (!k) return;
     var ph = el('div', 'ph');
-    ph.appendChild(el('h3', '', uf8 ? 'SOFT ' + (sel.bank + 1) + ' \u00b7 strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' \u00b7 key ' + (sel.key + 1)));
+    ph.appendChild(el('h3', '', uf8 ? softName(sel.bank) + ' \u00b7 strip ' + (sel.key + 1) : 'USER ' + (sel.set + 1) + ' \u00b7 key ' + (sel.key + 1)));
     ph.appendChild(el('div', 'sub', uf8 ? data.banks[sel.bank].name : 'UF1'));
     box.appendChild(ph);
     var c = el('div', 'kpick'), where = sel.where;
@@ -227,6 +234,8 @@
     fetch(BRIDGE + '/mixer/bank', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ bank: i + 1 }) }).catch(function () { });
   }
   window.SoftKeysPage = {
+    softName: softName,
+    reload: function () { data = null; },          // after Undo: read it again
     // the panel section for the UF8 or UF1 (Cubase's data loads the first time)
     section: function (surf, o, h) {
       surface = surf; opts = o; hooks = h;

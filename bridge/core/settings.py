@@ -258,6 +258,12 @@ def reload_if_changed():
     return True
 
 
+def reread():
+    """settings.json was just written by us: read it now, even within the same mtime tick"""
+    _mtime[0] = -1.0
+    return reload_if_changed()
+
+
 def colour(v, default=(255, 255, 255)):
     if isinstance(v, (list, tuple)) and len(v) == 3:
         try:
@@ -357,8 +363,7 @@ def put_section(section, key, value):
         sec = raw[section] = copy.deepcopy(DEFAULTS.get(section) or {})
     sec[key] = value
     _paths.write_json(PATH, raw, indent=2)
-    _mtime[0] = -1.0                       # read it back even within the same mtime tick
-    reload_if_changed()
+    reread()
     return SETTINGS
 
 

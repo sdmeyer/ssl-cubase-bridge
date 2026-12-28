@@ -154,7 +154,9 @@ def test_bridge_recolours_and_keeps_shortcuts_from_cubase():
 
 def test_soft_key_banks():
     b = SC.banks()                                                     # nothing of yours: the starting banks
-    assert [x["name"] for x in b] == ["Edit", "Windows", "Markers", "Channel strip", "Bank 5"], b
+    assert [x["name"] for x in b] == ["Edit", "Windows", "Markers", "Channel strip", "Bank 5",
+                                      "Views", "Automation", "Snapshots", "Control Room", "Bank 10"], b
+    assert all(len(k.get("label", "")) <= SC.BANK_LABEL for x in b for k in x["keys"]) and all(len(x["keys"]) == 8 for x in b)
     assert b[3]["kind"] == "strip" and SC.bank_key(1, 0)["shift"] == ("cmd", "Edit", "Redo")
     assert SC.render("uf8", "var USER_BANKS = {}   // @@USER_BANKS@@") == "var USER_BANKS = {}   // @@USER_BANKS@@"
     built = open(os.path.join(ROOT, "cubase", "Community", "UF8_Bridge", "Community_UF8_Bridge.js")).read()
@@ -163,15 +165,18 @@ def test_soft_key_banks():
         k = SC.bank_key(1, 0)
         assert k["label"] == "Bounce" and k["rgb"] == (127, 0, 0) and k["shift"] == ("keys", "cmd+b"), k
         assert SC.bank_key(1, 1)["shift"] == ("keys", "cmd+f")                 # SHIFT unset: as the press
-        assert SC.script_banks("uf8") == {"1.0": {"plain": ["Audio", "Bounce"]}}
+        sb = SC.script_banks("uf8")                                             # five of yours (before v0.59), then the starting ones
+        assert {k: v for k, v in sb.items() if int(k.split(".")[0]) < 6} == {"1.0": {"plain": ["Audio", "Bounce"]}}
+        assert sb["7.7"] == {"plain": ["SSL Bridge", "Back and play"]} and SC.banks()[5]["name"] == "Views"
         assert SC.banks()[2]["kind"] == "strip" and SC.banks()[3]["name"] == "Bank 4"
         line = [l for l in SC.render("uf8", built).splitlines() if "@@USER_BANKS@@" in l][0]
-        assert line.startswith('var USER_BANKS = {"1.0": {"plain": ["Audio", "Bounce"]}}'), line
+        assert line.startswith('var USER_BANKS = {"1.0": {"plain": ["Audio", "Bounce"]}, "6.0": '), line
     if not shutil.which("node"):
         return
     out = _run("UF8", "softbank")
     assert "bank 1 key 1 -> Audio / Bounce" in out, out
     assert "bank 1 key 1 SHIFT -> Audio / Bounce" in out, out                 # SHIFT is the bridge's shortcut
+    assert "bank 7 key 8 -> Transport / Nudge Cursor -5 Seconds | then play: 1" in out, out      # Back and play
     assert "bank 0 key 1 -> instWin" in out, out                              # V-POT: the track's instrument
     assert "strip bank key 1 -> -" in out, out                                # picks a control instead
 
@@ -215,6 +220,15 @@ def test_bridge_soft_key_banks():
             del sent[:]
             press(0x53)                                                      # PAGE ▶: the channel strip's next page
             assert sent == [[0xF0, 0x7D, 0x55, 0x38, 0x1B, 0, 65, 0xF7]], sent
+            SC.SHIFT[0] = True
+            press(0x6A)                                                      # SHIFT + SOFT 2: bank 7
+            assert u8.bank == 7 and [0xF0, 0x7D, 0x55, 0x38, 0x19, 0, 7, 0, 0xF7] in sent
+            press(0x6A)                                                      # again: off
+            assert u8.bank == 0
+            press(0x69)
+            SC.SHIFT[0] = False
+            press(0x6A)                                                      # and without SHIFT, bank 2 from bank 6
+            assert u8.bank == 2 and not u8.app_bank(11) and u8.app_bank(10)
             press(0x68)                                                      # V-POT: the keys' own job again
             assert u8.bank == 0 and [0xF0, 0x7D, 0x55, 0x38, 0x19, 0, 0, 0, 0xF7] in sent
             del sent[:]
@@ -225,6 +239,7 @@ def test_bridge_soft_key_banks():
             press(0x69)
             assert u8.bank == 0 and notes() == [0x69], sent
     finally:
+        SC.SHIFT[0] = False
         keys.send = real
         u8.dev.send, u8.dev.send_many = send, send_many
 

@@ -52,6 +52,23 @@ function oopsRows() {
     return out
 }
 // ==== END oops
+// ==== BEGIN solo_mute (shared; edit cubase/shared/solo_mute.js, then run tools/build_scripts.py)
+// The bridge holds these presses back (services/solo_mute.py) and asks for them step by step (16):
+// 0 every solo off, 1 every mute off, 2 this channel soloed
+var clearSoloVar = null, clearMuteVar = null
+function bindSoloMute() {                       // once the page is made
+    clearSoloVar = surface.makeCustomValueVariable('clearSolo')
+    clearMuteVar = surface.makeCustomValueVariable('clearMute')
+    try { page.makeCommandBinding(clearSoloVar, 'Edit', 'Deactivate All Solo') } catch (e) { oops('solo_mute.solo', e) }
+    try { page.makeCommandBinding(clearMuteVar, 'Edit', 'Unmute All') } catch (e) { oops('solo_mute.mute', e) }
+}
+function soloMute(activeDevice, what, soloVar) {
+    var v = what === 1 ? clearMuteVar : clearSoloVar
+    if (what === 2) { if (soloVar) soloVar.setProcessValue(activeDevice, 1); return }
+    v.setProcessValue(activeDevice, 1)
+    v.setProcessValue(activeDevice, 0)
+}
+// ==== END solo_mute
 // ==== BEGIN ssl_plugin_maps (shared; edit cubase/shared/ssl_plugin_maps.js, then run tools/build_scripts.py)
 // SSL's own plug-ins mapped knob by knob to the UC1 (exact titles), the UC1's knob names, and
 // exactMap(): the UC1 (and the UF8's channel strip across the strips) use these.
@@ -1754,6 +1771,9 @@ var lastTurn = { k: -1, t: 0 }
 
 // track-level keys, any mode
 page.makeValueBinding(buttons[BTN_SOLO].mSurfaceValue, sel.mValue.mSolo).setTypeToggle()
+bindSoloMute()
+var soloVar = surface.makeCustomValueVariable('uc1Solo')      // SHIFT + SOLO: this track soloed
+page.makeValueBinding(soloVar, sel.mValue.mSolo)
 page.makeValueBinding(buttons[BTN_CUT].mSurfaceValue, sel.mValue.mMute).setTypeToggle()
 try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { oops('mapping.load', e) }
 page.makeActionBinding(pulses[0].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack)
@@ -2355,6 +2375,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         turn(activeDevice, message[5], message[6] - 64)
     } else if (cmd === 0x11 && message.length >= 8 && message[6] === 1) {
         press(activeDevice, message[5])
+    } else if (cmd === 0x16 && message.length >= 7) {    // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[5], soloVar)
     } else if (cmd === 0x13 && message.length >= 7) {
         shiftHeld = message[5] === 1                     // SHIFT on the UF1 (relayed)
     } else if (cmd === 0x45 && message.length >= 7) {

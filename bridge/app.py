@@ -569,6 +569,24 @@ def save_softkeys(body):
     return _reinstall(before, softkeys_page())
 
 
+def _undo():
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    from services import undo
+    return undo
+
+
+def undo_page(page, redo=False):
+    """take back a mapping page's last change (redo: put it back): the plug-ins it was about, and
+    how many steps are left each way"""
+    U, SC = _undo(), _sc()
+    before = _baked(SC)
+    cids = U.move(page, redo)
+    from core import settings as S
+    S.reread()
+    return _reinstall(before, dict(U.state(page), cids=cids))
+
+
 def _reinstall(before, out):
     if before != _baked(_sc()):                  # a Cubase command changed: into the scripts
         try:
@@ -657,6 +675,8 @@ class Handler(httpsec.Handler):
             self._json(keys_page())
         elif path == "/api/layers":
             self._json(layers_get())
+        elif path == "/api/undo":
+            self._json(_undo().state(self.headers.get("X-Page")))
         elif path == "/api/softkeys":
             self._json(softkeys_page())
         elif path == "/api/commands":
@@ -691,6 +711,16 @@ class Handler(httpsec.Handler):
             self._json({"error": "too large"}, 413)
             return
         data = self.rfile.read(n) if n else b""
+        if path in ("/api/undo", "/api/redo"):         # the mapping pages' last change, taken back or put back
+            try:
+                self._json(undo_page(self.headers.get("X-Page"), path == "/api/redo"))
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+        with _undo().step(self.headers.get("X-Page")):  # (only the mapping pages say which they are)
+            self._post(path, data)
+
+    def _post(self, path, data):
         if path == "/api/start":
             self._json({"message": start(), "running": running()})
         elif path == "/api/layers":

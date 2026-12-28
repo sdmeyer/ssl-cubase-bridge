@@ -62,7 +62,14 @@
         api('/api/instrument/reset', { cid: cur.cid }).then(function () { state('Reset'); lastCid = null; return openItem(cur.cid); })
           .then(function () { return loadList(); });
       };
-      headBlock(m, [ccOnlyBtn(), moveBtn('insert'), reset]);
+      var used = KINDS.some(function (k) { return inst.pg()[k].some(function (e) { return e; }); });
+      var clear = el('button', '', 'Clear page');
+      clear.disabled = !used; clear.title = 'Take everything off this page (SOFT ' + (inst.page + 1) + '). Undo brings it back';
+      clear.onclick = function () {
+        KINDS.forEach(function (k) { inst.pg()[k] = inst.pg()[k].map(function () { return null; }); });
+        inst.sel = null; inst.save(); inst.draw(); inst.picker();
+      };
+      headBlock(m, [ccOnlyBtn(), moveBtn('insert'), clear, reset]);
       var bar = el('div', 'pagebar'), tabs = el('div', 'tabs');
       cur.map.pages.forEach(function (p, i) {
         var t = el('div', 'tab' + (i === inst.page ? ' sel' : ''));

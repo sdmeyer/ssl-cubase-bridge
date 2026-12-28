@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.59.0: **Five more soft-key banks** on the UF8, with SHIFT + SOFT 1-5: **Views** (the MixConsole's eight Channel and Rack
+  Configurations, Show All, Connected, Selected), **Automation** (its modes, Punch Out, Fill), **Snapshots** and **Control
+  Room**, and one to fill. **Back and play**, a command of the bridge's own for any key: 5 seconds back, and playing.
+  **SHIFT + SOLO** solos that channel alone, **SHIFT + CUT** takes every mute off, on the UF8, UF1 and UC1 (Shift-click in
+  the Mixer). **Undo and Redo** on the mapping pages, with **Clear this bank** and **Clear page**. A foot switch pressed
+  while the controllers sleep does its job instead of only waking them. All three Cubase scripts changed: Reload Scripts.
 - v0.58.0: **Narrow strips** in the Mixer: 78 px each, with the graphs, gain-reduction LEDs, switches, small send and cue
   knobs and the mixing. The selected track's strip stays at its normal width with all its knobs, and follows the selection
   (Options > Layout > Selected in full). **Size** in the bar (key W, before: Wide) goes through narrow, normal and wide.

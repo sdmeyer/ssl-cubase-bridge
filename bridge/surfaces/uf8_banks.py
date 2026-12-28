@@ -1,5 +1,5 @@
 """
-DAW Control's soft-key banks on the UF8: SOFT 1-5 put a bank of commands on the eight keys
+DAW Control's soft-key banks on the UF8: SOFT 1-5, and SHIFT + SOFT 1-5 (banks 6-10), put a bank of commands on the eight keys
 above the strips. Mixed into UF8Surface (surfaces/uf8.py).
 """
 
@@ -23,7 +23,7 @@ class BanksMixin:
         return bool(self.bank) and self.layer == 1 and not self.orch and SC.banks()[self.bank - 1]["kind"] == "strip"
 
     def set_bank(self, n):
-        """0 = the top soft keys' own job (the track's instrument), 1-5 a bank; the script is told"""
+        """0 = the top soft keys' own job (the track's instrument), 1-10 a bank; the script is told"""
         self.bank = n
         self.bank_down.clear()
         kind = 1 if n and SC.banks()[n - 1]["kind"] == "strip" else 0
@@ -38,17 +38,17 @@ class BanksMixin:
         log("UF8: soft-key bank %s" % (SC.banks()[n - 1]["name"] if n else "off (the tracks' own)"))
 
     def app_bank(self, n):
-        """the app's DAW Control page picked bank n (1-5): on the UF8 too, while it's on DAW
+        """the app's DAW Control page picked bank n (1-10): on the UF8 too, while it's on DAW
         Control (LAYER for daw, no instrument CC layer); False when it isn't"""
         with self.lock:
-            if self.layer != 1 or self.orch or not 1 <= n <= 5:
+            if self.layer != 1 or self.orch or not 1 <= n <= SC.BANKS:
                 return False
             if n != self.bank:
                 self.set_bank(n)
             return True
 
     def paint_bank_keys(self):
-        """SOFT 1-5 on DAW Control: the bank shown lit, the others dim; elsewhere the script's"""
+        """SOFT 1-5 on DAW Control: the bank shown lit (its SHIFT bank too), the others dim; elsewhere the script's"""
         if self.layer != 1 or self.orch:
             for bid in BANK_KEYS:
                 self.paint_gled(bid)
@@ -57,8 +57,9 @@ class BanksMixin:
         off = SC.own_colour("uf8", "Soft-key bank: others", WHITE_127)
         from ui import mirror
         for n, bid in enumerate(BANK_KEYS, 1):
-            mirror.uf8_lamp(bid, on if n == self.bank else off)
-            for fr in lamp_frames(bid, 2 if n == self.bank else 1, on if n == self.bank else off):
+            here = self.bank in (n, n + 5)
+            mirror.uf8_lamp(bid, on if here else off)
+            for fr in lamp_frames(bid, 2 if here else 1, on if here else off):
                 self.dev.send(fr)
 
     def paint_top_key(self, i):

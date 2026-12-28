@@ -13,8 +13,7 @@ function bindUserKey(name, builtin, when, after) {
     ;['plain', 'shift'].forEach(function (st) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
-            vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + id)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
+            try { vars[st] = bindCommand('user' + (st === 'shift' ? 'Shift' : '') + id, c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onKey[id]
@@ -33,7 +32,7 @@ function userToggle(name, value) {
     return function (activeDevice) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
 }
 
-// ---- DAW Control: the top soft keys' banks (SOFT 1-5; the app's DAW Control > Soft keys).
+// ---- DAW Control: the top soft keys' banks (SOFT 1-5, SHIFT + SOFT 1-5; the app's DAW Control > Soft keys).
 // The bridge says which bank is on (19); the Cubase commands on them are written in here when
 // the bridge installs this script: {"bank.key": {plain: [category, name], shift: [...]}}.
 // Labels, colours and keyboard shortcuts stay in the bridge.
@@ -45,9 +44,7 @@ function bindBanks() {                  // once the page is made (060)
         bankVars[bk] = {}
         for (var bst in USER_BANKS[bk]) {
             var bc = USER_BANKS[bk][bst]
-            var bv = surface.makeCustomValueVariable('bank' + bk.replace('.', '_') + bst)
-            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
-            bankVars[bk][bst] = bv
+            try { bankVars[bk][bst] = bindCommand('bank' + bk.replace('.', '_') + bst, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
         }
     }
 }

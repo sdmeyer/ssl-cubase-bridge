@@ -53,6 +53,43 @@ function oopsRows() {
     return out
 }
 // ==== END oops
+// ==== BEGIN own_commands (shared; edit cubase/shared/own_commands.js, then run tools/build_scripts.py)
+// A key's command, bound: something with setProcessValue(activeDevice, 1), whether it is Cubase's
+// ([category, name] as in Key Commands) or one of the bridge's own, category 'SSL Bridge':
+//   Back and play   the cursor 5 seconds back, and playing from there if it was stopped
+function bindCommand(id, category, name) {
+    if (category !== 'SSL Bridge') {
+        var v = surface.makeCustomValueVariable(id)
+        page.makeCommandBinding(v, category, name)
+        return v
+    }
+    var back = surface.makeCustomValueVariable(id + 'Back'), play = surface.makeCustomValueVariable(id + 'Play')
+    page.makeCommandBinding(back, 'Transport', 'Nudge Cursor -5 Seconds')
+    page.makeValueBinding(play, page.mHostAccess.mTransport.mValue.mStart)
+    return { setProcessValue: function (activeDevice, x) {
+        if (x < 0.5) return
+        back.setProcessValue(activeDevice, 1); back.setProcessValue(activeDevice, 0)
+        play.setProcessValue(activeDevice, 1)
+    } }
+}
+// ==== END own_commands
+// ==== BEGIN solo_mute (shared; edit cubase/shared/solo_mute.js, then run tools/build_scripts.py)
+// The bridge holds these presses back (services/solo_mute.py) and asks for them step by step (16):
+// 0 every solo off, 1 every mute off, 2 this channel soloed
+var clearSoloVar = null, clearMuteVar = null
+function bindSoloMute() {                       // once the page is made
+    clearSoloVar = surface.makeCustomValueVariable('clearSolo')
+    clearMuteVar = surface.makeCustomValueVariable('clearMute')
+    try { page.makeCommandBinding(clearSoloVar, 'Edit', 'Deactivate All Solo') } catch (e) { oops('solo_mute.solo', e) }
+    try { page.makeCommandBinding(clearMuteVar, 'Edit', 'Unmute All') } catch (e) { oops('solo_mute.mute', e) }
+}
+function soloMute(activeDevice, what, soloVar) {
+    var v = what === 1 ? clearMuteVar : clearSoloVar
+    if (what === 2) { if (soloVar) soloVar.setProcessValue(activeDevice, 1); return }
+    v.setProcessValue(activeDevice, 1)
+    v.setProcessValue(activeDevice, 0)
+}
+// ==== END solo_mute
 // ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
 // Finds what each plug-in parameter means from its name, so any compressor, EQ,
 // channel strip, reverb or delay lands on the same knobs without setup.
@@ -1432,6 +1469,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         forget('lamp5-8')
         if (eqMode && gMapping) eqCheck(activeDevice)
         else paintSoftKeys(activeDevice)
+    } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x16) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[5], soloVar)
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {
         potWidth = message[5] === 1                  // the selected track's UF8 strip: width mode
         if (widthActive()) paintWidth(activeDevice)
@@ -1566,8 +1605,7 @@ function bindUserKey(name, builtin, when, after) {
     ;['plain', 'shift'].forEach(function (st) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
-            vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + name)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
+            try { vars[st] = bindCommand('user' + (st === 'shift' ? 'Shift' : '') + name, c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onPress[name]
@@ -1593,8 +1631,7 @@ function bindUserBanks() {               // once the user keys and the page are 
             var btn = userKeys[(+p[0] - 1) * 4 + (+p[2])], vars = {}
             if (!btn) return
             for (var st in USER_BANKS[bk]) {
-                vars[st] = surface.makeCustomValueVariable('userBank' + p.join('_') + st)
-                try { page.makeCommandBinding(vars[st], USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { oops('user_keys.bindUserBanks', e) }
+                try { vars[st] = bindCommand('userBank' + p.join('_') + st, USER_BANKS[bk][st][0], USER_BANKS[bk][st][1]) } catch (e) { oops('user_keys.bindUserBanks', e) }
             }
             btn.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
                 if (value < 0.5) return
@@ -1610,6 +1647,9 @@ var page = deviceDriver.mMapping.makePage('UF1')
 bindUserBanks()
 var host = page.mHostAccess
 var sel = host.mTrackSelection.mMixerChannel
+bindSoloMute()
+var soloVar = surface.makeCustomValueVariable('uf1Solo')      // SHIFT + SOLO: the selected track soloed
+page.makeValueBinding(soloVar, sel.mValue.mSolo)
 var tv = host.mTransport.mValue
 
 // channel strip = selected track, or the main output with MASTER

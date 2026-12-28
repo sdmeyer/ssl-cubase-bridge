@@ -55,6 +55,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         forget('lamp5-8')
         if (eqMode && gMapping) eqCheck(activeDevice)
         else paintSoftKeys(activeDevice)
+    } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x16) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[5], soloVar)
     } else if (message.length >= 7 && message[3] === DEV && message[4] === 0x19) {
         potWidth = message[5] === 1                  // the selected track's UF8 strip: width mode
         if (widthActive()) paintWidth(activeDevice)

@@ -471,6 +471,10 @@ On every mapping page (DAW Control, Instruments, MIDI CC) the controller sits on
 the size the window's height allows, with the panel that edits it right beside it, however
 wide the window.
 
+**Undo and Redo** (the two arrows in the bar, or ⌘Z and ⇧⌘Z outside a text box) take back a page's last changes, one at a
+time, for as long as the app is open. Each page has its own. Only what you changed goes back: what you taught with learn
+mode meanwhile stays. **Clear this bank** (Key Mapping) and **Clear page** (Instruments) empty one in one go.
+
 **Follow the controller** (a tick box beside each page's title, on unless you untick it):
 touch a UF8 fader, turn a V-Pot or press a soft key and the page picks that control, so you
 don't have to find it on the drawing. On Instruments, SOFT 1–5 also pick the page. On Key
@@ -480,7 +484,7 @@ in the panel. Key Mapping draws the bank shown on the UF8's strip screens and so
 one to edit it), and the USER mode shown on the UF1's screen.
 
 **UF8 soft-key banks.** On the DAW Control layer, **SOFT 1–5** pick one of five banks for the eight keys above the
-strips; the same SOFT key again, or **V-POT**, gives them back their own job (open the
+strips, and **SHIFT + SOFT 1–5** one of five more (the second row in the panel; Shift-click SOFT on the drawing); the same SOFT key again, or **V-POT**, gives them back their own job (open the
 track's instrument). The bank shown is lit amber. In a bank of commands each key has a
 label (the top of its strip's screen), a colour, and what a press and SHIFT (UF1) + press
 do: a Cubase command or a keyboard shortcut. The starting banks:
@@ -492,6 +496,15 @@ do: a Cubase command or a keyboard shortcut. The starting banks:
 | 3 | Markers | Insert marker, previous / next marker, locators to selection, Cycle, to start, to end, Punch In |
 | 4 | Channel strip | one control of every track's channel strip across the strips (below) |
 | 5 | (empty) | yours to fill |
+| SHIFT + 1 | Views | the MixConsole's Channel and Rack Configurations 1–4 (SHIFT: 5–8), Show All, Connected (the channels connected to the selected one), Selected, Undo (SHIFT: Redo) |
+| SHIFT + 2 | Automation | the modes Touch, Auto-Latch, Cross-Over and Trim, Punch Out, Fill To End (SHIFT: To Start), Fill Loop (SHIFT: Gaps), Back and play |
+| SHIFT + 3 | Snapshots | recall MixConsole Snapshots 1–6 (SHIFT on 1–4: 7–10), Undo (SHIFT: Redo) for the MixConsole's history, Save |
+| SHIFT + 4 | Control Room | Dim, Reference Level, Talkback, next speakers, next source, next downmix, Click, Listen off |
+| SHIFT + 5 | (empty) | yours to fill |
+
+The UF8's strips follow what the MixConsole shows, so a view changes them too. **Back and play** is a command of the
+bridge's own (**SSL Bridge** in the command browser), for any key that can hold a Cubase command: the cursor goes 5 seconds
+back and Cubase plays from there, for another try at a fader move.
 
 A command name Cubase doesn't know does nothing; check it against Cubase's Key Commands
 (Studio > Key Commands). On the Instruments layer SOFT 1–5 stay the synth pages.
@@ -515,8 +528,8 @@ a shortcut, with SHIFT; keys with nothing on them stay free for the Mapping Assi
 (Before v0.27 each USER mode had five banks of keys and no V-Pots; bank 1 carries over, banks
 2–5 are gone.)
 
-Saved in `settings.json`: the UF8's banks under `surfaces.uf8.banks` (**Back to the
-starting banks** forgets yours), the UF1's under `user_keys`. Labels, colours and shortcuts
+Saved in `settings.json`: the UF8's banks under `surfaces.uf8.banks` (**Starting
+banks** forgets yours), the UF1's under `user_keys`. Labels, colours and shortcuts
 apply within seconds; Cubase commands are written into the installed scripts, which Cubase
 then reloads (Studio > MIDI Remote Manager > Reload Scripts).
 
@@ -589,7 +602,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | AUTO (SELECTION MODE) | **Select the selected mixer channel's track in the Project window**, for when Cubase's *Sync Selection in Project Window and MixConsole* is off: it turns that preference on for a moment, steps the selection to the neighbouring channel and back, and turns it off again (with *Scroll to Selected Track* on, the Project window scrolls to it). The key lights while it runs; windows don't follow on the way. Works for a channel on the UF8's strips. |
 | NORM / REC | SEL keys select tracks (NORM) or record-enable them (REC) |
 | LAYER 1 / 2 / 3 | DAW Control (mixer) / Instruments (synth) / MIDI CC (orchestral) as built, see below; which key holds which is set in the app (Controllers bar, **Layers**) |
-| Footswitches FS1 / FS2 | Play / Record |
+| Footswitches FS1 / FS2 | Play / Record (also while the controllers sleep: other keys only wake them) |
 | Soft keys 1–5 | **DAW Control: soft-key banks** for the eight keys above the strips (the app's DAW Control > Key Mapping); again, or V-POT, to leave. **Instruments: synth pages**: FILTER · OSC · ENV · MOD · VOICE (see LAYER 2 below), the page shown lit magenta. |
 | Read / Write | Automation read / write on the **selected** track: Read green, Write red, dim until on |
 | Off | Turns the selected track's automation Read and Write off |
@@ -605,7 +618,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | **QUICK 3** | Save; SHIFT (UF1) + QUICK 3: Save New Version |
 | Zoom pad | As in SSL 360: centre key **lit** = zoom in/out horizontally and vertically. Press the centre key (unlit) for **navigate**: up/down select the previous/next track, left/right scroll the timeline under the mouse pointer |
 | Key lamps | Keys with a job are dim white; keys without one are dark. Keys bound to a Cubase on/off light up. Colours: LAYER 1 / 2 / 3 three close blues, very light to deeper (dark until Cubase connects), TOUCH medium blue, READ green, WRITE red, PLUGIN and CHANNEL dim green when on. Insert slot keys: channel strip light teal, EQ light blue, compressor light green, reverb / delay / modulation light purple, anything else white. |
-| Strip keys | SEL in the track's colour (lit when selected). SOLO and CUT dim white, yellow / red when on. |
+| Strip keys | SEL in the track's colour (lit when selected). SOLO and CUT dim white, yellow / red when on. **SHIFT + SOLO** solos that channel alone (again: off), **SHIFT + CUT** takes every mute in the project off; the same on the UF1 and UC1, and with Shift-click in the app's Mixer. |
 
 The remaining keys (Quick 1–3, Layer, Flip, Nav/Nudge/Focus, Norm/Rec/Auto,
 Trim/Latch, footswitches…) appear in the **Mapping Assistant** for you to
@@ -930,7 +943,7 @@ background agent).
 | `timeline_scroll.lines` | `4` | How far left/right scroll the timeline in navigate mode |
 | `encoder_focus.lines` | `1` | FOCUS mode scroll per encoder click |
 | `orchestral` | Spitfire | LAYER 3 CC faders, see above |
-| `surfaces` | empty | Your UF8 and UF1 key colours and commands: easiest in the app (**Key Mapping**), see there. `uf8.banks`: the five soft-key banks (Key Mapping, UF8), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names Key Mapping shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colours apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
+| `surfaces` | empty | Your UF8 and UF1 key colours and commands: easiest in the app (**Key Mapping**), see there. `uf8.banks`: the ten soft-key banks (Key Mapping, UF8), each `{"name", "kind": "strip" for the channel strip, "keys": [{"label", "colour", "press", "shift"}, ...]}`. `uf8` / `uf1`: `colours` (`{"Touch": "red", "Slot: EQ": [80, 160, 255]}`, the names Key Mapping shows), `keys` (`{"Quick 2": {"press": {"cubase": ["Edit", "Undo"]}, "shift": {"keys": "cmd+shift+z"}}}`), and for the UF1 `jog` (`{"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], "cw": [...]}}`). Colours apply within a couple of seconds; a Cubase command needs `python3 tools/install_scripts.py` (or Start in the app) and a reload of the scripts in Cubase. |
 | `layers` | DAW Control, Instruments, MIDI CC | What the UF8's LAYER 1, 2, 3 keys hold: `{"keys": ["daw", "instruments", "midicc"]}` in any order, each once (the app's **Layers**). |
 | `user_vpots` | empty | Your names for the UF1's USER V-Pots: `user1` … `user3`, eight each, `{"label": "Verb Mix"}` (empty = the name Cubase reports). |
 | `user_keys` | empty | The UF1's USER 1–3 keys (the app's DAW Control > Key Mapping): USER 1 `bank1`, USER 2 `user2_bank1`, USER 3 `user3_bank1`, four keys each (other banks from before v0.27 are ignored), `{"label": "Mixer", "colour": "blue", "keys": "f3"}`, or `"cubase": ["Devices", "Mixer"]` for a Cubase command, and `"shift": {"keys": ...}` / `{"cubase": [...]}` for SHIFT + the key. `keys` is a shortcut for the app in front, or a sequence: `"cmd+k, wait 200, enter"` (modifiers `cmd shift alt ctrl`; keys a–z, 0–9, f1–f20, enter, tab, space, esc, arrows, num0–num9 …). Colours: white red orange yellow green cyan blue purple magenta pink, or `[r, g, b]`. Re-read a couple of seconds after you save; no restart. Shortcuts need the same Accessibility permission as FOCUS mode. |

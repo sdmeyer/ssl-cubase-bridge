@@ -21,7 +21,7 @@ def _with(path, fn):
 
 def test_reads_cubase_file():
     d = _with(SAMPLE, lambda: C.catalogue([("Transport", "Start")]))
-    assert d["source"] and d["count"] == 4, d
+    assert d["source"] and d["count"] == 5, d                                   # its four, and the bridge's own
     edit = [c for c in d["categories"] if c["name"] == "Edit"][0]["commands"]
     assert edit[0] == ["Undo", ["Command+Z"]] and edit[1] == ["Open Key Editor", ["Command+E", "Control+Shift+0"]], edit
     assert "Empty" not in [c["name"] for c in d["categories"]]                  # a category with no commands
@@ -31,8 +31,8 @@ def test_reads_cubase_file():
 
 def test_without_cubase_file():
     d = _with("/nonexistent/Key Commands.xml", lambda: C.catalogue([("Transport", "Start"), ("Edit", "Undo")]))
-    assert d["source"] is None and d["count"] == 2
-    assert {c["name"] for c in d["categories"]} == {"Transport", "Edit"}
+    assert d["source"] is None and d["count"] == 3
+    assert {c["name"] for c in d["categories"]} == {"Transport", "Edit", "SSL Bridge"}
 
 
 def test_shipped_names_are_cubase_names():

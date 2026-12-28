@@ -69,9 +69,10 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `13` | uf1_shift | `0|1` | SHIFT on the UF1 |
 | `14` | slot_poll |  | poll (~3 a second): re-read the slot keys' bypass |
 | `15` | channel_step | `d+64` | CHANNEL encoder in track mode: step the strips |
+| `16` | solo_mute | `0|1|2` | SHIFT + SOLO / CUT, step by step: every solo off (0), every mute off (1), this channel soloed (2) |
 | `17` | uf1_width | `0|1` | the UF1 pot's push: width mode of the selected track |
 | `18` | synth_fader_move | `strip lo hi` | LAYER 2: a fader moved |
-| `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-5) and its kind (0 keys, 1 channel strip) |
+| `19` | soft_bank | `bank kind` | DAW Control: the top soft keys' bank (0 = their own job, 1-10) and its kind (0 keys, 1 channel strip) |
 | `1B` | strip_page | `d+64` | PAGE ◀ ▶ while the channel-strip bank is on: the page of controls |
 | `1C` | mixer_on | `on fresh` | the app's Mixer page is open (1) or closed (0), told again every 3 s while open; fresh 1: send everything again |
 | `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0), bypass it on / off (1); slot 0: Cubase Channel, 127: back to the insert before it; action 2 / 3: Cubase Channel on every track / on none |
@@ -134,6 +135,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `12` | poll |  | poll (~7 a second): re-read the EQ, panner, master |
 | `14` | flip | `on send` | the UF8's FLIP, relayed |
 | `15` | mode | `mode` | MODE chosen: 0 none, 1 EQ, 2-4 USER 1-3 |
+| `16` | solo_mute | `0|1|2` | SHIFT + SOLO / CUT, step by step: every solo off (0), every mute off (1), this channel soloed (2) |
 | `18` | pot_turn | `d+64` | the pot turned, while it sets the width |
 | `19` | width_mode | `0|1` | the selected UF8 strip's width mode, relayed |
 | `41` | map | `cid surface control tag title` | a learned map entry |
@@ -179,6 +181,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `11` | key | `key 0|1` | a key pressed / released |
 | `12` | follow_slot | `slot` | the UF8 or UF1 opened insert <slot>: follow it |
 | `13` | uf1_shift | `0|1` | SHIFT on the UF1 |
+| `16` | solo_mute | `0|1|2` | SHIFT + SOLO / CUT, step by step: every solo off (0), every mute off (1), this channel soloed (2) |
 | `21` | ext_please |  | EXT FUNCS: send the list (-> 30) |
 | `22` | ext_move | `idx d+64 fine` | EXT FUNCS: move item idx (-> 31) |
 | `23` | ext_value_please | `idx` | EXT FUNCS: value of item idx (-> 31) |

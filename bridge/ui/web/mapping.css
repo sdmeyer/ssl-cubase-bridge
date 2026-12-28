@@ -457,3 +457,13 @@ button { white-space: nowrap; }
 .head > .seg, .head .ktabs, .head .actions { flex: none; }
 #saveState { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .cmdsearch input:not([type]), .cmdsearch input { min-height: 46px; box-shadow: none; border: none; }
+
+/* v0.59: Undo and Redo in the bar; the soft-key banks in two rows (with SHIFT, the second) */
+#undoBox { display: inline-flex; gap: 6px; flex: none; }
+#undoBox button { width: 34px; min-height: var(--ctlh, 32px); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#undoBox button:disabled { opacity: .4; }
+#redoBtn svg { transform: scaleX(-1); }
+.skpills + .skpills { margin-top: -2px; }
+.skacts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.skacts .mini { margin: 0; width: 100%; }
+.tight2 #undoBox { gap: 3px; } .tight2 #undoBox button { width: 27px; }

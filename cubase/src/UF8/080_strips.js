@@ -11,6 +11,8 @@ function wireStrip(i) {
     page.makeValueBinding(s.fader.mSurfaceValue, ch.mValue.mPan).setValueTakeOverModeJump().setSubPage(modes[0].flip)
     page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[0].flip)
     page.makeValueBinding(s.solo.mSurfaceValue, ch.mValue.mSolo).setTypeToggle()
+    s.soloVar = surface.makeCustomValueVariable('soloOnly' + i)          // SHIFT + SOLO
+    page.makeValueBinding(s.soloVar, ch.mValue.mSolo)
     page.makeValueBinding(s.cut.mSurfaceValue, ch.mValue.mMute).setTypeToggle()
     page.makeValueBinding(s.sel.mSurfaceValue, ch.mValue.mSelected).setTypeToggle().setSubPage(selSubs[0])
     s.selVar = surface.makeCustomValueVariable('stripSelected' + i)      // which strip is selected; selects it

@@ -14,6 +14,9 @@ var lastTurn = { k: -1, t: 0 }
 
 // track-level keys, any mode
 page.makeValueBinding(buttons[BTN_SOLO].mSurfaceValue, sel.mValue.mSolo).setTypeToggle()
+bindSoloMute()
+var soloVar = surface.makeCustomValueVariable('uc1Solo')      // SHIFT + SOLO: this track soloed
+page.makeValueBinding(soloVar, sel.mValue.mSolo)
 page.makeValueBinding(buttons[BTN_CUT].mSurfaceValue, sel.mValue.mMute).setTypeToggle()
 try { page.makeCommandBinding(buttons[BTN_SOLO_CLEAR].mSurfaceValue, 'Edit', 'Deactivate All Solo') } catch (e) { oops('mapping.load', e) }
 page.makeActionBinding(pulses[0].mSurfaceValue, host.mTrackSelection.mAction.mPrevTrack)

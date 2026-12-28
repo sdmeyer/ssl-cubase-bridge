@@ -163,6 +163,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         turn(activeDevice, message[5], message[6] - 64)
     } else if (cmd === 0x11 && message.length >= 8 && message[6] === 1) {
         press(activeDevice, message[5])
+    } else if (cmd === 0x16 && message.length >= 7) {    // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[5], soloVar)
     } else if (cmd === 0x13 && message.length >= 7) {
         shiftHeld = message[5] === 1                     // SHIFT on the UF1 (relayed)
     } else if (cmd === 0x45 && message.length >= 7) {

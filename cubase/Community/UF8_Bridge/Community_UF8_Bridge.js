@@ -70,6 +70,43 @@ function oopsRows() {
     return out
 }
 // ==== END oops
+// ==== BEGIN own_commands (shared; edit cubase/shared/own_commands.js, then run tools/build_scripts.py)
+// A key's command, bound: something with setProcessValue(activeDevice, 1), whether it is Cubase's
+// ([category, name] as in Key Commands) or one of the bridge's own, category 'SSL Bridge':
+//   Back and play   the cursor 5 seconds back, and playing from there if it was stopped
+function bindCommand(id, category, name) {
+    if (category !== 'SSL Bridge') {
+        var v = surface.makeCustomValueVariable(id)
+        page.makeCommandBinding(v, category, name)
+        return v
+    }
+    var back = surface.makeCustomValueVariable(id + 'Back'), play = surface.makeCustomValueVariable(id + 'Play')
+    page.makeCommandBinding(back, 'Transport', 'Nudge Cursor -5 Seconds')
+    page.makeValueBinding(play, page.mHostAccess.mTransport.mValue.mStart)
+    return { setProcessValue: function (activeDevice, x) {
+        if (x < 0.5) return
+        back.setProcessValue(activeDevice, 1); back.setProcessValue(activeDevice, 0)
+        play.setProcessValue(activeDevice, 1)
+    } }
+}
+// ==== END own_commands
+// ==== BEGIN solo_mute (shared; edit cubase/shared/solo_mute.js, then run tools/build_scripts.py)
+// The bridge holds these presses back (services/solo_mute.py) and asks for them step by step (16):
+// 0 every solo off, 1 every mute off, 2 this channel soloed
+var clearSoloVar = null, clearMuteVar = null
+function bindSoloMute() {                       // once the page is made
+    clearSoloVar = surface.makeCustomValueVariable('clearSolo')
+    clearMuteVar = surface.makeCustomValueVariable('clearMute')
+    try { page.makeCommandBinding(clearSoloVar, 'Edit', 'Deactivate All Solo') } catch (e) { oops('solo_mute.solo', e) }
+    try { page.makeCommandBinding(clearMuteVar, 'Edit', 'Unmute All') } catch (e) { oops('solo_mute.mute', e) }
+}
+function soloMute(activeDevice, what, soloVar) {
+    var v = what === 1 ? clearMuteVar : clearSoloVar
+    if (what === 2) { if (soloVar) soloVar.setProcessValue(activeDevice, 1); return }
+    v.setProcessValue(activeDevice, 1)
+    v.setProcessValue(activeDevice, 0)
+}
+// ==== END solo_mute
 // ==== BEGIN plugin_roles (shared; edit cubase/shared/plugin_roles.js, then run tools/build_scripts.py)
 // Finds what each plug-in parameter means from its name, so any compressor, EQ,
 // channel strip, reverb or delay lands on the same knobs without setup.
@@ -1783,6 +1820,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x17 && message.length >= 8) {   // the UF1's pot push: width mode of the selected track
         var ws = selectedStrip()
         if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
+    } else if (cmd === 0x16 && message.length >= 8) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[6], strips[message[5] & 7].soloVar)
     } else if (cmd === 0x13 && message.length >= 8) {   // SHIFT on the UF1, relayed by the bridge
         shiftHeld = message[6] === 1
     } else if (cmd >= 0x28 && cmd <= 0x2D) {             // LAYER 2 instrument maps (see imapMessage)
@@ -1885,8 +1924,7 @@ function bindUserKey(name, builtin, when, after) {
     ;['plain', 'shift'].forEach(function (st) {
         var c = u[st]
         if (c && c[0] === 'cmd') {
-            vars[st] = surface.makeCustomValueVariable('user' + (st === 'shift' ? 'Shift' : '') + id)
-            try { page.makeCommandBinding(vars[st], c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
+            try { vars[st] = bindCommand('user' + (st === 'shift' ? 'Shift' : '') + id, c[1], c[2]) } catch (e) { oops('user_keys.bindUserKey', e) }
         }
     })
     var other = onKey[id]
@@ -1905,11 +1943,11 @@ function userToggle(name, value) {
     return function (activeDevice) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
 }
 
-// ---- DAW Control: the top soft keys' banks (SOFT 1-5; the app's DAW Control > Soft keys).
+// ---- DAW Control: the top soft keys' banks (SOFT 1-5, SHIFT + SOFT 1-5; the app's DAW Control > Soft keys).
 // The bridge says which bank is on (19); the Cubase commands on them are written in here when
 // the bridge installs this script: {"bank.key": {plain: [category, name], shift: [...]}}.
 // Labels, colours and keyboard shortcuts stay in the bridge.
-var USER_BANKS = {"1.0": {"plain": ["Edit", "Undo"], "shift": ["Edit", "Redo"]}, "1.1": {"plain": ["Edit", "Redo"]}, "1.2": {"plain": ["File", "Save"], "shift": ["File", "Save New Version"]}, "1.3": {"plain": ["Edit", "Split at Cursor"]}, "1.4": {"plain": ["Edit", "Glue"]}, "1.5": {"plain": ["Edit", "Duplicate"]}, "1.6": {"plain": ["Edit", "Delete"]}, "1.7": {"plain": ["Edit", "Mute"]}, "2.0": {"plain": ["Devices", "Mixer"]}, "2.1": {"plain": ["Edit", "Open Key Editor"]}, "2.2": {"plain": ["Window Zones", "Show/Hide Left Zone"]}, "2.3": {"plain": ["Window Zones", "Show/Hide Lower Zone"]}, "2.4": {"plain": ["Devices", "VST Instruments"]}, "2.5": {"plain": ["Media", "Open MediaBay"]}, "2.6": {"plain": ["Project", "Open Pool"]}, "2.7": {"plain": ["Windows", "Close All Plug-in Windows"]}, "3.0": {"plain": ["Transport", "Insert Marker"]}, "3.1": {"plain": ["Transport", "Locate Previous Marker"]}, "3.2": {"plain": ["Transport", "Locate Next Marker"]}, "3.3": {"plain": ["Transport", "Locators to Selection"]}, "3.4": {"plain": ["Transport", "Cycle"]}, "3.5": {"plain": ["Transport", "Return to Zero"]}, "3.6": {"plain": ["Transport", "Goto End"]}, "3.7": {"plain": ["Transport", "Auto Punch In"]}}   // @@USER_BANKS@@ (the starting banks)
+var USER_BANKS = {"1.0": {"plain": ["Edit", "Undo"], "shift": ["Edit", "Redo"]}, "1.1": {"plain": ["Edit", "Redo"]}, "1.2": {"plain": ["File", "Save"], "shift": ["File", "Save New Version"]}, "1.3": {"plain": ["Edit", "Split at Cursor"]}, "1.4": {"plain": ["Edit", "Glue"]}, "1.5": {"plain": ["Edit", "Duplicate"]}, "1.6": {"plain": ["Edit", "Delete"]}, "1.7": {"plain": ["Edit", "Mute"]}, "2.0": {"plain": ["Devices", "Mixer"]}, "2.1": {"plain": ["Edit", "Open Key Editor"]}, "2.2": {"plain": ["Window Zones", "Show/Hide Left Zone"]}, "2.3": {"plain": ["Window Zones", "Show/Hide Lower Zone"]}, "2.4": {"plain": ["Devices", "VST Instruments"]}, "2.5": {"plain": ["Media", "Open MediaBay"]}, "2.6": {"plain": ["Project", "Open Pool"]}, "2.7": {"plain": ["Windows", "Close All Plug-in Windows"]}, "3.0": {"plain": ["Transport", "Insert Marker"]}, "3.1": {"plain": ["Transport", "Locate Previous Marker"]}, "3.2": {"plain": ["Transport", "Locate Next Marker"]}, "3.3": {"plain": ["Transport", "Locators to Selection"]}, "3.4": {"plain": ["Transport", "Cycle"]}, "3.5": {"plain": ["Transport", "Return to Zero"]}, "3.6": {"plain": ["Transport", "Goto End"]}, "3.7": {"plain": ["Transport", "Auto Punch In"]}, "6.0": {"plain": ["Mixer", "Channel and Rack Configuration 1"], "shift": ["Mixer", "Channel and Rack Configuration 5"]}, "6.1": {"plain": ["Mixer", "Channel and Rack Configuration 2"], "shift": ["Mixer", "Channel and Rack Configuration 6"]}, "6.2": {"plain": ["Mixer", "Channel and Rack Configuration 3"], "shift": ["Mixer", "Channel and Rack Configuration 7"]}, "6.3": {"plain": ["Mixer", "Channel and Rack Configuration 4"], "shift": ["Mixer", "Channel and Rack Configuration 8"]}, "6.4": {"plain": ["Mixer", "ShowAll"]}, "6.5": {"plain": ["Mixer", "ShowConnected"]}, "6.6": {"plain": ["Mixer", "ShowSelected"]}, "6.7": {"plain": ["Mixer", "channelOrganizerUndo"], "shift": ["Mixer", "channelOrganizerRedo"]}, "7.0": {"plain": ["Automation", "Automation Mode - Touch"]}, "7.1": {"plain": ["Automation", "Automation Mode - Auto-Latch"]}, "7.2": {"plain": ["Automation", "Automation Mode - Cross-Over"]}, "7.3": {"plain": ["Automation", "Automation Mode - Trim"]}, "7.4": {"plain": ["Automation", "Punch Out of Latch Automation"]}, "7.5": {"plain": ["Automation", "Fill To End"], "shift": ["Automation", "Fill To Start"]}, "7.6": {"plain": ["Automation", "Fill Loop"], "shift": ["Automation", "Fill Gaps"]}, "7.7": {"plain": ["SSL Bridge", "Back and play"]}, "8.0": {"plain": ["MixConsole Snapshots", "Recall Snapshot 1"], "shift": ["MixConsole Snapshots", "Recall Snapshot 7"]}, "8.1": {"plain": ["MixConsole Snapshots", "Recall Snapshot 2"], "shift": ["MixConsole Snapshots", "Recall Snapshot 8"]}, "8.2": {"plain": ["MixConsole Snapshots", "Recall Snapshot 3"], "shift": ["MixConsole Snapshots", "Recall Snapshot 9"]}, "8.3": {"plain": ["MixConsole Snapshots", "Recall Snapshot 4"], "shift": ["MixConsole Snapshots", "Recall Snapshot 10"]}, "8.4": {"plain": ["MixConsole Snapshots", "Recall Snapshot 5"]}, "8.5": {"plain": ["MixConsole Snapshots", "Recall Snapshot 6"]}, "8.6": {"plain": ["MixConsole History", "Undo MixConsole Step"], "shift": ["MixConsole History", "Redo MixConsole Step"]}, "8.7": {"plain": ["MixConsole Snapshots", "Save MixConsole Snapshot"]}, "9.0": {"plain": ["Control Room", "Switch: Dim Active"]}, "9.1": {"plain": ["Control Room", "Switch: Reference Level Active"]}, "9.2": {"plain": ["Control Room", "Switch: Talkback Active"]}, "9.3": {"plain": ["Control Room", "Switch: Speakers Select"]}, "9.4": {"plain": ["Control Room", "Switch: Source Select"]}, "9.5": {"plain": ["Control Room", "Switch: Folddown Select"]}, "9.6": {"plain": ["Control Room", "Switch: Click Active"]}, "9.7": {"plain": ["Control Room", "Switch: Listen Cancel"]}}   // @@USER_BANKS@@ (the starting banks)
 var softBank = 0, softBankKind = 0      // 0 = the keys' own job; kind 1 = channel strip
 var bankVars = {}
 function bindBanks() {                  // once the page is made (060)
@@ -1917,9 +1955,7 @@ function bindBanks() {                  // once the page is made (060)
         bankVars[bk] = {}
         for (var bst in USER_BANKS[bk]) {
             var bc = USER_BANKS[bk][bst]
-            var bv = surface.makeCustomValueVariable('bank' + bk.replace('.', '_') + bst)
-            try { page.makeCommandBinding(bv, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
-            bankVars[bk][bst] = bv
+            try { bankVars[bk][bst] = bindCommand('bank' + bk.replace('.', '_') + bst, bc[0], bc[1]) } catch (e) { oops('user_keys.bindBanks', e) }
         }
     }
 }
@@ -1934,6 +1970,7 @@ function bankPress(activeDevice, i) {
 
 var page = deviceDriver.mMapping.makePage('Mixer')
 bindBanks()
+bindSoloMute()
 var host = page.mHostAccess
 // the track channels the MixConsole shows: not the input channels (Cubase hands them over
 // among the tracks, not first) nor the outputs (handed over first; MASTER on the UF1 has them)
@@ -2452,6 +2489,8 @@ function wireStrip(i) {
     page.makeValueBinding(s.fader.mSurfaceValue, ch.mValue.mPan).setValueTakeOverModeJump().setSubPage(modes[0].flip)
     page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[0].flip)
     page.makeValueBinding(s.solo.mSurfaceValue, ch.mValue.mSolo).setTypeToggle()
+    s.soloVar = surface.makeCustomValueVariable('soloOnly' + i)          // SHIFT + SOLO
+    page.makeValueBinding(s.soloVar, ch.mValue.mSolo)
     page.makeValueBinding(s.cut.mSurfaceValue, ch.mValue.mMute).setTypeToggle()
     page.makeValueBinding(s.sel.mSurfaceValue, ch.mValue.mSelected).setTypeToggle().setSubPage(selSubs[0])
     s.selVar = surface.makeCustomValueVariable('stripSelected' + i)      // which strip is selected; selects it

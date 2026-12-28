@@ -270,7 +270,7 @@
   });
 
   var SW_FIELD = { cut: 10, solo: 11, sel: 12, read: 29, write: 30 };       // the script's mute, solo, select, automation
-  var SW_TIP = { solo: 'Solo', cut: 'Cut (mute)', sel: 'Select the track', read: 'Read automation', write: 'Write automation' };
+  var SW_TIP = { solo: 'Solo (Shift: this one alone)', cut: 'Cut (Shift: every mute off)', sel: 'Select the track', read: 'Read automation', write: 'Write automation' };
   function nameOf(it) { return it && it.slot === 0 ? 'Cubase CS' : it ? it.short || it.name : ''; }      // your name for the plug-in, if any
   function headKey(id, label, keys) {
     if (keys[id] === undefined) return '';
@@ -975,6 +975,7 @@
       var sw = e.target.closest('[data-sw]');
       if (sw) {                                   // CUT / SOLO toggle, SEL selects the track
         var k = sw.getAttribute('data-sw'), on = !!m()[k];
+        if (e.shiftKey && (k === 'solo' || k === 'cut')) { post('only', { strip: i, what: k }); return; }     // as SHIFT + SOLO / CUT
         post('set', { strip: i, field: SW_FIELD[k], value: k === 'sel' ? 1 : on ? 0 : 1 });
         return;
       }

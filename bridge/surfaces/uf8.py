@@ -48,7 +48,7 @@ the tick), uf8_paint.py (everything drawn on the UF8), uf8_layer3.py (LAYER 3, M
 uf8_banks.py (DAW Control's soft-key banks), uf8_device.py (USB) and uf8_common.py (constants).
 """
 
-from services import scriptcheck, shift
+from services import scriptcheck, shift, solo_mute
 from ui import mirror
 import threading
 import time
@@ -63,7 +63,7 @@ from services import instrument_maps
 from services import mixer
 from core import settings
 from services import surface_config as SC
-from surfaces.uf8_common import (PORT_NAME, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FINE_KEY, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
+from surfaces.uf8_common import (PORT_NAME, FOOT, LAYER_COLOURS, LAYER_KEYS, BANK_KEYS, PAGE_LEFT, PAGE_RIGHT, VPOT_KEY, DEV_BYTE, MIDI_PB_MAX, TOUCH_NOTE0, TOUCH_RELEASE_QUIET, FINE_KEY, FLIP_KEY, VPOT_CC0, ENCODER_CC, CH_STRIP, CH_BUTTON, CH_PULSE, RING_MODES)
 from surfaces.uf8_device import UF8Device
 from surfaces.uf8_layer3 import Layer3Mixin
 from surfaces.uf8_banks import BanksMixin
@@ -166,8 +166,8 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         if cmd in (0x23, 0x24):                     # a V-Pot pushed or turned: FINE held now is SHIFT
             shift.use()
         if cmd == 0x22 and f[2] == 0x03:            # only a hand keeps the surfaces lit (lights.py)
-            if lights.hand("uf8", f[3], arrives=f[5] == 1):
-                return                               # it woke them from sleep: nothing else
+            if lights.hand("uf8", f[3], arrives=f[5] == 1, swallow=f[3] not in FOOT):
+                return                               # it woke them from sleep: nothing else (a foot switch works even so)
         elif cmd == 0x24 and f[2] == 0x02:
             if lights.hand("uf8"):
                 return
@@ -280,7 +280,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             if self.layer == 1 and not self.orch:
                 if bid in BANK_KEYS:             # SOFT 1-5: a bank on the top soft keys (again: off)
                     if pressed:
-                        n = BANK_KEYS.index(bid) + 1
+                        n = BANK_KEYS.index(bid) + 1 + (5 if SC.SHIFT[0] else 0)     # SHIFT + SOFT: banks 6-10
                         self.set_bank(0 if n == self.bank else n)
                     return
                 if bid == VPOT_KEY and pressed and self.bank:
@@ -302,6 +302,14 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 return                           # strip keys do nothing on the CC layer
             if self.synth_layer() and 0x20 <= bid <= 0x37:
                 return                           # SOLO / CUT / SEL are the mixer's: not on LAYER 2
+            if 0x20 <= bid < 0x38 and (bid - 0x20) % 3 < 2 and pressed:
+                s, kind = (bid - 0x20) // 3, ("solo", "cut")[(bid - 0x20) % 3]
+                if SC.SHIFT[0]:                  # this one alone / every mute off: not Cubase's toggle
+                    self.held_shortcut.add(bid)
+                    self.solo_mute(s, kind)
+                    return
+                if kind == "solo":
+                    solo_mute.plain()
             if bid in self.held_shortcut and not pressed:
                 self.held_shortcut.discard(bid)   # the release of a key that fired your shortcut
                 return
@@ -313,6 +321,11 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 return
             if bid < 128:
                 self.midi([0x90 | CH_BUTTON, bid, 127 if pressed else 0])
+
+    def solo_mute(self, s, kind):
+        """SHIFT + SOLO or CUT on strip s (also Shift-click in the app's Mixer)"""
+        solo_mute.shifted(kind, self.names[s], bool(self.leds.get((s, P.SOLO))),
+                          lambda what: self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x16, s, what, 0xF7]))
 
     def fine_key(self, pressed):
         """FINE is SHIFT while held when no UF1 is connected; True: dealt with here. A tap of it

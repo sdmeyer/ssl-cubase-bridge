@@ -4,6 +4,9 @@ var page = deviceDriver.mMapping.makePage('UF1')
 bindUserBanks()
 var host = page.mHostAccess
 var sel = host.mTrackSelection.mMixerChannel
+bindSoloMute()
+var soloVar = surface.makeCustomValueVariable('uf1Solo')      // SHIFT + SOLO: the selected track soloed
+page.makeValueBinding(soloVar, sel.mValue.mSolo)
 var tv = host.mTransport.mValue
 
 // channel strip = selected track, or the main output with MASTER

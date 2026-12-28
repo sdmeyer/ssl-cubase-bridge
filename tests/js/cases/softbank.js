@@ -14,5 +14,10 @@ module.exports=function(M){
   bank(1,0); console.log('bank 1 key 1 ->', run());
   shift(true); console.log('bank 1 key 1 SHIFT ->', run()); shift(false);
   bank(3,1); console.log('strip bank key 1 ->', run());
+  bank(6,0); console.log('bank 6 key 1 ->', run());
+  shift(true); console.log('bank 6 key 1 SHIFT ->', run()); shift(false);
+  // Back and play (bank 7, key 8): Cubase's command, then playing on; SHIFT + SOLO / CUT, step by step (16)
+  bank(7,0); for (const k of keyH.slice(1)) { M.pressed.length=0; const m=M.spv.length; k(M.ad,1); if (!/-5 Sec/.test(M.pressed.join())) continue; console.log('bank 7 key 8 ->', M.pressed.join(' + '), '| then play:', M.spv.slice(m).filter(([t,v])=>v===1).length-1); break; }
+  [0,1,2].forEach(w=>{ M.pressed.length=0; const m=M.spv.length; M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,0x16,3,w,0xF7]); console.log('solo / mute step', w, '->', M.pressed.join(' + ')||'-', M.spv.slice(m).map(x=>x[1]).join(',')); });
   bank(0,0); console.log('bank 0 key 1 ->', run());
 };

@@ -11,6 +11,8 @@ import os
 import re
 import xml.etree.ElementTree as ET
 
+from services import surface_config
+
 _cache = {}
 
 
@@ -88,5 +90,7 @@ def catalogue(common):
         for c, n in common:
             by.setdefault(c, []).append([n, []])
         out["categories"] = [{"name": c, "commands": v} for c, v in by.items()]
+    if not any(c["name"] == surface_config.OWN for c in out["categories"]):     # the bridge's own, beside Cubase's
+        out["categories"] = out["categories"] + [{"name": surface_config.OWN, "commands": [[n, []] for n in surface_config.OWN_COMMANDS]}]
     out["count"] = sum(len(c["commands"]) for c in out["categories"])
     return out

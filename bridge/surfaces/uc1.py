@@ -50,7 +50,7 @@ MIDI protocol with Community_UC1_Bridge.js (channels 1-based):
   Note <id> ch 2 (vel)      key LED on/off for keys bound to Cubase values
 """
 
-from services import scriptcheck, shift
+from services import scriptcheck, shift, solo_mute, surface_config
 from ui import mirror
 import threading
 
@@ -64,6 +64,7 @@ from protocol.init_data_uc1_uf1 import UC1_INIT
 
 PORT_NAME = "UC1 Bridge"
 DEV_BYTE = 0x43
+BTN_SOLO, BTN_CUT = 0x1C, 0x1D
 CH_KNOB, CH_BUTTON, CH_PULSE = 0, 1, 2
 READOUT_HOLD = 3.0
 CENTRAL_KEYS = {0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13}   # push, BACK, CONFIRM, ROUTING, PRESETS, 360, magnifier
@@ -128,6 +129,7 @@ class UC1Surface:
         self.rings = {}                # knob -> (norm, dim) or None
         self.ring_cache = {}           # knob -> per-cell cache
         self.leds = {}                 # btn -> 0/1/2
+        self.shifted = set()           # SOLO / CUT pressed with SHIFT: their release isn't Cubase's
         self.readout = {0: "", 1: ""}
         self.readout_t = {0: 0.0, 1: 0.0}
         self.readout_shown = {0: False, 1: False}
@@ -198,6 +200,17 @@ class UC1Surface:
                 with self.lock:
                     self.central_turn(steps)
             return
+        if kind == "b" and ident in (BTN_SOLO, BTN_CUT):
+            if not value and ident in self.shifted:
+                self.shifted.discard(ident)
+                return
+            if value and surface_config.SHIFT[0]:         # SHIFT + SOLO / CUT: this one alone, every mute off
+                self.shifted.add(ident)
+                solo_mute.shifted("solo" if ident == BTN_SOLO else "cut", self.cs_name, bool(self.leds.get(BTN_SOLO)),
+                                  lambda what: self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x16, what, 0xF7]))
+                return
+            if value and ident == BTN_SOLO:
+                solo_mute.plain()
         if kind == "b":
             self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x11, ident & 0x7F, 1 if value else 0, 0xF7])
             self.midi([0x90 | CH_BUTTON, ident & 0x7F, 127 if value else 0])

@@ -101,6 +101,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
     } else if (cmd === 0x17 && message.length >= 8) {   // the UF1's pot push: width mode of the selected track
         var ws = selectedStrip()
         if (ws >= 0) setWidthMode(activeDevice, ws, message[6] === 1, true)
+    } else if (cmd === 0x16 && message.length >= 8) {   // SHIFT + SOLO / CUT (services/solo_mute.py)
+        soloMute(activeDevice, message[6], strips[message[5] & 7].soloVar)
     } else if (cmd === 0x13 && message.length >= 8) {   // SHIFT on the UF1, relayed by the bridge
         shiftHeld = message[6] === 1
     } else if (cmd >= 0x28 && cmd <= 0x2D) {             // LAYER 2 instrument maps (see imapMessage)

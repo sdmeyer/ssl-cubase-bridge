@@ -85,7 +85,7 @@
       var c = null;
       if (bankN) {                                // SOFT 1-5: the bank shown lit, the others at rest
         var bv = window.SoftKeysPage && SoftKeysPage.bankView && SoftKeysPage.bankView(), ub = SoftKeysPage.uf8Bank ? SoftKeysPage.uf8Bank() : null;
-        var chosen = ub === null || ub === undefined ? bv && bv.bank === bankN - 1 : ub === bankN;
+        var chosen = ub === null || ub === undefined ? bv && bv.bank % 5 === bankN - 1 : ub === bankN || ub === bankN + 5;
         c = F.roleColour('uf8', chosen ? 'Soft-key bank: chosen' : 'Soft-key bank: others');
         if (!chosen) c = Look.rest(c);
       } else c = F.keyLamp(surf, k.name, key.lamp);
@@ -95,9 +95,9 @@
     if (F.ICONS && F.ICONS[key.icon]) b.insertAdjacentHTML('beforeend', F.ICONS[key.icon]);   // drawn: cycle, metronome
     else if (key.icon) { p.fs(b, key.size || (surface === 'uf1' ? 9 : 6), 8); b.appendChild(document.createTextNode(key.icon)); }
     b.onclick = bankN && window.SoftKeysPage
-      ? function () { selKey = null; SoftKeysPage.pickBank(bankN - 1, true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
+      ? function (e) { selKey = null; SoftKeysPage.pickBank(bankN - 1 + (e.shiftKey ? 5 : 0), true); draw(); }     // as SOFT 1-5 on the UF8: that bank, here and there
       : function () { selKey = k.name; scrollToEd = true; if (window.SoftKeysPage) SoftKeysPage.clear(); draw(); };
-    if (bankN) b.title = 'SOFT ' + bankN + ': show this bank (and put it on the UF8)';
+    if (bankN) b.title = 'SOFT ' + bankN + ': show this bank (and put it on the UF8); Shift-click: the one with SHIFT';
     if (key.label) p.label(key.x, p.below(key.y + key.h / 2), key.label);
     return b;
   }
@@ -109,7 +109,7 @@
     return [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) {
       var k = v && v.kind !== 'strip' ? v.keys[i] : null;
       if (!k) return { key: { fixed: true, label: v && v.kind === 'strip' && i === 0 ? 'STRIP' : '' }, vpot: fixed, fader: fixed };
-      return { key: { label: k.label, title: 'SOFT ' + (v.bank + 1) + ' ' + v.name + ', key ' + (i + 1) + (k.title ? ': ' + k.title : ''),
+      return { key: { label: k.label, title: SoftKeysPage.softName(v.bank) + ' ' + v.name + ', key ' + (i + 1) + (k.title ? ': ' + k.title : ''),
                       empty: !k.label && !k.press, sel: k.sel,
                       wire: function (node) {
                         if ((k.label || k.press) && node.classList.contains('fkey')) node.style.backgroundColor = hex(k.colour || [230, 230, 230]);
@@ -410,6 +410,7 @@
     }
   }
   window.KeysPage = {
+    refresh: function () { return opts.api('/api/keys').then(function (d) { data = d; F.keysData(d); draw(); }); },     // after Undo
     open: function (main, o) {
       F = window.Faces; host = main; opts = o;
       if (!listening && F.onHand) { listening = true; F.onHand(onHand); }

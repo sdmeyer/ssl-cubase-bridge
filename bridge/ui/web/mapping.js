@@ -29,12 +29,34 @@
     return e;
   }
   function api(path, body) {
-    var o = body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) };
+    var o = { headers: { 'X-Page': sec === 'softkeys' ? 'keys' : sec } };          // whose Undo it is
+    if (body !== undefined) { o.method = 'POST'; o.body = JSON.stringify(body); }
     return fetch(path, o).then(function (r) {
-      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); if (body !== undefined) undoState(); return j; });
     });
   }
-  function state(msg, err) { var s = $('saveState'); s.textContent = msg; s.title = msg; s.className = err ? 'err' : ''; }
+  // ---- Undo and Redo: each page's own changes, one save a step (services/undo.py)
+  var ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5H10a3.5 3.5 0 0 1 0 7H6.5M6 3.2 2.8 6.5 6 9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('undoBtn').innerHTML = $('redoBtn').innerHTML = ARROW;
+  function undoState(d) {
+    var show = function (x) { $('undoBtn').disabled = !x.undo; $('redoBtn').disabled = !x.redo; };
+    if (d) show(d); else api('/api/undo').then(show).catch(function () { });
+  }
+  var saving = false;                                // a change on its way: Undo waits for it
+  function undo(redo, tries) {
+    if (saving && !(tries > 20)) { setTimeout(function () { undo(redo, (tries || 0) + 1); }, 100); return; }
+    api(redo ? '/api/redo' : '/api/undo', {}).then(function (r) {
+      undoState(r);
+      return Promise.resolve(refresh(r.cids || [])).then(function () { state(r.message || (redo ? 'Put back' : 'Undone')); });
+    }).catch(function (e) { state(e.message, true); undoState(); });
+  }
+  $('undoBtn').onclick = function () { undo(false); };
+  $('redoBtn').onclick = function () { undo(true); };
+  document.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    e.preventDefault(); undo(e.shiftKey);
+  });
+  function state(msg, err) { saving = /^Saving/.test(msg); var s = $('saveState'); s.textContent = msg; s.title = msg; s.className = err ? 'err' : ''; }
   function later(fn) { state('Saving\u2026'); clearTimeout(saveTimer); saveTimer = setTimeout(fn, 350); }
   function saved() { state('Saved \u00b7 the controllers show it within a second'); }
 
@@ -74,7 +96,7 @@
     document.querySelectorAll('#subnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.sub === s); });
     document.body.classList.toggle('nolist', s === 'midicc' || s === 'keys' || s === 'softkeys');
     if (s !== sec) {
-      sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
+      sec = s; undoState(); cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
@@ -95,6 +117,16 @@
     if (s !== 'midicc' && s !== 'keys' && s !== 'softkeys' && cid && (!cur || cur.cid !== cid)) openItem(cid);
   }
   window.addEventListener('hashchange', route);
+  // after Undo: the page as it is now, on the plug-in the change was about
+  function refresh(cids) {
+    if (sec === 'midicc') { openCC(); return; }
+    if (sec === 'keys') { window.SoftKeysPage.reload(); return window.KeysPage.refresh(); }
+    var cid = cids[0] || (cur && cur.cid);
+    return loadList().then(function () {
+      if (!lib.items.some(function (it) { return it.cid === cid; })) cid = cur && cur.cid;
+      if (cid) { history.replaceState(null, '', '#' + sec + '/' + cid); return openItem(cid); }
+    });
+  }
   // the instrument / plug-in last open on each page, else the first in the list as it's sorted
   function lastPicked() {
     var items = (lib && lib.items) || [], c = '';
@@ -520,7 +552,14 @@
         api('/api/instrument/reset', { cid: cur.cid }).then(function () { state('Reset'); lastCid = null; return openItem(cur.cid); })
           .then(function () { return loadList(); });
       };
-      headBlock(m, [ccOnlyBtn(), moveBtn('insert'), reset]);
+      var used = KINDS.some(function (k) { return inst.pg()[k].some(function (e) { return e; }); });
+      var clear = el('button', '', 'Clear page');
+      clear.disabled = !used; clear.title = 'Take everything off this page (SOFT ' + (inst.page + 1) + '). Undo brings it back';
+      clear.onclick = function () {
+        KINDS.forEach(function (k) { inst.pg()[k] = inst.pg()[k].map(function () { return null; }); });
+        inst.sel = null; inst.save(); inst.draw(); inst.picker();
+      };
+      headBlock(m, [ccOnlyBtn(), moveBtn('insert'), clear, reset]);
       var bar = el('div', 'pagebar'), tabs = el('div', 'tabs');
       cur.map.pages.forEach(function (p, i) {
         var t = el('div', 'tab' + (i === inst.page ? ' sel' : ''));

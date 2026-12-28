@@ -11,7 +11,7 @@
     document.querySelectorAll('#subnav a').forEach(function (a) { a.classList.toggle('on', a.dataset.sub === s); });
     document.body.classList.toggle('nolist', s === 'midicc' || s === 'keys' || s === 'softkeys');
     if (s !== sec) {
-      sec = s; cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
+      sec = s; undoState(); cur = null; pick = null; lib = null; filterText = ''; $('search').value = '';
       $('main').innerHTML = ''; drawPicker();
       $('search').placeholder = s === 'plugins' ? 'Search plug-ins' : 'Search instruments';
       if (s === 'midicc') { openCC(); return; }
@@ -32,6 +32,16 @@
     if (s !== 'midicc' && s !== 'keys' && s !== 'softkeys' && cid && (!cur || cur.cid !== cid)) openItem(cid);
   }
   window.addEventListener('hashchange', route);
+  // after Undo: the page as it is now, on the plug-in the change was about
+  function refresh(cids) {
+    if (sec === 'midicc') { openCC(); return; }
+    if (sec === 'keys') { window.SoftKeysPage.reload(); return window.KeysPage.refresh(); }
+    var cid = cids[0] || (cur && cur.cid);
+    return loadList().then(function () {
+      if (!lib.items.some(function (it) { return it.cid === cid; })) cid = cur && cur.cid;
+      if (cid) { history.replaceState(null, '', '#' + sec + '/' + cid); return openItem(cid); }
+    });
+  }
   // the instrument / plug-in last open on each page, else the first in the list as it's sorted
   function lastPicked() {
     var items = (lib && lib.items) || [], c = '';
