@@ -269,10 +269,15 @@
     for (var k = 0; k < built.length; k++) if (on) delete openAnyway[k + which]; else openAnyway[k + which] = true;
     if (which === 'scr') keepView(); else { paintFoldBar(); redraw(); }      // (without its screens a strip is laid out anew)
   }
-  // INSERTS, one press after another: the slot boxes with the shown insert, every slot in a list, its bar alone
+  // INSERTS, one press after another: the slot boxes alone ('squares'), the boxes with the UC1's inserts under them ('boxes', as it
+  // starts), every slot in a list, its bar alone. Narrow strips have no room for the lines, so there the first two are one
   if (!view.ins) view.ins = view.list ? 'list' : 'boxes';
-  function nextIns() { view.ins = { boxes: 'list', list: 'off', off: 'boxes' }[view.ins] || 'boxes'; save('mixer.view', view); paintFoldBar(); redraw(); }
-  var INS_NEXT = { boxes: 'Every slot in a list', list: 'Only the heading', off: 'The slot boxes' };
+  function insNext() {
+    var n = { squares: 'boxes', boxes: 'list', list: 'off', off: 'squares' }[view.ins] || 'boxes';
+    return option('width') === 'narrow' && option('selFull') !== 'on' && view.ins === 'squares' ? 'list' : n;
+  }
+  function nextIns() { view.ins = insNext(); save('mixer.view', view); paintFoldBar(); redraw(); }
+  var INS_IS = { squares: 'The slot boxes', boxes: 'The slot boxes with the UC1\u2019s inserts', list: 'Every slot in a list', off: 'Only the heading' };
   var foldBar = document.getElementById('bar'), panel = document.getElementById('optPanel');
   function inBoth(q) { return Array.prototype.concat.apply([], [foldBar, panel].map(function (r) { return Array.prototype.slice.call(r.querySelectorAll(q)); })); }      // in the bar and in Options
   // a section taken off the strips takes its button in the bar with it
@@ -649,7 +654,7 @@
   function zoneHtml(m, i) {
     var ins = shownInsert(m), head = '';
     if (thin) return thinZone(m, i, ins);
-    if (!ins && !isVca(m) && !bcInsert(m)) return '<div class="znote">' + (shows('ins') ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
+    if (!ins && !isVca(m) && !bcInsert(m)) return '<div class="znote">' + (shows('ins') && view.ins !== 'off' ? 'Click a slot above to add a plug-in.' : 'No insert on this track.') + '</div>';   // (the row above already says "No inserts")
     var none = !ins;                              // a VCA, or a compressor alone, below: every place, with nothing in it
     if (none) ins = { kind: 'strip' };
     else if (ins.pending) return '<div class="znote">Loading ' + esc(nameOf(ins)) + '\u2026</div>';
@@ -688,7 +693,7 @@
            '<div class="brows">' + rowsHtml(CS_DYN, m, named, !grOn('leds') ? '' : lit ? 'on' : 'blank') + '</div></div>';
   }
   // BUS COMP, on every strip: the track's compressor on the UC1's centre section, beside whatever the sections above show.
-  // Its place is fixed, over the screen (a low window has no room for that: bcScrolls). Its needle moves for SSL's plug-ins, whose own meters give it
+  // It follows EQ, and stays in view while those sections scroll (a low window has no room for that: bcScrolls). Its needle moves for SSL's plug-ins, whose own meters give it
   function bcHtml(m) {
     var ins = bcInsert(m), it = ins && ins.pending ? null : ins, open = bcOpen(), c = it ? m.bc.controls : {};
     function k(id, label) { return knobHtml(m, id, label, c[id], 'bus', false); }
@@ -798,11 +803,11 @@
   function isVca(m) { return m.type === 'VCA'; }
   function spillBtn(m) {
     var on = state.mixer.spill === m.name;
-    return '<button type="button" class="spl' + (view.ins === 'list' ? ' row' : '') + (on ? ' on' : '') + '" data-spill aria-pressed="' + on + '" title="' + (on ? 'Every channel again' : 'Only this VCA and its tracks, on the UF8 too') + '">' + (on ? 'Show all' : 'Spill') + '</button>';
+    return '<button type="button" class="spl' + (view.ins === 'list' ? ' row' : view.ins === 'squares' && !thin ? ' sq' : '') + (on ? ' on' : '') + '" data-spill aria-pressed="' + on + '" title="' + (on ? 'Every channel again' : 'Only this VCA and its tracks, on the UF8 too') + '">' + (on ? 'Show all' : 'Spill') + '</button>';
   }
   function slotsHtml(m, rows) {
     if (view.ins === 'off') return '';
-    if (isVca(m)) return (thin || view.ins === 'list' ? '' : '<div class="boxes na" aria-hidden="true">' + new Array(9).join('<span class="box empty"></span>') + '</div>') + spillBtn(m);
+    if (isVca(m)) return (thin || view.ins !== 'boxes' ? '' : '<div class="boxes na" aria-hidden="true">' + new Array(9).join('<span class="box empty"></span>') + '</div>') + spillBtn(m);
     if (view.ins === 'list') return listHtml(m, rows);
     var by = {}, ins = rowInsert(m);
     m.inserts.forEach(function (it) { by[it.slot] = it; });
@@ -814,7 +819,7 @@
         '" title="' + n + ': ' + esc(nameOf(it)) + (it.on ? '' : ' (bypassed)') + ({ cs: ', on the UC1\u2019s channel strip', bc: ', on the UC1\u2019s bus compressor' }[workOf(m, it)] || '') + '" aria-label="Slot ' + n + ': ' + esc(nameOf(it)) + '" aria-pressed="' + atWork(m, it.slot) + '"></button>';
     }
     out += '</div>';
-    if (thin) return out;
+    if (thin || view.ins === 'squares') return out;
     var none = !m.inserts.some(function (it) { return it.slot > 0; }) ? 'No inserts' : '';
     // the UC1's two, one line each, on every strip once a track has a compressor
     return out + (pair() ? '<div class="uc2">' + slotRow(m, shownInsert(m), none) + slotRow(m, bcInsert(m), '') + '</div>' : slotRow(m, ins, none));
@@ -851,11 +856,11 @@
       '<div class="low"><div><span>Pan</span><span>' + (isVca(m) ? '' : esc(pan)) + '</span></div><div class="bar"><i style="left:' + Math.max(0, m.pan[0] * 100 - 2).toFixed(1) + '%"></i></div></div></div></div>';
     var open = csOpen(m), cs = open || shows('cs'), back = m;
     if (open) { var pb = plugBehind(m); back = Object.create(m); back.shown = pb ? pb.slot : 127; }
-    var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_NEXT[view.ins] + ' (' + keyName(keysFor.ins) + ')">' +
+    var insBox = !shows('ins') ? '' : '<div class="sec ins i-' + view.ins + (open ? ' away' : '') + '"><div class="bhead"><button type="button" class="fold" data-foldall="ins" aria-expanded="' + (view.ins !== 'off') + '" title="' + INS_IS[insNext()] + ' (' + keyName(keysFor.ins) + ')">' +
       (view.ins === 'list' ? CHEV.replace('M2 3.5 5 6.5 8 3.5', 'M2 1.5 5 4.5 8 1.5M2 5.5 5 8.5 8 5.5') : CHEV) + '<b>' + word('INSERTS') + '</b></button></div>' + slotsHtml(back, rows) + '</div>';
     var bc = shows('bc') ? bcHtml(m) : '', last = bcScrolls ? bc : '', own = cs ? csBar(m, open) + (open ? csZone(m, last) : '') : '';
     return (low() ? option('names') === 'above' && shows('name') ? plate : '' : screen) + (shows('rt') && !fold.rt ? routeHtml(m, shownInsert(back)) : '') + insBox +
-      (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + last + '</div>') + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') + (bcScrolls ? '' : bc) +
+      (open ? shutBars() + own : '<div class="sec izone">' + zoneHtml(m, i) + own + last + '</div>') + (bcScrolls ? '' : bc) + '<div class="fill"></div>' + (sendsUp() ? sendsHtml(m, 'snd') : '') + (shows('cue') ? sendsHtml(m, 'cue') : '') +
       (low() ? screen : '') + '<div class="foot">' + (low() ? '' : grip) + '<div class="panrow">' + (isVca(m) ? '<div class="pot bare"><div class="hole" title="A VCA has no pan"></div></div>' : potHtml(1, 'Pan', m.pan[0], pan, 'bare')) + '</div>' +
       '<div class="fz"><div class="fleft"><div class="lamps">' + lamps + '</div><div class="fbot"><div class="lamps autos">' + autos + '</div><div class="dbro" title="' + esc(db) + ' dB">' + esc(db) + '<small> dB</small></div></div></div>' +
       '<div class="track" data-fader="1" tabindex="0" role="slider" aria-label="Volume" aria-valuetext="' + esc(m.vol[1]) + '"><div class="slotline"></div>' + ticks +
@@ -1167,7 +1172,7 @@
     var zones = all('.izone:not(.cszone)'), h = 0, sh = 0;
     // the sends and cues get what the fixed parts leave, less some for the plug-in's knobs: past that they scroll
     var room = Math.min.apply(null, strips.map(function (b) {
-      return b.clientHeight - Array.prototype.reduce.call(b.children, function (n, e) { return n + (e.matches('.izone, .sends, .csb, .shut') ? 0 : e.offsetHeight); }, 0);
+      return b.clientHeight - Array.prototype.reduce.call(b.children, function (n, e) { return n + (e.matches('.izone, .sends, .csb, .shut, .fill') ? 0 : e.offsetHeight); }, 0);
     }));
     strips.forEach(function (b) { b.style.setProperty('--sendMax', Math.max(34, Math.floor((room - (zones.length ? 60 : 0)) / Math.max(1, (sendsUp() ? 1 : 0) + (shows('cue') ? 1 : 0)))) + 'px'); });
     ['.sec.ins', '.izone .preb', '.izone .fltb', '.izone .dynb', '.izone .eqb', '.sends:not(.cues)', '.cues', '.bcs'].forEach(function (w) {      // the same part, the same height on every strip
@@ -1182,7 +1187,10 @@
     var lasts = zones.map(function (z) { return z.lastElementChild; });
     lasts.forEach(function (l) { if (l) l.style.paddingBottom = ''; });
     var ends = zones.map(function (z, n) { return lasts[n] ? lasts[n].getBoundingClientRect().bottom - z.getBoundingClientRect().top + z.scrollTop : 0; });
-    sh = Math.max.apply(null, ends.concat(0));
+    // as tall as the tallest, so BUS COMP follows on one line; a strip that only says how to map its plug-in doesn't count
+    sh = Math.max.apply(null, ends.filter(function (e, n) { return ends.length < 2 || !zones[n].querySelector('.nomap'); }).concat(0)) || Math.max.apply(null, ends.concat(0));
+    var open = lasts.some(function (l) { return l && l.matches('.block:not(.folded)'); });      // some room under its last knobs
+    strips.forEach(function (b) { b.style.setProperty('--zoneH', Math.ceil(sh) + (open ? 8 : 0) + 'px'); });
     lasts.forEach(function (l, n) { if (l && sh - ends[n] > 0.5) l.style.paddingBottom = 'calc(' + (sh - ends[n]).toFixed(1) + 'px + ' + getComputedStyle(l).paddingBottom + ')'; });
     zones.forEach(function (z) { if (Math.abs(z.scrollTop - top) > 0.5) put(z, top); });
     return zones.length ? Math.max.apply(null, zones.map(function (z) { return z.scrollTop; })) : -1;

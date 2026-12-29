@@ -113,7 +113,7 @@
   window.addEventListener('storage', function (e) { if (e.key === 'accent') putAccent(accent()); });
 
   // ---------------------------------------------------------------- the lettering (lettering.css): 'console' to start with, 'british' or 'system'
-  var FACES = [['console', 'Console', 'Helvetica, narrow for the small labels, as on a studio desk'], ['british', 'British', 'Gill Sans on the panel; the screens stay as they are'], ['system', 'System', 'The Mac\u2019s own font']], faceRow = null;
+  var FACES = [['console', 'British', 'Helvetica, narrow for the small labels, as on a studio desk'], ['british', 'More British', 'Gill Sans on the panel; the screens stay as they are'], ['system', 'System', 'The Mac\u2019s own font']], faceRow = null;
   function letters() {
     var f = ''; try { f = localStorage.getItem('letters') || ''; } catch (e) { }
     return FACES.some(function (x) { return x[0] === f; }) ? f : 'console';

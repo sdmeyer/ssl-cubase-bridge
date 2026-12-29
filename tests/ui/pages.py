@@ -477,7 +477,7 @@ def test_lettering():
         for f in ("british", "system", "console", "british"):
             PAGE.click('#letterRow [data-face="%s"]' % f)
             assert [PAGE.evaluate(fam, q) for q in parts] == want[f], (f, [PAGE.evaluate(fam, q) for q in parts])
-            assert PAGE.locator("#letterRow .on").all_inner_texts() == [f.capitalize()]
+            assert PAGE.locator("#letterRow .on").all_inner_texts() == [{"console": "British", "british": "More British", "system": "System"}[f]]
             PAGE.wait_for_timeout(300)
             assert not PAGE.evaluate(cut), (f, PAGE.evaluate(cut))
         for path, q, first in (("index.html", "#rig .lbl.print", "British Figures"), ("index.html", "#rig .lbl:not(.print)", "-apple-system"), ("mapping.html#plugins", "body", "British Figures")):
@@ -799,7 +799,8 @@ def test_bus_comp_has_a_section_of_its_own():
         assert len(set(PAGE.evaluate("() => [...document.querySelectorAll('.sec.ins')].map(e => e.offsetHeight)"))) == 1
         PAGE.keyboard.press("i")
         wait("the same in the list", lambda: PAGE.locator(".strip").first.locator(".li .uc").all_inner_texts() == ["CS", "BC"] and PAGE.evaluate(blue, ".li.on") == [False, True])
-        PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
+        for _ in range(3):
+            PAGE.keyboard.press("i")
         PAGE.locator(".strip .bcs .hk").first.click()
         PAGE.locator(".strip .bcs .knob").first.focus(); PAGE.keyboard.press("ArrowUp")
         wait("told", lambda: [m[5:8] for m in to_cubase if m[4] == 0x1D] == [[0, 2, 0], [0, 2, 1]] and any(m[4] == 0x1E and m[5:7] == [0, 18] for m in to_cubase))
@@ -815,6 +816,23 @@ def test_bus_comp_has_a_section_of_its_own():
         open_options(); PAGE.click('#optPanel [data-show="bc"]')
         wait("off the strips, and its line; the box still says so", lambda: PAGE.locator(".bcs, .uc2").count() == 0 and PAGE.locator(".boxes .on.bc").count() == 2 and "off" in PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("class").split())
         PAGE.click('#optPanel [data-show="bc"]'); PAGE.click('[data-opt="single"]'); PAGE.click("#optBtn")
+        # right under what is above it, on one line across the strips: the sections closed, then EQ open, with nothing cut off
+        under = "() => [...document.querySelectorAll('.strip')].map(s => { const z = s.querySelector('.izone'), b = s.querySelector('.bcs').getBoundingClientRect(); return [Math.round(b.top - z.getBoundingClientRect().bottom), Math.round(b.top - z.lastElementChild.getBoundingClientRect().bottom), z.matches('.more'), Math.round(b.top)]; })"
+        up = lambda w: PAGE.locator('#foldBar [data-foldall="%s"]' % w).get_attribute("aria-pressed") == "true"
+        PAGE.set_viewport_size({"width": 1900, "height": 1700})
+        was = [k for k, w in (("t", "flt"), ("d", "dyn"), ("e", "eq")) if up(w)]
+        for k in was:
+            PAGE.keyboard.press(k)
+        PAGE.wait_for_timeout(200)
+        shut = PAGE.evaluate(under)
+        assert len({tuple(x) for x in shut}) == 1 and shut[0][:3] == [0, 0, False], shut
+        PAGE.keyboard.press("e"); PAGE.wait_for_timeout(200)
+        eq = PAGE.evaluate(under)
+        assert len({tuple(x) for x in eq}) == 1 and eq[0][:3] == [0, 8, False] and eq[0][3] > shut[0][3] + 100, eq
+        for k in "tde":
+            if up({"t": "flt", "d": "dyn", "e": "eq"}[k]) != (k in was):
+                PAGE.keyboard.press(k)
+        PAGE.set_viewport_size({"width": 1900, "height": 1250})
         # without its VU: the name, on every strip as low
         tall = PAGE.locator(".strip .bcs").first.evaluate("e => e.offsetHeight")
         PAGE.click("#optBtn"); PAGE.click('[data-grshow="bcvu"]')
@@ -936,8 +954,8 @@ def test_the_bar_is_at_the_foot_on_every_page():
         assert PAGE.evaluate(box, "#bar")[0] == 0 and abs(PAGE.evaluate(box, what)[0] - PAGE.evaluate(box, "#bar")[1]) <= 1, path
 
 
-def test_inserts_go_round_three_views():
-    """I: the slot boxes, every slot in a list, the heading alone, and round again; the button says Inserts"""
+def test_inserts_go_round_four_views():
+    """I: the slot boxes with the shown insert, every slot in a list, the heading alone, the boxes alone, and round again; the button says Inserts"""
     PAGE.set_viewport_size({"width": 2400, "height": 1100})
     go("mixer.html")
     wait("strips", lambda: PAGE.locator(".strip").count() == 8)
@@ -945,17 +963,18 @@ def test_inserts_go_round_three_views():
     assert b.get_attribute("aria-label") == "Inserts" and b.inner_text().split() == ["I"], b.inner_text()
     def now():
         n = PAGE.evaluate("() => { const s = document.querySelector('.sec.ins'); return [s.querySelectorAll('.boxes').length, s.querySelectorAll('.list').length, s.offsetHeight]; }")
-        return "boxes" if n[0] else "list" if n[1] else "bar" if n[2] == 28 else n
+        return ("boxes" if PAGE.locator(".sec.ins .slot").count() else "squares") if n[0] else "list" if n[1] else "bar" if n[2] == 28 else n
     seen = [now()]
     for press in (lambda: PAGE.keyboard.press("i"), b.click, lambda: PAGE.locator('.strip [data-foldall="ins"]').first.click(), lambda: PAGE.keyboard.press("i")):
         press()
         PAGE.wait_for_timeout(120)
         seen.append(now())
         assert b.get_attribute("aria-pressed") == str(seen[-1] != "bar").lower(), seen
-    assert seen == ["boxes", "list", "bar", "boxes", "list"], seen
+    assert seen == ["boxes", "list", "bar", "squares", "boxes"], seen
+    PAGE.keyboard.press("i")
     go("mixer.html")                                               # remembered
     wait("the list", lambda: PAGE.locator(".sec.ins .list").count() == 8)
-    PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
+    PAGE.keyboard.press("i"); PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
     wait("boxes", lambda: now() == "boxes")
 
 
@@ -1030,7 +1049,7 @@ def test_cubase_cs_has_its_own_bar():
     u = build()["uf8"]
     cube = "|".join("%d~400~1.0~C%d" % (k, k) for k in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 32, 33)) + "|b10~1|b40~0|b45~1"
     order = """i => [...document.querySelectorAll('.strip')[i].children].map(e => e.matches('.lcdwrap') ? 'screen' : e.matches('.route') ? 'routing' : e.matches('.csb') ? 'cs' : e.matches('.cszone') ? 'cs controls' : e.matches('.ins') ? 'inserts' :
-      e.matches('.bcs') ? 'bus comp' : e.matches('.shut') ? 'bars' : e.matches('.izone') ? 'plug-in' : 'fader').join(' ')"""
+      e.matches('.bcs, .fill') ? 'bus comp' : e.matches('.shut') ? 'bars' : e.matches('.izone') ? 'plug-in' : 'fader').join(' ')"""
     def look(i): return PAGE.evaluate(order, i).replace("bus comp ", "")      # (its own test: test_bus_comp_has_a_section_of_its_own)
     def bar(i): return PAGE.locator(".strip").nth(i).locator(".csb [data-cs]")
     try:
@@ -1612,7 +1631,7 @@ def test_narrow_strips():
         cap = PAGE.evaluate("""() => { const q = x => document.querySelector('.strip.slim ' + x).getBoundingClientRect(); return [q('.fleft').right, q('.fcap').left, q('.fcap').right, q('.mtr').left]; }""")
         assert cap[0] <= cap[1] and cap[2] <= cap[3], cap
         z = PAGE.locator(".strip").first
-        assert z.locator(".bhead b").all_inner_texts() == ["INS", "FILT", "DYN", "EQ", "SEND", "CUE", "BUS"], z.locator(".bhead b").all_inner_texts()
+        assert z.locator(".bhead b").all_inner_texts() == ["INS", "FILT", "DYN", "EQ", "BUS", "SEND", "CUE"], z.locator(".bhead b").all_inner_texts()
         assert z.locator(".dynb .grled").count() == 1 and z.locator(".lamp:visible").count() == 5
         sends = z.locator(".sends:not(.cues) .send")
         assert sends.count() == 2 and [sends.nth(n).get_attribute("title") for n in (0, 1)] == ["Drum Verb", "Room (off)"] and "off" in sends.nth(1).get_attribute("class").split()
@@ -2079,7 +2098,7 @@ def test_the_mixer_clears_when_the_bridge_stops():
 
 def test_buttons_in_a_group_are_one_size():
     """the Mixer's section buttons, and each group in the panels at the right, on every page; one spelling of color"""
-    groups = """() => ['#foldBar', '.obody .many', '.obody .pick2', '#order', '.skpills', '.skacts', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
+    groups = """() => ['#foldBar', '.obody .many', '.obody .line:not(#letterRow) .pick2', '#order', '.skpills', '.skacts', '.ccedit .common', '.sessRow'].flatMap(q => [...document.querySelectorAll(q)].map(g =>
       [q, [...new Set([...g.querySelectorAll('button')].filter(b => b.offsetWidth).map(b => Math.round(b.getBoundingClientRect().width) + 'x' + b.offsetHeight))], [...g.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent)]))"""
     for size in (1280, 1920, 2560):
         PAGE.set_viewport_size({"width": size, "height": 1200})

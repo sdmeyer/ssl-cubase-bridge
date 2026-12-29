@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.78.0: **BUS COMP sits right under what's above it** on the Mixer's strips: with everything closed its bar is at the foot of EQ's,
+  and it stays in view when the sections above scroll. **A fourth view for the inserts**: the slot boxes alone. The heading, its icon
+  or key **I** goes from there to the boxes with the UC1's two inserts, then every slot in a list, then the heading alone.
+  The Cubase scripts are unchanged.
+
 - v0.77.0: **Which insert is on which part of the UC1, at a glance.** Once a track has a compressor, each Mixer strip has two lines under
   its insert boxes: **CS**, the plug-in on the UC1's channel strip, and **BC**, the one on its bus compressor, each with its own on
   switch, replace and remove. The bus compressor's box and line are outlined in the blue of its knobs, the other's as before. The full

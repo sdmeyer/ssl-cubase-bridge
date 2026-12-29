@@ -234,8 +234,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
   × twice); they appear in place of the name, to the left of the power button, which stays where it is.
   Plug-in names never wrap: they're cut off where they would. The **INSERTS** heading, its icon in the
-  menu bar or key **I** goes round three views: the boxes, a list of every slot up to the fullest track's last
-  (each with its power button), and the heading alone.
+  menu bar or key **I** goes round four views: the boxes alone, the boxes with the inserts on the UC1 under them (to start with),
+  a list of every slot up to the fullest track's last (each with its power button), and the heading alone. Narrow strips show the
+  boxes without the lines.
 - **Cubase CS** (off until **Options** shows it) is the track's own Cubase channel, under a bar of its own, closed to start with: its
   pre-filter (gain, polarity, low and high cut, each cut with its on switch) and its four-band EQ (gain,
   frequency and Q, each band with its on switch), with the EQ curve. The bar sits after EQ on every
@@ -275,7 +276,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     **EQ curve** when the plug-in has an EQ. The COMPRESSOR and GATE / EXP lines in DYNAMICS have the UC1's
     gain-reduction LEDs (3, 6, 10, 14 and 20 dB from left to right), live for SSL's channel strips. The gate's knobs
     are black, as on the UC1.
-  - **BUS COMP** is a section of its own on every strip, over the screen and always in view: the UC1's center section. It has a
+  - **BUS COMP** is a section of its own on every strip, right under EQ, and it stays in view when the sections above it scroll: the UC1's center section. It has a
     **gain-reduction VU** with the plug-in's name on it, and the UC1's seven blue knobs: Thresh, Makeup and Mix, then Attack,
     Release, Ratio and S/C, the compressor's side-chain filter. The first compressor on the track goes there, SSL's or anyone's,
     and the first channel strip or EQ goes in the sections above, so both are in view at once.
@@ -369,8 +370,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **Plug-in colors**: a color of your own for each kind of plug-in, on the insert boxes and on the UF8's slot keys (the
     same colors as **Slot: …** in Key Mapping), and the app's **accent color**. Click a swatch to choose; **Default** beside it, or the
     **×** on its corner, goes back.
-  - **Lettering** (for the whole app, in every page's Options): **Console** (to start with), Helvetica with condensed small
-    labels; **British**, Gill Sans on the panel, with the screens in the system's font and clearer figures; or **System**, the Mac's own font.
+  - **Lettering** (for the whole app, in every page's Options): Helvetica with condensed small labels (to start with); Gill Sans on the panel,
+    with the screens in the system's font and clearer figures; or **System**, the Mac's own font.
 
   **Layout**: **strip width** and **selected in full** (above); the **screens** at the bottom of the strips, over the fader (to start with), or at
   the top; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the

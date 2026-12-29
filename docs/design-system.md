@@ -30,7 +30,7 @@ The app has three letterings (Options > Look), and `lettering.css` is the only p
 | `--font-screen` | What a controller's screen shows |
 | `--face` | What is printed on a drawn controller (`.lbl.print`) |
 
-A new label must fit in all three: British is the widest at small sizes. `ui.test_lettering` looks for text that is cut off.
+A new label must fit in all three: Gill Sans is the widest at small sizes. `ui.test_lettering` looks for text that is cut off.
 
 ## Which part for what
 

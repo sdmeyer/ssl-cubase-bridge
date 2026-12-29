@@ -101,3 +101,4 @@ label.follow, .pfilters label, #about .achk { display: inline-flex; align-items:
 .card { border: 1px solid #1a1b1f; border-radius: 10px; background: linear-gradient(180deg, #3a3d44, #33363b 120px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.4); }
 #picker .ph { border-bottom-color: #2a2c31; }
 .kjog { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); } .kjog .kjd { min-width: 0; }
+#letterRow .pick2 { grid-auto-columns: auto; } #letterRow .pick2 button { font-size: 11.5px; letter-spacing: -.1px; }      /* (one long name) */

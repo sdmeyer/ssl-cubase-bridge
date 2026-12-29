@@ -641,3 +641,5 @@ button.box.on.bc { outline-color: var(--bcring); --g: var(--bcglow); } .slot.on.
 .bcv.only, .slim .bcv.only { height: 19px; }
 .slim :is(.bcb, .dynb) .tk .cell { min-height: 50.5px; }      /* as tall with nothing mapped */
 button.box.on.off { opacity: 1; background: linear-gradient(rgba(38,40,45,.62), rgba(38,40,45,.62)), var(--k); }      /* bypassed: its color fades, not its outline */
+.izone { flex: 0 1 var(--zoneH, auto); padding-bottom: 0; } .izone.cszone { flex-basis: auto; } .fill { flex: 1 1 0; min-height: 0; }      /* what's left over is under BUS COMP */
+.strip .spl.sq { height: 17px; font-size: 10px; border-radius: 4px; }
