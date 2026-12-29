@@ -18,6 +18,7 @@
 .panels .brows > .tk::before { left: -3px; right: -3px; } .panels .brows > .tk::after { left: -2px; right: -2px; }
 .panels .cell .l, .panels .rlab { color: #e6e7ea; }
 .panels .none .brows > *::before, .panels .none .brows > *::after { opacity: .3; }
+.panels :is(.izone, .sends, .bcs) .hole { border-color: rgba(255,255,255,.17); }      /* (on a panel of any color) */
 .panels .vca .brows > *::before, .panels .vca .brows > *::after, .panels .ritems.two:has(.znote)::before, .panels .ritems.two:has(.znote)::after { display: none; }
 #strips { --edge2: transparent; } #strips.lined { --edge2: rgba(255,255,255,.22); } #strips.lined.pan-color { --edge2: rgba(255,255,255,.32); }
 

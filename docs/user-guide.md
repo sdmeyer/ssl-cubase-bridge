@@ -228,7 +228,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - **The UF8's screen**, over the pan and fader (or at the top; Options > Layout), off and on with their icon in the menu bar or key **L**: name, track color, fader readout, level and, for SSL's
   plug-ins, gain-reduction dots.
 - **Inserts**: eight small boxes, one per insert slot, lit in the plug-in's category color (dim
-  when bypassed); the one shown in the strip has an outline in your accent color. Click a box to show that
+  when bypassed); the ones on the strip and the UC1 have an outline, light for the channel strip and blue for the bus compressor. Click a box to show that
   plug-in (Alt-click bypasses it). Under them, the shown insert's row: the name you gave the
   plug-in on the Plugins page (its own name otherwise) and its power button, which bypasses it.
   Point at the row for ⇄, which replaces the plug-in, and ×, which takes it out of the slot (click
@@ -278,8 +278,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **BUS COMP** is a section of its own on every strip, over the screen and always in view: the UC1's center section. It has a
     **gain-reduction VU** with the plug-in's name on it, and the UC1's seven blue knobs: Thresh, Makeup and Mix, then Attack,
     Release, Ratio and S/C, the compressor's side-chain filter. The first compressor on the track goes there, SSL's or anyone's,
-    and the first channel strip or EQ goes in the sections above, so both are in view at once, and both their insert boxes
-    are outlined. Click another insert and it goes to the section it belongs in; the other section stays as it is. The
+    and the first channel strip or EQ goes in the sections above, so both are in view at once.
+    The inserts say which is which: **CS** and **BC** are in front of their names, each on a line of its own once a track has a
+    compressor, and in the full list; the bus compressor's box and line have a blue outline, the other's a light one. Click another insert and it goes to the section it belongs in; the other section stays as it is. The
     **UC1** follows the same two. **IN** bypasses the compressor. The needle moves for SSL's bus compressors; the VU is
     dimmed for others, as Cubase gives scripts no gain reduction. To have a plug-in in the other place, teach it to the UC1's
     center or channel strip knobs on the **Plugins** page. While no track has a compressor the section is closed. Its icon in the
@@ -341,7 +342,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     icon, key or heading, folds the others. Bus comp, Inserts, Routing, Screens and Faders stay as they are. Cubase CS opens track by
     track, so on a strip where it's open the others are folded, and they come back when it closes. When send mode opens the sends,
     the section they replaced comes back with PLUGIN.
-  - **Gain reduction**, in any mix of three places besides BUS COMP's VU (the LEDs to start with): the dots on the strip's
+  - **Gain reduction**, in any mix of four places (the VU and the LEDs to start with): the **VU** in BUS COMP (off, the plug-in's name
+    stays on a slim line and the section is shorter, for plug-ins that give no gain reduction), the dots on the strip's
     **Screen** (compressor amber and red, gate green), the **LEDs** in DYNAMICS, and the bar beside the **Fader**.
 
   **Look**

@@ -760,7 +760,7 @@ def test_bus_comp_has_a_section_of_its_own():
     rows = "0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA|2~comp~%d~1~%s~CC"
     knobs = "18~450~-15.0 dB~Threshold|19~400~2.0 dB~Makeup|20~1000~100 %~Mix|16~800~10 ms~Attack|17~1000~AUTO~Release|14~0~2:1~Ratio|15~0~OFF~HPF"
     look = """() => [...document.querySelectorAll('.strip')].slice(0, 3).map(s => { const b = s.querySelector('.bcs'); return { on: [...s.querySelectorAll('.boxes .on')].map(e => +e.dataset.slot), name: (b.querySelector('.bcv em') || {}).textContent,
-      knobs: b.querySelectorAll('.knob').length, holes: b.querySelectorAll('.hole').length, needle: !!b.querySelector('.needle'), top: Math.round(b.getBoundingClientRect().top), tall: b.offsetHeight, low: b.parentNode.matches('.strip') }; })"""
+      knobs: b.querySelectorAll('.knob').length, holes: b.querySelectorAll('.hole').length, needle: !!b.querySelector('.needle'), top: Math.round(b.getBoundingClientRect().top), tall: b.offsetHeight, low: b.parentNode.matches('.strip'), parts: ['.block', '.bhead', '.bcv', '.ritems.four'].map(q => { const r = (b.querySelector(q) || b).getBoundingClientRect(); return [r.width, r.height].map(Math.round); }) }; })"""
     shown = lambda: PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("aria-pressed")
     try:
         PAGE.set_viewport_size({"width": 1900, "height": 1250})
@@ -777,6 +777,7 @@ def test_bus_comp_has_a_section_of_its_own():
         assert a["on"] == b["on"] == [1, 2] and c["on"] == [1] and (a["name"], b["name"], c["name"]) == ("SSL Bus", "Other Comp", "")
         assert [x["needle"] for x in (a, b, c)] == [True, False, False] and [x["holes"] for x in (a, b, c)] == [0, 5, 7]
         assert a["top"] == b["top"] == c["top"] and a["tall"] == b["tall"] == c["tall"] and a["low"], (a, b, c)
+        assert a["parts"] == b["parts"] == c["parts"], (a, b, c)             # (b is bypassed)
         wait("5 dB on its needle, 10 on the channel strip's lights", lambda: "rotate(20.0" in PAGE.locator(".strip .needle").first.get_attribute("transform") and
              PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=comp]')].map(e => +getComputedStyle(e).getPropertyValue('--b'))") == [1, 1, 1, 0, 0])
         assert set(PAGE.evaluate("() => [...document.querySelectorAll('.bcs .capk')].map(e => e.style.getPropertyValue('--cap'))")) == {"#3a6fc4"}
@@ -789,7 +790,16 @@ def test_bus_comp_has_a_section_of_its_own():
         # a click on its box: on the row, picked; its IN is its bypass; its knobs are the script's 14-20
         to_cubase.clear()
         PAGE.locator(".strip").first.locator('.boxes [data-slot="2"]').click()
-        wait("on the row", lambda: PAGE.locator(".strip").first.locator(".slot .nm").inner_text() == "SSL Bus")
+        # the UC1's two on a line each, on every strip; CS and BC, the compressor's box and line in blue; one line without BUS COMP
+        pair = "() => [...document.querySelectorAll('.strip')].slice(0, 3).map(s => [...s.querySelectorAll('.slot')].map(e => e.innerText.split('\\n').map(t => t.trim()).filter(Boolean).join(' ')))"
+        PAGE.mouse.move(5, 5)
+        assert PAGE.evaluate(pair) == [["CS Strip One", "BC SSL Bus"], ["CS Strip One", "BC Other Comp"], ["CS Strip One", ""]], PAGE.evaluate(pair)
+        blue = "q => [...document.querySelector('.strip').querySelectorAll(q)].map(e => { const c = getComputedStyle(e); return (e.matches('.box') ? c.outlineColor : c.borderTopColor) === 'rgb(91, 144, 234)'; })"
+        assert PAGE.evaluate(blue, ".boxes .on") == PAGE.evaluate(blue, ".slot") == [False, True]
+        assert len(set(PAGE.evaluate("() => [...document.querySelectorAll('.sec.ins')].map(e => e.offsetHeight)"))) == 1
+        PAGE.keyboard.press("i")
+        wait("the same in the list", lambda: PAGE.locator(".strip").first.locator(".li .uc").all_inner_texts() == ["CS", "BC"] and PAGE.evaluate(blue, ".li.on") == [False, True])
+        PAGE.keyboard.press("i"); PAGE.keyboard.press("i")
         PAGE.locator(".strip .bcs .hk").first.click()
         PAGE.locator(".strip .bcs .knob").first.focus(); PAGE.keyboard.press("ArrowUp")
         wait("told", lambda: [m[5:8] for m in to_cubase if m[4] == 0x1D] == [[0, 2, 0], [0, 2, 1]] and any(m[4] == 0x1E and m[5:7] == [0, 18] for m in to_cubase))
@@ -803,8 +813,21 @@ def test_bus_comp_has_a_section_of_its_own():
         PAGE.keyboard.press("b")
         wait("and open, DYNAMICS too", lambda: shown() == "true" and PAGE.locator('#foldBar [data-foldall="dyn"]').get_attribute("aria-pressed") == "true")
         open_options(); PAGE.click('#optPanel [data-show="bc"]')
-        wait("off the strips", lambda: PAGE.locator(".bcs").count() == 0 and "off" in PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("class").split())
+        wait("off the strips, and its line; the box still says so", lambda: PAGE.locator(".bcs, .uc2").count() == 0 and PAGE.locator(".boxes .on.bc").count() == 2 and "off" in PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("class").split())
         PAGE.click('#optPanel [data-show="bc"]'); PAGE.click('[data-opt="single"]'); PAGE.click("#optBtn")
+        # without its VU: the name, on every strip as low
+        tall = PAGE.locator(".strip .bcs").first.evaluate("e => e.offsetHeight")
+        PAGE.click("#optBtn"); PAGE.click('[data-grshow="bcvu"]')
+        wait("the name alone", lambda: PAGE.locator(".bcs .scope").count() == 0 and PAGE.locator(".strip .bcv em").first.inner_text() == "SSL Bus")
+        a, b, c = PAGE.evaluate(look)
+        assert a["parts"] == b["parts"] == c["parts"] and a["tall"] == tall - 45, (a, b, c, tall)
+        PAGE.click('[data-grshow="bcvu"]'); PAGE.click("#optBtn")
+        # narrow: as tall with six knobs, two or none
+        PAGE.keyboard.press("w"); PAGE.keyboard.press("w")
+        wait("narrow", lambda: PAGE.locator(".strip.slim").count() >= 7)
+        low = PAGE.evaluate("() => [...document.querySelectorAll('.strip.slim .bcs')].map(b => ['.block', '.bcv', '.tk'].map(q => { const r = b.querySelector(q).getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }).join())")
+        assert len(set(low)) == 1, low
+        PAGE.keyboard.press("w")
         # a low window: after EQ, in what scrolls
         PAGE.set_viewport_size({"width": 1500, "height": 850})
         wait("scrolls", lambda: PAGE.locator(".strip .izone > .bcs").count() == 8 and PAGE.locator(".strip > .bcs").count() == 0)
@@ -1848,7 +1871,7 @@ def test_the_mixer_as_it_starts():
     assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
     off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
     assert off == ["pre", "cs", "cue", "legend"], off
-    assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["leds"]
+    assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["bcvu", "leds"]
     assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol")] == ["#00f900", "#00f900"] and PAGE.input_value("#accentRow input") == "#929292"
     assert [PAGE.input_value('[data-kind="%s"] input' % k) for k in ("strip", "eq", "comp", "fx", "other")] == ["#3fc9d6", "#f2dc3a", "#6bdc86", "#ff7dbd", "#f2f2f2"]
     assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button:not(.colb), .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from

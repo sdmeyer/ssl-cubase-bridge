@@ -307,7 +307,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* every label the same size; the value and its unit in one box, every box the same width, with room
    for -12.0 dB or 15.5 kHz */
 .cell .l, .pot .l { line-height: 13px; }
-.vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; margin-top: 1px; display: flex; justify-content: center; align-items: baseline; gap: 1px;
+.vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; margin-top: 1px; display: flex; justify-content: center; justify-content: safe center; align-items: baseline; gap: 1px;
   overflow: hidden; background: rgba(0,0,0,.34); border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.06); }
 .cell:has(.knob[data-knob]) .vw { position: relative; cursor: text; } .cell:has(.knob[data-knob]) .vw:hover { background: #000; }
 .vtype { position: absolute; inset: 0; box-sizing: border-box; width: auto; min-width: 100%; padding: 0 2px; border: 1px solid var(--pick); border-radius: 3px; background: #000; color: #fff;
@@ -445,8 +445,8 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .csb.none .fold { cursor: default; }
 .csb.none .bhead b { color: #a0a4ab; }
 /* Cubase CS open: the insert it goes back to, without the ring of the one shown */
-.ins.away button.box.on { outline-color: #6a6d73; box-shadow: none; }
-.ins.away .slot.on, .ins.away .li.on { background: #2a2b2f; border-color: #55575c; box-shadow: none; }
+.ins.away button.box.on:not(.bc) { outline-color: #6a6d73; box-shadow: none; }
+.ins.away .slot.on:not(.bc), .ins.away .li.on:not(.bc) { background: #2a2b2f; border-color: #55575c; box-shadow: none; }
 #moreMenu .menu { max-height: calc(100vh - 100px); overflow-y: auto; }
 
 /* v0.49: PRE and FILTERS; Cubase CS right after EQ */
@@ -568,7 +568,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .strip { position: relative; }
 .strip:not(.u8):not(.empty) > .lcdwrap .lcd { cursor: pointer; }
 /* the buttons on an insert: in place of its name, not beside it */
-.slot.on:not(.none):hover .nm, .slot.on:not(.none):focus-within .nm, .li:not(.none):hover .nm { display: none; } .slot.on:hover .dot { margin-right: auto; } .slot.on:focus-within .dot { margin-right: auto; }
+.slot.on:not(.none):hover .nm, .slot.on:not(.none):focus-within .nm, .li:not(.none):hover .nm { display: none; } .slot.on:hover :is(.dot, .uc) { margin-right: auto; } .slot.on:focus-within :is(.dot, .uc) { margin-right: auto; }
 /* a VCA: what it doesn't have, faint and dashed */
 .vca .route .lcd, .vca .lcd .low, .vca .lcd .meters, .vca .lcd .grdots { opacity: .3; } .vca .lcd .low .bar i { display: none; }
 .vca .route rect { stroke-dasharray: 2.5 2; fill: none; } .vca .route .ln, .vca .route .cut { stroke-dasharray: 2.5 2; }
@@ -627,7 +627,17 @@ body.nolegend #legend { display: none; } #bar.nokbd .foldbar.icons > button svg 
 .bcv { position: relative; box-sizing: border-box; height: 64px; padding-top: 3px; overflow: hidden; background: #000; border: 1px solid #0b0c0d; border-radius: 3px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); }
 .bcv .scope { display: block; width: 100%; height: 46px; max-height: none; aspect-ratio: auto; border: 0; background: none; box-shadow: none; }
 .bcv em { display: block; height: 12px; padding: 0 5px; font: 600 10.5px/12px var(--font-screen); text-align: center; color: #f1f1f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.none .bcv { background: none; border: 1px dashed #43464c; box-shadow: none; } .byp .bcv { opacity: .6; }
+.none .bcv { background: none; border: 1px dashed #43464c; box-shadow: none; } .bcout .brows { opacity: .55; }
 .bcs .ritems.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-top: 3px; min-height: 59px; }
-.bcs .four .cell.no { min-height: 0; } .bcs .four .knob, .bcs .four .hole { zoom: .76; } .bcs .four .vw { width: 100%; } .bcs .four .v { font-size: 9px; } .bcs .four .l { font-size: 9.5px; }
+.bcs .four .cell.no { min-height: 0; } .bcs .four .knob, .bcs .four .hole { zoom: .76; } .bcs .four .vw { width: 100%; } .bcs .four .v { font-size: 9px; } :is(.bcs .four, .slim .tk) .v.word { font: 8px/14px var(--font-tight); letter-spacing: -.5px; } .bcs .four .l { font-size: 9.5px; }
 .slim .bcs { padding: 0 5px 6px; } .slim .bcv { height: 46px; } .slim .bcv .scope { height: 28px; } .slim .bcv em { font-size: 9px; padding: 0 1px; } .slim .bcv text { display: none; }
+
+/* which insert is on which of the UC1's sections: CS and BC in the plug-in's color; the bus compressor's outlined in its knobs' blue */
+.uc { flex: none; box-sizing: border-box; width: 17px; height: 13px; border-radius: 2px; background: var(--k); color: #101113; font: 700 9px/13px var(--font-screen); text-align: center; }
+.off > .uc, .off .pick .uc { opacity: .5; }
+#strips { --bcring: #5b90ea; --bcglow: rgba(91,144,234,.4); }
+button.box.on.bc { outline-color: var(--bcring); --g: var(--bcglow); } .slot.on.bc, .li.on.bc { border-color: var(--bcring); --g: var(--bcglow); }
+.uc2 { display: flex; flex-direction: column; gap: 4px; } .uc2 .slot { height: 23px; box-sizing: border-box; }
+.bcv.only, .slim .bcv.only { height: 19px; }
+.slim :is(.bcb, .dynb) .tk .cell { min-height: 50.5px; }      /* as tall with nothing mapped */
+button.box.on.off { opacity: 1; background: linear-gradient(rgba(38,40,45,.62), rgba(38,40,45,.62)), var(--k); }      /* bypassed: its color fades, not its outline */

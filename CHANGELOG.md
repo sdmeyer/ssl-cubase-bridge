@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.77.0: **Which insert is on which part of the UC1, at a glance.** Once a track has a compressor, each Mixer strip has two lines under
+  its insert boxes: **CS**, the plug-in on the UC1's channel strip, and **BC**, the one on its bus compressor, each with its own on
+  switch, replace and remove. The bus compressor's box and line are outlined in the blue of its knobs, the other's as before. The full
+  insert list has the same tags. With Bus comp off the strips there is one line, as before, and the box keeps its blue outline.
+  **BUS COMP's VU can be off** (Options > Show > Gain reduction > VU), for plug-ins that give no gain reduction: the name stays and the
+  section is shorter. Fixed: a bypassed compressor squeezed its BUS COMP section into a corner of the strip; in Narrow the panels
+  were as tall as each plug-in's own knobs, now all are level; words such as Compress no longer lose their ends.
+  The Cubase scripts are unchanged.
+
 - v0.76.0: **The bus compressor has a section of its own on every Mixer strip**, as it has on the UC1. **BUS COMP** sits over the
   screen, always in view: a gain-reduction VU with the plug-in's name, and the UC1's seven blue knobs. The first compressor on a
   track, SSL's or anyone's, goes there; the first channel strip or EQ goes in the sections above; both show at once and both
