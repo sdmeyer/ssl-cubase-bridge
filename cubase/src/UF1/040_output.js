@@ -65,7 +65,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         widthTurn(activeDevice, message[5] - 64)     // the pot, while it sets the width
     } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x14) {
         flipOn = message[5] === 1                    // the UF8's FLIP, relayed by the bridge
-        flipIdx = Math.min(8, message[6])
+        flipIdx = message[6] <= SENDS ? message[6] : 0
         if (!masterMode) showStrip()
         widthRoute(activeDevice)
     } else if (message.length >= 6 && message[3] === DEV && message[4] === 0x12) {

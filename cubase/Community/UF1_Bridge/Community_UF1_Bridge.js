@@ -1481,7 +1481,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         widthTurn(activeDevice, message[5] - 64)     // the pot, while it sets the width
     } else if (message.length >= 8 && message[3] === DEV && message[4] === 0x14) {
         flipOn = message[5] === 1                    // the UF8's FLIP, relayed by the bridge
-        flipIdx = Math.min(8, message[6])
+        flipIdx = message[6] <= SENDS ? message[6] : 0
         if (!masterMode) showStrip()
         widthRoute(activeDevice)
     } else if (message.length >= 6 && message[3] === DEV && message[4] === 0x12) {
@@ -1710,9 +1710,16 @@ masterMeterVar.mOnProcessValueChange = function (activeDevice, v) { sendMeter(ac
 customMeterVar.mOnProcessValueChange = function (activeDevice, v) { sendMeter(activeDevice, v, true, true) }
 // FLIP (the UF8's): the fader takes the V-Pot's job on the UF8 (pan, or the
 // send level in a SEND mode), the pot above it the volume
-var flipOn = false, flipIdx = 0          // 0 pan, 1-8 send
-var flipSubs = []
-for (var fs = 0; fs <= 8; fs++) {
+var flipOn = false, flipIdx = 0          // 0 pan, 1-16 send
+// how many sends a channel has: 16 from Cubase 16 on, 8 before. Asked of Cubase; anything but a number: 8
+function sendSlots(folder) {
+    var n = 0
+    try { n = Number(midiremote_api.mDefaults.getNumberOfSendSlots()) || 0 } catch (e) { oops('mapping.sendSlots', e) }
+    try { n = Math.max(n, Number(folder.getSize()) || 0) } catch (e) { oops('mapping.sendSlots.2', e) }
+    return n >= 16 ? 16 : 8
+}
+var flipSubs = [], SENDS = sendSlots(sel.mSends)
+for (var fs = 0; fs <= SENDS; fs++) {
     var fsub = stripArea.makeSubPage(fs ? 'Flip Send ' + fs : 'Flip Pan')
     var fval = fs ? sel.mSends.getByIndex(fs - 1).mLevel : sel.mValue.mPan
     page.makeValueBinding(fader.mSurfaceValue, fval).setValueTakeOverModeJump().setSubPage(fsub)

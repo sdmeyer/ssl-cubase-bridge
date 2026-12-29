@@ -17,14 +17,7 @@ function wireDirectAccess() {
     da.mOnParameterChange = function (activeDevice, am, objID, tag) {
         gMapping = am
         learnTouched(objID, tag)
-        if (pendingFollow) followSelection(activeDevice)
         if (pendingSynth) synthRefresh(activeDevice)
-        if (tag === PluginRoles.TAG_SLOT_EDIT && followSel && getParam(objID, tag) > 0.5 &&
-            !(openSlot && openSlot.slotObj === objID)) {    // a window opened with the mouse: follow it too
-            var list = slotList()
-            for (var k = 0; k < list.length; k++)
-                if (list[k].slotObj === objID) { focusInsert(activeDevice, list[k], true); break }
-        }
         if (fxView && objID === fxView.obj) {
             for (var i = 0; i < 8; i++) {
                 if (fxView.pots[i] && fxView.pots[i].param.tag === tag) paintFxPot(activeDevice, i)
@@ -38,13 +31,11 @@ function wireDirectAccess() {
             getParam(objID, tag) < 0.5) {                  // window closed with the mouse
             if (fxView && fxView.obj === openSlot.obj) closeFx(activeDevice)
             openSlot = null
-            followSlot = 0                                 // closed by hand: stop following
             updateColours(activeDevice)
         }
     }
     da.mOnObjectChange = function (activeDevice, am, objID) {
         gMapping = am
-        if (pendingFollow) followSelection(activeDevice)
         if (pendingSynth) synthRefresh(activeDevice)
         var t = new Date().getTime()
         if (t - lastRefresh < 300) return

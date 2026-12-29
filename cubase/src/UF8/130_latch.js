@@ -55,7 +55,6 @@ function latchCallback(activeDevice) {
         latch = null
         if (!instIsOpen) {
             latchLog('opening ' + inst.name)
-            instQuietUntil = nowMs() + 900
             pressCommand(activeDevice, editInstVar)
         }
         return

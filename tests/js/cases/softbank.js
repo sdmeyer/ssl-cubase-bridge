@@ -2,7 +2,7 @@
 // top key then fires the bank's Cubase command (tests/py/test_surface_keys.py writes yours in).
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  const keyH=H(/onKey\[id\]/), pageAct=H(/states arriving at start-up/)[0];
+  const keyH=H(/onKey\[id\]/), pageAct=H(/which build this is/)[0];
   const inst=H(/instWin\[i\] = v/);
   pageAct(M.ad,M.am);
   const col=H(/chRgb\[i\] =/); col[0](M.ad,M.am,1,0.5,0,1,true);

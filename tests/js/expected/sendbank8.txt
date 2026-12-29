@@ -1,0 +1,17 @@
+V-Pot modes: 9
+at start                                     20000000 PLUG-IN 1 CHANNEL [1] []
+CHANNEL on: inserts 9-16                     02000000 PLUG-IN 1 CHANNEL [1,64,0,127] []
+SEND 2: insert 10                            02000000 PLUG-IN 1 CHANNEL [1,64,0,127] [["10","Edit",1]]
+   the UC1 or V-Pots: sx 31 0 a
+SEND 3: insert 11, empty                     02000000 PLUG-IN 1 CHANNEL [1,64,0,127] []
+another track: no window opens or closes     00000000 PLUG-IN 1 CHANNEL [1,64,0,127] []
+CHANNEL off: inserts 1-8                     20000000 PLUG-IN 1 CHANNEL [1] []
+SEND 1: insert 1, 10 closes                  20000000 PLUG-IN 1 CHANNEL [1] [["10","Edit",0],["1","Edit",1]]
+PLUG-IN off: sends 1-8                       11111111 PLUG-IN 1 CHANNEL [1] []
+SEND 2                                       12111111 PLUG-IN 1 CHANNEL [1] []
+CHANNEL on: 9-16, still on send 2            00000000 PLUG-IN 1 CHANNEL [1,64,0,127] []
+SEND 2: send 10                              00000000 PLUG-IN 1 CHANNEL [1,64,0,127] []
+   strip 1: sx 1 0 K i c k
+   FLIP, for the UF1: -
+CHANNEL off: 1-8, still on send 10           12111111 PLUG-IN 1 CHANNEL [1] []
+log: -

@@ -25,7 +25,7 @@ host.mTrackSelection.mMixerChannel.mOnTitleChange = function (activeDevice, am, 
         for (var wi = 0; wi < 8; wi++) if (chTitle[wi] && chTitle[wi] === title) { wsel = wi; break }
         bridgeMsg(activeDevice, 0x3D, [wsel >= 0 && widthMode[wsel] ? 1 : 0])
     }
-    if (changed) followChanged(activeDevice)        // window follow: later, never in here
+    if (changed) trackChanged(activeDevice)
     if (changed && layer2) {
         var b = -1
         try { b = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.host.mTrackSelection.mMixerChannel.mOnTitleChange', e) }
@@ -132,13 +132,13 @@ keys['360'].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value)
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
     midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))      // which build this is
-    instQuietUntil = new Date().getTime() + 1500     // states arriving at start-up
+    sendsLogged = false
     ensureDirectAccess()
     lightModeKeys(activeDevice, vpotMode)
     send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(pluginMode)))
     if (pluginMode) paintSlots(activeDevice)
     lightEncKeys(activeDevice)
-    lightFollowKey(activeDevice)
+    lightBankKey(activeDevice)
     paintStaticLamps(activeDevice)
     midiOutput.sendMidi(activeDevice, sysex(0x46, 0, []))          // learned maps, please
     uniformSent = -1

@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.74.0: **CHANNEL on the UF8 turns the SEND / PLUGIN keys into 9–16**: insert slots 9–16 with PLUG-IN on, sends 9–16 with it off
+  (Cubase 16; earlier versions have eight sends). FLIP takes them to the faders, the UF1's too. This replaces CHANNEL's old job,
+  plug-in and instrument windows that follow the selected track, which is gone. The UF8 and UF1 scripts changed: reload them in Cubase.
 - v0.73.0: **Lettering** (Options > Look, on every page): **Console**, the new way to start with, is Helvetica with condensed small labels;
   **British** is Gill Sans on the panels, with the screens in the system's font; **System** is the Mac's own font, as before.
   **The app's icon has a crisp light edge** and a lighter frame, so it stands out on a dark Dock. Run `./setup.sh` once to put the new icon on

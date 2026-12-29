@@ -55,12 +55,13 @@ function slotKind(ins) {
 function paintSlots(activeDevice) {
     var list = slotList(), state = [0, 0, 0, 0, 0, 0, 0, 0], colour = []
     for (var i = 0; i < list.length; i++) {
-        if (list[i].slot > 8) continue
+        var at = list[i].slot - 1 - keyBank()
+        if (at < 0 || at > 7) continue
         var off = false
         try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { oops('plugin_mode.paintSlots', e) }
         try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { oops('plugin_mode.paintSlots.2', e) }   // deactivated
-        state[list[i].slot - 1] = off ? 1 : 2
-        colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
+        state[at] = off ? 1 : 2
+        colour[at] = SLOT_COLOURS[slotKind(list[i])]
     }
     for (var n = 0; n < 8; n++) {
         var id = keyIds['Send ' + (n + 1)]
@@ -114,26 +115,24 @@ function slotPressed(activeDevice, n) {
     }
     var isOpen = getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
     if (isOpen) {                                          // open already: close it
-        if (openSlot && openSlot.slotObj === ins.slotObj) { openSlot = null; followSlot = 0 }
+        if (openSlot && openSlot.slotObj === ins.slotObj) openSlot = null
         setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
         if (fxView && fxView.obj === ins.obj) closeFx(activeDevice)
         updateColours(activeDevice)
         return
     }
-    focusInsert(activeDevice, ins, false)
+    focusInsert(activeDevice, ins)
 }
 
 // Make `ins` the one open plug-in window: close the one before, open this
-// one (unless it already is), point the UC1 or the V-Pots at it.
-function focusInsert(activeDevice, ins, alreadyOpen) {
+// one, point the UC1 or the V-Pots at it.
+function focusInsert(activeDevice, ins) {
     var am = gMapping, prev = openSlot
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
-    followSlot = ins.slot
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
-    try { followBase = da.getBaseObjectID(am) } catch (e) { oops('plugin_mode.focusInsert', e) }
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
-    if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+    setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
     var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }

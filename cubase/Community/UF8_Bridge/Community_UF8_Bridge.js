@@ -1803,9 +1803,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         if (fxView) fxTurn(activeDevice, message[5], message[6] - 64)
         else if (csView && message[5] < 8) csTurn(activeDevice, message[5], message[6] - 64)
         else if (message[5] < 8 && combinedHere(message[5])) panTurn(activeDevice, message[5], message[6] - 64)
-    } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: open the new instrument
-        if (message[6] < SOFT_TOKEN) instCallback(activeDevice, message[6])
-        else if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
+    } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: the next step
+        if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
         else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
@@ -2127,10 +2126,18 @@ function paintStaticLamps(activeDevice) {
     lightFlip(activeDevice)
 }
 
-// ---- V-Pot modes: PAN, or SEND 1-8 (the Send/Plugin keys)
+// ---- V-Pot modes: PAN, or SEND 1-16 (the Send/Plugin keys; CHANNEL on: 9-16)
+// how many sends a channel has: 16 from Cubase 16 on, 8 before. Asked of Cubase; anything but a number: 8
+function sendSlots(folder) {
+    var n = 0
+    try { n = Number(midiremote_api.mDefaults.getNumberOfSendSlots()) || 0 } catch (e) { oops('vpot_modes_sel.sendSlots', e) }
+    try { n = Math.max(n, Number(folder.getSize()) || 0) } catch (e) { oops('vpot_modes_sel.sendSlots.2', e) }
+    return n >= 16 ? 16 : 8
+}
+var SENDS = sendSlots(host.mTrackSelection.mMixerChannel.mSends)
 var vpotArea = page.makeSubPageArea('V-Pot')
 var modes = [{ name: 'Pan', key: 'Pan' }]
-for (var n = 1; n <= 8; n++) modes.push({ name: 'Send ' + n, key: 'Send ' + n, send: n - 1 })
+for (var n = 1; n <= SENDS; n++) modes.push({ name: 'Send ' + n, send: n - 1 })
 var vpotMode = 'Pan'
 var flipOn = false
 // Cubase starts a subpage area on the first page made in it: Pan must be first
@@ -2405,10 +2412,11 @@ var shiftHeld = false
 for (var fm = 0; fm < modes.length; fm++) modes[fm].flip = vpotArea.makeSubPage(modes[fm].name + ' Flip')
 
 function lightModeKeys(activeDevice, active) {
-    for (var i = 0; i < modes.length; i++) {
-        var id = keyIds[modes[i].key]
-        if (pluginMode && modes[i].send !== undefined) continue    // slot lamps instead
-        send(activeDevice, 'g' + id, sysex(0x07, id, [modes[i].name === active && !fxView ? 2 : 1]))
+    send(activeDevice, 'g' + keyIds['Pan'], sysex(0x07, keyIds['Pan'], [active === 'Pan' && !fxView ? 2 : 1]))
+    if (pluginMode) return                                         // slot lamps instead
+    for (var n = 1; n <= 8; n++) {
+        var id = keyIds['Send ' + n], at = n + keyBank()
+        send(activeDevice, 'g' + id, sysex(0x07, id, [at > SENDS ? 0 : active === 'Send ' + at && !fxView ? 2 : 1]))
     }
 }
 // SEND modes: V-Pot push = send on / off, SHIFT (UF1) + push = pre / post.
@@ -2451,17 +2459,38 @@ for (var m2 = 0; m2 < modes.length; m2++) {
             sendView(activeDevice)
             panRoute(activeDevice, true)
         }
-        onKey[keyIds[mode.key]] = function (activeDevice) {
-            if (pluginMode && mode.send !== undefined) { slotPressed(activeDevice, mode.send + 1); return }
-            layer2 = false
-            synthView = null
-            closeFx(activeDevice)
-            synthFlipApply(activeDevice)
-            lightSoftKeys(activeDevice)
-            if (gMapping) (flipOn ? mode.flip : mode.sub).mAction.mActivate.trigger(gMapping)
-            lightModeKeys(activeDevice, mode.name)
-        }
     })(modes[m2])
+}
+function modePressed(activeDevice, mode) {
+    layer2 = false
+    synthView = null
+    closeFx(activeDevice)
+    synthFlipApply(activeDevice)
+    lightSoftKeys(activeDevice)
+    if (gMapping) (flipOn ? mode.flip : mode.sub).mAction.mActivate.trigger(gMapping)
+    lightModeKeys(activeDevice, mode.name)
+}
+onKey[keyIds['Pan']] = function (activeDevice) { modePressed(activeDevice, modes[0]) }
+for (var sk = 1; sk <= 8; sk++) (function (n) {
+    onKey[keyIds['Send ' + n]] = function (activeDevice) {
+        var at = n + keyBank()
+        if (pluginMode) slotPressed(activeDevice, at)
+        else if (at <= SENDS) modePressed(activeDevice, modes[at])
+    }
+})(sk)
+
+// CHANNEL: the SEND / PLUGIN keys are 9-16 while it is lit: inserts with PLUG-IN on, sends with it off.
+// It changes what the keys pick, not what is picked: the V-Pots keep the send they had
+var KEY_CHANNEL = 0x51, bank2 = false
+function keyBank() { return bank2 ? 8 : 0 }
+function lightBankKey(activeDevice) {
+    send(activeDevice, 'g' + KEY_CHANNEL, sysex(0x07, KEY_CHANNEL, bank2 ? [1].concat(PURPLE) : [1]))   // on: LATCH's purple
+}
+onKey[KEY_CHANNEL] = function (activeDevice) {
+    bank2 = !bank2
+    lightBankKey(activeDevice)
+    if (pluginMode) paintSlots(activeDevice)
+    else lightModeKeys(activeDevice, vpotMode)
 }
 
 // FLIP: faders <-> V-Pots for PAN and the sends
@@ -2470,7 +2499,7 @@ function currentMode() {
     for (var i = 0; i < modes.length; i++) if (modes[i].name === vpotMode) return modes[i]
     return null
 }
-// the UF1's fader flips with the UF8 (bridge 38 <flip> <0 pan | 1-8 send>)
+// the UF1's fader flips with the UF8 (bridge 38 <flip> <0 pan | 1-16 send>)
 function tellFlip(activeDevice, mode) {
     bridgeMsg(activeDevice, 0x38, [flipOn ? 1 : 0, mode && mode.send !== undefined ? mode.send + 1 : 0])
 }
@@ -2655,7 +2684,7 @@ host.mTrackSelection.mMixerChannel.mOnTitleChange = function (activeDevice, am, 
         for (var wi = 0; wi < 8; wi++) if (chTitle[wi] && chTitle[wi] === title) { wsel = wi; break }
         bridgeMsg(activeDevice, 0x3D, [wsel >= 0 && widthMode[wsel] ? 1 : 0])
     }
-    if (changed) followChanged(activeDevice)        // window follow: later, never in here
+    if (changed) trackChanged(activeDevice)
     if (changed && layer2) {
         var b = -1
         try { b = da.getBaseObjectID(am) } catch (e) { oops('plugin_scan.host.mTrackSelection.mMixerChannel.mOnTitleChange', e) }
@@ -2762,13 +2791,13 @@ keys['360'].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value)
 page.mOnActivate = function (activeDevice, am) {
     gMapping = am
     midiOutput.sendMidi(activeDevice, sysex(0x7E, 0, ascii(SCRIPT_ID, 16)))      // which build this is
-    instQuietUntil = new Date().getTime() + 1500     // states arriving at start-up
+    sendsLogged = false
     ensureDirectAccess()
     lightModeKeys(activeDevice, vpotMode)
     send(activeDevice, 'g' + KEY_PLUGIN, sysex(0x07, KEY_PLUGIN, onOffLamp(pluginMode)))
     if (pluginMode) paintSlots(activeDevice)
     lightEncKeys(activeDevice)
-    lightFollowKey(activeDevice)
+    lightBankKey(activeDevice)
     paintStaticLamps(activeDevice)
     midiOutput.sendMidi(activeDevice, sysex(0x46, 0, []))          // learned maps, please
     uniformSent = -1
@@ -2834,12 +2863,13 @@ function slotKind(ins) {
 function paintSlots(activeDevice) {
     var list = slotList(), state = [0, 0, 0, 0, 0, 0, 0, 0], colour = []
     for (var i = 0; i < list.length; i++) {
-        if (list[i].slot > 8) continue
+        var at = list[i].slot - 1 - keyBank()
+        if (at < 0 || at > 7) continue
         var off = false
         try { off = da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 } catch (e) { oops('plugin_mode.paintSlots', e) }
         try { off = off || da.getParameterProcessValue(gMapping, list[i].slotObj, 4098) < 0.5 } catch (e) { oops('plugin_mode.paintSlots.2', e) }   // deactivated
-        state[list[i].slot - 1] = off ? 1 : 2
-        colour[list[i].slot - 1] = SLOT_COLOURS[slotKind(list[i])]
+        state[at] = off ? 1 : 2
+        colour[at] = SLOT_COLOURS[slotKind(list[i])]
     }
     for (var n = 0; n < 8; n++) {
         var id = keyIds['Send ' + (n + 1)]
@@ -2893,26 +2923,24 @@ function slotPressed(activeDevice, n) {
     }
     var isOpen = getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5
     if (isOpen) {                                          // open already: close it
-        if (openSlot && openSlot.slotObj === ins.slotObj) { openSlot = null; followSlot = 0 }
+        if (openSlot && openSlot.slotObj === ins.slotObj) openSlot = null
         setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
         if (fxView && fxView.obj === ins.obj) closeFx(activeDevice)
         updateColours(activeDevice)
         return
     }
-    focusInsert(activeDevice, ins, false)
+    focusInsert(activeDevice, ins)
 }
 
 // Make `ins` the one open plug-in window: close the one before, open this
-// one (unless it already is), point the UC1 or the V-Pots at it.
-function focusInsert(activeDevice, ins, alreadyOpen) {
+// one, point the UC1 or the V-Pots at it.
+function focusInsert(activeDevice, ins) {
     var am = gMapping, prev = openSlot
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
-    followSlot = ins.slot
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
-    try { followBase = da.getBaseObjectID(am) } catch (e) { oops('plugin_mode.focusInsert', e) }
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
-    if (!alreadyOpen) setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+    setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
 
     var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }
@@ -2930,110 +2958,18 @@ function focusInsert(activeDevice, ins, alreadyOpen) {
     updateColours(activeDevice)
 }
 
-// ---- the plug-in window follows the selected track (CHANNEL key, lit = on)
-// Like Logic's linked plug-in window: with insert 2 open, selecting another
-// track closes it and opens that track's insert 2. A track with nothing in
-// that slot shows no window; the next track that has one opens it again.
-
-var KEY_CHANNEL = 0x51
-var followSel = false                // CHANNEL: windows follow the selection (off at start)
-var followSlot = 0                   // slot number being followed, 0 = none
-var followBase = -1                  // the track it was opened on
-var pendingFollow = false
-
-function lightFollowKey(activeDevice) {
-    send(activeDevice, 'g' + KEY_CHANNEL, sysex(0x07, KEY_CHANNEL, followSel ? [1].concat(PURPLE) : [1]))   // on: LATCH's purple
-}
-onKey[KEY_CHANNEL] = function (activeDevice) {
-    followSel = !followSel
-    lightFollowKey(activeDevice)
-}
-
-function followSelection(activeDevice) {
-    if (!followSel || !followSlot || !ensureDirectAccess() || !gMapping) { pendingFollow = false; return }
-    var base = -1
-    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('windows_follow.followSelection', e) }
-    if (base === followBase) { pendingFollow = true; return }   // Cubase hasn't switched yet
-    pendingFollow = false
-    var list = slotList(), ins = null
-    for (var i = 0; i < list.length; i++) if (list[i].slot === followSlot) ins = list[i]
-    var keep = followSlot
-    if (ins) focusInsert(activeDevice, ins, getParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5)
-    else {                                                 // nothing in that slot here
-        var prev = openSlot
-        openSlot = null
-        if (prev) setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
-        closeFx(activeDevice)
-        followBase = base
-    }
-    followSlot = keep
-}
-
-// ---- windows follow the selection (CHANNEL lit): the followed insert and the
-// instrument window, independently. Open the selected track's instrument
-// window (its "e" button, Edit Instrument) and it follows; close it by hand and
-// it stops. (v0.10.7 limited this to LAYER 2 while chasing a selection bug that
-// turned out to be a Cubase link group.)
-//
-// A track change runs in two steps, called back by the bridge (SysEx 37):
-//   step 1 (~150 ms): close: Close All Plug-in Windows when an instrument
-//                     follows, else just the followed insert
-//   step 2 (~300 ms): open the new track's insert and / or instrument (the
-//                     instrument with Cubase's "Edit VST Instrument" command)
-var closeAllVar = surface.makeCustomValueVariable('closeAllPlugins')
+// ---- the instrument's window (TRIM, LATCH), and what a new selected track changes here
 var editInstVar = surface.makeCustomValueVariable('editInstrument')
 var instVar = surface.makeCustomValueVariable('instOpenSel')        // read only: is it open?
-page.makeCommandBinding(closeAllVar, 'Windows', 'Close All Plug-in Windows')
 page.makeCommandBinding(editInstVar, 'Edit', 'Edit VST Instrument')
-try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { oops('windows_follow.followSelection.2', e) }
-var instToken = 0, followStep = 0, instFollowing = false, instIsOpen = false, instQuietUntil = 0
+try { page.makeValueBinding(instVar, selValues.mInstrumentOpen) } catch (e) { oops('instrument_window.load', e) }
+var instIsOpen = false
+instVar.mOnProcessValueChange = function (activeDevice, v) { instIsOpen = v > 0.5 }
 function nowMs() { return new Date().getTime() }
-function instFollows() { return followSel && instFollowing }
 function pressCommand(activeDevice, v) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
-instVar.mOnProcessValueChange = function (activeDevice, v) {
-    var open = v > 0.5, was = instIsOpen
-    instIsOpen = open
-    if (nowMs() < instQuietUntil) return            // the new track's state, or our own open / close
-    if (open && !was && followSel) { instLog('opened by hand: following'); instFollowing = true }
-    else if (!open && was && instFollowing) { instLog('closed by hand: stopped'); instFollowing = false }
-}
-function followChanged(activeDevice) {
+function trackChanged(activeDevice) {
     if (projSelBusy()) return                         // our own reselect for the Project window (push CHANNEL)
-    instQuietUntil = nowMs() + 1200
-    if (!(followSel && followSlot) && !layer2) closeFx(activeDevice)   // V-Pots back to the mixer
-    if (!followSel || (!followSlot && !instFollows())) return
-    instLog('track changed to ' + selName)
-    followStep = 1
-    instToken = (instToken + 1) % SOFT_TOKEN               // fast SEL presses: only the last one counts
-    bridgeMsg(activeDevice, 0x37, [instToken])
-}
-function instCallback(activeDevice, token) {
-    if (token !== instToken || !followSel) return
-    if (followStep === 1) {                          // step 1: close
-        instQuietUntil = nowMs() + 1200
-        if (instFollows()) {
-            instLog('step 1: Close All Plug-in Windows')
-            pressCommand(activeDevice, closeAllVar)
-            openSlot = null                          // the insert window went with it
-        } else if (openSlot) {
-            instLog('step 1: close insert ' + openSlot.slot)
-            var was = openSlot
-            openSlot = null                          // first, so our close isn't taken for yours
-            setParam(was.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
-        }
-        followStep = 2
-        instToken = (instToken + 1) % SOFT_TOKEN
-        bridgeMsg(activeDevice, 0x37, [instToken])
-        return
-    }
-    if (followStep !== 2) return
-    followStep = 0                                   // step 2: open
-    instQuietUntil = nowMs() + 900
-    if (followSlot) { instLog('step 2: insert ' + followSlot + ' on ' + selName); followSelection(activeDevice) }
-    if (instFollows()) {                             // closed in step 1, so the toggle opens it
-        instLog('step 2: Edit VST Instrument (' + selName + ')')
-        pressCommand(activeDevice, editInstVar)
-    }
+    if (!layer2) closeFx(activeDevice)                // V-Pots back to the mixer
 }
 
 // ---- top soft keys: the strip's instrument; SHIFT: its Channel Settings
@@ -3242,7 +3178,6 @@ function latchCallback(activeDevice) {
         latch = null
         if (!instIsOpen) {
             latchLog('opening ' + inst.name)
-            instQuietUntil = nowMs() + 900
             pressCommand(activeDevice, editInstVar)
         }
         return
@@ -3285,6 +3220,13 @@ function findPanner(i) {
     return -1
 }
 // where the strip's sends go: each slot of the channel's Sends has its bus as a parameter (0, "No Bus": none)
+// once, in the bridge's log: how many sends the script may use, and how many the channel shows
+var sendsLogged = false
+function logSends(activeDevice, seen) {
+    if (sendsLogged) return
+    sendsLogged = true
+    try { bridgeMsg(activeDevice, 0x1A, ascii('sends: ' + SENDS + ' for the script, ' + seen + ' on the channel', 110)) } catch (e) { oops('combined_panner.logSends', e) }
+}
 var TAG_SEND_OUT = 4099, sendObjs = [], destRead = []
 function readDests(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping
@@ -3297,12 +3239,13 @@ function readDests(activeDevice, i) {
                 var id = d.getChildObjectID(am, base, k)
                 if (!/^sends$/i.test(String(d.getObjectTitle(am, id) || ''))) continue
                 c.slots = []
-                for (var s = 0, m = Math.min(8, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
+                for (var s = 0, m = Math.min(16, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
             }
             sendObjs[i] = c
         }
         if (!c.slots) { destRead[i] = false; return }
-        for (var sn = 0; sn < 8; sn++) {
+        logSends(activeDevice, c.slots.length)
+        for (var sn = 0; sn < (i < 8 ? SENDS : 8); sn++) {        // the app's Mixer shows eight
             var slot = c.slots[sn], dest = ''
             if (slot !== undefined && d.getParameterProcessValue(am, slot, TAG_SEND_OUT) > 0)
                 dest = String(d.getParameterDisplayValue(am, slot, TAG_SEND_OUT) || '')
@@ -3451,7 +3394,6 @@ function panPoll(activeDevice) {
     csPoll(activeDevice)
 }
 
-function instLog(t) { try { console.log('UF8 instrument follow: ' + t) } catch (e) { } }
 
 // ---- DAW Control, a soft-key bank of kind "channel strip" (the app's Soft keys; the
 // starting SOFT 4): one control of every track's channel strip or bus compressor across the
@@ -3752,14 +3694,7 @@ function wireDirectAccess() {
     da.mOnParameterChange = function (activeDevice, am, objID, tag) {
         gMapping = am
         learnTouched(objID, tag)
-        if (pendingFollow) followSelection(activeDevice)
         if (pendingSynth) synthRefresh(activeDevice)
-        if (tag === PluginRoles.TAG_SLOT_EDIT && followSel && getParam(objID, tag) > 0.5 &&
-            !(openSlot && openSlot.slotObj === objID)) {    // a window opened with the mouse: follow it too
-            var list = slotList()
-            for (var k = 0; k < list.length; k++)
-                if (list[k].slotObj === objID) { focusInsert(activeDevice, list[k], true); break }
-        }
         if (fxView && objID === fxView.obj) {
             for (var i = 0; i < 8; i++) {
                 if (fxView.pots[i] && fxView.pots[i].param.tag === tag) paintFxPot(activeDevice, i)
@@ -3773,13 +3708,11 @@ function wireDirectAccess() {
             getParam(objID, tag) < 0.5) {                  // window closed with the mouse
             if (fxView && fxView.obj === openSlot.obj) closeFx(activeDevice)
             openSlot = null
-            followSlot = 0                                 // closed by hand: stop following
             updateColours(activeDevice)
         }
     }
     da.mOnObjectChange = function (activeDevice, am, objID) {
         gMapping = am
-        if (pendingFollow) followSelection(activeDevice)
         if (pendingSynth) synthRefresh(activeDevice)
         var t = new Date().getTime()
         if (t - lastRefresh < 300) return

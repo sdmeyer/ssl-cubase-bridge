@@ -486,7 +486,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         if cmd == 0x38 and len(data) >= 2:   # FLIP: the UF1's fader flips too
             uf1 = self.peers.get("uf1")
             if uf1:
-                uf1.midi([0xF0, 0x7D, 0x55, 0x46, 0x14, data[0] & 1, data[1] & 0x0F, 0xF7])
+                uf1.midi([0xF0, 0x7D, 0x55, 0x46, 0x14, data[0] & 1, data[1] & 0x1F, 0xF7])
             return
         if cmd == 0x39:                      # strip s's track name, whatever the screens show
             if s < 8:

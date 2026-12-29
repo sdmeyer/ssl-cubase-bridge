@@ -693,7 +693,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | UF8 | Cubase |
 |---|---|
 | Faders, touch, scribble strips, colors, SEL color, meters | As in v0.1. Names now use Rea-Sixty's smart abbreviation ("Background Vocals" → "BckgrVcl"). |
-| V-Pots | **PAN** key: pan. On stereo tracks with Cubase's **Stereo Combined Panner** the strip shows both edges as numbers, -100 (left) to +100 (right) (*-30 +50*; nothing at full width); turning moves the whole image left / right keeping its width, a **push** switches the V-Pot to the width (*W 60%*, the ring fills from the left as far as the width) and back. **Send/Plugin 1–8** (PLUG-IN off): send 1–8 on all eight strips. The active mode key is lit. In a SEND mode the top line shows the send's destination and the lower line its level (**OFF** when the send is off, **P** in front when it's pre-fader); **push a V-Pot** to switch that send on / off, **SHIFT (UF1) + push** for pre / post. |
+| V-Pots | **PAN** key: pan. On stereo tracks with Cubase's **Stereo Combined Panner** the strip shows both edges as numbers, -100 (left) to +100 (right) (*-30 +50*; nothing at full width); turning moves the whole image left / right keeping its width, a **push** switches the V-Pot to the width (*W 60%*, the ring fills from the left as far as the width) and back. **Send/Plugin 1–8** (PLUG-IN off): send 1–8 on all eight strips (9–16 with **CHANNEL** lit). The active mode key is lit. In a SEND mode the top line shows the send's destination and the lower line its level (**OFF** when the send is off, **P** in front when it's pre-fader); **push a V-Pot** to switch that send on / off, **SHIFT (UF1) + push** for pre / post. |
 | BANK ◄ ► / PAGE ◄ ► | Bank by 8 / shift by 1 |
 | Channel encoder | **SHIFT** (UF1) + turn: previous / next track in the project window's list (disabled / hidden tracks too). Without SHIFT: select previous / next **mixer channel on the UF8's strips** (the channels the MixConsole shows, not the project window's track list); at either end of the eight the bank shifts by one and the new channel is selected. **NAV**: move the project cursor. **NUDGE**: move the selected events. **FOCUS**: scroll whatever is under the mouse, like a mouse wheel (plug-in knobs, lists). The mode key is lit; press it again, or press the encoder, to go back to track select. Push: back to track select. |
 | AUTO (SELECTION MODE) | **Select the selected mixer channel's track in the Project window**, for when Cubase's *Sync Selection in Project Window and MixConsole* is off: it turns that preference on for a moment, steps the selection to the neighbouring channel and back, and turns it off again (with *Scroll to Selected Track* on, the Project window scrolls to it). The key lights while it runs; windows don't follow on the way. Works for a channel on the UF8's strips. |
@@ -703,11 +703,11 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | Soft keys 1–5 | **DAW Control: soft-key banks** for the eight keys above the strips (the app's DAW Control > Key Mapping); again, or V-POT, to leave. **Instruments: synth pages**: FILTER · OSC · ENV · MOD · VOICE (see LAYER 2 below), the page shown lit magenta. |
 | Read / Write | Automation read / write on the **selected** track: Read green, Write red, dim until on |
 | Off | Turns the selected track's automation Read and Write off |
-| **PLUG-IN** | Plug-in mode (key lit, **on at start**): the SEND keys become insert slots 1–8, see below |
+| **PLUG-IN** | Plug-in mode (key lit, **on at start**): the SEND keys become insert slots 1–8 (9–16 with **CHANNEL** lit), see below |
 | Touch | Opens / closes the MixConsole (medium blue) |
 | **LATCH** | Disables / enables the selected track(s) (Cubase's Audio › Disable/Enable Track) and keeps it selected (Cubase moves the selection off a track it disables). Enabling a track with an instrument opens its instrument window once the plug-in has loaded. Purple, like the UF1's CYCLE. |
 | **TRIM** | Opens / closes the selected track's instrument window (medium blue, like TOUCH). |
-| **CHANNEL** | Linked plug-in **and instrument** window on / off (lit = on; **off at start**), see below |
+| **CHANNEL** | The SEND / PLUGIN keys are **9–16** while it is lit (**off at start**): insert slots 9–16 with PLUG-IN on, sends 9–16 with it off, see below |
 | **FLIP** | The faders take what the V-Pots had (pan, or the send level in SEND mode) and the V-Pots take the volume. Lit while on. Not with effects on the V-Pots, and off (dark) on LAYER 2 and 3. |
 | Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's color, lit while its window is open, dark over empty strips. With a soft-key bank on (SOFT 1–5): the bank's commands; with a plug-in's pages on the V-Pots: the pages. |
 | **QUICK 1** | Learn mode (lit red), see *Learning plug-in maps* |
@@ -893,37 +893,20 @@ For plug-ins the automatic mapping gets wrong or doesn't cover, teach it:
 - Learning also works for LAYER 2 instruments (on the V-Pots), including Kontakt. A control
   learned on a synth page belongs to that page.
 
-#### Linked plug-in window (CHANNEL key)
+#### Inserts and sends 9–16 (CHANNEL key)
 
-Like Logic's linked plug-in window. With **CHANNEL** lit, the open plug-in
-window follows the selected track: with insert 2 open, selecting another
-track (on the UF8, the UF1, the UC1 or with the mouse) closes it and opens
-that track's insert 2. The UC1 or the V-Pots follow along.
+The eight SEND / PLUGIN keys reach sixteen of each:
 
-- A track with nothing in that slot shows no window; the next track that has
-  one opens it again.
-- A window you open with the mouse becomes the one that follows.
-- Closing the window (its slot key, or the window's close button) stops
-  following until you open another.
-- Press **CHANNEL** to turn it off: windows then stay put when you change
-  tracks.
-- Cubase puts each window where that plug-in's window was last; the script
-  can't move windows.
-- **Instruments too, independently.** Open the selected track's instrument
-  window (its "e" button, or Edit Instrument) and it follows the selection on
-  any layer; close it by hand and it stops. The followed insert works on its
-  own, so both windows can be open and both move to the new track. An audio
-  track shows no instrument; the next instrument track opens one again.
-- A track change works in two steps, about 150 ms apart: first the windows
-  close (Cubase's **Close All Plug-in Windows** while an instrument follows,
-  which also closes any other plug-in window you opened by hand; otherwise
-  just the followed insert), then the new track's windows open (the
-  instrument with Cubase's **Edit VST Instrument** command).
-- If SEL ever selects more than one track, check the MixConsole for a link
-  group with "Selection" linked: that was the cause of the multi-selection
-  chased through v0.10.1-0.10.8.
-- Each step is written to the MIDI Remote script console as "UF8 instrument
-  follow: ...".
+| | **CHANNEL** off | **CHANNEL** lit |
+|---|---|---|
+| **PLUG-IN** lit | insert slots 1–8 | insert slots 9–16 |
+| **PLUG-IN** off | sends 1–8 | sends 9–16 (Cubase 16) |
+
+- CHANNEL changes what the keys pick, not what is picked: the V-Pots stay on the send they have until you press
+  another key. While that send is among the other eight, none of the keys is lit as the active one.
+- Cubase has sixteen sends from Cubase 16 on. Before that the keys are dark with CHANNEL lit and PLUG-IN off.
+- With **FLIP** the faders, and the UF1's fader, take sends 9–16 too.
+- Plug-in windows stay as they are when you select another track. (Up to v0.73.0 CHANNEL made them follow the selection.)
 
 ### UC1: channel strip + bus comp for the selected track
 

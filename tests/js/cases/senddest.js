@@ -2,7 +2,7 @@
 // name the bus, so with that alone the app's Mixer said "No sends" for a track that has some
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  H(/states arriving at start-up/)[0](M.ad,M.am); H(/chTitle\[i\] !== String/)[0](M.ad,M.am,'Vocal'); H(/mixTitle\[i\] = String\(title/)[0](M.ad,M.am,'Vocal');
+  H(/which build this is/)[0](M.ad,M.am); H(/chTitle\[i\] !== String/)[0](M.ad,M.am,'Vocal'); H(/mixTitle\[i\] = String\(title/)[0](M.ad,M.am,'Vocal');
   let sm=M.sent.length; const sx=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o.join('\n    ')||'-'; };
   const msg=(cmd,s,a,b)=>M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,cmd,s,a||0,b||0,0xF7]);
   const poll=()=>{ for(let n=0;n<3;n++) msg(0x14,0); }, title=H(/Cubase names the destination/);

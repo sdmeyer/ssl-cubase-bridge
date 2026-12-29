@@ -14,6 +14,7 @@ function proxy(path){
       if(k==='makeActionBinding') return (sv,a)=>{actOf.set(sv,String(a).split('.').pop()); return proxy('act')};
       if(k===Symbol.toPrimitive) return ()=>path; if(k in t) return t[k];
       if(k==='makeDirectAccess') return ch=>{ if(LOADING) throw new Error('makeDirectAccess at load'); return module.exports.daFor&&module.exports.daFor(channels.indexOf(ch),String(ch))||DA };
+      if(k==='getNumberOfSendSlots') return ()=>/8$/.test(process.argv[3])&&/^sendbank/.test(process.argv[3])?8:16;     // Cubase 15 in sendbank8
       if(k==='makeMixerBankChannel') return ()=>{ const c=proxy(path+'.makeMixerBankChannel()'); channels.push(c); return c };
       return t[k]=proxy(path+'.'+String(k)); },
     set(t,k,v){ if(k==='mOnSysex') onSysex=v; else if(typeof v==='function' && /^mOn/.test(k)) handlers.push([path+'.'+k,v]); t[k]=v; return true; },
@@ -60,8 +61,8 @@ const cubeStrip=()=>{ const slot=(n,on,kids)=>obj(String(n),[mkp('On',4098,on),m
   const pre=obj('Input Filter',[mkp('Bypass',4207,0)]), eq=obj('EQ',[mkp('Bypass',4204,0)]), s3=slot(3,1,[eq]);
   const strip=obj('Strip',[mkp('Bypass',4096,0)],[slot(1,0),slot(2,0),s3,slot(4,0)]);
   O[bases[cur]].kids.push(pre,strip); return {pre,strip,eq,slot:s3,comp:O[strip].kids[1]}; };
-// the channel's sends as Cubase 16 lists them: eight slots, each with its bus under Out; none: "No Bus", 0
-const sends=names=>{ const slots=[0,1,2,3,4,5,6,7].map(n=>obj(names[n]?(n+1)+'- '+names[n]:String(n+1),[mkp('On',4096,0),mkp('Level',4097,0.7482),mkp('Pre',4098,0),mkp('Out',4099,names[n]?60+n:0,names[n]||'No Bus')]));
+// the channel's sends as Cubase 16 lists them: sixteen slots, each with its bus under Out; none: "No Bus", 0
+const sends=names=>{ const slots=[...Array(16).keys()].map(n=>obj(names[n]?(n+1)+'- '+names[n]:String(n+1),[mkp('On',4096,0),mkp('Level',4097,0.7482),mkp('Pre',4098,0),mkp('Out',4099,names[n]?60+n:0,names[n]||'No Bus')]));
   O[bases[cur]].kids.push(obj('Sends',[mkp('Bypass',4096,0),mkp('Reset Section',4099,0)],slots)); return slots; };
 module.exports={setCur:i=>{cur=i;},sends,stripPre,cubeStrip,pressed,acted,spv,select:i=>{cur=i;for(const [p,h] of handlers) if(/TrackSelection.*TitleChange/.test(p)) h(ad,am,'Track '+String.fromCharCode(65+i));},sent,handlers,onSysex:()=>onSysex,ad,am,log,dec,cmds,O,DA,bases,am};
 const run=process.argv[3]; const T=require(require('path').join(__dirname,'cases',run+'.js')); T(module.exports);

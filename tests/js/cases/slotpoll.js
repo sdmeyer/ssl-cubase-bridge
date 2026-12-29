@@ -1,6 +1,6 @@
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  const pageAct=H(/states arriving at start-up/)[0], keyH=H(/onKey\[id\]/);
+  const pageAct=H(/which build this is/)[0], keyH=H(/onKey\[id\]/);
   pageAct(M.ad,M.am);
   M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,0x7F,0,0xF7]);
   const plugin=keyH[40+15]; // global keys after 8 strips x 5

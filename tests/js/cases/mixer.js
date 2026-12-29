@@ -3,7 +3,7 @@
 // track B: 4K G.
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  const pageAct=H(/states arriving at start-up/)[0], title=H(/mixTitle\[i\] = String\(title/);
+  const pageAct=H(/which build this is/)[0], title=H(/mixTitle\[i\] = String\(title/);
   pageAct(M.ad,M.am);
   title[0](M.ad,M.am,'Vocal'); title[1](M.ad,M.am,'Bass'); const slots=M.sends(['Hall','Plate']);
   let sm=M.sent.length; const sx=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o.join('\n    ')||'-'; };

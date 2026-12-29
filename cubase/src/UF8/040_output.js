@@ -82,9 +82,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         if (fxView) fxTurn(activeDevice, message[5], message[6] - 64)
         else if (csView && message[5] < 8) csTurn(activeDevice, message[5], message[6] - 64)
         else if (message[5] < 8 && combinedHere(message[5])) panTurn(activeDevice, message[5], message[6] - 64)
-    } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: open the new instrument
-        if (message[6] < SOFT_TOKEN) instCallback(activeDevice, message[6])
-        else if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
+    } else if (cmd === 0x37 && message.length >= 8) {   // the bridge's call-back: the next step
+        if (message[6] >= TOKEN_PROJSEL_1 && message[6] <= TOKEN_PROJSEL_3) projSelCallback(activeDevice, message[6])
         else if (message[6] === TOKEN_STEP) stepCallback(activeDevice)
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)

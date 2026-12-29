@@ -1,7 +1,15 @@
-// ---- V-Pot modes: PAN, or SEND 1-8 (the Send/Plugin keys)
+// ---- V-Pot modes: PAN, or SEND 1-16 (the Send/Plugin keys; CHANNEL on: 9-16)
+// how many sends a channel has: 16 from Cubase 16 on, 8 before. Asked of Cubase; anything but a number: 8
+function sendSlots(folder) {
+    var n = 0
+    try { n = Number(midiremote_api.mDefaults.getNumberOfSendSlots()) || 0 } catch (e) { oops('vpot_modes_sel.sendSlots', e) }
+    try { n = Math.max(n, Number(folder.getSize()) || 0) } catch (e) { oops('vpot_modes_sel.sendSlots.2', e) }
+    return n >= 16 ? 16 : 8
+}
+var SENDS = sendSlots(host.mTrackSelection.mMixerChannel.mSends)
 var vpotArea = page.makeSubPageArea('V-Pot')
 var modes = [{ name: 'Pan', key: 'Pan' }]
-for (var n = 1; n <= 8; n++) modes.push({ name: 'Send ' + n, key: 'Send ' + n, send: n - 1 })
+for (var n = 1; n <= SENDS; n++) modes.push({ name: 'Send ' + n, send: n - 1 })
 var vpotMode = 'Pan'
 var flipOn = false
 // Cubase starts a subpage area on the first page made in it: Pan must be first
@@ -276,10 +284,11 @@ var shiftHeld = false
 for (var fm = 0; fm < modes.length; fm++) modes[fm].flip = vpotArea.makeSubPage(modes[fm].name + ' Flip')
 
 function lightModeKeys(activeDevice, active) {
-    for (var i = 0; i < modes.length; i++) {
-        var id = keyIds[modes[i].key]
-        if (pluginMode && modes[i].send !== undefined) continue    // slot lamps instead
-        send(activeDevice, 'g' + id, sysex(0x07, id, [modes[i].name === active && !fxView ? 2 : 1]))
+    send(activeDevice, 'g' + keyIds['Pan'], sysex(0x07, keyIds['Pan'], [active === 'Pan' && !fxView ? 2 : 1]))
+    if (pluginMode) return                                         // slot lamps instead
+    for (var n = 1; n <= 8; n++) {
+        var id = keyIds['Send ' + n], at = n + keyBank()
+        send(activeDevice, 'g' + id, sysex(0x07, id, [at > SENDS ? 0 : active === 'Send ' + at && !fxView ? 2 : 1]))
     }
 }
 // SEND modes: V-Pot push = send on / off, SHIFT (UF1) + push = pre / post.
@@ -322,17 +331,38 @@ for (var m2 = 0; m2 < modes.length; m2++) {
             sendView(activeDevice)
             panRoute(activeDevice, true)
         }
-        onKey[keyIds[mode.key]] = function (activeDevice) {
-            if (pluginMode && mode.send !== undefined) { slotPressed(activeDevice, mode.send + 1); return }
-            layer2 = false
-            synthView = null
-            closeFx(activeDevice)
-            synthFlipApply(activeDevice)
-            lightSoftKeys(activeDevice)
-            if (gMapping) (flipOn ? mode.flip : mode.sub).mAction.mActivate.trigger(gMapping)
-            lightModeKeys(activeDevice, mode.name)
-        }
     })(modes[m2])
+}
+function modePressed(activeDevice, mode) {
+    layer2 = false
+    synthView = null
+    closeFx(activeDevice)
+    synthFlipApply(activeDevice)
+    lightSoftKeys(activeDevice)
+    if (gMapping) (flipOn ? mode.flip : mode.sub).mAction.mActivate.trigger(gMapping)
+    lightModeKeys(activeDevice, mode.name)
+}
+onKey[keyIds['Pan']] = function (activeDevice) { modePressed(activeDevice, modes[0]) }
+for (var sk = 1; sk <= 8; sk++) (function (n) {
+    onKey[keyIds['Send ' + n]] = function (activeDevice) {
+        var at = n + keyBank()
+        if (pluginMode) slotPressed(activeDevice, at)
+        else if (at <= SENDS) modePressed(activeDevice, modes[at])
+    }
+})(sk)
+
+// CHANNEL: the SEND / PLUGIN keys are 9-16 while it is lit: inserts with PLUG-IN on, sends with it off.
+// It changes what the keys pick, not what is picked: the V-Pots keep the send they had
+var KEY_CHANNEL = 0x51, bank2 = false
+function keyBank() { return bank2 ? 8 : 0 }
+function lightBankKey(activeDevice) {
+    send(activeDevice, 'g' + KEY_CHANNEL, sysex(0x07, KEY_CHANNEL, bank2 ? [1].concat(PURPLE) : [1]))   // on: LATCH's purple
+}
+onKey[KEY_CHANNEL] = function (activeDevice) {
+    bank2 = !bank2
+    lightBankKey(activeDevice)
+    if (pluginMode) paintSlots(activeDevice)
+    else lightModeKeys(activeDevice, vpotMode)
 }
 
 // FLIP: faders <-> V-Pots for PAN and the sends
@@ -341,7 +371,7 @@ function currentMode() {
     for (var i = 0; i < modes.length; i++) if (modes[i].name === vpotMode) return modes[i]
     return null
 }
-// the UF1's fader flips with the UF8 (bridge 38 <flip> <0 pan | 1-8 send>)
+// the UF1's fader flips with the UF8 (bridge 38 <flip> <0 pan | 1-16 send>)
 function tellFlip(activeDevice, mode) {
     bridgeMsg(activeDevice, 0x38, [flipOn ? 1 : 0, mode && mode.send !== undefined ? mode.send + 1 : 0])
 }

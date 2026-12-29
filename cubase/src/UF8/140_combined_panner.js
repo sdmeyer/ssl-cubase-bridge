@@ -31,6 +31,13 @@ function findPanner(i) {
     return -1
 }
 // where the strip's sends go: each slot of the channel's Sends has its bus as a parameter (0, "No Bus": none)
+// once, in the bridge's log: how many sends the script may use, and how many the channel shows
+var sendsLogged = false
+function logSends(activeDevice, seen) {
+    if (sendsLogged) return
+    sendsLogged = true
+    try { bridgeMsg(activeDevice, 0x1A, ascii('sends: ' + SENDS + ' for the script, ' + seen + ' on the channel', 110)) } catch (e) { oops('combined_panner.logSends', e) }
+}
 var TAG_SEND_OUT = 4099, sendObjs = [], destRead = []
 function readDests(activeDevice, i) {
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping
@@ -43,12 +50,13 @@ function readDests(activeDevice, i) {
                 var id = d.getChildObjectID(am, base, k)
                 if (!/^sends$/i.test(String(d.getObjectTitle(am, id) || ''))) continue
                 c.slots = []
-                for (var s = 0, m = Math.min(8, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
+                for (var s = 0, m = Math.min(16, d.getNumberOfChildObjects(am, id)); s < m; s++) c.slots.push(d.getChildObjectID(am, id, s))
             }
             sendObjs[i] = c
         }
         if (!c.slots) { destRead[i] = false; return }
-        for (var sn = 0; sn < 8; sn++) {
+        logSends(activeDevice, c.slots.length)
+        for (var sn = 0; sn < (i < 8 ? SENDS : 8); sn++) {        // the app's Mixer shows eight
             var slot = c.slots[sn], dest = ''
             if (slot !== undefined && d.getParameterProcessValue(am, slot, TAG_SEND_OUT) > 0)
                 dest = String(d.getParameterDisplayValue(am, slot, TAG_SEND_OUT) || '')
@@ -197,5 +205,4 @@ function panPoll(activeDevice) {
     csPoll(activeDevice)
 }
 
-function instLog(t) { try { console.log('UF8 instrument follow: ' + t) } catch (e) { } }
 

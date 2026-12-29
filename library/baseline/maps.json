@@ -1,0 +1,20 @@
+{
+ "ABCDEF019182FAEB5541447855334156": {
+  "name": "UADx Fairchild 670 Compressor",
+  "uc1": {
+   "28": [
+    4250,
+    "L Input"
+   ]
+  }
+ },
+ "BC774333D96840139552939106CD2BFE": {
+  "name": "VM FG-DS 902",
+  "uc1": {
+   "kind": [
+    0,
+    "cs"
+   ]
+  }
+ }
+}

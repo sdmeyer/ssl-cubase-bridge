@@ -88,7 +88,7 @@ def _roles_uf8():
     role("Write", "WRITE, lit while the track writes automation", ["Write"], (127, 0, 0))
     role("Quick 1: learning", "QUICK 1 while learn mode is on", ["Quick 1"], (127, 0, 0))
     role("Plugin: on", "PLUGIN while the SEND keys are insert slots", ["Plugin"], (0, 127, 0))
-    role("Channel: on", "CHANNEL while windows follow the selection", ["Channel"], (64, 0, 127))
+    role("Channel: on", "CHANNEL while the SEND keys are 9-16", ["Channel"], (64, 0, 127))
     role("Encoder mode: chosen", "NAV / NUDGE / FOCUS: the CHANNEL encoder's mode", ["Nav", "Nudge", "Focus"], (64, 0, 127))
     role("Slot: channel strip", "SEND keys as insert slots: a channel strip", ["Send %d" % n for n in range(1, 9)], (31, 100, 107))
     role("Slot: EQ", "SEND keys as insert slots: an EQ", ["Send %d" % n for n in range(1, 9)], (121, 110, 29))

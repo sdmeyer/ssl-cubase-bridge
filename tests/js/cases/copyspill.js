@@ -3,7 +3,7 @@
 module.exports=function(M){
   const RealDate=Date; let clock=RealDate.now(); global.Date=class extends RealDate { constructor(...a){ if(a.length) super(...a); else super(clock); } static now(){ return clock; } };      // 35 ms a call-back
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  H(/states arriving at start-up/)[0](M.ad,M.am); const uf8=H(/chTitle\[i\] !== String/), title=H(/mixTitle\[i\] = String\(title/), sel=H(/stripSel\[i\] = v/);
+  H(/which build this is/)[0](M.ad,M.am); const uf8=H(/chTitle\[i\] !== String/), title=H(/mixTitle\[i\] = String\(title/), sel=H(/stripSel\[i\] = v/);
   let sm=M.sent.length; const lines=re=>{ const o=M.sent.slice(sm).map(M.dec).filter(x=>re.test(x)); sm=M.sent.length; return o; };
   const msg=(...b)=>{ if (b[0]===0x37&&b[2]===0x7C) clock+=35; return M.onSysex()(M.ad,[0xF0,0x7D,0x55,0x38,...b,0xF7]); }, poll=n=>{ for(let k=0;k<(n||1);k++) msg(0x14,0); };
   const say=re=>lines(re).map(x=>{ const f=x.split(' '); return f.slice(2,re.source.includes('59')?5:4).join(' ')+' '+f.slice(re.source.includes('59')?5:4).join('').trim(); }).join(' ; ')||'-';

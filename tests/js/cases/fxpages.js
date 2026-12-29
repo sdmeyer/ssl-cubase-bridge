@@ -3,7 +3,7 @@
 // PLUGIN shows it without the window.
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  const keyH=H(/onKey\[id\]/), pageAct=H(/states arriving at start-up/)[0];
+  const keyH=H(/onKey\[id\]/), pageAct=H(/which build this is/)[0];
   const G=['Layer 1','Layer 2','Layer 3','Quick 1','Quick 2','Quick 3','360','Send 1','Send 2','Send 3','Send 4','Send 5','Send 6','Send 7','Send 8','Plugin'];
   const press=name=>{ const h=keyH[40+G.indexOf(name)]; h(M.ad,1); h(M.ad,0); };
   pageAct(M.ad,M.am);

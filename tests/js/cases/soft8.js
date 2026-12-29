@@ -1,6 +1,6 @@
 module.exports=function(M){
   const H=re=>M.handlers.filter(h=>re.test(String(h[1]))).map(h=>h[1]);
-  const keyH=H(/onKey\[id\]/), pageAct=H(/states arriving at start-up/)[0];
+  const keyH=H(/onKey\[id\]/), pageAct=H(/which build this is/)[0];
   const col=H(/chRgb\[i\] =/), inst=H(/instWin\[i\] = v/), edit=H(/editWin\[i\] = v/);
   const name=t=>{ const f=String(t.mOnProcessValueChange||''); return /instWin\[i\]/.test(f)?'instWin':/editWin\[i\]/.test(f)?'editWin':'cmdvar'; };
   let mark=0; const w=()=>{ const o=M.spv.slice(mark).map(([t,v])=>name(t)+'='+v); mark=M.spv.length; return o.join(' ')||'-'; };
