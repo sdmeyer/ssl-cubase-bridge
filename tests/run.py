@@ -28,7 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCRIPTS = os.path.join(ROOT, "cubase", "Community")
 TRACKS = "SSL Native Channel Strip 2,SSL Native Bus Compressor 2;SSL 4K G"   # two tracks
-CASE_TRACKS = {"sendbank": "SSL 4K G,-,-,-,-,-,-,-,-,SSL Native Bus Compressor 2;SSL 4K G", "sendbank8": "SSL 4K G,-,-,-,-,-,-,-,-,SSL Native Bus Compressor 2;SSL 4K G",
+CASE_TRACKS = {"uc1dyn": "-;-", "focus": "SSL 4K G,-,SSL Native Bus Compressor 2,SSL 4K G;-",
+               "sendbank": "SSL 4K G,-,-,-,-,-,-,-,-,SSL Native Bus Compressor 2;SSL 4K G", "sendbank8": "SSL 4K G,-,-,-,-,-,-,-,-,SSL Native Bus Compressor 2;SSL 4K G",
                "copyspill": "SSL 4K G,-;SSL 4K G,SSL 4K E",
                "eq": "SSL 4K E;-", "mixmore": "SSL 4K G,SSL Native Channel Strip 2;-"}
 

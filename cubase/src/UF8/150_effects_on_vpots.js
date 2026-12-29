@@ -130,6 +130,17 @@ function paintFx(activeDevice) {
     for (var i = 0; i < 8; i++) paintFxPot(activeDevice, i)
 }
 
+// a push: the control's default, or a switch over. On the plug-in shown, or on each track's own (channel strip bank)
+function potDefault(activeDevice, i) {
+    lastOwnWrite = new Date().getTime()
+    if (fxView) {
+        if (i < 8 && gMapping && !learnOn && fxView.pots[i] && PluginRoles.toDefault(da, gMapping, fxView.obj, fxView.pots[i].param)) paintFxPot(activeDevice, i)
+        return
+    }
+    var x = csWhich(i)
+    if (x && gMapping && PluginRoles.toDefault(stripDa[i], gMapping, x.e.obj, { tag: x.tag })) csPaintStrip(activeDevice, i)
+}
+
 function fxTurn(activeDevice, i, d) {
     if (!fxView || i >= 8 || !gMapping) return
     if (learnOn && learnTurn(activeDevice, i)) return

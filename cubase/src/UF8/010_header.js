@@ -11,8 +11,8 @@
 // PAN or PLUG-IN returns the V-Pots to the mixer. While a plug-in is open (and
 // on LAYER 2 / 3) every screen takes the selected track's colour; the mixer
 // view shows each track's own.
-// CHANNEL (lit): the open plug-in window follows the selected track, like
-// Logic's linked plug-in window. Press to turn that off.
+// CHANNEL (lit): the eight SEND keys are 9-16, inserts or sends. Clicking a plug-in's
+// window puts that plug-in on the UC1 and the V-Pots; a V-Pot's push is its default.
 // TOUCH opens / closes the MixConsole. OFF turns the selected track's
 // automation Read and Write off.
 //

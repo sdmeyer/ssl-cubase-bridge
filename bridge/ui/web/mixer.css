@@ -309,6 +309,9 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 .cell .l, .pot .l { line-height: 13px; }
 .vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; margin-top: 1px; display: flex; justify-content: center; align-items: baseline; gap: 1px;
   overflow: hidden; background: rgba(0,0,0,.34); border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.06); }
+.cell:has(.knob[data-knob]) .vw { position: relative; cursor: text; } .cell:has(.knob[data-knob]) .vw:hover { background: #000; }
+.vtype { position: absolute; inset: 0; box-sizing: border-box; width: auto; min-width: 100%; padding: 0 2px; border: 1px solid var(--pick); border-radius: 3px; background: #000; color: #fff;
+  font: inherit; font-size: 10px; text-align: center; outline: none; z-index: 5; }
 .vw .v { padding: 0; font-size: 10px; letter-spacing: -.25px; background: none; box-shadow: none; }
 .vw .u { font-size: 7.5px; line-height: 1; color: #a4a8b0; letter-spacing: -.1px; white-space: nowrap; }
 /* one vertical rhythm: 8 between rows and blocks, 3 inside a row, 2 inside a control */

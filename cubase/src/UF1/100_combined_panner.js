@@ -6,7 +6,7 @@
 // and full width. Display: "-30 +50" (nothing at full width), or "Width 60%".
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var selPanObj = -1, selCombined = false, potSx = -1, panPolls = 0, potWidth = false
-function widthActive() { return selCombined && !masterMode && !flipOn }
+function widthActive() { return selCombined && !pointOn && !masterMode && !flipOn }
 function selPanCheck() {
     selPanObj = -1; selCombined = false
     if (!ensureDirectAccess() || !gMapping) return
@@ -28,7 +28,7 @@ function widthRoute(activeDevice) {
         potSx = on
         midiOutput.sendMidi(activeDevice, sysex(0x18, [on]))
         if (!on) {                         // the pan line and bar back
-            send(activeDevice, 'line', sysex(0x03, ascii(panLine, 19)))
+            if (!pointOn) send(activeDevice, 'line', sysex(0x03, ascii(panLine, 19)))
             if (panBar) send(activeDevice, 'bar', panBar)
         }
     }
@@ -95,6 +95,7 @@ function ensureDirectAccess() {
             da.mOnParameterChange = function (activeDevice, am, objID, tag) {
                 gMapping = am
                 if (pendingSynth) synthCheck(activeDevice)
+                pointHeard(activeDevice, objID, tag)
                 if (eqSrc && objID === eqSrc.obj) eqSend(activeDevice)
                 else if (eqPending || tag === 4098 || tag === PluginRoles.TAG_SLOT_BYPASS || tag === PluginRoles.TAG_SLOT_TYPE) eqCheck(activeDevice)
                 if (synthOn && objID === synthObj)
@@ -107,6 +108,7 @@ function ensureDirectAccess() {
             }
             da.mOnObjectWillBeRemoved = function (activeDevice, am, objID) {
                 for (var k in synthCache) if (parseInt(k, 10) === objID) delete synthCache[k]
+                if (touched && touched.obj === objID) touched = null
                 if (objID === synthObj) { synthBase = -1; pendingSynth = true }
                 for (var e in eqCls) if (parseInt(e, 10) === objID) delete eqCls[e]
                 if (eqSrc && objID === eqSrc.obj) { eqSrc = null; eqPending = true }

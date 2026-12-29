@@ -1257,6 +1257,29 @@
   function hold(i) { busy[i] = (busy[i] || 0) + 1; }
   function release(i) { setTimeout(function () { busy[i] = Math.max(0, (busy[i] || 1) - 1); if (!busy[i]) { sig[i] = null; render(); } }, 350); }
 
+  // a click on a knob's value: type one in. Enter sends it, Esc leaves it
+  function typeValue(i, box, knob) {
+    if (box.querySelector('input')) return;
+    var inp = document.createElement('input'), done = false, was = knob.getAttribute('aria-valuetext') || '';
+    inp.className = 'vtype'; inp.type = 'text'; inp.value = plain(was); inp.maxLength = 16; inp.spellcheck = false;
+    inp.setAttribute('aria-label', (knob.getAttribute('aria-label') || '') + ': value');
+    hold(i);
+    box.appendChild(inp); inp.focus(); inp.select();
+    function end(send) {
+      if (done) return;
+      done = true;
+      var t = inp.value.trim();
+      if (send && t && t !== plain(was)) post('text', { strip: i, knob: +knob.getAttribute('data-knob'), text: t });
+      inp.remove(); release(i);
+    }
+    inp.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false);
+    });
+    inp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    inp.addEventListener('blur', function () { end(true); });
+  }
+
   function wire(el, i) {
     var m = function () { return state.mixer.strips[i]; };
     el.addEventListener('click', function (e) {
@@ -1325,6 +1348,9 @@
       if (!k && !p && !f) return;
       e.preventDefault();
       if ((e.metaKey || e.ctrlKey) && f) { unity(i, f); return; }            // Cmd-click: the fader to 0 dB
+      if ((e.metaKey || e.ctrlKey) && k && k.hasAttribute('data-knob')) {       // Cmd-click a plug-in's knob: its default
+        post('default', { strip: i, knob: +k.getAttribute('data-knob') }); return;
+      }
       if ((e.metaKey || e.ctrlKey) && p && p.getAttribute('data-field') === '1') {   // Cmd-click the pan: centre
         post('set', { strip: i, field: 1, value: 0.5 }); return;
       }
@@ -1365,6 +1391,10 @@
       var f = +k.getAttribute('data-field'), key = i + 'f' + f, at = pending[key] ? pending[key].value : sendAt(m(), f)[0];
       pending[key] = { strip: i, field: f, value: Math.max(0, Math.min(1, at + d)) };
     }
+    el.addEventListener('click', function (e) {
+      var box = e.target.closest('.vw'), cell = box && box.closest('.cell'), kn = cell && cell.querySelector('.knob[data-knob]');
+      if (kn) typeValue(i, box, kn);
+    });
     el.addEventListener('wheel', function (e) {
       var k = e.target.closest('.knob');
       if (!k) return;

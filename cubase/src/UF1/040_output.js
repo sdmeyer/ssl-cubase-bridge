@@ -72,6 +72,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         // the bridge's poll (~7 a second): re-read the EQ, send only if it moved.
         // Cubase didn't report knob moves on the EQ to this script.
         if (++panPolls % 7 === 0) { selPanCheck(); widthRoute(activeDevice); selTypeCheck(activeDevice) }   // panner type / mouse moves
+        pointPoll(activeDevice)
         if (customTarget) customSeek(activeDevice)       // the assigned MASTER channel: find it, follow it
         if (eqKeysStale()) eqCheck(activeDevice)         // an EQ bypassed / deactivated with the mouse
         else if (eqSrc && gMapping) eqSend(activeDevice)

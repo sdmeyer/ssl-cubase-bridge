@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.75.0: **The hardware goes where you look.** **360 on the UF1** puts its fader on the control under the mouse, in Cubase or in a
+  plug-in, or on the plug-in control you last touched; a hand on the fader, or SEL, holds on to it. **Click a plug-in's window** and
+  its plug-in is on the UC1 and the V-Pots, without opening or closing anything. **Push a V-Pot** for a control's default (in PAN, the
+  center); in the app's Mixer Cmd-click a knob for its default and **click its value to type one**. **Cubase's own gate and compressor**
+  are on the UC1's dynamics knobs. All three Cubase scripts changed: Reload Scripts.
 - v0.74.1: **Quitting while the UF8 starts no longer leaves it stuck.** The UF8 takes 4.5 seconds to start; cut off in the middle it
   refused every connection until it was unplugged. The bridge now lets a controller finish its start before it quits, resets the USB
   connection of one that refuses, and the app says so when a controller is connected but doesn't answer. The Cubase scripts are unchanged.

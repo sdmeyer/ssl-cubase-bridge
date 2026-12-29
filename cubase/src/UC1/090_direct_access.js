@@ -6,6 +6,7 @@ var da = null
 // found.cs / found.bc: { obj, slot, name, short, knob: {k: tag}, label: {k: text},
 //   key: {b: tag}, keyName: {b: title}, byObj, byTag, invert: {k: 1}, exact }
 var found = { cs: null, bc: null }
+var dyn = {}                 // Cubase mode: knob -> Cubase's own gate and compressor (PluginRoles.stripDynamics)
 var focusSlot = 0            // insert slot opened from the UF8, 0 = none
 var classCache = {}          // obj id -> { name, kind, ... }
 var lastInserts = []         // the selected track's inserts, last scan
@@ -63,7 +64,9 @@ function entryFor(ins, c, d) {
 
 function findPlugins(am) {
     found = { cs: null, bc: null }
+    dyn = {}
     if (!da) return
+    try { dyn = PluginRoles.stripDynamics(da, am) } catch (e) { oops('direct_access.stripDynamics', e) }
     var list
     try { list = PluginRoles.inserts(da, am) } catch (e) { return }
     lastInserts = list

@@ -100,7 +100,7 @@ function paintCubase(activeDevice) {
     var bc = cubeHeld && gMapping ? found.bc : null, bcOff = bc ? bypassed(bc, gMapping) : false      // the bus compressor keeps its own section
     for (var i = 0; i < KNOB_IDS.length; i++) {
         var k = KNOB_IDS[i]
-        if (cubaseKnobs[k]) continue
+        if (cubaseKnobs[k] || dynKnob(k)) continue
         if (bc && isBcKnob(k) && k in bc.knob) {
             var v = (bc.da || da).getParameterProcessValue(gMapping, bc.obj, bc.knob[k])
             ring(activeDevice, k, bc.invert[k] ? 1 - v : v, bcOff)
@@ -108,7 +108,8 @@ function paintCubase(activeDevice) {
     }
     for (var j = 0; j < PLUGIN_KEYS.length; j++) led(activeDevice, PLUGIN_KEYS[j], 0)
     led(activeDevice, BTN_CHANNEL_IN, 0)
-    led(activeDevice, BTN_BC_IN, bc && !bcOff ? 1 : 0)
+    paintDyn(activeDevice)
+    led(activeDevice, BTN_BC_IN, bc ? (bcOff ? 0 : 1) : dynKnob(18) && !dynOff(dyn[18]) ? 1 : 0)
 }
 
 var trackName = ''
@@ -190,6 +191,7 @@ function wireDirectAccess() {
             }
         }
         if (mode !== 'SSL') {
+            for (var y in dyn) if (dyn[y].obj === objID || dyn[y].slotObj === objID) { paintCubase(activeDevice); return }
             if (cubeHeld && found.bc && found.bc.da === da && (found.bc.obj === objID || found.bc.byObj === objID)) paintCubase(activeDevice)
             return
         }
@@ -215,6 +217,7 @@ function wireDirectAccess() {
     }
     da.mOnObjectWillBeRemoved = function (activeDevice, am, objID) {
         delete classCache[objID]
+        for (var y in dyn) if (dyn[y].obj === objID || dyn[y].slotObj === objID) delete dyn[y]
         if ((found.cs && found.cs.obj === objID) || (found.bc && found.bc.obj === objID)) {
             found = { cs: null, bc: null }
             mode = 'Cubase'

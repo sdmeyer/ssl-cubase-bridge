@@ -153,6 +153,7 @@ COMMANDS = {
     "uf1": {
         "Left": (["cmd", "Transport", "Locate Previous Marker"], None, ""),
         "Right": (["cmd", "Transport", "Locate Next Marker"], None, ""),
+        "360": (["builtin", "The fader on the control you point at"], None, "Your command replaces it; the fader then stays on the track."),
         "T Left": (["cmd", "Transport", "Locate Previous Marker"], None, ""),
         "T Right": (["cmd", "Transport", "Locate Next Marker"], None, ""),
         "T 1": (["cmd", "Window Zones", "Show/Hide Channel Left Zone"], ["builtin", "Put the lamp right (no command)"], ""),

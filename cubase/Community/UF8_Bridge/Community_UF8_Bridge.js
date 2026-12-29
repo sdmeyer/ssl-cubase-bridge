@@ -11,8 +11,8 @@
 // PAN or PLUG-IN returns the V-Pots to the mixer. While a plug-in is open (and
 // on LAYER 2 / 3) every screen takes the selected track's colour; the mixer
 // view shows each track's own.
-// CHANNEL (lit): the open plug-in window follows the selected track, like
-// Logic's linked plug-in window. Press to turn that off.
+// CHANNEL (lit): the eight SEND keys are 9-16, inserts or sends. Clicking a plug-in's
+// window puts that plug-in on the UC1 and the V-Pots; a V-Pot's push is its default.
 // TOUCH opens / closes the MixConsole. OFF turns the selected track's
 // automation Read and Write off.
 //
@@ -1132,6 +1132,91 @@ var PluginRoles = (function () {
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
+    // A push on a knob: a switch goes over, anything else to the value it has in a fresh plug-in
+    // (nothing on a Cubase whose scripts cannot ask for it). True when something was written.
+    function toDefault(da, am, obj, param) {
+        var tags = [param.tag], done = false
+        if (param.gang) for (var g = 0; g < param.gang.length; g++) tags.push(param.gang[g].tag)
+        if (typeof da.getParameterDefaultProcessValue !== 'function') return false
+        for (var i = 0; i < tags.length; i++) try {
+            var d = Number(da.getParameterDefaultProcessValue(am, obj, tags[i])), now = da.getParameterProcessValue(am, obj, tags[i])
+            if (!(d >= 0 && d <= 1)) continue
+            if (/^(on|off|in|out)$/i.test(String(da.getParameterDisplayValue(am, obj, tags[i]))) && (now < 0.001 || now > 0.999)) d = now > 0.5 ? 0 : 1
+            da.setParameterProcessValue(am, obj, tags[i], d)
+            done = true
+        } catch (e) { quiet('plugin_roles.toDefault', e) }
+        return done
+    }
+
+    // A value typed in: "-3.5", "2.2k", "Fast". Cubase is asked first; when what the plug-in then shows isn't that, the
+    // number is searched for, halving the way to it. What can't be reached leaves the control where it was.
+    function typed(text, like) {                         // the number meant: "3.2" for a control that shows kHz is 3200
+        var n = num(text)
+        return !isNaN(n) && !/\dk|\d k/i.test(text) && /\d ?k(hz)?\b/i.test(like) && Math.abs(n) < 100 ? n * 1000 : n
+    }
+    function setText(da, am, obj, tag, text) {
+        text = String(text || '').replace(/^\s+|\s+$/g, '').replace(',', '.')
+        if (!text) return false
+        function put(v) { da.setParameterProcessValue(am, obj, tag, v) }
+        function says() { return shown(da, am, obj, tag) }
+        var v0 = da.getParameterProcessValue(am, obj, tag), before = says(), want = typed(text, before), low0 = text.toLowerCase()
+        function close(n) { return Math.abs(n - want) <= Math.max(0.051, Math.abs(want) * 0.006) }
+        function there() { var s = says(); return /^[-+.\d]/.test(text) ? close(num(s)) : s.toLowerCase().indexOf(low0) === 0 }
+        try { if (typeof da.setParameterDisplayValue === 'function') da.setParameterDisplayValue(am, obj, tag, text) } catch (e) { quiet('plugin_roles.setText', e) }
+        if (there()) return true
+        put(v0)
+        if (!/^[-+.\d]/.test(text)) {                    // a word: the position that shows it
+            for (var w = 0; w <= 40; w++) { put(w / 40); if (there()) return true }
+            put(v0)
+            return false
+        }
+        var n0 = num(before), up = 0
+        if (isNaN(want) || isNaN(n0)) return false
+        for (var s = 0.02; s <= 0.33 && !up; s *= 2) {   // which way do the numbers grow?
+            var side = v0 + s <= 1 ? s : -s
+            put(v0 + side)
+            var n1 = num(says())
+            if (!isNaN(n1) && n1 !== n0) up = (n1 > n0) === (side > 0) ? 1 : -1
+        }
+        var lo = v0, hi = (want > n0) === (up > 0) ? 1 : 0, best = v0, off = Math.abs(n0 - want)
+        for (var k = 0; up && k < 20; k++) {
+            var mid = (lo + hi) / 2, m
+            put(mid); m = num(says())
+            if (isNaN(m)) { hi = mid; continue }          // "OUT", "-inf": past the end of the numbers
+            if (Math.abs(m - want) < off) { off = Math.abs(m - want); best = mid }
+            if ((m < want) === (want > n0)) lo = mid; else hi = mid
+        }
+        put(best)
+        return best !== v0
+    }
+
+    // Cubase's own channel strip: its modules in use (gate, compressor, saturation ...; not the EQ), each in a slot like an
+    // insert's -> [{ slotObj, obj, name }]
+    function stripModules(da, am) {
+        var out = [], st = childByTitle(da, am, da.getBaseObjectID(am), 'Strip')
+        if (st < 0) return out
+        for (var i = 0, n = da.getNumberOfChildObjects(am, st); i < n; i++) try {
+            var slotObj = da.getChildObjectID(am, st, i), type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE))
+            if (type === 'EQ' || da.getNumberOfChildObjects(am, slotObj) < 1) continue
+            var obj = da.getChildObjectID(am, slotObj, 0)
+            out.push({ slotObj: slotObj, obj: obj, name: String(da.getObjectTitle(am, obj) || type) })
+        } catch (e) { quiet('plugin_roles.stripModules', e) }
+        return out
+    }
+    // UC1 knob -> { obj, slotObj, tag, invert } for that strip's gate and compressor. The gate has its knobs in the channel
+    // strip; the compressor has Threshold, Ratio and Release there and the whole of it in the centre section
+    var DYN_TOO = { 18: 28, 14: 29, 17: 27 }
+    function stripDynamics(da, am) {
+        var out = {}, mods = stripModules(da, am)
+        for (var i = 0; i < mods.length; i++) {
+            var m = mods[i], ps = params(da, am, m.obj), c = classify(m.name, ps), gate = /gate|expander/i.test(m.name)
+            var k, put = function (id, p, from) { if (!out[id]) out[id] = { obj: m.obj, slotObj: m.slotObj, tag: p.tag, title: p.title, invert: !!(c.invert && c.invert[from || id]) } }
+            if (gate) { var g = pick(GATE, ps); for (k in g) if (k >= 23 && k <= 26) put(k, g[k]) }
+            else if (c.kind === 'bc') for (k in c.knob) if (k >= 14 && k <= 20) { put(k, c.knob[k]); if (DYN_TOO[k]) put(DYN_TOO[k], c.knob[k], k) }
+        }
+        return out
+    }
+
     // ---- EQ graph on the UF1: a plug-in's EQ as a list of bands
     // { kind: BELL|LSH|HSH|HP|LP, freq Hz, gain dB, q, order }; the bridge draws them.
     var BELL = 0, LSH = 1, HSH = 2, HP = 3, LP = 4
@@ -1406,7 +1491,7 @@ var PluginRoles = (function () {
 
     return {
         eqModel: eqModel, stripEq: stripEq, eqBytes: eqBytes, PROGRAM_EQ: PROGRAM_EQ,
-        classify: classify, inserts: inserts, params: params, nudge: nudge, nudgeParam: nudgeParam, shown: shown, label: label,
+        classify: classify, inserts: inserts, stripDynamics: stripDynamics, toDefault: toDefault, setText: setText, params: params, nudge: nudge, nudgeParam: nudgeParam, shown: shown, label: label,
         synthPots: synthPots, synthPages: synthPages, SYNTH_PAGES: SYNTH_PAGES, instrument: instrument, channelType: channelType,
         eqModelFor: eqModelFor, cid: cid, learnedMessage: learnedMessage, learnedFor: learnedFor, learnText: learnText,
         TAG_SLOT_EDIT: TAG_SLOT_EDIT, TAG_SLOT_BYPASS: TAG_SLOT_BYPASS, TAG_SLOT_TYPE: TAG_SLOT_TYPE
@@ -1809,6 +1894,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
         else if (message[6] === TOKEN_BANK) bankStep(activeDevice)
+        else if (message[6] === TOKEN_FOCUS) focusCallback(activeDevice)
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
@@ -1816,6 +1902,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         mixPoll(activeDevice)
         cpStep(activeDevice)
         spillPoll(activeDevice)
+    } else if ((cmd === 0x20 || cmd === 0x21) && message.length >= 8) {   // the app's Mixer: a knob to its default, or to a value typed in
+        mixKnobTo(activeDevice, message[5], message[6], cmd === 0x21 ? message.slice(7, message.length - 1) : null)
     } else if (cmd === 0x30 && message.length >= 9) {   // a plug-in's settings: copy, paste, undo (196_copy_paste.js)
         cpMessage(activeDevice, message[5], message[6], message[7])
     } else if (cmd === 0x31) {                          // the UF8 to a channel of the Mixer page, or that page's own bank (182_mixer_channels.js)
@@ -2556,6 +2644,8 @@ function wireStrip(i) {
         page.makeValueBinding(s.fader.mSurfaceValue, slot.mLevel).setValueTakeOverModeJump().setSubPage(modes[m].flip)
         page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[m].flip)
     }
+    s.panVar = surface.makeCustomValueVariable('stripPan' + i)
+    page.makeValueBinding(s.panVar, ch.mValue.mPan)
     s.sendOnVar = surface.makeCustomValueVariable('sendOn' + i)
     s.sendPreVar = surface.makeCustomValueVariable('sendPre' + i)
     for (var m3 = 1; m3 < modes.length; m3++) {
@@ -2586,7 +2676,10 @@ function wireStrip(i) {
             paintPan(activeDevice, i)
             return
         }
-        if (v < 0.5 || !sendMode()) return
+        if (v < 0.5) return
+        if (fxView || csView) { potDefault(activeDevice, i); return }
+        if (panActive()) { s.panVar.setProcessValue(activeDevice, 0.5); return }      // PAN: the centre
+        if (!sendMode()) return
         if (shiftHeld) s.sendPreVar.setProcessValue(activeDevice, sendPre[i] ? 0 : 1)
         else s.sendOnVar.setProcessValue(activeDevice, sendOn[i] === false ? 1 : 0)
     }
@@ -2935,17 +3028,24 @@ function slotPressed(activeDevice, n) {
 // Make `ins` the one open plug-in window: close the one before, open this
 // one, point the UC1 or the V-Pots at it.
 function focusInsert(activeDevice, ins) {
-    var am = gMapping, prev = openSlot
+    var prev = openSlot
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
+    seenIns = null
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+    showInsert(activeDevice, ins)
+}
 
+// `ins` on the UC1 or the V-Pots, whichever its kind belongs on. uc1Only: not on the V-Pots
+function showInsert(activeDevice, ins, uc1Only) {
+    var am = gMapping
     var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
+    if (uc1Only) return
     if (layer2) {
         // LAYER 2 keeps the instrument on the V-Pots
     } else if ((r.kind === 'cs' || r.kind === 'bc') && (pages = uc1Pages(ins))) {
@@ -2970,8 +3070,75 @@ function pressCommand(activeDevice, v) { v.setProcessValue(activeDevice, 1); v.s
 function trackChanged(activeDevice) {
     if (projSelBusy()) return                         // our own reselect for the Project window (push CHANNEL)
     if (!layer2) closeFx(activeDevice)                // V-Pots back to the mixer
+    seenIns = null
 }
 
+// ---- the plug-in window you click is the plug-in on the UC1 and the V-Pots
+// Nothing is opened or closed here. Cubase's insert viewer says which insert of the selected track has the
+// plug-in window in front; a window opened with the mouse is seen by its slot's Edit as well. With PLUG-IN off
+// (the SEND keys are sends) only the UC1 follows: the V-Pots stay in the mixer. The look waits for the
+// bridge's call-back, so Cubase has finished changing tracks or windows by then.
+var TOKEN_FOCUS = 0x7A
+var focusSaid = '', focusId = -1, focusSlotObj = -1, focusAsked = false
+var seenIns = null                       // { slotObj, obj, slot }: on the V-Pots because its window was clicked
+var focusLogs = 0
+var focusViewer = null
+try {
+    focusViewer = host.mTrackSelection.mMixerChannel.mInsertAndStripEffects.makeInsertEffectViewer('windowInFocus').followPluginWindowInFocus()
+    var focusOpenVar = surface.makeCustomValueVariable('focusWindowOpen')
+    page.makeValueBinding(focusOpenVar, focusViewer.mEdit)
+    focusViewer.mOnChangePluginIdentity = function (activeDevice, am, name) { focusHeard(activeDevice, am, name) }
+    focusViewer.mOnTitleChange = function (activeDevice, am, title) { if (title) focusHeard(activeDevice, am, title) }
+} catch (e) { oops('follow_focus.load', e); focusViewer = null }
+
+function focusHeard(activeDevice, am, name) {
+    focusSaid = String(name || '')
+    if (!focusSaid) return
+    try { focusId = Number(focusViewer.getRuntimeID(am)) } catch (e) { focusId = -1 }
+    focusSlotObj = -1
+    askFocus(activeDevice)
+}
+function windowOpened(activeDevice, slotObj) {       // Edit of a slot went on (160_automation_lamps.js)
+    if (openSlot && openSlot.slotObj === slotObj) return   // a slot key did it
+    focusSlotObj = slotObj
+    askFocus(activeDevice)
+}
+function windowClosed(activeDevice, slotObj) {
+    if (!seenIns || seenIns.slotObj !== slotObj) return
+    if (fxView && fxView.obj === seenIns.obj) closeFx(activeDevice)
+    seenIns = null
+    updateColours(activeDevice)
+}
+function askFocus(activeDevice) {
+    if (focusAsked) return
+    focusAsked = true
+    bridgeMsg(activeDevice, 0x37, [TOKEN_FOCUS])
+}
+// which insert is meant: by its object, else by its name among those whose window is open
+function focusInsertOf(list) {
+    var i, same = []
+    if (focusSlotObj >= 0) for (i = 0; i < list.length; i++) if (list[i].slotObj === focusSlotObj) return list[i]
+    for (i = 0; i < list.length; i++) if (focusId >= 0 && (list[i].slotObj === focusId || list[i].obj === focusId)) return list[i]
+    var want = focusSaid.toLowerCase()
+    for (i = 0; i < list.length; i++) {
+        var n = String(list[i].name || '').toLowerCase()
+        if (n && want && (n === want || want.indexOf(n) >= 0) && getParam(list[i].slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5) same.push(list[i])
+    }
+    return same.length === 1 ? same[0] : null          // two of the same open: not known which
+}
+function focusCallback(activeDevice) {
+    focusAsked = false
+    if (!gMapping || (!focusSaid && focusSlotObj < 0)) return
+    var ins = focusInsertOf(slotList()), byEdit = focusSlotObj >= 0
+    if (focusLogs++ < 12) try {
+        bridgeMsg(activeDevice, 0x1A, ascii('window in front: ' + (byEdit ? 'opened' : focusSaid) + ' (' + focusId + ') -> ' + (ins ? 'insert ' + ins.slot : 'none here'), 110))
+    } catch (e) { oops('follow_focus.log', e) }
+    focusSlotObj = -1
+    if (!ins || (openSlot && openSlot.slotObj === ins.slotObj) || (seenIns && seenIns.slotObj === ins.slotObj && (!pluginMode || fxView))) return
+    seenIns = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
+    if (!layer2) mixFollow(activeDevice, ins)
+    showInsert(activeDevice, ins, !pluginMode)
+}
 // ---- top soft keys: the strip's instrument; SHIFT: its Channel Settings
 var SOFT_TOKEN = 0x70                // call-back tokens 70-7F: kept free for the soft keys
 var instWin = [], editWin = [], chRgb = [], chActive = []
@@ -3665,6 +3832,17 @@ function paintFx(activeDevice) {
     for (var i = 0; i < 8; i++) paintFxPot(activeDevice, i)
 }
 
+// a push: the control's default, or a switch over. On the plug-in shown, or on each track's own (channel strip bank)
+function potDefault(activeDevice, i) {
+    lastOwnWrite = new Date().getTime()
+    if (fxView) {
+        if (i < 8 && gMapping && !learnOn && fxView.pots[i] && PluginRoles.toDefault(da, gMapping, fxView.obj, fxView.pots[i].param)) paintFxPot(activeDevice, i)
+        return
+    }
+    var x = csWhich(i)
+    if (x && gMapping && PluginRoles.toDefault(stripDa[i], gMapping, x.e.obj, { tag: x.tag })) csPaintStrip(activeDevice, i)
+}
+
 function fxTurn(activeDevice, i, d) {
     if (!fxView || i >= 8 || !gMapping) return
     if (learnOn && learnTurn(activeDevice, i)) return
@@ -3695,6 +3873,7 @@ function wireDirectAccess() {
         gMapping = am
         learnTouched(objID, tag)
         if (pendingSynth) synthRefresh(activeDevice)
+        if (tag === PluginRoles.TAG_SLOT_EDIT) { if (getParam(objID, tag) > 0.5) windowOpened(activeDevice, objID); else windowClosed(activeDevice, objID) }
         if (fxView && objID === fxView.obj) {
             for (var i = 0; i < 8; i++) {
                 if (fxView.pots[i] && fxView.pots[i].param.tag === tag) paintFxPot(activeDevice, i)
@@ -3724,6 +3903,7 @@ function wireDirectAccess() {
         for (var ck in synthCache) if (parseInt(ck, 10) === objID) delete synthCache[ck]
         for (var fk in fitCache) if (parseInt(fk, 10) === objID) delete fitCache[fk]
         if (synthView && synthView.inst.obj === objID) synthView = null
+        if (seenIns && (seenIns.obj === objID || seenIns.slotObj === objID)) seenIns = null
         if (openSlot && (openSlot.obj === objID || openSlot.slotObj === objID)) openSlot = null
     }
 }
@@ -4525,6 +4705,29 @@ function mixPoll(activeDevice) {
 }
 var mixReports = 0
 
+// the app: a knob to its default (bytes null) or to a value typed in
+var CUBE_EQ_TAG = { 11: 4232, 7: 4233, 4: 4234, 2: 4235, 10: 4236, 8: 4237, 5: 4238, 3: 4239, 33: 4240, 9: 4241, 6: 4242, 32: 4243 }
+function mixKnobTo(activeDevice, i, k, bytes) {
+    var x = mixShown[i], d = stripDa[i], obj, tag, text = ''
+    if (!x || !d || !gMapping) return
+    if (x.cubase) {                                       // Cubase's own channel: its EQ; the pre gain's default is 0 dB
+        var o = cubeObjects(i), c = cube[i]
+        if (k === 12 && !bytes && c && c.knob[12]) { c.knob[12].variable.setProcessValue(activeDevice, 0.5); return }
+        if (!o || o.eq < 0 || CUBE_EQ_TAG[k] === undefined) return
+        obj = o.eq; tag = CUBE_EQ_TAG[k]
+    } else {
+        var more = mixMoreOf[x.obj]
+        obj = x.obj
+        tag = k >= 48 ? (more && more.name === x.name ? more.knob[k] : undefined) : x.e ? x.e.knob[k] : undefined
+    }
+    if (tag === undefined) return
+    lastOwnWrite = new Date().getTime()
+    try {
+        if (bytes) { for (var n = 0; n < bytes.length; n++) text += String.fromCharCode(bytes[n]); PluginRoles.setText(d, gMapping, obj, tag, text) }
+        else PluginRoles.toDefault(d, gMapping, obj, { tag: tag })
+    } catch (e) { oops('mixer_feed.mixKnobTo', e) }
+    mixControls(activeDevice, i)
+}
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
     if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds

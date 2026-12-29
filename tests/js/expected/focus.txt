@@ -1,0 +1,13 @@
+opened with the mouse: slot 1            sx 31 0 1 ; sx 30 0 1 4 | Edit writes 1 | window in front: opened () -> insert 1
+...and slot 3                            sx 31 0 3 ; sx 30 0 1 2 | Edit writes 1 | window in front: opened () -> insert 3
+slot 1 clicked                           sx 31 0 1 ; sx 30 0 1 4 | Edit writes 0 | window in front: SSL 4K G () -> insert 1
+again                                    - | Edit writes 0 | window in front: SSL 4K G () -> insert 1
+a name that isn't here                   - | Edit writes 0 | window in front: Something Else () -> none here
+slot 4 opened, the same plug-in as 1     sx 31 0 4 | Edit writes 1 | window in front: opened () -> insert 4
+its name: 1 or 4, not known              - | Edit writes 0 | window in front: SSL 4K G () -> none here
+slot 4 closed                            sx 30 0 0 | Edit writes 1 
+PLUG-IN off                              - | Edit writes 0 
+slot 3 clicked: only the UC1             sx 31 0 3 | Edit writes 0 | window in front: SSL Native Bus Compressor 2 () -> insert 3
+PLUG-IN on, slot key 1                   sx 31 0 1 ; sx 30 0 1 4 | Edit writes 2 
+its own window in front                  - | Edit writes 0 | window in front: SSL 4K G () -> insert 1
+another track                            sx 30 0 0 | Edit writes 0 | window in front: Track B () -> none here

@@ -165,6 +165,36 @@ def test_mixer_knob_turns():
     wait("a turn", lambda: len(sent(0x1E)) > 0)
 
 
+def test_a_knob_to_its_default_or_to_a_value_typed_in():
+    """Cmd-click a plug-in's knob; click its value and type: Enter sends, Esc and an unchanged value don't, and the box
+    stays while Cubase keeps sending"""
+    go("mixer.html")
+    wait("knobs", lambda: PAGE.locator(".knob[data-knob]").count() > 0)
+    cell = PAGE.locator(".cell:has(.knob[data-knob])").first
+    knob = int(cell.locator(".knob").get_attribute("data-knob"))
+    to_cubase.clear()
+    cell.locator(".knob").click(modifiers=["ControlOrMeta"])
+    wait("its default", lambda: [m[6] for m in sent(0x20)] == [knob])
+    assert not sent(0x1E)
+
+    def type_in(text, key):
+        cell.locator(".vw").click()
+        box = PAGE.locator(".vtype")
+        assert box.count() == 1 and box.evaluate("e => e === document.activeElement")
+        if text is not None:
+            box.fill(text)
+        PAGE.wait_for_timeout(300)
+        assert box.count() == 1
+        PAGE.keyboard.press(key)
+        wait("the box gone", lambda: PAGE.locator(".vtype").count() == 0)
+        PAGE.wait_for_timeout(100)
+    type_in("-3.5", "Escape")
+    type_in(None, "Enter")
+    assert not sent(0x21)
+    type_in("-3.5", "Enter")
+    wait("the value", lambda: ["".join(map(chr, m[7:-1])) for m in sent(0x21)] == ["-3.5"])
+
+
 def test_a_disabled_insert_is_grey_not_struck_out():
     go("mixer.html")
     PAGE.locator('#bar [data-foldall="ins"]').click()

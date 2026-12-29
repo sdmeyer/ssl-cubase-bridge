@@ -16,6 +16,7 @@
 // Inspector left zone. SHIFT is passed to the UF8 (Shift + slot key = bypass).
 // Both pairs of arrow keys: previous / next marker. NAV cross: zoom; press the
 // centre key for track up / down and timeline scroll left / right. MASTER: the fader, name and CUT switch to the main output.
+// 360: the fader on the control under the mouse, or last touched; SEL holds it.
 // SCRUB: jog-wheel mode (Cursor, Markers, Events, Zoom, Tracks), shown on the
 // screen's colour bar; lit when not Cursor.
 // Keys that do something here are lit dim white (Play green, Record red,
@@ -1115,6 +1116,91 @@ var PluginRoles = (function () {
         return u && v.indexOf(u) < 0 ? v + ' ' + u : v
     }
 
+    // A push on a knob: a switch goes over, anything else to the value it has in a fresh plug-in
+    // (nothing on a Cubase whose scripts cannot ask for it). True when something was written.
+    function toDefault(da, am, obj, param) {
+        var tags = [param.tag], done = false
+        if (param.gang) for (var g = 0; g < param.gang.length; g++) tags.push(param.gang[g].tag)
+        if (typeof da.getParameterDefaultProcessValue !== 'function') return false
+        for (var i = 0; i < tags.length; i++) try {
+            var d = Number(da.getParameterDefaultProcessValue(am, obj, tags[i])), now = da.getParameterProcessValue(am, obj, tags[i])
+            if (!(d >= 0 && d <= 1)) continue
+            if (/^(on|off|in|out)$/i.test(String(da.getParameterDisplayValue(am, obj, tags[i]))) && (now < 0.001 || now > 0.999)) d = now > 0.5 ? 0 : 1
+            da.setParameterProcessValue(am, obj, tags[i], d)
+            done = true
+        } catch (e) { quiet('plugin_roles.toDefault', e) }
+        return done
+    }
+
+    // A value typed in: "-3.5", "2.2k", "Fast". Cubase is asked first; when what the plug-in then shows isn't that, the
+    // number is searched for, halving the way to it. What can't be reached leaves the control where it was.
+    function typed(text, like) {                         // the number meant: "3.2" for a control that shows kHz is 3200
+        var n = num(text)
+        return !isNaN(n) && !/\dk|\d k/i.test(text) && /\d ?k(hz)?\b/i.test(like) && Math.abs(n) < 100 ? n * 1000 : n
+    }
+    function setText(da, am, obj, tag, text) {
+        text = String(text || '').replace(/^\s+|\s+$/g, '').replace(',', '.')
+        if (!text) return false
+        function put(v) { da.setParameterProcessValue(am, obj, tag, v) }
+        function says() { return shown(da, am, obj, tag) }
+        var v0 = da.getParameterProcessValue(am, obj, tag), before = says(), want = typed(text, before), low0 = text.toLowerCase()
+        function close(n) { return Math.abs(n - want) <= Math.max(0.051, Math.abs(want) * 0.006) }
+        function there() { var s = says(); return /^[-+.\d]/.test(text) ? close(num(s)) : s.toLowerCase().indexOf(low0) === 0 }
+        try { if (typeof da.setParameterDisplayValue === 'function') da.setParameterDisplayValue(am, obj, tag, text) } catch (e) { quiet('plugin_roles.setText', e) }
+        if (there()) return true
+        put(v0)
+        if (!/^[-+.\d]/.test(text)) {                    // a word: the position that shows it
+            for (var w = 0; w <= 40; w++) { put(w / 40); if (there()) return true }
+            put(v0)
+            return false
+        }
+        var n0 = num(before), up = 0
+        if (isNaN(want) || isNaN(n0)) return false
+        for (var s = 0.02; s <= 0.33 && !up; s *= 2) {   // which way do the numbers grow?
+            var side = v0 + s <= 1 ? s : -s
+            put(v0 + side)
+            var n1 = num(says())
+            if (!isNaN(n1) && n1 !== n0) up = (n1 > n0) === (side > 0) ? 1 : -1
+        }
+        var lo = v0, hi = (want > n0) === (up > 0) ? 1 : 0, best = v0, off = Math.abs(n0 - want)
+        for (var k = 0; up && k < 20; k++) {
+            var mid = (lo + hi) / 2, m
+            put(mid); m = num(says())
+            if (isNaN(m)) { hi = mid; continue }          // "OUT", "-inf": past the end of the numbers
+            if (Math.abs(m - want) < off) { off = Math.abs(m - want); best = mid }
+            if ((m < want) === (want > n0)) lo = mid; else hi = mid
+        }
+        put(best)
+        return best !== v0
+    }
+
+    // Cubase's own channel strip: its modules in use (gate, compressor, saturation ...; not the EQ), each in a slot like an
+    // insert's -> [{ slotObj, obj, name }]
+    function stripModules(da, am) {
+        var out = [], st = childByTitle(da, am, da.getBaseObjectID(am), 'Strip')
+        if (st < 0) return out
+        for (var i = 0, n = da.getNumberOfChildObjects(am, st); i < n; i++) try {
+            var slotObj = da.getChildObjectID(am, st, i), type = String(da.getParameterDisplayValue(am, slotObj, TAG_SLOT_TYPE))
+            if (type === 'EQ' || da.getNumberOfChildObjects(am, slotObj) < 1) continue
+            var obj = da.getChildObjectID(am, slotObj, 0)
+            out.push({ slotObj: slotObj, obj: obj, name: String(da.getObjectTitle(am, obj) || type) })
+        } catch (e) { quiet('plugin_roles.stripModules', e) }
+        return out
+    }
+    // UC1 knob -> { obj, slotObj, tag, invert } for that strip's gate and compressor. The gate has its knobs in the channel
+    // strip; the compressor has Threshold, Ratio and Release there and the whole of it in the centre section
+    var DYN_TOO = { 18: 28, 14: 29, 17: 27 }
+    function stripDynamics(da, am) {
+        var out = {}, mods = stripModules(da, am)
+        for (var i = 0; i < mods.length; i++) {
+            var m = mods[i], ps = params(da, am, m.obj), c = classify(m.name, ps), gate = /gate|expander/i.test(m.name)
+            var k, put = function (id, p, from) { if (!out[id]) out[id] = { obj: m.obj, slotObj: m.slotObj, tag: p.tag, title: p.title, invert: !!(c.invert && c.invert[from || id]) } }
+            if (gate) { var g = pick(GATE, ps); for (k in g) if (k >= 23 && k <= 26) put(k, g[k]) }
+            else if (c.kind === 'bc') for (k in c.knob) if (k >= 14 && k <= 20) { put(k, c.knob[k]); if (DYN_TOO[k]) put(DYN_TOO[k], c.knob[k], k) }
+        }
+        return out
+    }
+
     // ---- EQ graph on the UF1: a plug-in's EQ as a list of bands
     // { kind: BELL|LSH|HSH|HP|LP, freq Hz, gain dB, q, order }; the bridge draws them.
     var BELL = 0, LSH = 1, HSH = 2, HP = 3, LP = 4
@@ -1389,7 +1475,7 @@ var PluginRoles = (function () {
 
     return {
         eqModel: eqModel, stripEq: stripEq, eqBytes: eqBytes, PROGRAM_EQ: PROGRAM_EQ,
-        classify: classify, inserts: inserts, params: params, nudge: nudge, nudgeParam: nudgeParam, shown: shown, label: label,
+        classify: classify, inserts: inserts, stripDynamics: stripDynamics, toDefault: toDefault, setText: setText, params: params, nudge: nudge, nudgeParam: nudgeParam, shown: shown, label: label,
         synthPots: synthPots, synthPages: synthPages, SYNTH_PAGES: SYNTH_PAGES, instrument: instrument, channelType: channelType,
         eqModelFor: eqModelFor, cid: cid, learnedMessage: learnedMessage, learnedFor: learnedFor, learnText: learnText,
         TAG_SLOT_EDIT: TAG_SLOT_EDIT, TAG_SLOT_BYPASS: TAG_SLOT_BYPASS, TAG_SLOT_TYPE: TAG_SLOT_TYPE
@@ -1488,6 +1574,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         // the bridge's poll (~7 a second): re-read the EQ, send only if it moved.
         // Cubase didn't report knob moves on the EQ to this script.
         if (++panPolls % 7 === 0) { selPanCheck(); widthRoute(activeDevice); selTypeCheck(activeDevice) }   // panner type / mouse moves
+        pointPoll(activeDevice)
         if (customTarget) customSeek(activeDevice)       // the assigned MASTER channel: find it, follow it
         if (eqKeysStale()) eqCheck(activeDevice)         // an EQ bypassed / deactivated with the mouse
         else if (eqSrc && gMapping) eqSend(activeDevice)
@@ -1728,7 +1815,7 @@ for (var fs = 0; fs <= SENDS; fs++) {
     page.makeValueBinding(keys['Cut'].mSurfaceValue, sel.mValue.mMute).setTypeToggle().setSubPage(fsub)
     flipSubs.push(fsub)
 }
-function stripSub() { return masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
+function stripSub() { return pointOn ? pointSub() : masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
 function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { oops('mapping.showStrip', e) } }
 onPress['Master'] = function (activeDevice) { masterMode = !masterMode; showStrip() }
 
@@ -2102,6 +2189,7 @@ function shownMaster() {
     return { name: shown.custom.name, col: shown.custom.col, type: shown.custom.type, line: 'Assigned master' }
 }
 function paintStrip(activeDevice, am) {
+    if (pointOn) { lamp(activeDevice, 'Master', 1); pointPaint(activeDevice); return }
     var d = masterMode ? shownMaster() : shown.sel
     send(activeDevice, 'name', sysex(0x01, ascii(d.name, 24)))
     send(activeDevice, 'col', sysex(0x02, colourOf(d)))
@@ -2117,14 +2205,14 @@ function colourOf(d) {
     var c = d.col || [0, 0, 0, 0]
     return d.type === 'INPUT' && c[0] + c[1] + c[2] < 20 ? [64, 64, 64, 1] : c
 }
-function stripType() { return masterMode ? shownMaster().type : shown.sel.type }
+function stripType() { return pointOn ? (pointHeld ? 'HOLD' : 'POINT') : masterMode ? shownMaster().type : shown.sel.type }
 function selTypeCheck(activeDevice, am) {
     var t = ''
     if (ensureDirectAccess() && (am || gMapping)) t = PluginRoles.channelType(da, am || gMapping)
     if (t !== shown.sel.type) {
         shown.sel.type = t
         showJog(activeDevice)
-        if (!masterMode) { send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel))); trackNumber(activeDevice, am || gMapping) }
+        if (!masterMode && !pointOn) { send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel))); trackNumber(activeDevice, am || gMapping) }
     }
 }
 
@@ -2199,6 +2287,7 @@ sel.mOnTitleChange = function (activeDevice, am, title) {
     gMapping = am
     selTypeCheck(activeDevice, am)
     if (!masterMode) paintStrip(activeDevice, am)
+    pointTrack(activeDevice)
     synthCheck(activeDevice)
     potWidth = false                                 // the UF8 says if this track's strip is in width mode
     selPanCheck()
@@ -2206,7 +2295,7 @@ sel.mOnTitleChange = function (activeDevice, am, title) {
 }
 sel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
     shown.sel.col = [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127), isActive ? 1 : 0]
-    if (!masterMode) send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel)))
+    if (!masterMode && !pointOn) send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel)))
     paintSoftKeys(activeDevice)
 }
 master.mOnTitleChange = function (activeDevice, am, title) {
@@ -2240,7 +2329,7 @@ function paintZoneLamps(activeDevice) {
 // bound to an on/off in Cubase are lit by Cubase through their binding.
 var LAMPS = ['Mode', 'Scrub', 'Bank Left', 'Bank Right', 'Left', 'Right', 'T Left', 'T Right', 'Cycle', 'Click',
              'T 1', 'T 2', 'Shift', 'Master', 'Rewind', 'Forward', 'Stop', 'Play', 'Record',
-             'Nav Up', 'Nav Left', 'Nav Centre', 'Nav Right', 'Nav Down']
+             'Nav Up', 'Nav Left', 'Nav Centre', 'Nav Right', 'Nav Down', '360']
 var FOLLOW = { 'Cycle': 1, 'Click': 1, 'Play': 1, 'Stop': 1, 'Record': 1, 'Rewind': 1, 'Forward': 1 }
 var keyId = {}
 for (var kk = 0; kk < KEYS.length; kk++) keyId[KEYS[kk][0]] = KEYS[kk][1]
@@ -2253,9 +2342,11 @@ function lamp(activeDevice, name, state, rgb) {
     send(activeDevice, 'lamp' + name, sysex(0x0C, [keyId[name], state].concat(c)))
 }
 fader.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+    if (pointOn) return                                // pointPaint shows it
     send(activeDevice, 'db', sysex(0x04, ascii(String(value).replace(/\s*dB\s*$/i, ''), 6)))
 }
 fader.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+    if (pointOn && pointFrom === 'touched') { pointFader(activeDevice, value); return }
     var v = Math.round(value * 16383)
     remember('pb', [0xE0, v & 0x7F, (v >> 7) & 0x7F])
 }
@@ -2264,6 +2355,7 @@ enc[0].mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, unit
     var val = String(value), label = flipOn ? 'Vol' : 'Pan'
     var line = label + new Array(Math.max(1, 19 - label.length - val.length) + 1).join(' ') + val
     panLine = line
+    if (pointOn) return
     send(activeDevice, 'line', sysex(0x03, ascii(line, 19)))
 }
 var panBar = null
@@ -2281,7 +2373,7 @@ enc[0].mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
 // and full width. Display: "-30 +50" (nothing at full width), or "Width 60%".
 var TAG_PAN_L = 4201, TAG_PAN_R = 4204, TAG_STEREO_MODE = 4302
 var selPanObj = -1, selCombined = false, potSx = -1, panPolls = 0, potWidth = false
-function widthActive() { return selCombined && !masterMode && !flipOn }
+function widthActive() { return selCombined && !pointOn && !masterMode && !flipOn }
 function selPanCheck() {
     selPanObj = -1; selCombined = false
     if (!ensureDirectAccess() || !gMapping) return
@@ -2303,7 +2395,7 @@ function widthRoute(activeDevice) {
         potSx = on
         midiOutput.sendMidi(activeDevice, sysex(0x18, [on]))
         if (!on) {                         // the pan line and bar back
-            send(activeDevice, 'line', sysex(0x03, ascii(panLine, 19)))
+            if (!pointOn) send(activeDevice, 'line', sysex(0x03, ascii(panLine, 19)))
             if (panBar) send(activeDevice, 'bar', panBar)
         }
     }
@@ -2370,6 +2462,7 @@ function ensureDirectAccess() {
             da.mOnParameterChange = function (activeDevice, am, objID, tag) {
                 gMapping = am
                 if (pendingSynth) synthCheck(activeDevice)
+                pointHeard(activeDevice, objID, tag)
                 if (eqSrc && objID === eqSrc.obj) eqSend(activeDevice)
                 else if (eqPending || tag === 4098 || tag === PluginRoles.TAG_SLOT_BYPASS || tag === PluginRoles.TAG_SLOT_TYPE) eqCheck(activeDevice)
                 if (synthOn && objID === synthObj)
@@ -2382,6 +2475,7 @@ function ensureDirectAccess() {
             }
             da.mOnObjectWillBeRemoved = function (activeDevice, am, objID) {
                 for (var k in synthCache) if (parseInt(k, 10) === objID) delete synthCache[k]
+                if (touched && touched.obj === objID) touched = null
                 if (objID === synthObj) { synthBase = -1; pendingSynth = true }
                 for (var e in eqCls) if (parseInt(e, 10) === objID) delete eqCls[e]
                 if (eqSrc && objID === eqSrc.obj) { eqSrc = null; eqPending = true }
@@ -2429,3 +2523,187 @@ page.mOnActivate = function (activeDevice, am) {
     synthCheck(activeDevice)
     trackNumber(activeDevice, am)
 }
+// ------------------------------------------------------------ the 360 key: the fader on what you point at
+// The fader takes the control under the mouse, in Cubase or in a plug-in that tells Cubase what is there. Many
+// don't: for those it takes the plug-in control last touched on the selected track. A hand on the fader holds on to the
+// control, so the mouse is free to go; SEL holds it for longer. 360 again, or MASTER: the selected track's volume.
+var pointOn = false, pointHeld = false, pointHand = false, pointFree = 0
+var mouseName = '', mouseOf = '', mouseText = ''      // what is under the mouse
+var atName = '', atOf = ''               // ... when the fader took it: while it is held the mouse may be anywhere
+var touched = null                       // { obj, tag, name, of, base }: the plug-in control last touched
+var pointFrom = 'mouse'                  // 'mouse' or 'touched'
+var pointNot = { obj: -1, tag: -1, t: 0 }          // looked at a moment ago: not one of these
+var pointNew = null                      // { obj, tag, t }: moved just now, perhaps with others
+var pointBurst = { obj: -1, tag: -1, t: 0 }, pointWrote = 0, pointAgain = 0
+var subPoint = stripArea.makeSubPage('Point'), subTouched = stripArea.makeSubPage('Last touched')
+var pointLock = surface.makeCustomValueVariable('uf1PointLock'), pointWatch = surface.makeCustomValueVariable('uf1PointWatch')
+var pointReady = false
+;[subPoint, subTouched].forEach(function (sp) {
+    page.makeValueBinding(enc[0].mSurfaceValue, sel.mValue.mPan).setSubPage(sp)
+    page.makeValueBinding(keys['Solo'].mSurfaceValue, sel.mValue.mSolo).setTypeToggle().setSubPage(sp)
+    page.makeValueBinding(keys['Cut'].mSurfaceValue, sel.mValue.mMute).setTypeToggle().setSubPage(sp)
+})
+page.makeValueBinding(fader.mSurfaceValue, page.mCustom.makeHostValueVariable('uf1PointTouched')).setSubPage(subTouched)
+try {
+    var underMouse = host.mMouseCursor.mValueUnderMouse
+    page.makeValueBinding(fader.mSurfaceValue, underMouse).setValueTakeOverModeJump().setSubPage(subPoint)
+    ;[subPoint, subTouched].forEach(function (sp) {
+        page.makeValueBinding(pointWatch, underMouse).setSubPage(sp)
+        page.makeValueBinding(pointLock, host.mMouseCursor.mValueLocked).setSubPage(sp)
+    })
+    underMouse.mOnTitleChange = function (activeDevice, am, objectTitle, valueTitle) {
+        mouseName = String(valueTitle || '')
+        mouseOf = String(objectTitle || '')
+        if (pointOn && !pointHeld && !pointHand) pointPick(activeDevice, mouseName ? 'mouse' : 'touched')
+    }
+    underMouse.mOnDisplayValueChange = function (activeDevice, am, value, units) {
+        mouseText = String(value) + (units ? ' ' + units : '')
+        if (pointOn && pointFrom === 'mouse') pointPaint(activeDevice)
+    }
+    pointReady = true
+} catch (e) { oops('point.load', e) }
+
+function pointSub() { return pointFrom === 'touched' && touched ? subTouched : subPoint }
+function pointPick(activeDevice, from) {
+    if (from === 'touched' && !touched) from = 'mouse'
+    if (from === 'mouse') { atName = mouseName; atOf = mouseOf }
+    var moved = from !== pointFrom
+    pointFrom = from
+    if (moved) showStrip()
+    pointPaint(activeDevice)
+    if (from === 'touched') pointAgain = 3
+}
+function pointSet(activeDevice, on) {
+    if (on && !pointReady) return
+    if (!on && pointOn) pointLock.setProcessValue(activeDevice, 0)
+    pointOn = on
+    pointHeld = false
+    pointFree = 0
+    masterMode = false
+    pointFrom = !mouseName && touched ? 'touched' : 'mouse'
+    atName = mouseName; atOf = mouseOf
+    if (on && touched) pointAgain = 3
+    showStrip()
+    paintStrip(activeDevice, gMapping)
+    if (!on) forget('db')
+    pointLamp(activeDevice)
+}
+function pointLamp(activeDevice) {
+    lamp(activeDevice, '360', pointOn ? 2 : 1, !pointOn ? [127, 127, 127] : pointHeld ? [127, 80, 0] : [0, 90, 127])
+}
+function pointHold(activeDevice, on) {           // SEL
+    pointHeld = on
+    pointFree = 0
+    if (pointFrom === 'mouse') pointLock.setProcessValue(activeDevice, on ? 1 : 0)
+    pointLamp(activeDevice)
+    if (on || pointHand) pointPaint(activeDevice)
+    else pointPick(activeDevice, mouseName ? 'mouse' : 'touched')
+}
+function pointShort(t) { return String(t || '').replace(/\s*(dB|Hz|%|ms|s)$/i, '').replace(/\s*kHz$/i, 'k').replace(/\s+/g, '') }
+function pointPaint(activeDevice) {
+    if (!pointOn) return
+    var t = pointFrom === 'touched' ? touched : null, name = t ? t.name : atName, of = t ? t.of : atOf, text = mouseText
+    if (t) try { text = PluginRoles.shown(da, gMapping, t.obj, t.tag) } catch (e) { text = '' }
+    send(activeDevice, 'name', sysex(0x01, ascii(name || 'Point at', 24)))
+    send(activeDevice, 'line', sysex(0x03, ascii(name ? of : 'a control', 19)))
+    send(activeDevice, 'num', sysex(0x06, []))
+    send(activeDevice, 'col', sysex(0x02, [100, 104, 112, 1]))
+    send(activeDevice, 'db', sysex(0x04, ascii(name ? pointShort(text) : '', 6)))
+    showJog(activeDevice)
+}
+function pointMotor(activeDevice, always) {      // to where the touched control is (the hand has it: the bridge waits)
+    if (!pointOn || pointFrom !== 'touched' || !touched) return
+    var v
+    try { v = Math.round(da.getParameterProcessValue(gMapping, touched.obj, touched.tag) * 16383) } catch (e) { touched = null; pointPick(activeDevice, 'mouse'); return }
+    var msg = [0xE0, v & 0x7F, (v >> 7) & 0x7F]
+    if (always) forget('pb')
+    send(activeDevice, 'pb', msg)
+}
+// a parameter of the selected track moved. By hand when it is a control of an insert whose window is open or of the
+// instrument, and not one of many at once (a preset, automation)
+function pointHeard(activeDevice, objID, tag) {
+    var t = new Date().getTime(), burst = t - pointBurst.t < 60 && (pointBurst.obj !== objID || pointBurst.tag !== tag)
+    if (touched && touched.obj === objID && touched.tag === tag) {
+        pointBurst = { obj: objID, tag: tag, t: t }
+        if (pointOn && pointFrom === 'touched') { if (!pointHand) pointMotor(activeDevice); pointPaint(activeDevice) }
+        else if (pointOn && !pointHeld && !pointHand && !mouseName) pointPick(activeDevice, 'touched')
+        return
+    }
+    if (tag === PluginRoles.TAG_SLOT_EDIT || tag === PluginRoles.TAG_SLOT_BYPASS || tag === PluginRoles.TAG_SLOT_TYPE) return
+    pointBurst = { obj: objID, tag: tag, t: t }
+    if (burst) pointNew = null
+    if (burst || pointHeld || pointHand || t - pointWrote < 400) return
+    if (pointNot.obj === objID && pointNot.tag === tag && t - pointNot.t < 1000) return
+    if (!pointNew || pointNew.obj !== objID || pointNew.tag !== tag) pointNew = { obj: objID, tag: tag, t: t }
+    else if (t - pointNew.t > 70) pointTake(activeDevice)
+}
+// the one that moved, once nothing else moved with it
+function pointTake(activeDevice) {
+    var objID = pointNew.obj, tag = pointNew.tag, t = new Date().getTime(), ins = null
+    pointNew = null
+    if (pointHeld || pointHand || !gMapping) return
+    try {
+        var list = PluginRoles.inserts(da, gMapping), i
+        for (i = 0; i < list.length; i++) if (list[i].obj === objID && da.getParameterProcessValue(gMapping, list[i].slotObj, PluginRoles.TAG_SLOT_EDIT) > 0.5) ins = list[i]
+        if (!ins) { var it = PluginRoles.instrument(da, gMapping); if (it && it.obj === objID) ins = it }
+        if (!ins) { pointNot = { obj: objID, tag: tag, t: t }; return }
+        if (typeof da.isParameterAutomatable === 'function' && da.isParameterAutomatable(gMapping, objID, tag) === false) { pointNot = { obj: objID, tag: tag, t: t }; return }      // a meter
+        touched = { obj: objID, tag: tag, name: String(da.getParameterTitle(gMapping, objID, tag, 64)), of: String(ins.name || ''), base: da.getBaseObjectID(gMapping) }
+    } catch (e) { oops('point.heard', e); return }
+    if (pointOn && (!mouseName || pointFrom === 'touched')) pointPick(activeDevice, 'touched')
+}
+function pointPoll(activeDevice) {               // ~7 a second
+    if (touched) pointTrack(activeDevice)
+    if (pointNew && new Date().getTime() - pointNew.t > 70) pointTake(activeDevice)
+    if (pointFree && new Date().getTime() > pointFree) {
+        pointFree = 0
+        if (pointOn && !pointHeld) {
+            pointLock.setProcessValue(activeDevice, 0)
+            pointPick(activeDevice, mouseName ? 'mouse' : 'touched')
+        }
+    }
+    if (pointAgain) { pointAgain--; pointMotor(activeDevice, true) }       // Cubase puts the fader at the binding's own value first
+}
+function pointTrack(activeDevice) {              // another track: the control touched was on the one before
+    var base = -1
+    if (!touched) return
+    try { base = da.getBaseObjectID(gMapping) } catch (e) { oops('point.track', e) }
+    if (base === touched.base) return
+    touched = null
+    if (pointOn && pointFrom === 'touched') pointPick(activeDevice, 'mouse')
+}
+if (touch) touch.mOnProcessValueChange = function (activeDevice, v) {
+    pointHand = v > 0.5
+    if (!pointOn || pointHeld) return
+    if (pointHand) { pointFree = 0; if (pointFrom === 'mouse' && mouseName) pointLock.setProcessValue(activeDevice, 1) }
+    else pointFree = new Date().getTime() + 1200
+}
+function pointFader(activeDevice, value) {       // the fader moved by hand while it has the touched control
+    if (!pointOn || pointFrom !== 'touched' || !touched || !pointHand) return
+    pointWrote = new Date().getTime()
+    try { da.setParameterProcessValue(gMapping, touched.obj, touched.tag, value) } catch (e) { oops('point.fader', e) }
+    pointPaint(activeDevice)
+}
+;[subPoint, subTouched].forEach(function (sp) {
+    sp.mOnActivate = function (activeDevice) { masterMode = false; pointPaint(activeDevice); paintSoftKeys(activeDevice); widthRoute(activeDevice) }
+})
+
+var pointKey = function (activeDevice) { pointSet(activeDevice, !pointOn) }
+if (userKey('360')) bindUserKey('360', pointKey)
+else onPress['360'] = pointKey
+var selBefore = onPress['Sel'], masterBefore = onPress['Master']
+onPress['Sel'] = function (activeDevice) {
+    if (pointOn && !shiftHeld) pointHold(activeDevice, !pointHeld)
+    else if (!pointOn) selBefore(activeDevice)
+}
+onPress['Master'] = function (activeDevice) {
+    if (pointOn) pointSet(activeDevice, false)
+    masterBefore(activeDevice)
+}
+// a plug-in V-Pot's push: its default (synth tracks; Focus Quick Controls have none to go to)
+;[0, 1, 2, 3].forEach(function (i) {
+    onPress['V-Pot ' + (i + 1) + ' Push'] = function (activeDevice) {
+        if (!synthOn || !synthFour[i] || !gMapping) return
+        if (PluginRoles.toDefault(da, gMapping, synthObj, synthFour[i].param)) paintSynthPot(activeDevice, i)
+    }
+})

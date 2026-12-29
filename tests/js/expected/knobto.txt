@@ -1,0 +1,24 @@
+PAN, push 1 -> centre: 0.5
+V-Pot 1 1 writes, last SSL Native Channel Strip 2 High Pass Filter 0.31
+V-Pot 2 1 writes, last SSL Native Channel Strip 2 Low Pass Filter 0.31
+V-Pot 3 1 writes, last SSL Native Channel Strip 2 HF Gain 0.31
+V-Pot 4 1 writes, last SSL Native Channel Strip 2 HF Freq 0.31
+V-Pot 5 nothing
+V-Pot 6 nothing
+V-Pot 7 nothing
+V-Pot 8 nothing
+found Compressor Threshold | HF Freq
+default -> 0.31
+typed "-3.5"   -> -3.5
+typed "-19"    -> -19.0
+typed "7,25"   -> 7.2
+typed "99"     -> 10.0
+typed "abc"    -> -5.0
+typed ""       -> -5.0
+typed 3        -> 3.00 kHz
+typed 3k       -> 3.00 kHz
+typed 3200 Hz  -> 3.20 kHz
+typed 8.25 kHz -> 8.25 kHz
+typed fast -> Fast
+typed other -> Fast
+Cubase takes it itself: nothing -> 4.00 kHz

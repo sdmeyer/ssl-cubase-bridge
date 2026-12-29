@@ -21,6 +21,14 @@ function turn(activeDevice, k, d) {
             return
         }
     }
+    if (gMapping && dynKnob(k)) {                             // Cubase's own gate or compressor
+        var y = dyn[k], dv
+        lastOwnWrite = now()
+        try { dv = PluginRoles.nudge(da, gMapping, y.obj, y.tag, (fine ? 0.002 : 0.01) * (y.invert ? -d : d), !fine) } catch (e2) { oops('turns_keys.dyn', e2); return }
+        readout(activeDevice, k, KNOB_LABELS[k], PluginRoles.shown(da, gMapping, y.obj, y.tag))
+        paintDyn(activeDevice)
+        return
+    }
     if ((mode !== 'SSL' && !(cubeHeld && isBcKnob(k))) || !gMapping) return
     var e = entryForKnob(k)
     if (!e || !(k in e.knob)) return
@@ -31,6 +39,19 @@ function turn(activeDevice, k, d) {
     var nv = PluginRoles.nudge(ed, am, e.obj, tag, (fine ? 0.002 : 0.01) * d, !fine)
     readout(activeDevice, k, e.label[k] || KNOB_LABELS[k], PluginRoles.shown(ed, am, e.obj, tag))
     ring(activeDevice, k, e.invert[k] ? 1 - nv : nv, bypassed(e, am))
+}
+
+// is knob k on Cubase's own dynamics now? (a bus compressor held in its section keeps it)
+function dynKnob(k) { return mode === 'Cubase' && !!dyn[k] && !(cubeHeld && found.bc && isBcKnob(k)) }
+function dynOff(y) {
+    try { return da.getParameterProcessValue(gMapping, y.slotObj, PluginRoles.TAG_SLOT_BYPASS) > 0.5 || da.getParameterProcessValue(gMapping, y.slotObj, 4098) < 0.5 } catch (e) { return false }
+}
+function paintDyn(activeDevice) {
+    if (!da || !gMapping) return
+    for (var k in dyn) if (dynKnob(k)) try {
+        var v = da.getParameterProcessValue(gMapping, dyn[k].obj, dyn[k].tag)
+        ring(activeDevice, parseInt(k, 10), dyn[k].invert ? 1 - v : v, dynOff(dyn[k]))
+    } catch (e) { oops('turns_keys.paintDyn', e) }
 }
 
 function toggleParam(am, obj, tag, name, d) {
@@ -50,6 +71,12 @@ function press(activeDevice, b) {
     if (cubeHeld && mode !== 'SSL' && b === BTN_BC_IN && gMapping && found.bc) {
         lastOwnWrite = now()
         toggleParam(gMapping, found.bc.byObj, found.bc.byTag, '', found.bc.da)
+        paintCubase(activeDevice)
+        return
+    }
+    if (mode === 'Cubase' && b === BTN_BC_IN && gMapping && dynKnob(18)) {      // the compressor on / off
+        lastOwnWrite = now()
+        toggleParam(gMapping, dyn[18].slotObj, PluginRoles.TAG_SLOT_BYPASS, '')
         paintCubase(activeDevice)
         return
     }

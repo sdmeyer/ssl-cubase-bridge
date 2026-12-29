@@ -10,5 +10,6 @@ function pressCommand(activeDevice, v) { v.setProcessValue(activeDevice, 1); v.s
 function trackChanged(activeDevice) {
     if (projSelBusy()) return                         // our own reselect for the Project window (push CHANNEL)
     if (!layer2) closeFx(activeDevice)                // V-Pots back to the mixer
+    seenIns = null
 }
 

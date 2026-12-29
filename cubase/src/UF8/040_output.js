@@ -88,6 +88,7 @@ midiInput.mOnSysex = function (activeDevice, message) {
         else if (message[6] === TOKEN_LATCH) latchCallback(activeDevice)
         else if (message[6] === TOKEN_SPILL) spillCallback(activeDevice)
         else if (message[6] === TOKEN_BANK) bankStep(activeDevice)
+        else if (message[6] === TOKEN_FOCUS) focusCallback(activeDevice)
     } else if (cmd === 0x14) {                          // the bridge's poll (~3 a second): bypass changed by mouse?
         if (pluginMode && da && gMapping) paintSlots(activeDevice)
         if (gMapping) panPoll(activeDevice)
@@ -95,6 +96,8 @@ midiInput.mOnSysex = function (activeDevice, message) {
         mixPoll(activeDevice)
         cpStep(activeDevice)
         spillPoll(activeDevice)
+    } else if ((cmd === 0x20 || cmd === 0x21) && message.length >= 8) {   // the app's Mixer: a knob to its default, or to a value typed in
+        mixKnobTo(activeDevice, message[5], message[6], cmd === 0x21 ? message.slice(7, message.length - 1) : null)
     } else if (cmd === 0x30 && message.length >= 9) {   // a plug-in's settings: copy, paste, undo (196_copy_paste.js)
         cpMessage(activeDevice, message[5], message[6], message[7])
     } else if (cmd === 0x31) {                          // the UF8 to a channel of the Mixer page, or that page's own bank (182_mixer_channels.js)

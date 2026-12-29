@@ -28,6 +28,8 @@ function wireStrip(i) {
         page.makeValueBinding(s.fader.mSurfaceValue, slot.mLevel).setValueTakeOverModeJump().setSubPage(modes[m].flip)
         page.makeValueBinding(s.vpot.mSurfaceValue, ch.mValue.mVolume).setSubPage(modes[m].flip)
     }
+    s.panVar = surface.makeCustomValueVariable('stripPan' + i)
+    page.makeValueBinding(s.panVar, ch.mValue.mPan)
     s.sendOnVar = surface.makeCustomValueVariable('sendOn' + i)
     s.sendPreVar = surface.makeCustomValueVariable('sendPre' + i)
     for (var m3 = 1; m3 < modes.length; m3++) {
@@ -58,7 +60,10 @@ function wireStrip(i) {
             paintPan(activeDevice, i)
             return
         }
-        if (v < 0.5 || !sendMode()) return
+        if (v < 0.5) return
+        if (fxView || csView) { potDefault(activeDevice, i); return }
+        if (panActive()) { s.panVar.setProcessValue(activeDevice, 0.5); return }      // PAN: the centre
+        if (!sendMode()) return
         if (shiftHeld) s.sendPreVar.setProcessValue(activeDevice, sendPre[i] ? 0 : 1)
         else s.sendOnVar.setProcessValue(activeDevice, sendOn[i] === false ? 1 : 0)
     }

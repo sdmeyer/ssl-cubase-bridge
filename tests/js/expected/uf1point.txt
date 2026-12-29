@@ -1,0 +1,21 @@
+360: nothing under the mouse                   {"name":"Point at","line":"a control","value":"","bar":"POINT","lamp":"2 0 90 127"}  lock -
+over a fader in the MixConsole                 {"name":"Volume","line":"Vox","value":"-6.0"}  lock -
+a hand on the fader                            {}  lock 1
+the mouse goes elsewhere meanwhile             {}  lock -
+the hand off, then a second later              {"name":"Pan","line":"Bass"}  lock 0
+SEL: held                                      {"lamp":"2 127 80 0","bar":"HOLD"}  lock 1
+...the mouse moves on                          {}  lock -
+SEL: let go                                    {"lamp":"2 0 90 127","name":"Volume","line":"Drums","bar":"POINT"}  lock 0
+over a plug-in that says nothing               {"name":"Point at","line":"a control","value":""}  lock -
+a control moved, its window closed             {}  lock -
+the window open: touched                       {"name":"Input Trim","line":"SSL Native Channel ","value":"25.0","motor":"0.25"}  lock -
+the bridge polls                               {"motor":"0.25"}  lock -
+the fader moved without a hand: ignored        {}  lock -
+by hand                                        {"value":"75.0"} SSL Native Channel Strip 2 Input Trim 0.75 lock -
+a preset: many at once                         {}  lock -
+its meter                                      {}  lock -
+over something that speaks again               {"name":"Volume","line":"Vox","value":"-6.0"}  lock -
+another track                                  {"name":"Point at","line":"a control","value":""}  lock -
+360: back to the track                         {"name":"Track B","line":"","bar":"","lamp":"1 127 127 127"}  lock 0
+MASTER from there                              {"name":"Track B","line":"","bar":"","lamp":"1 127 127 127"}  lock 0
+errors: -

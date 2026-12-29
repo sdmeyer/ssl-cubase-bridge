@@ -305,7 +305,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   readout under them at the fader's foot; the fader on the UF8's scale with the channel's level
   meter and, for SSL's channel strips and bus compressors, an **inverted gain-reduction meter**
   beside it (falling from the top, as in Pro Tools). Drag pan or the fader to move it;
-  **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB) and the pan knob to center it.
+  **Cmd-click** (or Ctrl-click) the fader to put it at unity (0.0 dB), the pan knob to center it, and a plug-in's knob to put it at its default.
+  **Click a knob's value to type one**: `-3.5`, `2.2k`, `Fast`. Enter sends it, Esc leaves it; a value the plug-in doesn't have
+  becomes the nearest one it has.
   The faders' icon in the menu bar (key **F**) hides or shows the faders and pan on every strip.
   The last icon, **strip width** (key **W**), changes the strips' width, one press after another; the app remembers it:
   - **Normal**: 150 px with square screens, as on the UF8.
@@ -693,7 +695,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | UF8 | Cubase |
 |---|---|
 | Faders, touch, scribble strips, colors, SEL color, meters | As in v0.1. Names now use Rea-Sixty's smart abbreviation ("Background Vocals" → "BckgrVcl"). |
-| V-Pots | **PAN** key: pan. On stereo tracks with Cubase's **Stereo Combined Panner** the strip shows both edges as numbers, -100 (left) to +100 (right) (*-30 +50*; nothing at full width); turning moves the whole image left / right keeping its width, a **push** switches the V-Pot to the width (*W 60%*, the ring fills from the left as far as the width) and back. **Send/Plugin 1–8** (PLUG-IN off): send 1–8 on all eight strips (9–16 with **CHANNEL** lit). The active mode key is lit. In a SEND mode the top line shows the send's destination and the lower line its level (**OFF** when the send is off, **P** in front when it's pre-fader); **push a V-Pot** to switch that send on / off, **SHIFT (UF1) + push** for pre / post. |
+| V-Pots | **PAN** key: pan. On stereo tracks with Cubase's **Stereo Combined Panner** the strip shows both edges as numbers, -100 (left) to +100 (right) (*-30 +50*; nothing at full width); turning moves the whole image left / right keeping its width, a **push** switches the V-Pot to the width (*W 60%*, the ring fills from the left as far as the width) and back. **Send/Plugin 1–8** (PLUG-IN off): send 1–8 on all eight strips (9–16 with **CHANNEL** lit). The active mode key is lit. In a SEND mode the top line shows the send's destination and the lower line its level (**OFF** when the send is off, **P** in front when it's pre-fader); In PAN a **push** centers the pan. In a SEND mode **push a V-Pot** to switch that send on / off, **SHIFT (UF1) + push** for pre / post. |
 | BANK ◄ ► / PAGE ◄ ► | Bank by 8 / shift by 1 |
 | Channel encoder | **SHIFT** (UF1) + turn: previous / next track in the project window's list (disabled / hidden tracks too). Without SHIFT: select previous / next **mixer channel on the UF8's strips** (the channels the MixConsole shows, not the project window's track list); at either end of the eight the bank shifts by one and the new channel is selected. **NAV**: move the project cursor. **NUDGE**: move the selected events. **FOCUS**: scroll whatever is under the mouse, like a mouse wheel (plug-in knobs, lists). The mode key is lit; press it again, or press the encoder, to go back to track select. Push: back to track select. |
 | AUTO (SELECTION MODE) | **Select the selected mixer channel's track in the Project window**, for when Cubase's *Sync Selection in Project Window and MixConsole* is off: it turns that preference on for a moment, steps the selection to the neighbouring channel and back, and turns it off again (with *Scroll to Selected Track* on, the Project window scrolls to it). The key lights while it runs; windows don't follow on the way. Works for a channel on the UF8's strips. |
@@ -893,6 +895,19 @@ For plug-ins the automatic mapping gets wrong or doesn't cover, teach it:
 - Learning also works for LAYER 2 instruments (on the V-Pots), including Kontakt. A control
   learned on a synth page belongs to that page.
 
+#### The plug-in window you click
+
+Click a plug-in's window, or open one with the mouse, and its plug-in goes on the UC1 (EQs, channel strips, compressors) and
+on the V-Pots, as if you had pressed its slot key. No window opens or closes by itself.
+
+- With **PLUG-IN** off only the UC1 follows, and the V-Pots stay on pan or the sends.
+- Closing the window gives the V-Pots back to the mixer, and so does another track.
+- It works for the selected track's inserts. With the same plug-in open twice on one track, open the one you mean again
+  or press its slot key: Cubase gives only the name.
+
+**Push a V-Pot** while a plug-in or a synth is on them: the control goes to its default, and a switch goes over.
+The UF1's V-Pots do the same on a synth track.
+
 #### Inserts and sends 9–16 (CHANNEL key)
 
 The eight SEND / PLUGIN keys reach sixteen of each:
@@ -955,6 +970,12 @@ one-channel bank, which can take a moment on big projects.
   LEDs show an SSL channel strip's own gain reduction, the input meter its
   input level, and the needle an SSL Bus Compressor's gain reduction.
 
+**Cubase's own gate and compressor.** On a track with no plug-in the UC1 knows (or with Cubase CS open in the app's Mixer),
+the knobs work Cubase's channel: its EQ, filters and gain, and now the gate and compressor of its channel strip, once one is
+loaded there. The GATE knobs are the gate's. The compressor has Threshold, Ratio and Release on the channel strip's knobs and
+the whole of it, with Attack and Make-up, in the center section, whose **IN** switches it on and off. With Cubase CS open and
+a bus compressor on the track, the center section stays on the bus compressor.
+
 **Center panel: SSL 360's menus.** The second (BC) encoder moves through a
 menu, a push or CONFIRM selects, BACK goes up a level.
 
@@ -967,13 +988,14 @@ menu, a push or CONFIRM selects, BACK goes up a level.
 | **360** / magnifier | Open / close the channel strip's / the bus compressor's window |
 
 Not done: the BC encoder doesn't jump between bus-comp tracks in the main
-screen, and the gate/comp knobs do nothing in Cubase-strip mode.
+screen.
 
 ### UF1: selected channel + transport
 
 | UF1 | Cubase |
 |---|---|
 | Fader (motorised, touch), name, color, dB, track number | Selected track |
+| **360** | **The fader on what you point at**: see [below](#the-fader-on-what-you-point-at-360). Blue while on, amber while held |
 | Pot above the fader | Pan (bar + value line) |
 | SOLO / CUT | Selected track, lit |
 | V-Pots 1–4 + big display | On a track with an instrument: **Cutoff · Reso · Env Amt · Drive** (the UF8's LAYER 2 FILTER page, whatever the UF8 shows). Otherwise **Focus Quick Controls** 1–4: name, value and bar for whatever has focus |
@@ -995,6 +1017,20 @@ screen, and the gate/comp knobs do nothing in Cubase-strip mode.
 | SOLO / CUT | Dim white; yellow (SOLO) or red (CUT) when on, as on the UF8. |
 | FLIP | The UF8's FLIP (same lamp). The UF1's fader flips with it: it takes the selected track's pan (or send level in a SEND mode) and the pot above it the volume (the screen line reads Vol). MASTER is never flipped. |
 | **EQ graph** (big display) | The EQ curve of the selected track: its first EQ or channel-strip insert that is switched on, otherwise Cubase's own channel EQ (when that is on). Moves as you turn the EQ, from any surface or the mouse. Flat when the track has none. |
+
+#### The fader on what you point at (360)
+
+Press **360** on the UF1 and its fader takes the control under the mouse: a fader or pan in the MixConsole, an EQ band, a
+plug-in's knob. The screen shows its name, where it is and its value, and the motor goes to it.
+
+- **A hand on the fader holds on to the control**, so the mouse can go elsewhere while you move it. A second after you let go
+  the fader follows the mouse again.
+- **SEL** holds it for as long as you like (360 goes amber); SEL again lets go.
+- Not every plug-in tells Cubase what is under the mouse. For one that doesn't, **click or move the control once**: the fader
+  takes the control last touched on the selected track, in an insert whose window is open or in its instrument.
+- **360** again, or **MASTER**, gives the fader back. SOLO, CUT and the pan pot stay on the selected track throughout.
+
+A command of your own on 360 (Key Mapping) replaces this.
 
 The graph is worked out from the EQ's settings (band types, frequencies,
 gains and Qs), with the curve maths from Rea-Sixty, which fitted it to the

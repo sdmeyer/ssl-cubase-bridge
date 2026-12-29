@@ -9,6 +9,7 @@ function shownMaster() {
     return { name: shown.custom.name, col: shown.custom.col, type: shown.custom.type, line: 'Assigned master' }
 }
 function paintStrip(activeDevice, am) {
+    if (pointOn) { lamp(activeDevice, 'Master', 1); pointPaint(activeDevice); return }
     var d = masterMode ? shownMaster() : shown.sel
     send(activeDevice, 'name', sysex(0x01, ascii(d.name, 24)))
     send(activeDevice, 'col', sysex(0x02, colourOf(d)))
@@ -24,14 +25,14 @@ function colourOf(d) {
     var c = d.col || [0, 0, 0, 0]
     return d.type === 'INPUT' && c[0] + c[1] + c[2] < 20 ? [64, 64, 64, 1] : c
 }
-function stripType() { return masterMode ? shownMaster().type : shown.sel.type }
+function stripType() { return pointOn ? (pointHeld ? 'HOLD' : 'POINT') : masterMode ? shownMaster().type : shown.sel.type }
 function selTypeCheck(activeDevice, am) {
     var t = ''
     if (ensureDirectAccess() && (am || gMapping)) t = PluginRoles.channelType(da, am || gMapping)
     if (t !== shown.sel.type) {
         shown.sel.type = t
         showJog(activeDevice)
-        if (!masterMode) { send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel))); trackNumber(activeDevice, am || gMapping) }
+        if (!masterMode && !pointOn) { send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel))); trackNumber(activeDevice, am || gMapping) }
     }
 }
 
@@ -106,6 +107,7 @@ sel.mOnTitleChange = function (activeDevice, am, title) {
     gMapping = am
     selTypeCheck(activeDevice, am)
     if (!masterMode) paintStrip(activeDevice, am)
+    pointTrack(activeDevice)
     synthCheck(activeDevice)
     potWidth = false                                 // the UF8 says if this track's strip is in width mode
     selPanCheck()
@@ -113,7 +115,7 @@ sel.mOnTitleChange = function (activeDevice, am, title) {
 }
 sel.mOnColorChange = function (activeDevice, am, r, g, b, a, isActive) {
     shown.sel.col = [Math.round(r * 127), Math.round(g * 127), Math.round(b * 127), isActive ? 1 : 0]
-    if (!masterMode) send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel)))
+    if (!masterMode && !pointOn) send(activeDevice, 'col', sysex(0x02, colourOf(shown.sel)))
     paintSoftKeys(activeDevice)
 }
 master.mOnTitleChange = function (activeDevice, am, title) {
@@ -147,7 +149,7 @@ function paintZoneLamps(activeDevice) {
 // bound to an on/off in Cubase are lit by Cubase through their binding.
 var LAMPS = ['Mode', 'Scrub', 'Bank Left', 'Bank Right', 'Left', 'Right', 'T Left', 'T Right', 'Cycle', 'Click',
              'T 1', 'T 2', 'Shift', 'Master', 'Rewind', 'Forward', 'Stop', 'Play', 'Record',
-             'Nav Up', 'Nav Left', 'Nav Centre', 'Nav Right', 'Nav Down']
+             'Nav Up', 'Nav Left', 'Nav Centre', 'Nav Right', 'Nav Down', '360']
 var FOLLOW = { 'Cycle': 1, 'Click': 1, 'Play': 1, 'Stop': 1, 'Record': 1, 'Rewind': 1, 'Forward': 1 }
 var keyId = {}
 for (var kk = 0; kk < KEYS.length; kk++) keyId[KEYS[kk][0]] = KEYS[kk][1]
@@ -160,9 +162,11 @@ function lamp(activeDevice, name, state, rgb) {
     send(activeDevice, 'lamp' + name, sysex(0x0C, [keyId[name], state].concat(c)))
 }
 fader.mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, units) {
+    if (pointOn) return                                // pointPaint shows it
     send(activeDevice, 'db', sysex(0x04, ascii(String(value).replace(/\s*dB\s*$/i, ''), 6)))
 }
 fader.mSurfaceValue.mOnProcessValueChange = function (activeDevice, value) {
+    if (pointOn && pointFrom === 'touched') { pointFader(activeDevice, value); return }
     var v = Math.round(value * 16383)
     remember('pb', [0xE0, v & 0x7F, (v >> 7) & 0x7F])
 }
@@ -171,6 +175,7 @@ enc[0].mSurfaceValue.mOnDisplayValueChange = function (activeDevice, value, unit
     var val = String(value), label = flipOn ? 'Vol' : 'Pan'
     var line = label + new Array(Math.max(1, 19 - label.length - val.length) + 1).join(' ') + val
     panLine = line
+    if (pointOn) return
     send(activeDevice, 'line', sysex(0x03, ascii(line, 19)))
 }
 var panBar = null

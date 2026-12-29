@@ -127,17 +127,24 @@ function slotPressed(activeDevice, n) {
 // Make `ins` the one open plug-in window: close the one before, open this
 // one, point the UC1 or the V-Pots at it.
 function focusInsert(activeDevice, ins) {
-    var am = gMapping, prev = openSlot
+    var prev = openSlot
     openSlot = { slotObj: ins.slotObj, obj: ins.obj, slot: ins.slot }
     mixFollow(activeDevice, ins)                           // the app's Mixer shows it on its strip too
+    seenIns = null
     if (prev && prev.slotObj !== ins.slotObj)              // one plug-in window at a time
         setParam(prev.slotObj, PluginRoles.TAG_SLOT_EDIT, 0)
     setParam(ins.slotObj, PluginRoles.TAG_SLOT_EDIT, 1)
+    showInsert(activeDevice, ins)
+}
 
+// `ins` on the UC1 or the V-Pots, whichever its kind belongs on. uc1Only: not on the V-Pots
+function showInsert(activeDevice, ins, uc1Only) {
+    var am = gMapping
     var r = { kind: null }, pages = null
     try { r = PluginRoles.classify(ins.name, PluginRoles.params(da, am, ins.obj)) } catch (e) { oops('plugin_mode.focusInsert.2', e) }
     if (r.kind === 'cs' || r.kind === 'bc')
         bridgeMsg(activeDevice, 0x31, [ins.slot])         // the UC1 follows EQs, compressors and strips
+    if (uc1Only) return
     if (layer2) {
         // LAYER 2 keeps the instrument on the V-Pots
     } else if ((r.kind === 'cs' || r.kind === 'bc') && (pages = uc1Pages(ins))) {

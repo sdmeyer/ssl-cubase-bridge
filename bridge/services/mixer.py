@@ -546,6 +546,13 @@ def _act(act, a):
         _send(0x1D, _to(s), _b(a.get("slot", 0)), 1)
     elif act == "turn":
         _send(0x1E, _to(s), _b(a.get("knob", 0)), 64 + _b(a.get("steps", 0), -63, 63))
+    elif act == "default":              # Cmd-click: a knob to what it is in a fresh plug-in
+        _send(0x20, _to(s), _b(a.get("knob", 0)))
+    elif act == "text":                 # a value typed in
+        text = [ord(c) for c in str(a.get("text") or "").strip()[:24] if 32 <= ord(c) < 127]
+        if not text:
+            return 400, "application/json", b'{"message":"text"}'
+        _send(0x21, _to(s), _b(a.get("knob", 0)), *text)
     elif act == "key":
         _send(0x1E, _to(s), 64 + _b(a.get("key", 0), 0, 63), 64)
     elif act == "set":

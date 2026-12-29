@@ -82,7 +82,7 @@ for (var fs = 0; fs <= SENDS; fs++) {
     page.makeValueBinding(keys['Cut'].mSurfaceValue, sel.mValue.mMute).setTypeToggle().setSubPage(fsub)
     flipSubs.push(fsub)
 }
-function stripSub() { return masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
+function stripSub() { return pointOn ? pointSub() : masterMode ? (customTarget ? (customTarget.here ? subCustom : subFinding) : subMaster) : flipOn ? flipSubs[flipIdx] : subSel }
 function showStrip(am) { try { stripSub().mAction.mActivate.trigger(am || gMapping) } catch (e) { oops('mapping.showStrip', e) } }
 onPress['Master'] = function (activeDevice) { masterMode = !masterMode; showStrip() }
 

@@ -16,6 +16,7 @@
 // Inspector left zone. SHIFT is passed to the UF8 (Shift + slot key = bypass).
 // Both pairs of arrow keys: previous / next marker. NAV cross: zoom; press the
 // centre key for track up / down and timeline scroll left / right. MASTER: the fader, name and CUT switch to the main output.
+// 360: the fader on the control under the mouse, or last touched; SEL holds it.
 // SCRUB: jog-wheel mode (Cursor, Markers, Events, Zoom, Tracks), shown on the
 // screen's colour bar; lit when not Cursor.
 // Keys that do something here are lit dim white (Play green, Record red,

@@ -18,6 +18,7 @@ function wireDirectAccess() {
         gMapping = am
         learnTouched(objID, tag)
         if (pendingSynth) synthRefresh(activeDevice)
+        if (tag === PluginRoles.TAG_SLOT_EDIT) { if (getParam(objID, tag) > 0.5) windowOpened(activeDevice, objID); else windowClosed(activeDevice, objID) }
         if (fxView && objID === fxView.obj) {
             for (var i = 0; i < 8; i++) {
                 if (fxView.pots[i] && fxView.pots[i].param.tag === tag) paintFxPot(activeDevice, i)
@@ -47,6 +48,7 @@ function wireDirectAccess() {
         for (var ck in synthCache) if (parseInt(ck, 10) === objID) delete synthCache[ck]
         for (var fk in fitCache) if (parseInt(fk, 10) === objID) delete fitCache[fk]
         if (synthView && synthView.inst.obj === objID) synthView = null
+        if (seenIns && (seenIns.obj === objID || seenIns.slotObj === objID)) seenIns = null
         if (openSlot && (openSlot.obj === objID || openSlot.slotObj === objID)) openSlot = null
     }
 }

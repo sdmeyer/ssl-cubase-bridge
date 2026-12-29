@@ -101,6 +101,8 @@ COMMANDS = [
     ("UF8", TO_SCRIPT, 0x1E, "mixer_turn", "knob d+64",
      "the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N)"),
     ("UF8", TO_SCRIPT, 0x1F, "mixer_set", "field hi lo", "the app's Mixer: set volume, pan, a send (field 0-9), mute, solo or select (10-12), a send on (13-20) or pre-fader (21-28), automation read (29) or write (30), a cue send (31-34), on (35-38) or pre-fader (39-42)"),
+    ("UF8", TO_SCRIPT, 0x20, "mixer_default", "knob", "the app's Mixer: a knob of the strip's plug-in to its default"),
+    ("UF8", TO_SCRIPT, 0x21, "mixer_text", "knob <text>", "the app's Mixer: a knob to the value typed in"),
     ("UF8", TO_SCRIPT, 0x2F, "spill", "strip", "only this strip's track and what is connected to it, or back; 127 the selected track, 126 back"),
     ("UF8", TO_SCRIPT, 0x30, "copy_paste", "strip slot 0|1|2", "the app's Mixer: copy (0) or paste (1) a plug-in's settings, undo the last paste (2)"),
     ("UF8", TO_SCRIPT, 0x25, "pm_load", "slot <uid>", "put that plug-in into the strip's insert slot (Cubase's Plugin Manager)"),

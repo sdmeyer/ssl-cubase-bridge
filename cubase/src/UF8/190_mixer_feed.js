@@ -362,6 +362,29 @@ function mixPoll(activeDevice) {
 }
 var mixReports = 0
 
+// the app: a knob to its default (bytes null) or to a value typed in
+var CUBE_EQ_TAG = { 11: 4232, 7: 4233, 4: 4234, 2: 4235, 10: 4236, 8: 4237, 5: 4238, 3: 4239, 33: 4240, 9: 4241, 6: 4242, 32: 4243 }
+function mixKnobTo(activeDevice, i, k, bytes) {
+    var x = mixShown[i], d = stripDa[i], obj, tag, text = ''
+    if (!x || !d || !gMapping) return
+    if (x.cubase) {                                       // Cubase's own channel: its EQ; the pre gain's default is 0 dB
+        var o = cubeObjects(i), c = cube[i]
+        if (k === 12 && !bytes && c && c.knob[12]) { c.knob[12].variable.setProcessValue(activeDevice, 0.5); return }
+        if (!o || o.eq < 0 || CUBE_EQ_TAG[k] === undefined) return
+        obj = o.eq; tag = CUBE_EQ_TAG[k]
+    } else {
+        var more = mixMoreOf[x.obj]
+        obj = x.obj
+        tag = k >= 48 ? (more && more.name === x.name ? more.knob[k] : undefined) : x.e ? x.e.knob[k] : undefined
+    }
+    if (tag === undefined) return
+    lastOwnWrite = new Date().getTime()
+    try {
+        if (bytes) { for (var n = 0; n < bytes.length; n++) text += String.fromCharCode(bytes[n]); PluginRoles.setText(d, gMapping, obj, tag, text) }
+        else PluginRoles.toDefault(d, gMapping, obj, { tag: tag })
+    } catch (e) { oops('mixer_feed.mixKnobTo', e) }
+    mixControls(activeDevice, i)
+}
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
     if (cmd === 0x1C) {                                   // <on> [<fresh>]: the bridge resends it every few seconds

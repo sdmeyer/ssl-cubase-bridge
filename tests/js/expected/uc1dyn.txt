@@ -1,0 +1,18 @@
+no module -> 14:- 15:- 16:- 17:- 18:- 19:- 20:- 23:- 24:- 25:- 26:- 27:- 28:- 29:-
+gate and compressor -> 14:0.50 16:0.50 17:0.50 18:0.50 19:0.50 23:0.50 24:0.50 25:0.50 26:0.50 27:0.50 28:0.50 29:0.50
+knob 25 Gate Threshold 0.52
+knob 26 Gate Range 0.52
+knob 23 Gate Release 0.52
+knob 24 Gate Hold 0.52
+knob 28 Standard Compressor Threshold 0.52
+knob 29 Standard Compressor Ratio 0.52
+knob 27 Standard Compressor Release 0.52
+knob 18 Standard Compressor Threshold 0.54
+knob 14 Standard Compressor Ratio 0.54
+knob 16 Standard Compressor Attack 0.52
+knob 17 Standard Compressor Release 0.54
+knob 19 Standard Compressor Make-Up 0.52
+BUS COMP IN: 2 Bypass 1 -> 14:0.54 dim 16:0.52 dim 17:0.54 dim 18:0.54 dim 19:0.52 dim 23:0.52 24:0.52 25:0.52 26:0.52 27:0.54 dim 28:0.54 dim 29:0.54 dim
+moved with the mouse -> 18:0.90 dim 28:0.90 dim
+compressor taken out -> 14:- 16:- 17:- 18:- 19:- 27:- 28:- 29:-
+errors: -
