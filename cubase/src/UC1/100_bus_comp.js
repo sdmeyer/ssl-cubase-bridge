@@ -147,7 +147,7 @@ page.mOnActivate = function (activeDevice, am) {
 }
 
 sel.mOnTitleChange = function (activeDevice, am, title) {
-    if (title !== trackName) focusSlot = 0      // a new track: forget the UF8's slot
+    if (title !== trackName) { focusSlot = 0; focus = { cs: 0, bc: 0 } }      // a new track: forget the UF8's slot
     trackName = title
     send(activeDevice, 'csname', sysex(0x01, ascii(title, 24)))
     refresh(activeDevice, am)

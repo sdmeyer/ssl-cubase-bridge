@@ -26,7 +26,7 @@
 .pan-muted, .ptiles [data-val="muted"] { --f-any: #44474d; --f-comp: #544f47; --f-gate: #3b3d43; --f-eq1: #474a51; --f-eq2: #3b4f63; }
 .pan-color, .ptiles [data-val="color"] { --f-any: #53565d; --f-comp: #6b6054; --f-gate: #484b52; --f-eq1: #53575f; --f-eq2: #3f6681; }
 .panels .brows > *, .panels .ritems { --pan: var(--f-any); }
-.panels :is(.fn-comp, .dynb .tk) { --pan: var(--f-comp); } .panels .fn-gate { --pan: var(--f-gate); }
+.panels :is(.fn-comp, .dynb .tk, .bcb .tk) { --pan: var(--f-comp); } .panels .fn-gate { --pan: var(--f-gate); }
 .panels :is(.fn-hf, .fn-lmf) { --pan: var(--f-eq1); } .panels :is(.fn-hmf, .fn-lf, .eqb .tk) { --pan: var(--f-eq2); }
 
 /* the choice of panels in Options, as small strips; textured and lined as the strips are */

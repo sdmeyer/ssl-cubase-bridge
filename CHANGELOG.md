@@ -3,6 +3,15 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.76.0: **The bus compressor has a section of its own on every Mixer strip**, as it has on the UC1. **BUS COMP** sits over the
+  screen, always in view: a gain-reduction VU with the plug-in's name, and the UC1's seven blue knobs. The first compressor on a
+  track, SSL's or anyone's, goes there; the first channel strip or EQ goes in the sections above; both show at once and both
+  insert boxes are outlined. Clicking an insert puts it in the section it belongs in and leaves the other alone, and **the UC1
+  follows the same two**: opening a compressor no longer takes the channel strip off it. The section has its own icon, key
+  (**B**) and switch (Options > Show > Bus comp), closes by itself while no track has a compressor, and One section open leaves it
+  alone. The VU over the channel strip's dynamics is gone; their gain reduction is on the LEDs of the COMPRESSOR and GATE / EXP lines.
+  UF8 and UC1 scripts changed: Reload Scripts in Cubase.
+
 - v0.75.0: **The hardware goes where you look.** **360 on the UF1** puts its fader on the control under the mouse, in Cubase or in a
   plug-in, or on the plug-in control you last touched; a hand on the fader, or SEL, holds on to it. **Click a plug-in's window** and
   its plug-in is on the UC1 and the V-Pots, without opening or closing anything. **Push a V-Pot** for a control's default (in PAN, the

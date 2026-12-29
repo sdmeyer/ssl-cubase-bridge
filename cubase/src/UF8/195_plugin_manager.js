@@ -125,6 +125,8 @@ function pmRemove(activeDevice, i, slot) {
     send(activeDevice, 'pml' + i, sysex(0x5A, i, [slot & 0x7F, /^removed/.test(how) ? 1 : 0].concat(ascii(how, 80))))
     forget('pml' + i)
     if (mixPick[i] === slot) mixPick[i] = -1
+    if (mixBcPick[i] === slot) mixBcPick[i] = -1
+    if (mixWant[i] === slot) mixWant[i] = -1
     mixStrip(activeDevice, i)
 }
 // scan one slot's plug-in, for a plug-in the library has no scan of

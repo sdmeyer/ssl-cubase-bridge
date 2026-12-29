@@ -79,6 +79,7 @@ def _strip():
             "vol": [0.0, ""], "pan": [0.5, ""], "sends": [[0.0, "", "", False, False] for _ in range(SENDS)],
             "cues": [[0.0, "", "", False, False] for _ in range(CUES)], "input": "", "output": "", "read": False, "write": False,
             "inserts": [], "shown": NONE, "controls": {}, "keys": {}, "eq": None,
+            "bc": {"slot": NONE, "controls": {}},          # the compressor in its BUS COMP section
             "more": {"controls": {}, "keys": {}}, "order": "", "sc": "", "behind": NONE,
             "level": -60.0, "gr": None, "solo": False, "cut": False, "sel": False}
 
@@ -222,7 +223,7 @@ def _curve(data):
 
 
 def on_script(cmd, s, data):
-    """a SysEx 50-61 from the UF8 script: strip s, payload data"""
+    """a SysEx 50-62 from the UF8 script: strip s, payload data"""
     global _wide, _levels, _levels_t
     if cmd in (0x58, 0x5B, 0x5C, 0x5D):
         return _plugin_manager(cmd, _text(data))
@@ -294,7 +295,7 @@ def on_script(cmd, s, data):
                 m["cues"][data[0] - 2][2] = _text(data[1:])
         elif cmd == 0x51:
             m["inserts"] = ins
-        elif cmd in (0x52, 0x56) and data:
+        elif cmd in (0x52, 0x56, 0x62) and data:
             controls, keys, order, behind = {}, {}, ("", ""), NONE
             for row in _text(data[1:]).split("|"):
                 f = row.split("~")
@@ -312,6 +313,8 @@ def on_script(cmd, s, data):
                     controls[f[0]] = [v, f[2], f[3] if len(f) > 3 else ""]
             if cmd == 0x52:
                 m["shown"], m["controls"], m["keys"] = data[0], controls, keys
+            elif cmd == 0x62:
+                m["bc"] = {"slot": data[0], "controls": controls}
             else:                       # the input and output stages, the parts' order, the insert behind Cubase CS
                 m["more"] = {"controls": controls, "keys": keys}
                 (m["order"], m["sc"]), m["behind"] = order, behind
@@ -614,6 +617,31 @@ def _hold_uc1(now):
         _uc1(0x28, 1 if want else 0)
 
 
+_told, _telling, _telling_t = None, None, 0.0
+
+
+def _tell_uc1(now):
+    """another track selected: the UC1 goes to the plug-ins its strip shows here, both of them. A moment later,
+    since a new track makes the UC1's script start from the first ones"""
+    global _told, _telling, _telling_t
+    s = _selected() if _on else None
+    if s is None:
+        return
+    with mirror._lock:
+        L = mirror.STATE["mixer"]["strips"]
+        m = L[min(s, len(L) - 1)]
+        at = (m["name"], m["shown"], m["bc"]["slot"])
+    if at == _told:
+        return
+    if at != _telling:
+        _telling, _telling_t = at, now
+    elif now - _telling_t > 0.35:
+        _told = at
+        for slot in at[1:]:
+            if 1 <= slot <= 16:
+                _uc1(0x12, slot)
+
+
 def _uf8_at(names, uf8):
     """where in the page's channels the UF8's eight are, or -1"""
     uf8 = [n for n in uf8 if n]
@@ -658,6 +686,7 @@ def tick(force=False):
         _last_on = now
         _send(0x1C, 0, 1, 0, *_view)
     _hold_uc1(now)
+    _tell_uc1(now)
     _kinds()
     if not _on or _uf8 is None or now < _next_meter:
         return
@@ -673,13 +702,11 @@ def tick(force=False):
         gr = None
         if core and name:
             try:
-                g = core.strip_gr(name)
-                if g:
-                    gr = {"comp": round(g[0], 1), "gate": round(g[1], 1)}
-                else:
-                    b = core.bus_gr(name)
-                    if b is not None:
-                        gr = {"bus": round(b, 1)}
+                g, b = core.strip_gr(name), core.bus_gr(name)
+                gr = {"comp": round(g[0], 1), "gate": round(g[1], 1)} if g else {}
+                if b is not None:
+                    gr["bus"] = round(b, 1)
+                gr = gr or None
             except Exception:
                 gr = None
         return gr

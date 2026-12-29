@@ -1,0 +1,7 @@
+selected channel strip slot 1, BUS COMP slot 2
+slot 4 channel strip slot 1, BUS COMP slot 4
+slot 3 channel strip slot 3, BUS COMP slot 4
+slot 2 channel strip slot 3, BUS COMP slot 2
+slot 9 channel strip slot 3, BUS COMP slot 2
+track B channel strip slot -, BUS COMP slot 1
+track A again channel strip slot 1, BUS COMP slot 2

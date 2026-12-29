@@ -1,0 +1,14 @@
+page open                          strip 1, BUS COMP 2
+slot 4, the other compressor       strip 1, BUS COMP 4
+slot 3, the other channel strip    strip 3, BUS COMP 4
+slot 2, a compressor               strip 3, BUS COMP 2
+Cubase CS open                     strip 0, BUS COMP 2
+...a compressor picked             strip 0, BUS COMP 4
+...and closed again                strip 3, BUS COMP 4
+knob 18: BUS COMP                  SSL Native Bus Compressor 2 Threshold 0.98
+knob 28: the channel strip         SSL 4K E Compressor Threshold 0.02
+knob 19, to its default            SSL Native Bus Compressor 2 Makeup Gain 0.5
+another track                      strip 3, BUS COMP 4
+and back                           strip 3, BUS COMP 4
+slot 4 taken out                   strip 3, BUS COMP 2
+slots 1 and 3 too                  strip 127, BUS COMP 2

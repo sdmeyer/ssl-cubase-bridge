@@ -269,21 +269,26 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     (compressor and gate, each with its switches in the row below) and **EQ** (HF, HMF, LMF, LF with
     BELL keys, then output level, trim and width; E / G in the heading). IN is in each heading.
     The sections keep this order on every strip, so they line up. PRE is off until **Options** shows it. Any other plug-in uses its UC1 map, so its controls land on the same
-    knobs: a compressor on the compressor's knobs (and its other controls in rows below), an EQ
-    on the EQ's, an effect as rows named after its own parameters. A plug-in with no UC1 map
+    knobs: an EQ on the EQ's, a compressor in **BUS COMP** (below), an effect as rows named after its own parameters. A plug-in with no UC1 map
     asks you to map it. Every strip draws every knob's and switch's place, with a dashed outline
     where the plug-in has nothing mapped. Drag or scroll a knob to turn it; click a switch. Above the knobs, an
-    **EQ curve** when the plug-in has an EQ, or a **gain-reduction VU** (the same size, on the
-    same dark screen) for a bus compressor.
-    Each section has its own screen: the EQ curve over the EQ, and over the dynamics of a
-    compressor or channel strip a gain-reduction VU and the UC1's LEDs beside it (3 to 20 dB: the
-    compressor's left, the gate's right), live for SSL's plug-ins; otherwise the VU is dimmed with no
-    printing for others (Cubase gives scripts no gain reduction). The gate's knobs are black,
-    as on the UC1.
+    **EQ curve** when the plug-in has an EQ. The COMPRESSOR and GATE / EXP lines in DYNAMICS have the UC1's
+    gain-reduction LEDs (3, 6, 10, 14 and 20 dB from left to right), live for SSL's channel strips. The gate's knobs
+    are black, as on the UC1.
+  - **BUS COMP** is a section of its own on every strip, over the screen and always in view: the UC1's center section. It has a
+    **gain-reduction VU** with the plug-in's name on it, and the UC1's seven blue knobs: Thresh, Makeup and Mix, then Attack,
+    Release, Ratio and S/C, the compressor's side-chain filter. The first compressor on the track goes there, SSL's or anyone's,
+    and the first channel strip or EQ goes in the sections above, so both are in view at once, and both their insert boxes
+    are outlined. Click another insert and it goes to the section it belongs in; the other section stays as it is. The
+    **UC1** follows the same two. **IN** bypasses the compressor. The needle moves for SSL's bus compressors; the VU is
+    dimmed for others, as Cubase gives scripts no gain reduction. To have a plug-in in the other place, teach it to the UC1's
+    center or channel strip knobs on the **Plugins** page. While no track has a compressor the section is closed. Its icon in the
+    menu bar (key **B**) or its heading opens and closes it on every strip, and **One section open** leaves it alone. In a low
+    window it comes after EQ and scrolls with it.
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. The **icons** in the menu bar (or a click on a
     section's heading) open or fold that section on every strip; keys **P**, **T**,
-    **D** and **E** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
+    **D**, **E** and **B** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (its IN out) folds by itself and opens again when it's switched on;
     click its heading to open it anyway. Every section is as tall as the tallest of its kind, so they line up across the strips. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most and none from 100 up, with the unit beside the
@@ -315,7 +320,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     EQ's band names beside their rows, so more of a plug-in is in view.
   - **Narrow**: 86 px, for a small window or a corner of the screen. Each strip keeps its screen, routing, insert boxes,
     filter and EQ graphs, gain-reduction LEDs, each part's IN switch, small knobs with their values (filters, dynamics, EQ,
-    sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
+    bus compressor, sends and cues; point at a send for where it goes, dimmed is off), pan, fader, meter and all five buttons. Levels are
     in dB there without saying so. Everything else, **Pre** among it, is on
     the **selected track's** strip, which stays at its normal width and follows the selection, when **Options > Layout >
     Selected in full** is on; as it starts, all of them are narrow.
@@ -329,17 +334,15 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
   **Show**
   - **On the strips**: each part on or off, with the icons of the menu bar. On to start with: **Screens**, **Routing**,
-    **Inserts**, **Filters**, **Dynamics**, **EQ**, **EQ graph**, **Sends** (above), **Pan**, **Faders** (with SOLO, CUT and SEL)
+    **Inserts**, **Filters**, **Dynamics**, **EQ**, **EQ graph**, **Sends** (above), **Bus comp**, **Pan**, **Faders** (with SOLO, CUT and SEL)
     and **Names** (the track's color and name). Off to start with: **Pre**, **Cubase** (Cubase CS) and **Cues**. A section that is off keeps
     its icon in the bar, faint; Cmd-click it to bring the section back. **Auto-show sends**: see above.
   - **One section open** (off to start with): opening **Pre**, **Filters**, **Dynamics**, **EQ**, **Cubase CS**, **Sends** or **Cues**, by
-    icon, key or heading, folds the others. Inserts, Routing, Screens and Faders stay as they are. Cubase CS opens track by
+    icon, key or heading, folds the others. Bus comp, Inserts, Routing, Screens and Faders stay as they are. Cubase CS opens track by
     track, so on a strip where it's open the others are folded, and they come back when it closes. When send mode opens the sends,
     the section they replaced comes back with PLUGIN.
-  - **Gain reduction**, in any mix of four places (the VU and the LEDs to start with): the dots on the strip's **Screen** (compressor amber and red, gate green), the **VU** and the **LEDs** in
-    DYNAMICS, and the bar beside the **Fader**. DYNAMICS takes only the height it needs: the VU alone is a flatter
-    dial across the strip, and the LEDs alone sit on the COMPRESSOR and GATE / EXP lines (3, 6, 10, 14 and 20 dB
-    from left to right).
+  - **Gain reduction**, in any mix of three places besides BUS COMP's VU (the LEDs to start with): the dots on the strip's
+    **Screen** (compressor amber and red, gate green), the **LEDs** in DYNAMICS, and the bar beside the **Fader**.
 
   **Look**
   - **Texture**: **Smooth** (to start with), or **Textured** with a fine grain, softer shadows and ribbed knobs.

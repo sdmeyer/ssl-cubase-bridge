@@ -7,7 +7,8 @@ var da = null
 //   key: {b: tag}, keyName: {b: title}, byObj, byTag, invert: {k: 1}, exact }
 var found = { cs: null, bc: null }
 var dyn = {}                 // Cubase mode: knob -> Cubase's own gate and compressor (PluginRoles.stripDynamics)
-var focusSlot = 0            // insert slot opened from the UF8, 0 = none
+var focusSlot = 0            // insert slot opened from the UF8 or the app just now, 0 = none
+var focus = { cs: 0, bc: 0 } // ... and the one each section is on since: opening a compressor leaves the channel strip where it is
 var classCache = {}          // obj id -> { name, kind, ... }
 var lastInserts = []         // the selected track's inserts, last scan
 var learnOn = false, shiftHeld = false
@@ -71,6 +72,11 @@ function findPlugins(am) {
     try { list = PluginRoles.inserts(da, am) } catch (e) { return }
     lastInserts = list
     var focused = { cs: null, bc: null }
+    if (focusSlot) for (var f = 0; f < list.length; f++) if (list[f].slot === focusSlot) try {
+        var fk = learnedKind(list[f], classifyInsert(am, list[f]).kind)
+        if (fk === 'cs' || fk === 'bc') focus[fk] = focusSlot
+    } catch (e0) { oops('direct_access.focus', e0) }
+    focusSlot = 0
     for (var i = 0; i < list.length; i++) {
         var c
         try { c = classifyInsert(am, list[i]) } catch (e2) { continue }
@@ -78,7 +84,7 @@ function findPlugins(am) {
         if (kind !== 'cs' && kind !== 'bc') continue
         var e = entryFor(list[i], c)
         if (!found[kind]) found[kind] = e
-        if (list[i].slot === focusSlot) focused[kind] = e
+        if (list[i].slot === focus[kind]) focused[kind] = e
     }
     if (focused.cs) found.cs = focused.cs
     if (focused.bc) found.bc = focused.bc

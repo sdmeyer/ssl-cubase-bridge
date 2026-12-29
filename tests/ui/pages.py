@@ -514,14 +514,14 @@ def test_signs_sit_on_the_face_of_their_key():
     PAGE.set_viewport_size({"width": 1440, "height": 900})
 
 
-def test_gain_reduction_leds_light_from_the_bottom():
+def test_gain_reduction_leds_light_from_the_left():
     from services import sslcore
     keep = sslcore.get
     sslcore.get = lambda: type("Core", (), {"strip_gr": lambda s, n: (10.0, 3.0) if n == "Kick" else None, "bus_gr": lambda s, n: None})()
     lit = "w => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=' + w + ']')].map(e => +getComputedStyle(e).getPropertyValue('--b'))"
     try:
         go("mixer.html")
-        wait("10 dB and 3 dB", lambda: PAGE.evaluate(lit, "comp") == [0, 0, 1, 1, 1] and PAGE.evaluate(lit, "gate") == [0, 0, 0, 0, 1])
+        wait("10 dB and 3 dB", lambda: PAGE.evaluate(lit, "comp") == [1, 1, 1, 0, 0] and PAGE.evaluate(lit, "gate") == [1, 0, 0, 0, 0])
     finally:
         sslcore.get = keep
 
@@ -561,16 +561,16 @@ def test_meters_glide():
 
 
 def test_gain_reduction_in_any_mix_of_places():
-    """Options > Gain reduction: all sixteen mixes, live, and DYNAMICS only as tall as what it shows"""
+    """Options > Gain reduction: all eight mixes, live; the lights take DYNAMICS no height"""
     from services import sslcore
     keep = sslcore.get
     sslcore.get = lambda: type("Core", (), {"strip_gr": lambda s, n: (10.0, 3.0) if n == "Kick" else None, "bus_gr": lambda s, n: None})()
-    look = """() => { const s = document.querySelectorAll('.strip'), z = s[0], room = z.querySelector('.izone').getBoundingClientRect(), n = z.querySelector('.needle');
-      return { screen: z.querySelectorAll('.grdots i.on').length, vu: n ? n.getAttribute('transform') : null, fader: z.querySelectorAll('.grm').length,
+    look = """() => { const s = document.querySelectorAll('.strip'), z = s[0], room = z.querySelector('.izone').getBoundingClientRect();
+      return { screen: z.querySelectorAll('.grdots i.on').length, fader: z.querySelectorAll('.grm').length,
                comp: [...z.querySelectorAll('[data-gr=comp]')].filter(e => +getComputedStyle(e).getPropertyValue('--b') === 1).length, line: z.querySelectorAll('.rlab .ledline').length,
                tall: z.querySelector('.dynb').offsetHeight, eq: [...s].map(e => e.querySelector('.eqb')).filter(Boolean).map(e => Math.round(e.getBoundingClientRect().top)),
                out: [...z.querySelectorAll('.ledline, .grled, .grrow, .rlab')].filter(e => e.getBoundingClientRect().right > room.right - 6 || e.scrollWidth > e.clientWidth + 1).length }; }"""
-    places = ("screen", "vu", "leds", "fader")
+    places = ("screen", "leds", "fader")
     tall = {}
     try:
         PAGE.set_viewport_size({"width": 2400, "height": 1100})
@@ -584,21 +584,19 @@ def test_gain_reduction_in_any_mix_of_places():
         assert uf8 == {"n": 16, "up": True, "wide": True, "lit": "rgb(240, 138, 28)", "comp": "rgb(255, 154, 46)", "gate": "rgb(61, 220, 95)"}, uf8
         open_options()
         now = set(places)
-        for n in range(16):
+        for n in range(8):
             want = {p for i, p in enumerate(places) if not n >> i & 1}
             for p in now ^ want:
                 PAGE.click('[data-grshow="%s"]' % p)
             now = want
             wait("the mix %s" % sorted(want), lambda: PAGE.evaluate(look)["comp"] == (3 if "leds" in want else 0))
-            wait("its needle", lambda: ("rotate(0.0" in (PAGE.evaluate(look)["vu"] or "")) == ("vu" in want))
             got = PAGE.evaluate(look)
             assert (got["screen"] > 0) == ("screen" in want) and got["fader"] == ("fader" in want), (want, got)
-            assert got["line"] == (2 if "leds" in want and "vu" not in want else 0) and got["out"] == 0 and len(set(got["eq"])) == 1, (want, got)
+            assert got["line"] == (2 if "leds" in want else 0) and got["out"] == 0 and len(set(got["eq"])) == 1, (want, got)
             assert {p for p in places if PAGE.locator('[data-grshow="%s"][aria-pressed="true"]' % p).count()} == want
-            tall.setdefault(("vu" in want, "leds" in want), set()).add(got["tall"])
+            tall.setdefault("leds" in want, set()).add(got["tall"])
         assert all(len(v) == 1 for v in tall.values()), tall
-        h = {k: min(v) for k, v in tall.items()}
-        assert h[True, True] > h[True, False] > h[False, True] == h[False, False], h
+        assert tall[True] == tall[False], tall
         go("mixer.html")                                      # remembered
         wait("none", lambda: PAGE.locator(".strip").count() == 8 and PAGE.locator(".grdots, .grrow, .ledline, .grm").count() == 0)
         open_options()
@@ -689,7 +687,7 @@ def test_the_routing_screen_and_the_sections():
         PAGE.set_viewport_size({"width": 2400, "height": 1300})
         go("mixer.html")
         wait("the sections", lambda: PAGE.evaluate(parts) == ["FILTERS > DYNAMICS > EQ"])
-        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 8 and PAGE.locator("#bar [data-foldall]:visible").count() == 12      # as they start: what is off the strips is faint
+        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 9 and PAGE.locator("#bar [data-foldall]:visible").count() == 13      # as they start: what is off the strips is faint
         u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         u.on_midi(sx(0x38, 0x51, 3, *T("0~cubase~0~1~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         mixer(rt=True, pre=True, cs=True)
@@ -750,6 +748,75 @@ def test_the_routing_screen_and_the_sections():
     finally:
         for s in range(8):
             u.on_midi(sx(0x38, 0x56, s, 1))
+        world()
+
+
+def test_bus_comp_has_a_section_of_its_own():
+    """the compressor on a track beside its channel strip: both boxes outlined, the UC1's seven center knobs in its blue, SSL's
+    needle live and another's not; level on every strip; its own key, button and switch, whatever One section open closes"""
+    from services import sslcore
+    keep, u = sslcore.get, build()["uf8"]
+    sslcore.get = lambda: type("Core", (), {"strip_gr": lambda s, n: (10.0, 3.0) if n == "Kick" else None, "bus_gr": lambda s, n: 5.0 if n == "Kick" else None})()
+    rows = "0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA|2~comp~%d~1~%s~CC"
+    knobs = "18~450~-15.0 dB~Threshold|19~400~2.0 dB~Makeup|20~1000~100 %~Mix|16~800~10 ms~Attack|17~1000~AUTO~Release|14~0~2:1~Ratio|15~0~OFF~HPF"
+    look = """() => [...document.querySelectorAll('.strip')].slice(0, 3).map(s => { const b = s.querySelector('.bcs'); return { on: [...s.querySelectorAll('.boxes .on')].map(e => +e.dataset.slot), name: (b.querySelector('.bcv em') || {}).textContent,
+      knobs: b.querySelectorAll('.knob').length, holes: b.querySelectorAll('.hole').length, needle: !!b.querySelector('.needle'), top: Math.round(b.getBoundingClientRect().top), tall: b.offsetHeight, low: b.parentNode.matches('.strip') }; })"""
+    shown = lambda: PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("aria-pressed")
+    try:
+        PAGE.set_viewport_size({"width": 1900, "height": 1250})
+        mixer()
+        assert shown() == "false" and PAGE.locator(".bcs").count() == 8 and PAGE.locator(".bcv").count() == 0      # no compressor in sight: closed by itself
+        PAGE.locator(".strip .bcs .fold").first.click()
+        wait("opened anyway", lambda: PAGE.locator(".bcs .bcv").count() == 8)
+        go("mixer.html")
+        for s, (on, n) in enumerate(((1, "SSL Bus"), (0, "Other Comp"))):
+            u.on_midi(sx(0x38, 0x51, s, *T(rows % (on, n))))
+            u.on_midi(sx(0x38, 0x62, s, 2, *T(knobs if s == 0 else knobs[:knobs.index("|20~")])))
+        wait("both", lambda: shown() == "true" and [x["knobs"] for x in PAGE.evaluate(look)] == [7, 2, 0])
+        a, b, c = PAGE.evaluate(look)
+        assert a["on"] == b["on"] == [1, 2] and c["on"] == [1] and (a["name"], b["name"], c["name"]) == ("SSL Bus", "Other Comp", "")
+        assert [x["needle"] for x in (a, b, c)] == [True, False, False] and [x["holes"] for x in (a, b, c)] == [0, 5, 7]
+        assert a["top"] == b["top"] == c["top"] and a["tall"] == b["tall"] == c["tall"] and a["low"], (a, b, c)
+        wait("5 dB on its needle, 10 on the channel strip's lights", lambda: "rotate(20.0" in PAGE.locator(".strip .needle").first.get_attribute("transform") and
+             PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('[data-gr=comp]')].map(e => +getComputedStyle(e).getPropertyValue('--b'))") == [1, 1, 1, 0, 0])
+        assert set(PAGE.evaluate("() => [...document.querySelectorAll('.bcs .capk')].map(e => e.style.getPropertyValue('--cap'))")) == {"#3a6fc4"}
+        assert PAGE.locator(".strip .bcs .hk").first.get_attribute("aria-pressed") == "true" and PAGE.locator(".strip .bcs .hk").nth(1).get_attribute("aria-pressed") == "false"
+        # another maker's in the section, SSL's further down the inserts: its gain reduction isn't shown as the other's
+        u.on_midi(sx(0x38, 0x51, 0, *T(rows % (1, "Other Comp"))))
+        wait("no needle", lambda: PAGE.locator(".strip .needle").count() == 0)
+        u.on_midi(sx(0x38, 0x51, 0, *T(rows % (1, "SSL Bus"))))
+        wait("and back", lambda: PAGE.locator(".strip .needle").count() == 1)
+        # a click on its box: on the row, picked; its IN is its bypass; its knobs are the script's 14-20
+        to_cubase.clear()
+        PAGE.locator(".strip").first.locator('.boxes [data-slot="2"]').click()
+        wait("on the row", lambda: PAGE.locator(".strip").first.locator(".slot .nm").inner_text() == "SSL Bus")
+        PAGE.locator(".strip .bcs .hk").first.click()
+        PAGE.locator(".strip .bcs .knob").first.focus(); PAGE.keyboard.press("ArrowUp")
+        wait("told", lambda: [m[5:8] for m in to_cubase if m[4] == 0x1D] == [[0, 2, 0], [0, 2, 1]] and any(m[4] == 0x1E and m[5:7] == [0, 18] for m in to_cubase))
+        # One section open closes the channel strip's, never this; and this closes none of them
+        open_options(); PAGE.click('[data-opt="single"]'); PAGE.click("#optBtn")
+        for k in "ted":
+            PAGE.keyboard.press(k)
+            assert shown() == "true", k
+        PAGE.keyboard.press("b")
+        wait("closed", lambda: shown() == "false" and PAGE.locator(".bcv").count() == 0)
+        PAGE.keyboard.press("b")
+        wait("and open, DYNAMICS too", lambda: shown() == "true" and PAGE.locator('#foldBar [data-foldall="dyn"]').get_attribute("aria-pressed") == "true")
+        open_options(); PAGE.click('#optPanel [data-show="bc"]')
+        wait("off the strips", lambda: PAGE.locator(".bcs").count() == 0 and "off" in PAGE.locator('#foldBar [data-foldall="bc"]').get_attribute("class").split())
+        PAGE.click('#optPanel [data-show="bc"]'); PAGE.click('[data-opt="single"]'); PAGE.click("#optBtn")
+        # a low window: after EQ, in what scrolls
+        PAGE.set_viewport_size({"width": 1500, "height": 850})
+        wait("scrolls", lambda: PAGE.locator(".strip .izone > .bcs").count() == 8 and PAGE.locator(".strip > .bcs").count() == 0)
+        # a compressor alone: the channel strip's places are outlines
+        PAGE.set_viewport_size({"width": 1900, "height": 1250})
+        u.on_midi(sx(0x38, 0x51, 0, *T("2~comp~1~1~SSL Bus~CC"))); u.on_midi(sx(0x38, 0x52, 0, 127))
+        wait("outlines", lambda: PAGE.locator(".strip").first.locator(".dynb .hole").count() > 5 and PAGE.locator(".strip").first.locator(".bcs .knob").count() == 7)
+    finally:
+        sslcore.get = keep
+        for s in range(2):
+            u.on_midi(sx(0x38, 0x62, s, 127))
+        PAGE.evaluate("() => localStorage.clear()")
         world()
 
 
@@ -940,8 +1007,8 @@ def test_cubase_cs_has_its_own_bar():
     u = build()["uf8"]
     cube = "|".join("%d~400~1.0~C%d" % (k, k) for k in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 32, 33)) + "|b10~1|b40~0|b45~1"
     order = """i => [...document.querySelectorAll('.strip')[i].children].map(e => e.matches('.lcdwrap') ? 'screen' : e.matches('.route') ? 'routing' : e.matches('.csb') ? 'cs' : e.matches('.cszone') ? 'cs controls' : e.matches('.ins') ? 'inserts' :
-      e.matches('.shut') ? 'bars' : e.matches('.izone') ? 'plug-in' : 'fader').join(' ')"""
-    def look(i): return PAGE.evaluate(order, i)
+      e.matches('.bcs') ? 'bus comp' : e.matches('.shut') ? 'bars' : e.matches('.izone') ? 'plug-in' : 'fader').join(' ')"""
+    def look(i): return PAGE.evaluate(order, i).replace("bus comp ", "")      # (its own test: test_bus_comp_has_a_section_of_its_own)
     def bar(i): return PAGE.locator(".strip").nth(i).locator(".csb [data-cs]")
     try:
         PAGE.set_viewport_size({"width": 2400, "height": 1100})
@@ -953,11 +1020,12 @@ def test_cubase_cs_has_its_own_bar():
         assert look(0) == look(1) == "screen routing inserts plug-in fader", (look(0), look(1))         # after EQ, wherever Cubase has it
         assert "CS" not in PAGE.locator(".strip").first.locator(".ins .bhead").inner_text() and bar(0).inner_text() == "CUBASE CS"
         # after the inserts: in the flow, right under the strip's last part
-        gap = "() => { const L = [...document.querySelector('.strip .izone').children], n = L.length; return [L[n - 1].matches('.csb'), Math.round(L[n - 1].getBoundingClientRect().top - L[n - 2].getBoundingClientRect().bottom)]; }"
+        gap = "() => { const L = [...document.querySelector('.strip .izone').children], n = L.findIndex(e => e.matches('.csb')); return [L[n].matches('.csb'), Math.round(L[n].getBoundingClientRect().top - L[n - 1].getBoundingClientRect().bottom)]; }"
         assert PAGE.evaluate(gap) == [True, 0]
         for k in "tde":
             PAGE.keyboard.press(k)
         bars = PAGE.evaluate("() => [...document.querySelectorAll('.strip')[0].querySelectorAll('.bhead')].slice(1).map(b => [b.innerText.split('\\n')[0].trim(), Math.round(b.getBoundingClientRect().top)])")
+        assert bars.pop()[0] == "BUS COMP"
         assert [b[0] for b in bars] == ["PRE", "FILTERS", "DYNAMICS", "EQ", "CUBASE CS"] and [b[1] - a[1] for a, b in zip(bars, bars[1:])] == [28] * 4, bars
         for k in "tde":
             PAGE.keyboard.press(k)
@@ -1374,7 +1442,7 @@ def test_the_bars_buttons_are_one_height():
     PAGE.set_viewport_size({"width": 2400, "height": 900})
     mixer(pre=True, cs=True, rt=True)
     h = PAGE.evaluate("() => [...document.querySelectorAll('#foldBar > button, #optBtn, #barRun, #status')].filter(e => e.offsetWidth).map(e => e.offsetHeight)")
-    assert len(h) == 15 and set(h) == {34}, h
+    assert len(h) == 16 and set(h) == {34}, h
     assert PAGE.evaluate("() => Math.min(...[...document.querySelectorAll('#mixTransport .tk svg')].map(e => e.getBoundingClientRect().width))") >= 20
     # the routing screen: the track's two in outline, the plug-in's three filled, white on each
     u = build()["uf8"]
@@ -1521,7 +1589,7 @@ def test_narrow_strips():
         cap = PAGE.evaluate("""() => { const q = x => document.querySelector('.strip.slim ' + x).getBoundingClientRect(); return [q('.fleft').right, q('.fcap').left, q('.fcap').right, q('.mtr').left]; }""")
         assert cap[0] <= cap[1] and cap[2] <= cap[3], cap
         z = PAGE.locator(".strip").first
-        assert z.locator(".bhead b").all_inner_texts() == ["INS", "FILT", "DYN", "EQ", "SEND", "CUE"], z.locator(".bhead b").all_inner_texts()
+        assert z.locator(".bhead b").all_inner_texts() == ["INS", "FILT", "DYN", "EQ", "SEND", "CUE", "BUS"], z.locator(".bhead b").all_inner_texts()
         assert z.locator(".dynb .grled").count() == 1 and z.locator(".lamp:visible").count() == 5
         sends = z.locator(".sends:not(.cues) .send")
         assert sends.count() == 2 and [sends.nth(n).get_attribute("title") for n in (0, 1)] == ["Drum Verb", "Room (off)"] and "off" in sends.nth(1).get_attribute("class").split()
@@ -1780,7 +1848,7 @@ def test_the_mixer_as_it_starts():
     assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
     off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
     assert off == ["pre", "cs", "cue", "legend"], off
-    assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["vu", "leds"]
+    assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["leds"]
     assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol")] == ["#00f900", "#00f900"] and PAGE.input_value("#accentRow input") == "#929292"
     assert [PAGE.input_value('[data-kind="%s"] input' % k) for k in ("strip", "eq", "comp", "fx", "other")] == ["#3fc9d6", "#f2dc3a", "#6bdc86", "#ff7dbd", "#f2f2f2"]
     assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button:not(.colb), .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from
@@ -1794,7 +1862,7 @@ def test_the_tabs_of_options():
     mixer(); open_options(False)
     shown = lambda: PAGE.evaluate("() => [...document.querySelectorAll('.otab')].filter(t => t.offsetHeight).map(t => t.dataset.tab)")
     PAGE.click('[data-totab="show"]')
-    assert shown() == ["show"] and PAGE.locator(".sico button").count() == PAGE.locator(".sico button svg").count() == 14
+    assert shown() == ["show"] and PAGE.locator(".sico button").count() == PAGE.locator(".sico button svg").count() == 15
     PAGE.keyboard.press("ArrowRight")
     assert shown() == ["look"] and PAGE.evaluate("() => document.activeElement.dataset.totab") == "look"
     go("mixer.html"); open_options(False)
@@ -1881,7 +1949,7 @@ def test_section_icons():
     PAGE.set_viewport_size({"width": 1240, "height": 900})
     mixer()
     at = lambda w: PAGE.locator('#bar [data-foldall="%s"]' % w)
-    assert PAGE.locator("#foldBar svg").count() == 12 and PAGE.locator("#bar #foldBar").count() == 1
+    assert PAGE.locator("#foldBar svg").count() == 13 and PAGE.locator("#bar #foldBar").count() == 1
     assert not PAGE.evaluate("() => { const b = document.getElementById('bar'); return b.scrollWidth > b.clientWidth + 1; }")
     was = PAGE.locator(".preb").count() > 0
     for want in (not was, was):
@@ -2142,7 +2210,7 @@ def test_section_bars_sit_close():
         go("mixer.html")
         wait("strips", lambda: PAGE.locator(".strip").nth(0).locator(".knob").count() > 5)
         assert PAGE.evaluate(js)[0][1] <= 12, PAGE.evaluate(js)
-        assert PAGE.locator(".strip").nth(1).locator(".grrow.blank .led").count() == 10
+        assert PAGE.locator(".strip").nth(1).locator(".ledline.blank .led").count() == 10
         PAGE.keyboard.press("d")
         PAGE.wait_for_timeout(300)
         r = PAGE.evaluate(js)

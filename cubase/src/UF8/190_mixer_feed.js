@@ -6,7 +6,8 @@
 // (0x51: slot~kind~on~mapped~name~class ID; slot 0, Cubase Channel, says 2 for mapped when it comes before the inserts) and the controls of the insert the app shows there (0x52): the UC1's knob numbers,
 // found as the channel-strip bank finds them (csEntry: SSL's own maps, the parameter names,
 // what you taught), plus the switches SSL's maps name and the EQ for the graph (0x54), and
-// whether PLUGIN mode is on (0x55: off is the UF8's send mode, when the app can bring up the sends).
+// whether PLUGIN mode is on. A strip has two plug-ins at work, as the UC1 has: a channel strip, EQ or anything else (0x52), and a
+// bus compressor, or any other compressor (0x62), each picked for itself (0x55: off is the UF8's send mode, when the app can bring up the sends).
 // From the app: 0x1D pick / bypass a slot, 0x1E turn a control, 0x1F set volume, pan, a send's level or its switches.
 var MIX_SENDS = 8
 var MIX_SWITCH = 2 + MIX_SENDS                   // fields 10-12: mute (CUT), solo, select, set from the app
@@ -17,6 +18,10 @@ var MIX_BUDGET = 25                              // ms
 var mixView = [0, 8], mixAt = 0, mixFar = 0      // the channels in the page's view: from, how many; where the rounds are
 var mixTimes = null                              // how long a round takes, said once in the log
 var mixPick = []                                 // slot the app shows per strip; -1 (or a slot with nothing in it): the first mapped
+var mixBcPick = []                               // the same for its bus compressor's section; -1: the first compressor
+var mixWant = []                                 // a slot just picked: whose section it belongs in shows once it is read
+var mixComps = []                                // strip -> which slots hold a compressor, as last read
+var mixBc = []                                   // strip -> the compressor there: { slot, name, obj, e }
 var mixCube = {}, mixCubeAll = false             // track -> is its Cubase Channel shown in place of that; what a track not touched yet has
 var mixPickFor = []                              // strip -> the track that pick is for: banks move tracks, the picks go with them
 var mixPicks = {}                                // track -> its pick, while it's on no strip
@@ -41,7 +46,7 @@ function mixWire(i) {
     mixVars[i] = vars
     strips[i].soloVar = vars[MIX_SWITCH + 1]
 }
-for (var mj = MIX0; mj < MIX_END; mj++) { mixPick[mj] = -1; mixWire(mj) }
+for (var mj = MIX0; mj < MIX_END; mj++) { mixPick[mj] = mixBcPick[mj] = mixWant[mj] = -1; mixWire(mj) }
 
 function mixValue(activeDevice, i, f, st) {
     var n = Math.max(0, Math.min(16383, Math.round(st.v * 16383)))
@@ -98,15 +103,16 @@ function mixKind(i, d, am, ins, e) {
 function mixTrack(i) {
     var t = chTitle[i] || ''
     if (mixPickFor[i] === t) return
-    if (mixPickFor[i]) mixPicks[mixPickFor[i]] = mixPick[i]
-    mixPick[i] = mixPicks.hasOwnProperty(t) ? mixPicks[t] : -1
+    if (mixPickFor[i]) mixPicks[mixPickFor[i]] = [mixPick[i], mixBcPick[i], mixWant[i]]
+    var p = mixPicks.hasOwnProperty(t) ? mixPicks[t] : [-1, -1, -1]
+    mixPick[i] = p[0]; mixBcPick[i] = p[1]; mixWant[i] = p[2]
     mixPickFor[i] = t
 }
 function cubePicked(i) { var t = chTitle[i] || ''; return mixCube.hasOwnProperty(t) ? mixCube[t] : mixCubeAll }
 function mixPickSlot(i, slot) {                  // 0: Cubase Channel; 127: back to the insert picked before
     mixTrack(i)
-    mixCube[chTitle[i] || ''] = slot === 0
-    if (slot > 0 && slot < 127) mixPick[i] = slot
+    if (slot > 0 && slot < 127) mixWant[i] = slot
+    if (!(mixComps[i] && mixComps[i][slot])) mixCube[chTitle[i] || ''] = slot === 0      // (a compressor has a section of its own)
 }
 // does this channel have its strip before the inserts? (Cubase's setting, a track's own)
 function stripBefore(d, am) {
@@ -127,7 +133,7 @@ function mixFollow(activeDevice, ins) {
     }
     if (at < 0) return
     mixTrack(at)
-    if (mixPick[at] === ins.slot && !cubePicked(at)) return
+    if ((mixPick[at] === ins.slot && !cubePicked(at)) || mixBcPick[at] === ins.slot) return
     mixPickSlot(at, ins.slot)
     if (mixOn) mixStrip(activeDevice, at)
 }
@@ -141,7 +147,7 @@ function mixStrip(activeDevice, i) {
     mixSends(activeDevice, i)
     var d = chTitle[i] ? stripAccess(i) : null, am = gMapping, list = [], rows = []
     if (d && am) try { list = PluginRoles.inserts(d, am) } catch (x) { list = [] }
-    var shown = null, first = null, cubeIt = null
+    var shown = null, first = null, other = null, cubeIt = null, bc = null, firstBc = null, comps = {}
     if (cubeHas(i)) {                                     // slot 0: Cubase's own pre-filter and EQ
         cubeIt = { slot: 0, name: 'Cubase Channel', cubase: true, kind: 'cubase' }
         rows.push('0~cubase~' + (cubeOn(i) ? 1 : 0) + '~' + (stripBefore(d, am) ? 2 : 1) + '~Cubase Channel~')
@@ -154,15 +160,27 @@ function mixStrip(activeDevice, i) {
         if (e) for (var k in e.knob) { any = true; break }
         rows.push(ins.slot + '~' + kind + '~' + (on ? 1 : 0) + '~' + (any ? 1 : 0) + '~' + mixClean(ins.name) + '~' + (ins.cid || ''))
         var it = { slot: ins.slot, name: ins.name, obj: ins.obj, slotObj: ins.slotObj, e: e, kind: kind }
+        var comp = any && e.kind === 'bc'
+        if (mixWant[i] === ins.slot) { if (comp) mixBcPick[i] = ins.slot; else mixPick[i] = ins.slot; mixWant[i] = -1 }
+        if (comp) {
+            comps[ins.slot] = true
+            if (mixPick[i] === ins.slot) { mixPick[i] = -1; mixBcPick[i] = ins.slot }      // (picked before it was read)
+            if (mixBcPick[i] === ins.slot) bc = it
+            if (!firstBc) firstBc = it
+            continue
+        }
         if (mixPick[i] === ins.slot) shown = it
         if (!first && any) first = it
+        if (!other) other = it
     }
-    if (!shown) shown = first || (list.length ? { slot: list[0].slot, name: list[0].name, obj: list[0].obj, e: null, kind: 'other' } : null)     // Cubase's own channel only when asked for
+    if (!shown) shown = first || other                    // Cubase's own channel only when asked for
+    mixBc[i] = bc || firstBc; mixComps[i] = comps
     mixBehind[i] = shown
     if (cubeIt && cubePicked(i)) shown = cubeIt
     mixShown[i] = shown
     send(activeDevice, 'mi' + i, sysex(0x51, i, ascii(rows.join('|'), 400)))
     mixControls(activeDevice, i)
+    mixBcControls(activeDevice, i)
 }
 
 // a plug-in parameter changed (any strip's direct access): its strip's controls at once, not at
@@ -175,6 +193,7 @@ function mixParamChanged(activeDevice, activeMapping, objectID) {
         var x = mixShown[i]
         if (now - (mixLastCtl[i] || 0) < 33) continue
         if (sendObjs[i] && sendObjs[i].slots && sendObjs[i].slots.indexOf(objectID) >= 0) { mixLastCtl[i] = now; mixSends(activeDevice, i); continue }
+        if (mixBc[i] && mixBc[i].obj === objectID) { mixLastCtl[i] = now; mixBcControls(activeDevice, i); continue }
         if (!x || x.obj !== objectID) continue
         mixLastCtl[i] = now
         mixControls(activeDevice, i)
@@ -319,13 +338,24 @@ function mixControls(activeDevice, i) {
     mixDests(activeDevice, i)
 }
 
+// the bus compressor section's: the same, the UC1's centre knobs only
+function mixBcControls(activeDevice, i) {
+    var x = mixBc[i], d = stripDa[i], am = gMapping, items = []
+    if (x && d && am) for (var k in x.e.knob) if (isBcKnob(+k)) try {
+        var v = d.getParameterProcessValue(am, x.obj, x.e.knob[k])
+        items.push(k + '~' + Math.round((x.e.invert[k] ? 1 - v : v) * 1000) + '~' + mixClean(String(PluginRoles.shown(d, am, x.obj, x.e.knob[k])).substring(0, 10)) + '~' +
+                   mixClean(String(d.getParameterTitle(am, x.obj, x.e.knob[k], 16))))
+    } catch (er) { oops('mixer_feed.mixBcControls', er) }
+    send(activeDevice, 'mb' + i, sysex(0x62, i, [x ? x.slot : 127].concat(ascii(items.join('|'), 400))))
+}
+
 // the page (re)opened, or this script was reloaded under a running bridge: everything again,
 // even what reads as before (the values as last sent; inserts, controls, EQ, sends re-read)
 function mixFresh(activeDevice) {
     var ks = cacheKeys.slice()
     for (var k = 0; k < ks.length; k++) {
         if (/^(mx\d|mn_)/.test(ks[k]) && cache[ks[k]]) midiOutput.sendMidi(activeDevice, cache[ks[k]])
-        else if (/^(mi|mc|me|md|mp|mr|mt)\d|^mxmode$/.test(ks[k])) cache[ks[k]] = null
+        else if (/^(mi|mc|mb|me|md|mp|mr|mt)\d|^mxmode$/.test(ks[k])) cache[ks[k]] = null
     }
     mixKinds = {}
     mixAt = 0; mixFar = 0; mixLevelsNew = true
@@ -365,7 +395,7 @@ var mixReports = 0
 // the app: a knob to its default (bytes null) or to a value typed in
 var CUBE_EQ_TAG = { 11: 4232, 7: 4233, 4: 4234, 2: 4235, 10: 4236, 8: 4237, 5: 4238, 3: 4239, 33: 4240, 9: 4241, 6: 4242, 32: 4243 }
 function mixKnobTo(activeDevice, i, k, bytes) {
-    var x = mixShown[i], d = stripDa[i], obj, tag, text = ''
+    var bc = isBcKnob(k), x = bc ? mixBc[i] : mixShown[i], d = stripDa[i], obj, tag, text = ''
     if (!x || !d || !gMapping) return
     if (x.cubase) {                                       // Cubase's own channel: its EQ; the pre gain's default is 0 dB
         var o = cubeObjects(i), c = cube[i]
@@ -383,7 +413,7 @@ function mixKnobTo(activeDevice, i, k, bytes) {
         if (bytes) { for (var n = 0; n < bytes.length; n++) text += String.fromCharCode(bytes[n]); PluginRoles.setText(d, gMapping, obj, tag, text) }
         else PluginRoles.toDefault(d, gMapping, obj, { tag: tag })
     } catch (e) { oops('mixer_feed.mixKnobTo', e) }
-    mixControls(activeDevice, i)
+    ;(bc ? mixBcControls : mixControls)(activeDevice, i)
 }
 function mixMessage(activeDevice, cmd, message) {
     var i = message[5], a = message[6], b = message[7]
@@ -415,6 +445,14 @@ function mixMessage(activeDevice, cmd, message) {
         mixStrip(activeDevice, i)
     } else if (cmd === 0x1E) {                            // <knob, or 64 + key> <turn, 64 = none>
         var x = mixShown[i], dd = stripDa[i]
+        if (a < 64 && isBcKnob(a)) {                      // the bus compressor's section
+            x = mixBc[i]
+            if (!x || !dd || x.e.knob[a] === undefined) return
+            lastOwnWrite = new Date().getTime()
+            try { PluginRoles.nudge(dd, gMapping, x.obj, x.e.knob[a], (x.e.invert[a] ? 64 - b : b - 64) * 0.005, true) } catch (er) { oops('mixer_feed.mixMessage.6', er) }
+            mixBcControls(activeDevice, i)
+            return
+        }
         if (x && x.cubase) { cubeTurn(activeDevice, i, a, b); return }
         if (!x || !dd) return
         var more = mixMoreOf[x.obj], mt = !more || more.name !== x.name ? undefined : a >= 64 ? more.key[a - 64] : more.knob[a]

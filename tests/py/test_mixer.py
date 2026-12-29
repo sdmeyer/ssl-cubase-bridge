@@ -444,3 +444,33 @@ def test_more_channels_than_the_uf8():
         mixer._last_open = 0.0
         mixer.tick(force=True)
         assert not st()["wide"] and len(st()["strips"]) == 8
+
+
+def test_bus_comp_beside_the_channel_strip():
+    """a strip's compressor in a place of its own, the UC1 told of both plug-ins of the selected track, once each"""
+    S = build()
+    u8, told, was = S["uf8"], [], mixer._uc1
+    mixer._uc1 = lambda cmd, v: told.append((cmd, v))
+    keep = mixer._on, mixer._told, mixer._wide
+    try:
+        u8.on_midi(sx(0x38, 0x51, 1, *T("1~strip~1~1~SSL 4K E|2~comp~1~1~UADx 1176")))
+        u8.on_midi(sx(0x38, 0x52, 1, 1, *T("28~380~-21~Comp Threshold")))
+        u8.on_midi(sx(0x38, 0x62, 1, 2, *T("18~550~-24.0 dB~Input|14~330~4:1~Ratio")))
+        m = _strip(1)
+        assert m["shown"] == 1 and list(m["controls"]) == ["28"]
+        assert m["bc"] == {"slot": 2, "controls": {"18": [0.55, "-24.0 dB", "Input"], "14": [0.33, "4:1", "Ratio"]}}
+        mixer._on, mixer._told, mixer._wide, sel = True, None, False, mixer._selected
+        mixer._selected = lambda: 1
+        try:
+            mixer._tell_uc1(10.0)
+            assert told == []                                       # a moment later: a new track resets the UC1's script
+            mixer._tell_uc1(10.5)
+            mixer._tell_uc1(11.0)
+            assert told == [(0x12, 1), (0x12, 2)]
+            u8.on_midi(sx(0x38, 0x62, 1, 127))
+            assert _strip(1)["bc"] == {"slot": 127, "controls": {}}
+        finally:
+            mixer._selected = sel
+    finally:
+        mixer._uc1 = was
+        mixer._on, mixer._told, mixer._wide = keep

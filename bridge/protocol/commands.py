@@ -75,6 +75,8 @@ COMMANDS = [
     ("UF8", TO_BRIDGE, 0x56, "mixer_more", "slot <p~slot|o~FDE~sc|knob~value~text~name|bK~on|...>", "the app's Mixer: the insert behind Cubase Channel, the order of the strip's filters, EQ and dynamics (then those in the side-chain), its input and output stages (knobs 48-51, switches 48-54)"),
     ("UF8", TO_BRIDGE, 0x52, "mixer_controls", "slot <knob~value~text~name|bK~on|...>",
      "the app's Mixer: the shown insert's controls on the UC1's knob numbers (value 0-1000), its switches"),
+    ("UF8", TO_BRIDGE, 0x62, "mixer_bus_comp", "slot <knob~value~text~name|...>",
+     "the app's Mixer: the controls of the compressor in the strip's BUS COMP section (slot 127: none)"),
     ("UF8", TO_BRIDGE, 0x53, "mixer_send_dest", "n <text>", "the app's Mixer: where send n goes"),
     ("UF8", TO_BRIDGE, 0x55, "mixer_mode", "plugin", "the app's Mixer: PLUGIN mode on (1, plug-in controls) or off (0, the UF8's send mode)"),
     ("UF8", TO_BRIDGE, 0x58, "pm_more", "<text>", "the last plug-in-list line goes on"),

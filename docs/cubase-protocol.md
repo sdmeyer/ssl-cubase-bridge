@@ -61,6 +61,7 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `5F` | mixer_name | `r g b used <text>` | the app's Mixer: a channel's color and name (0x50-0x60: strip 8 is the page's first channel; 0-7 are the UF8's own) |
 | `60` | mixer_number | `<number|type>` | the app's Mixer: a channel's track number and type (AUDIO, VCA ...) |
 | `61` | mixer_levels | `level ...` | the app's Mixer: every channel's level, 0-127 = -60..0 dB |
+| `62` | mixer_bus_comp | `slot <knob~value~text~name|...>` | the app's Mixer: the controls of the compressor in the strip's BUS COMP section (slot 127: none) |
 | `7D` | caught_errors | `<where~type~times>` | an error the script caught and carried on from, one message each (diagnostics) |
 | `7E` | script_id | `<text>` | the build of the script Cubase runs (on load and on hello): the app asks for Reload Scripts when it is not the installed one |
 | `7F` | hello |  | repaint request |
@@ -82,6 +83,8 @@ Every message is `F0 7D 55 <unit> <cmd> <data…> F7`. Units: UF8 `38`, UF1 `46`
 | `1D` | mixer_slot | `slot action` | the app's Mixer: show that insert (0), bypass it on / off (1); slot 0: Cubase Channel, 127: back to the insert before it; action 2 / 3: Cubase Channel on every track / on none |
 | `1E` | mixer_turn | `knob d+64` | the app's Mixer: turn a control of the shown insert (knob 64 + N: press switch N) |
 | `1F` | mixer_set | `field hi lo` | the app's Mixer: set volume, pan, a send (field 0-9), mute, solo or select (10-12), a send on (13-20) or pre-fader (21-28), automation read (29) or write (30), a cue send (31-34), on (35-38) or pre-fader (39-42) |
+| `20` | mixer_default | `knob` | the app's Mixer: a knob of the strip's plug-in to its default |
+| `21` | mixer_text | `knob <text>` | the app's Mixer: a knob to the value typed in |
 | `25` | pm_load | `slot <uid>` | put that plug-in into the strip's insert slot (Cubase's Plugin Manager) |
 | `26` | pm_list |  | send Cubase's plug-in list, asked on the strip's first slot |
 | `27` | pm_remove | `slot` | take the plug-in out of the strip's insert slot (answer: 5A) |

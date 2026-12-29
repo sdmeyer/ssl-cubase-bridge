@@ -16,11 +16,11 @@ module.exports=function(M){
   msg(0x1C,0,1); { const o=M.sent.slice(sm).map(M.dec); console.log('mixer on, PLUGIN mode ->', o.filter(x=>/^sx 55 /.test(x)).join(' ')); }
   { const k=sm; console.log('its volume and name now ->', sx(/^sx (50 8 0|5f 8|60 8) /).replace(/\n */g,', ')); sm=0; }
   console.log('mixer on ->\n    '+sx(/^sx 5[1-4] [89] /));
-  msg(0x1D,0,2,0); console.log('strip 1 shows slot 2 ->\n    '+sx(/^sx 5[1-4] 8 /));
+  msg(0x1D,0,2,0); console.log('slot 2, a compressor: strip 1\'s BUS COMP, the rest as it was ->\n    '+sx(/^sx (5[1-4]|62) 8 /));
   { const keyH=H(/onKey\[id\]/); const send2=keyH[40+8]; vol[6](M.ad,1); msg(0x1D,0,1,0); sx(/./);
     send2(M.ad,1); send2(M.ad,0); console.log('UF8 opens slot 2 -> strip 1 shows', sx(/^sx 52 8 /).slice(0,40) || '-');
     send2(M.ad,1); send2(M.ad,0); msg(0x1D,0,2,0); sx(/./); }
-  msg(0x1E,0,18,64+4); console.log('turn Thresh +4 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 52 8 /).slice(0,80));
+  msg(0x1E,0,18,64+4); console.log('turn Thresh +4 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''), '|', sx(/^sx 62 8 /).slice(0,80));
   msg(0x1D,0,2,1); console.log('bypass slot 2 ->', M.log.slice(-1).map(x=>x.join(' ')).join(''));
   msg(0x1D,0,0,0); console.log('strip 1 shows Cubase Channel ->', sx(/^sx 52 8 /).slice(0,60));
   { const n=M.spv.length; msg(0x1E,0,12,64+4); msg(0x1E,0,64+40,64);
