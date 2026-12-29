@@ -5,7 +5,9 @@ hot-plug / sleep-wake recovery, and the virtual MIDI port each surface uses.
 
 from core.outqueue import OutQueue
 from ui import mirror
+import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -16,6 +18,15 @@ _log_lock = threading.Lock()
 def log(*a):
     with _log_lock:
         print(time.strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
+
+
+def ssl360_processes():
+    """SSL 360 (or SSL360Core), which holds the controllers and the plug-in ports: its processes, or []"""
+    try:
+        out = subprocess.run(["pgrep", "-il", "SSL360|SSL 360"], capture_output=True, text=True, timeout=3).stdout
+    except Exception:
+        return []
+    return [n for n in out.splitlines() if n.strip() and not n.startswith("%d " % os.getpid())]
 
 
 # ------------------------------------------------------------------ libusb
@@ -82,10 +93,32 @@ class UsbDevice:
         self.busy_logged = False
         self.absent_logged = False
         self._errs = 0
+        self.refused = 0                 # times in a row it refused the start-up handshake
+        self._retry_at = 0.0
 
     # ---------------------------------------------------------- lifecycle
 
+    def finish_start(self, until):
+        """wait for a start-up under way: a UF8 left in the middle of its handshake refuses every later one
+        until its power is cut"""
+        while self.is_open and time.monotonic() < until:
+            if self.ready.is_set() or self.lost.is_set() or self.stop.is_set() or self.refused:
+                return
+            time.sleep(0.02)
+
+    def _unstick(self):
+        """it refuses the handshake: once, a USB reset, which can bring it back without the cable"""
+        if self.refused != 1 or ssl360_processes():
+            return
+        log("%s: resetting its USB connection" % self.NAME)
+        try:
+            self.dev.reset()
+        except Exception as e:
+            log("%s: reset: %s" % (self.NAME, e))
+
     def try_open(self):
+        if self.refused > 1 and time.monotonic() < self._retry_at:
+            return False
         import usb.core
         import usb.util
         dev = usb.core.find(idVendor=self.VID, idProduct=self.PID, backend=usb_backend())
@@ -128,7 +161,8 @@ class UsbDevice:
             serial = usb.util.get_string(dev, dev.iSerialNumber)
         except Exception:
             serial = "?"
-        log("%s: opened (serial %s, firmware rev %04x)" % (self.NAME, serial, dev.bcdDevice))
+        if self.refused < 2:                     # stuck: said already
+            log("%s: opened (serial %s, firmware rev %04x)" % (self.NAME, serial, dev.bcdDevice))
         self.pre_threads()
         threading.Thread(target=self._reader, name=self.NAME + "-in", daemon=True).start()
         threading.Thread(target=self._writer, name=self.NAME + "-out", daemon=True).start()
@@ -141,6 +175,7 @@ class UsbDevice:
         mirror.online(self.NAME, False)
         time.sleep(0.15)
         if self.dev is not None:
+            self._unstick()
             try:
                 import usb.util
                 usb.util.release_interface(self.dev, 0)
@@ -201,16 +236,21 @@ class UsbDevice:
                     return False
                 self._errs += 1
                 if _is_gone(e) or self._errs >= 50:
-                    if not self.lost.is_set():
+                    if not self.lost.is_set() and self.refused < 2:
                         log("%s: lost (%s)" % (self.NAME, e))
                     self.lost.set()
                     self.stop.set()
                 elif self._errs == 1:
-                    log("%s: write error after retry: %s" % (self.NAME, e))
+                    if self.refused < 2:
+                        log("%s: write error after retry: %s" % (self.NAME, e))
                     if not self.ready.is_set() and "Pipe" in str(e):
-                        log("%s: it refused the start-up handshake. Usually another program has it "
-                            "open: SSL 360 / SSL360Core, or a second copy of the bridge. If neither, "
-                            "unplug it for 10 s and plug it back in." % self.NAME)
+                        self.refused += 1
+                        self._retry_at = time.monotonic() + 5
+                        mirror.refused(self.NAME, True)
+                        if self.refused <= 2:
+                            log("%s: it refused the start-up handshake. Usually another program has it "
+                                "open: SSL 360 / SSL360Core, or a second copy of the bridge. If neither, "
+                                "unplug it for 10 s and plug it back in." % self.NAME)
                 return False
         return False
 
@@ -241,7 +281,11 @@ class UsbDevice:
             return
         if self.stop.is_set():
             return
+        if self.refused:
+            log("%s: it answers again" % self.NAME)
+            self.refused = 0
         self.ready.set()
+        mirror.refused(self.NAME, False)
         mirror.online(self.NAME, True)
         if self.on_ready:
             try:

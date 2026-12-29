@@ -25,12 +25,12 @@ import threading
 import time
 
 from core import settings
-from core.common import log
+from core.common import log, ssl360_processes
 from services import lights
 from services import maps
 from services import shift
 
-VERSION = "0.74.0"
+VERSION = "0.74.1"
 
 
 def build(names, trace):
@@ -80,7 +80,8 @@ def supervise(surfaces, stop, demo=None):
             for s in surfaces.values():
                 d = s.dev
                 if d.is_open and d.lost.is_set():
-                    log("%s: reconnecting" % d.NAME)
+                    if d.refused < 2:
+                        log("%s: reconnecting" % d.NAME)
                     d.close()
                 if not d.is_open:
                     try:
@@ -328,13 +329,7 @@ def single_instance():
 
 def warn_ssl360():
     """SSL 360 (or SSL360Core) holds the controllers and the plug-in ports"""
-    import subprocess
-    try:
-        out = subprocess.run(["pgrep", "-il", "SSL360|SSL 360"], capture_output=True,
-                             text=True, timeout=3).stdout
-    except Exception:
-        return
-    found = [l for l in out.splitlines() if l.strip() and not l.startswith(str(os.getpid()) + " ")]
+    found = ssl360_processes()
     if found:
         log("SSL 360 is running and will fight the bridge for the controllers: quit SSL 360 "
             "and SSL360Core (Activity Monitor). Found: %s" % "; ".join(found)[:300])
@@ -377,6 +372,9 @@ def main():
         supervise(surfaces, stop, demo)
     finally:
         log("Shutting down")
+        until = time.monotonic() + 7           # the UF8 takes 4.5 s to start
+        for s in surfaces.values():
+            s.dev.finish_start(until)
         for s in surfaces.values():
             try:
                 s.blank()

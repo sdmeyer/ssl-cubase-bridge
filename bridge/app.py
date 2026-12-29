@@ -175,7 +175,7 @@ def stop():
         if _child and _child.poll() is None:
             _child.terminate()
             try:
-                _child.wait(4)
+                _child.wait(10)                  # it lets a controller finish its start-up first
             except subprocess.TimeoutExpired:
                 _child.kill()
         _child = None

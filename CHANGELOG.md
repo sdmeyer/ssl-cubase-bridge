@@ -3,6 +3,9 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.74.1: **Quitting while the UF8 starts no longer leaves it stuck.** The UF8 takes 4.5 seconds to start; cut off in the middle it
+  refused every connection until it was unplugged. The bridge now lets a controller finish its start before it quits, resets the USB
+  connection of one that refuses, and the app says so when a controller is connected but doesn't answer. The Cubase scripts are unchanged.
 - v0.74.0: **CHANNEL on the UF8 turns the SEND / PLUGIN keys into 9–16**: insert slots 9–16 with PLUG-IN on, sends 9–16 with it off
   (Cubase 16; earlier versions have eight sends). FLIP takes them to the faders, the UF1's too. This replaces CHANNEL's old job,
   plug-in and instrument windows that follow the selected track, which is gone. The UF8 and UF1 scripts changed: reload them in Cubase.

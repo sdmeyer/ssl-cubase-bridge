@@ -158,12 +158,17 @@ def notices(mirror_state, bridge_running, ssl360_running, cubase_running, curren
     if bridge_running and mirror_state:
         online = {k for k in UNIT_NAMES if (mirror_state.get(k) or {}).get("online")}
         _ever_online.update(online)
-        gone = sorted(_ever_online - online)
+        stuck = [k for k in (mirror_state.get("bridge") or {}).get("refused") or [] if k in UNIT_NAMES]
+        if stuck and not ssl360_running:
+            out.append({"id": "refused", "kind": "warn",
+                        "text": "%s is connected but doesn't answer. Unplug its power and USB for 10 seconds, then plug it "
+                                "back in; the bridge picks it up by itself." % " and ".join(UNIT_NAMES[k] for k in stuck)})
+        gone = sorted(_ever_online - online - set(stuck))
         if gone:
             out.append({"id": "unplugged", "kind": "warn",
                         "text": "%s disconnected. Check its USB cable and power; the bridge picks it up "
                                 "again by itself." % " and ".join(UNIT_NAMES[g] for g in gone)})
-        elif not online and not ssl360_running and time.time() - ((mirror_state.get("bridge") or {}).get("started") or time.time()) > 8:
+        elif not online and not stuck and not ssl360_running and time.time() - ((mirror_state.get("bridge") or {}).get("started") or time.time()) > 8:
             out.append({"id": "nocontrollers", "kind": "warn",
                         "text": "No SSL controllers found. Check they're plugged in and switched on, and that "
                                 "SSL 360\u00b0 isn't running."})
@@ -221,6 +226,8 @@ SAFE_LINES = [re.compile(p + r"$") for p in (
     r"Mirror: http://127\.0\.0\.1:\d+ \(the SSL Bridge app shows it\)",
     _UNIT + r": not connected \(will keep looking\)",
     _UNIT + r": reconnecting",
+    _UNIT + r": (?:it answers again|resetting its USB connection)",
+    _UNIT + r": reset: " + _ERR,
     _UNIT + r": too far behind \(\d+ messages waiting\), reconnecting",
     _UNIT + r": opened \(serial \u2026, firmware rev [0-9a-f]+\)",
     _UNIT + r": (?:lost|not responding|open failed|init failed|write error after retry)(?: \(|: )" + _ERR + r"\)?",

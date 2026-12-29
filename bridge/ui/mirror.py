@@ -473,6 +473,21 @@ def lights(state):
         oops.note()
 
 
+def refused(dev_name, on):
+    """a controller that is there but refuses the start-up handshake: the app says what to do"""
+    try:
+        key = _DECODE[dev_name][0]
+        with _lock:
+            stuck = STATE["bridge"].setdefault("refused", [])
+            if on and key not in stuck:
+                stuck.append(key)
+            elif not on and key in stuck:
+                stuck.remove(key)
+            _bump()
+    except Exception:
+        oops.note()
+
+
 def online(dev_name, on):
     try:
         key = _DECODE[dev_name][0]
