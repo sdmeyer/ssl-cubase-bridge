@@ -290,7 +290,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 
 /* v0.30: knobs follow their value smoothly (the ring's angle is a registered property, so it eases too) */
 @property --a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-.knob { background: conic-gradient(from 225deg, var(--on) 0deg var(--a), #2e3033 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
+.knob { background: conic-gradient(from 225deg, var(--ringcol, var(--on)) 0deg var(--a), #2e3033 var(--a) 270deg, transparent 270deg 360deg); transition: --a 80ms linear; }
 .knob .capk b { transform: rotate(calc(var(--a) - 135deg)); }
 .pot svg line { transform-origin: 20px 20px; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .knob, .pot svg line { transition: none; } }
@@ -307,7 +307,7 @@ button.box.pending { animation: pendpulse 1s ease-in-out infinite alternate; }
 /* every label the same size; the value and its unit in one box, every box the same width, with room
    for -12.0 dB or 15.5 kHz */
 .cell .l, .pot .l { line-height: 13px; }
-.vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; margin-top: 1px; display: flex; justify-content: center; justify-content: safe center; align-items: baseline; gap: 1px;
+.vw { box-sizing: border-box; width: calc(100% - 2px); max-width: 60px; height: 15px; padding-top: 1px; margin-top: 1px; display: flex; justify-content: center; justify-content: safe center; align-items: baseline; gap: 1px;
   overflow: hidden; background: rgba(0,0,0,.34); border-radius: 3px; box-shadow: inset 0 1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.06); }
 .cell:has(.knob[data-knob]) .vw { position: relative; cursor: text; } .cell:has(.knob[data-knob]) .vw:hover { background: #000; }
 .vtype { position: absolute; inset: 0; box-sizing: border-box; width: auto; min-width: 100%; padding: 0 2px; border: 1px solid var(--pick); border-radius: 3px; background: #000; color: #fff;
@@ -559,7 +559,7 @@ svg.scope.blank path, svg.scope.blank circle { fill: none; stroke: #43464c; stro
 .slim .route .lcd { height: auto; } .route svg { flex: none; }
 .sends { max-height: min(45%, var(--sendMax, 45%)); } .short .route svg { display: none; } .short .route .ends { border: 0; }
 .sec.ins, .sends { box-sizing: border-box; }
-.slim .tk .v { letter-spacing: -.45px; } .slim .tk .u { font-size: 7px; letter-spacing: -.2px; } .slim .tk .vw { padding: 0; gap: 0; }
+.slim .tk .v { letter-spacing: -.45px; } .slim .tk .u { font-size: 7px; letter-spacing: -.2px; } .slim .tk .vw { padding: 1px 0 0; gap: 0; }
 /* v0.61: every channel of the MixConsole. What's over the strips stays put as they scroll sideways */
 #mixer { scrollbar-width: none; overscroll-behavior-x: contain; } #mixer::-webkit-scrollbar { display: none; }
 #mixHead { position: sticky; left: 0; width: 100%; box-sizing: border-box; }
@@ -643,3 +643,14 @@ button.box.on.bc { outline-color: var(--bcring); --g: var(--bcglow); } .slot.on.
 button.box.on.off { opacity: 1; background: linear-gradient(rgba(38,40,45,.62), rgba(38,40,45,.62)), var(--k); }      /* bypassed: its color fades, not its outline */
 .izone { flex: 0 1 var(--zoneH, auto); padding-bottom: 0; } .izone.cszone { flex-basis: auto; } .fill { flex: 1 1 0; min-height: 0; }      /* what's left over is under BUS COMP */
 .strip .spl.sq { height: 17px; font-size: 10px; border-radius: 4px; }
+
+/* Options > Layout > Knobs: Console (mixer.js: kcols). Two columns, wherever the strip's width puts them; the lines and panels stretch with it */
+.kcols { position: relative; margin: 0 -7px; } .kcols > .cell, .kcols > .grled, .kcols > .kname, .kcols > .ksteps { position: absolute; }
+.kcols > .cell { width: 62px; min-height: 0; } .kcols > .kl { left: calc(31.5% - 31px); } .kcols > .kr { left: calc(78% - 31px); } .kcols .vw { width: 46px; }
+.kcols > .ks { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; height: 15px; } .kcols > .kl.ks { left: calc(31.5% - 33px); } .kcols > .kr.ks { left: calc(78% - 27px); }
+.kcols > .ks .sw { width: 14px; height: 14px; min-height: 0; padding: 0; margin: 0; flex: none; } .kcols > .ks :is(.sw i, .hole) { width: 14px; height: 14px; margin: 0; border-radius: 2px; } .kcols > .ks .l { width: auto; margin: 0; overflow: visible; line-height: 14px; font-size: 9.5px; }
+.kcols > .kname { left: 6px; font: 700 8px/10px var(--font-tight); letter-spacing: .02em; color: #d6d8dc; } .none .kcols > .kname { opacity: .5; }
+.kcols > .ksteps { inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } .ksteps .kline { fill: none; stroke: rgba(255,255,255,.38); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.none .kcols > .ksteps { opacity: .35; } .vca .kcols > .ksteps path:not(.kline) { display: none; }
+.kcols > .grled { left: calc(78% - 25px); top: 143px; width: 50px; height: 58px; }
+.kcols > .cell.no.ks { min-height: 0; } .kcols > .cell.no.ks .hole { width: 14px; height: 14px; margin: 0; } .none .kcols > .grled { opacity: .35; }

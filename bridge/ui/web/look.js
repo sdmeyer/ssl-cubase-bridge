@@ -200,11 +200,17 @@
   function contrast(a, b) { a = lum(a); b = lum(b); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
   function mix(a, b, k) { return a.map(function (x, n) { return Math.round(x + (b[n] - x) * k); }); }
   // the accent's shades out of any one colour (what each is for: mirror.css), all readable: text at 4.5 to 1 or better
-  function shadesOf(hex) {
+  // light: the same on a light page: what is picked and a link darker than the ground, not lighter
+  function shadesOf(hex, light) {
     var W = [255, 255, 255], D = [23, 24, 26], c = rgbOf(hex), sel = c, k;
     for (k = 0; lum(sel) < 0.05 && k < 1; k += 0.04) sel = mix(c, W, k);        // nearly black: enough to see
     var on = contrast(W, sel) >= 4.5 ? W : contrast(D, sel) >= 4.5 ? D : [0, 0, 0], hov = mix(sel, on === W ? [0, 0, 0] : W, 0.12);
     function lighter(least, on) { for (var k = 0, r = sel; k < 1 && contrast(r, on) < least; k += 0.04) r = mix(sel, W, k); return k >= 1 ? W : r; }
+    if (light) {
+      var darker = function (least, on) { for (var k = 0, r = sel; k < 1 && contrast(r, on) < least; k += 0.04) r = mix(sel, D, k); return k >= 1 ? D : r; }, pale = sel;
+      for (k = 0.6; k < 1 && contrast(pale, [51, 55, 62]) < 7.5; k += 0.02) pale = mix(sel, W, k);
+      return { sel: hexOf(sel), onsel: hexOf(on), selhov: hexOf(hov), selbg: hexOf(pale), pick: hexOf(darker(4.6, [217, 220, 225])), link: hexOf(darker(6.5, [226, 228, 232])) };
+    }
     var bg = sel;
     for (k = 0.7; k < 1 && contrast(bg, [188, 192, 200]) < 5.5; k += 0.02) bg = mix(sel, D, k);
     return { sel: hexOf(sel), onsel: hexOf(on), selhov: hexOf(hov), selbg: hexOf(bg), pick: hexOf(lighter(4.6, [51, 54, 59])), link: hexOf(lighter(6.5, [57, 60, 66])) };

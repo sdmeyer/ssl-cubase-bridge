@@ -27,7 +27,11 @@
     document.addEventListener('click', shut);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
   }
-  function over() { return bar.scrollWidth > bar.clientWidth + 1; }
+  function over() {                       // past its end, or into the margin there
+    if (bar.scrollWidth > bar.clientWidth + 1) return true;
+    var edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
+    return Array.prototype.some.call(bar.children, function (e) { return e.getClientRects().length && e.getBoundingClientRect().right > edge + 1; });
+  }
   function unfold() {
     while (folded.length) {
       var f = folded.pop();
@@ -105,12 +109,21 @@
     return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : GRAY;
   }
   function putAccent(a) {
-    var root = document.documentElement.style, own = a !== GRAY, t = Look.shadesOf(a);
-    for (var k in t) if (own) root.setProperty('--' + k, t[k]); else root.removeProperty('--' + k);
+    var root = document.documentElement.style, own = a !== GRAY, d = Look.shadesOf(a), t = window.SSLTheme && SSLTheme.light() ? Look.shadesOf(a, true) : d;
+    for (var k in t) if (own) { root.setProperty('--' + k, t[k]); root.setProperty('--d-' + k, d[k]); } else { root.removeProperty('--' + k); root.removeProperty('--d-' + k); }      // d-: on a drawn controller, dark in both
     if (acc) { acc.set(a); acc.back.disabled = !own; }
   }
   function keepAccent(a) { try { localStorage.setItem('accent', a); } catch (x) { } putAccent(a); }
   window.addEventListener('storage', function (e) { if (e.key === 'accent') putAccent(accent()); });
+
+  // ---------------------------------------------------------------- the theme (theme.js, light.css)
+  var THEMES = [['dark', 'Dark', 'Dark gray, light text'], ['light', 'Light', 'Light gray, dark text; screens and controllers stay dark'], ['auto', 'Auto', 'As this Mac is set: System Settings > Appearance']], themeRow = null;
+  function putTheme() {
+    if (themeRow) themeRow.querySelectorAll('[data-theme-pick]').forEach(function (b) { var on = b.getAttribute('data-theme-pick') === SSLTheme.choice(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    putAccent(accent());
+  }
+  window.addEventListener('theme', putTheme);
+  window.addEventListener('storage', function (e) { if (e.key === 'theme') putTheme(); });
 
   // ---------------------------------------------------------------- the lettering (lettering.css): 'console' to start with, 'british' or 'system'
   var FACES = [['console', 'British', 'Helvetica, narrow for the small labels, as on a studio desk'], ['british', 'More British', 'Gill Sans on the panel; the screens stay as they are'], ['system', 'System', 'The Mac\u2019s own font']], faceRow = null;
@@ -150,15 +163,17 @@
     var all = document.createElement('div');
     all.innerHTML = '<b>App</b><div class="line" id="barPos" role="group" aria-label="Menu bar position"><span>Menu bar position</span><span class="pick2">' +
       '<button type="button" data-bar="top">Top</button><button type="button" data-bar="bottom">Bottom</button></span></div>' +
+      '<div class="line" id="themeRow" role="group" aria-label="Theme"><span>Theme</span><span class="pick2">' + THEMES.map(function (x) { return '<button type="button" data-theme-pick="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></div>' +
       '<div class="line colrow" id="accentRow"><span>Accent color</span><span><button type="button" title="Back to gray">Default</button></span></div>' +
       '<div class="line" id="letterRow" role="group" aria-label="Lettering"><span>Lettering</span><span class="pick2">' + FACES.map(function (x) { return '<button type="button" data-face="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
-    faceRow = all.querySelector('#letterRow');
+    faceRow = all.querySelector('#letterRow'); themeRow = all.querySelector('#themeRow');
+    themeRow.onclick = function (e) { var b = e.target.closest('[data-theme-pick]'); if (b) { SSLTheme.set(b.getAttribute('data-theme-pick')); putTheme(); } };
     faceRow.onclick = function (e) { var b = e.target.closest('[data-face]'); if (b) keepLetters(b.getAttribute('data-face')); };
     acc = Look.swatch(accent(), 'Accent color', function (c, h) { keepAccent(h); }, putAccent);
     acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(GRAY); };
     acc.back.parentNode.appendChild(acc);
     var tab = panel.querySelector('#barAt');                       // the Mixer's Options are in tabs: each of these in its place there
-    if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); panel.querySelector('#accentAt').appendChild(faceRow); } else panel.querySelector('.obody').appendChild(all);
+    if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#themeAt').appendChild(themeRow); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); panel.querySelector('#accentAt').appendChild(faceRow); } else panel.querySelector('.obody').appendChild(all);
     info.className = 'line verline'; info.innerHTML = '<span>Version <span id="version"></span></span>';
     (tab ? tab.parentNode : panel.querySelector('.obody')).appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
@@ -209,7 +224,7 @@
   ends();
   if (IN_APP) { poll(); setInterval(poll, 1500); }
   putBar(place());
-  putAccent(accent());
+  putTheme();
   putLetters(letters());
   fit();
   window.addEventListener('resize', soon);

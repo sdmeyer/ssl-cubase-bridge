@@ -30,7 +30,7 @@ bridge/
                      and web/ (the mirror page; mapping.html: DAW Control (Key Mapping: keys.js
                      with softkeys.js, Plugins), Instruments, MIDI CC; drawn by faces.js; the command browser: cmdpicker.js;
                      mixer.html / mixer.js / mixer.css (finish.css: texture and panels, Options > Look; system.css: the parts every page shares, see [Design system](design-system.md)): the Mixer page; bar.js: the top bar on every page (More, Start / Stop,
-                     room for the notes); look.js: how a lamp,
+                     room for the notes); theme.js and light.css: dark or light; look.js: how a lamp,
                      "on", "picked" and "yours" look on every page; icons.js: shared key
                      icons; src/mirror/ and src/mapping/: the parts mirror.js and mapping.js
                      are built from)

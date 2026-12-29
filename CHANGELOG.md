@@ -3,6 +3,13 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.79.0: **A light theme** (Options > Look > Theme: Dark, Light, or Auto, as your Mac is set), on every page. The surfaces are light gray and
+  the text dark; the screens, graphs, meters and the drawn controllers stay as on the hardware.
+  **The knobs as on the console** (Options > Layout > Knobs): DYNAMICS and EQ in two columns with the console's stepped lines, or the
+  horizontal rows as before, which take less height. **Solid**, a fourth and stronger choice of panels. **Knob rings** in any color
+  (Options > Look). **Every part of a strip has its button in the menu bar**: the EQ graph (**G**), pan (**A**) and the names (**N**) are new.
+  Values sit in the middle of their boxes. The Cubase scripts are unchanged.
+
 - v0.78.0: **BUS COMP sits right under what's above it** on the Mixer's strips: with everything closed its bar is at the foot of EQ's,
   and it stays in view when the sections above scroll. **A fourth view for the inserts**: the slot boxes alone. The heading, its icon
   or key **I** goes from there to the boxes with the UC1's two inserts, then every slot in a list, then the heading alone.

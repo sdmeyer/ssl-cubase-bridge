@@ -217,8 +217,8 @@ SSL channel strip. As many as fit are in the window: at 2560 px, 28 narrow strip
 the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go from here too.
 
 - In a project with more than 48 channels, **Next channels ›** over the strips shows the next ones, **‹ First channels** the first again.
-- **The icons in the menu bar**, from the left: Screens, Routing, Inserts, Pre, Filters, Dynamics, EQ, Cubase CS, Sends, Cues, Faders,
-  Strip width. Light gray: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
+- **The icons in the menu bar**, from the left: Screens, Routing, Inserts, Pre, Filters, Dynamics, EQ, EQ graph, Cubase CS, Sends, Cues, Bus comp,
+  Pan, Faders, Names, Strip width. Light gray: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
 - **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
@@ -290,7 +290,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - The strips fill the window's height: this middle part scrolls when it doesn't fit, the part
     below always shows. The **icons** in the menu bar (or a click on a
     section's heading) open or fold that section on every strip; keys **P**, **T**,
-    **D**, **E** and **B** do the same, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
+    **D**, **E** and **B** do the same, **G**, **A** and **N** show or hide the EQ graph, pan and the names, and **Options** in the bar sets other keys. The app remembers both. A section the plug-in has
     switched off (its IN out) folds by itself and opens again when it's switched on;
     click its heading to open it anyway. Every section is as tall as the tallest of its kind, so they line up across the strips. The knob areas scroll together: the wheel over any strip moves
     them all. Values show one decimal at most and none from 100 up, with the unit beside the
@@ -348,9 +348,14 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     **Screen** (compressor amber and red, gate green), the **LEDs** in DYNAMICS, and the bar beside the **Fader**.
 
   **Look**
+  - **Theme** (for the whole app, in every page's Options): **Dark** (to start with), **Light** (light gray with dark text; the
+    screens, graphs, meters and the drawn controllers stay as on the hardware), or **Auto**, as your Mac is set.
+
+    ![The Mixer in the light theme, the knobs as on the console](images/mixer-light.png)
+
   - **Texture**: **Smooth** (to start with), or **Textured** with a fine grain, softer shadows and ribbed knobs.
   - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
-    colors (to start with) or in fuller **color**, or no panels. **Panel lines**: a thin light edge around each, or none (to start with).
+    colors (to start with), in fuller **color**, or **solid**, the strongest; or **none**. **Panel lines**: a thin light edge around each, or none (to start with).
   - **Fader area**: dark, gray or light.
   - **Names in track colors**: off, the names under the faders are on a plain plate that goes with the fader area; the screens
     show the tracks' colors anyway.
@@ -358,8 +363,9 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     ![Names on a plain plate over the dark, gray and light fader area, with amber meters](images/mixer-names.png)
 
 
-    ![The Mixer smooth without panels, with gray ones, and textured with muted and with full colors](images/mixer-looks.png)
+    ![The Mixer smooth without panels, with muted ones, with gray ones and lines, and textured with solid ones](images/mixer-looks.png)
 
+  - **Knob rings**: the color of the ring that shows a knob's value: amber (to start with), green, yellow, or the last swatch for any other.
   - **Meters**: an **LED** ladder or **Plasma** (one glowing bar), in any color: **green** (to start with), the **amber**
     of a lit button, the **yellow** of the UF1's screen, or the last swatch for any other. The LED ladder's top stays yellow and red
     (orange and red over a yellow or an amber).
@@ -373,7 +379,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
   - **Lettering** (for the whole app, in every page's Options): Helvetica with condensed small labels (to start with); Gill Sans on the panel,
     with the screens in the system's font and clearer figures; or **System**, the Mac's own font.
 
-  **Layout**: **strip width** and **selected in full** (above); the **screens** at the bottom of the strips, over the fader (to start with), or at
+  **Layout**: **strip width** and **selected in full** (above); the **knobs** of DYNAMICS and EQ in **horizontal** rows (to start with), which takes the least
+  height, or as on the **console**, in two columns with its stepped lines between the bands (narrow strips keep their own layout); the **screens** at the bottom of the strips, over the fader (to start with), or at
   the top; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the
   bottom, under the fader.
 

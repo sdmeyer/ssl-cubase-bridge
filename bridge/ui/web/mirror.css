@@ -193,7 +193,7 @@ body:not(.mapping) #moreMenu { margin-left: 0; }
 .obody .many { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .obody .many + .line { margin-top: 8px; }
 .obody .line { min-height: 28px; } .obody .line > span:first-child { white-space: nowrap; }
-.obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
+.obody .many.five { grid-template-columns: repeat(5, 1fr); } .obody .many.four { grid-template-columns: repeat(4, 1fr); } .obody .many.two { grid-template-columns: 1fr 1fr; }
 .obody .many button { padding: 0 4px; }
 .obody .keys2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
 /* the Mixer's Options, in tabs (system.css) */

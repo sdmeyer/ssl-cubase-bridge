@@ -30,6 +30,8 @@
 .panels :is(.fn-comp, .dynb .tk, .bcb .tk) { --pan: var(--f-comp); } .panels .fn-gate { --pan: var(--f-gate); }
 .panels :is(.fn-hf, .fn-lmf) { --pan: var(--f-eq1); } .panels :is(.fn-hmf, .fn-lf, .eqb .tk) { --pan: var(--f-eq2); }
 
+.pan-solid, .ptiles [data-val="solid"] { --f-any: #626873; --f-comp: #7f6030; --f-gate: #565d6a; --f-eq1: #626873; --f-eq2: #2a6b98; }
+
 /* the choice of panels in Options, as small strips; textured and lined as the strips are */
 .obody .ptiles { margin-top: 8px; margin-bottom: 8px; } .obody .ptiles button { height: auto; padding: 0; border: 0; background: none !important; box-shadow: none; display: block; font-size: 11px; }
 .ptiles i { display: block; height: 46px; border-radius: 6px; margin-bottom: 4px; border: 1px solid #141518; position: relative; overflow: hidden; background: var(--grain), linear-gradient(180deg, #363940, #2a2c31); }

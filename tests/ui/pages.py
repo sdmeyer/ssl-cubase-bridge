@@ -687,7 +687,7 @@ def test_the_routing_screen_and_the_sections():
         PAGE.set_viewport_size({"width": 2400, "height": 1300})
         go("mixer.html")
         wait("the sections", lambda: PAGE.evaluate(parts) == ["FILTERS > DYNAMICS > EQ"])
-        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 9 and PAGE.locator("#bar [data-foldall]:visible").count() == 13      # as they start: what is off the strips is faint
+        assert PAGE.locator(".preb, .csb, .tname").count() == 0 and PAGE.locator(".route").count() == 8 and PAGE.locator('#bar [data-foldall]:not(.off)').count() == 11 and PAGE.locator("#bar [data-foldall]:visible").count() == 16      # as they start: what is off the strips is faint
         u.on_midi(sx(0x38, 0x51, 1, *T("0~cubase~1~2~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         u.on_midi(sx(0x38, 0x51, 3, *T("0~cubase~0~1~Cubase Channel~|1~strip~1~1~Strip One~AA")))
         mixer(rt=True, pre=True, cs=True)
@@ -1332,7 +1332,7 @@ def test_no_purple_is_written_into_a_rule():
     """a purple in the pages' own rules is the accent's, by its name (but CYCLE, which is purple on the UF1)"""
     import colorsys
     web = os.path.join(ROOT, "bridge", "ui", "web")
-    for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css", "system.css"):
+    for f in ("mirror.css", "mapping.css", "mixer.css", "finish.css", "system.css", "light.css"):
         for line in open(os.path.join(web, f), encoding="utf-8"):
             if "CYCLE" in line:
                 continue
@@ -1484,7 +1484,7 @@ def test_the_bars_buttons_are_one_height():
     PAGE.set_viewport_size({"width": 2400, "height": 900})
     mixer(pre=True, cs=True, rt=True)
     h = PAGE.evaluate("() => [...document.querySelectorAll('#foldBar > button, #optBtn, #barRun, #status')].filter(e => e.offsetWidth).map(e => e.offsetHeight)")
-    assert len(h) == 16 and set(h) == {34}, h
+    assert len(h) == 19 and set(h) == {34}, h
     assert PAGE.evaluate("() => Math.min(...[...document.querySelectorAll('#mixTransport .tk svg')].map(e => e.getBoundingClientRect().width))") >= 20
     # the routing screen: the track's two in outline, the plug-in's three filled, white on each
     u = build()["uf8"]
@@ -1595,6 +1595,115 @@ def test_graphs_and_clock_share_a_colour():
             wait(name, lambda: set(PAGE.evaluate(look)) == {want} and PAGE.locator('[data-color="drawCol"] .on').get_attribute("data-col") == hx)
     finally:
         world()
+
+
+KNOBS = "0~900~12.0 kHz~LPF|1~300~47 Hz~HPF|2~600~-10.3 dB~HF Gain|3~600~5.5 kHz~HF Freq|4~300~-10.6 dB~HMF Gain|5~500~12.0 kHz~HMF Freq|6~400~1.3~HMF Q|7~400~-14.2 dB~LMF Gain|8~400~484 Hz~LMF Freq|9~300~1.3~LMF Q|10~200~68 Hz~LF Freq|11~500~-13.9 dB~LF Gain|23~150~-88.8 ms~Gate Release|24~150~200 ms~Hold|25~200~-22.0 dB~Gate Threshold|26~300~-12.0 dB~Range|27~300~490 ms~Release|28~450~-12.0 dB~Threshold|29~160~4.0~Ratio|b8~1|b11~0|b20~1|b21~0|b23~1|b24~0|b26~0"
+# in the console's columns: what a line or a panel's edge comes too near to (a value's box 3 px, the rest 1.5), and what lies over something else
+NEAR = """() => { const out = []; document.querySelectorAll('.kcols').forEach(c => { const pts = [], cr = c.getBoundingClientRect(); c.querySelectorAll('.ksteps path').forEach(p => { const M = p.getScreenCTM(), n = p.getTotalLength(); for (let a = 0; a <= n; a++) { const q = p.getPointAtLength(a), x = q.x * M.a + M.e, y = q.y * M.d + M.f; if (x > cr.left + 5 && x < cr.right - 5) pts.push([x, y]); } });
+  const E = [...c.querySelectorAll('.vw, .knob, .l, .kname, .sw, .hole, .grled')].map(e => [e, e.getBoundingClientRect()]).filter(a => a[1].width);
+  E.forEach(([e, r], i) => { const d = Math.min(...pts.map(([x, y]) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))));
+    if (d < (e.className === 'vw' ? 3 : 1.5) && r.bottom < cr.bottom - 1 && r.top > cr.top + 1) out.push([e.className, e.textContent, d]);
+    E.slice(i + 1).forEach(([f, q]) => { if (!e.contains(f) && !f.contains(e) && r.right > q.left + 1 && q.right > r.left + 1 && r.bottom > q.top + 1 && q.bottom > r.top + 1) out.push(['over', e.textContent, f.textContent]); }); }); }); return out; }"""
+
+
+def test_the_knobs_as_on_the_console():
+    """Options > Layout > Knobs: Console. DYNAMICS and EQ in two columns with the stepped lines, or with the panels between
+    them, clear of every value; the same height on a strip with nothing mapped; the knobs still work"""
+    u = build()["uf8"]
+    try:
+        PAGE.set_viewport_size({"width": 1900, "height": 2100})
+        mixer(); open_options()
+        assert PAGE.locator(".kcols").count() == 0
+        PAGE.click('[data-opt="knobs"][data-val="console"]')
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(KNOBS)))
+        wait("both sections, on every strip", lambda: PAGE.locator(".kcols").count() == 16 and "490" in PAGE.inner_text(".strip .dynb .kcols"))
+        assert PAGE.locator(".strip:first-child .kcols .knob").count() == 17 and PAGE.locator(".strip:first-child .kcols .sw").count() == 7
+        for wide in ("normal", "wide"):
+            PAGE.click('[data-opt="width"][data-val="%s"]' % wide)
+            for p in ("off", "gray", "muted", "color", "solid"):
+                PAGE.click('[data-opt="panels"][data-val="%s"]' % p)
+                wait(p, lambda: PAGE.locator(".ksteps .kline").count() == (16 if p == "off" else 0))
+                assert PAGE.evaluate(NEAR) == [], (wide, p, PAGE.evaluate(NEAR)[:6])
+        assert all(len(set(PAGE.evaluate("q => [...document.querySelectorAll(q)].map(e => e.offsetHeight)", q))) == 1 for q in (".dynb", ".eqb"))
+        to_cubase.clear()
+        PAGE.locator('.strip:first-child .kcols .knob[data-knob="28"]').hover()
+        PAGE.mouse.wheel(0, -120)
+        wait("a turn", lambda: len(sent(0x1E)) > 0)
+        PAGE.click('[data-opt="width"][data-val="narrow"]')
+        wait("narrow strips have their own", lambda: PAGE.locator(".kcols").count() == 0)
+    finally:
+        world()
+
+
+# text on what lies behind it, by contrast: what falls below 3.6 (off, faint and drawn things aside)
+FAINT = """() => { const P = s => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = s; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const L = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }, over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const back = e => { const st = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e), m = s.backgroundImage.match(/rgba?\\([^)]*\\)/g); if (m) st.push(P(m[m.length >> 1])); const c = P(s.backgroundColor); st.push(c); if (c[3] > .98 || (m && st[st.length - 2][3] > .98)) break; } let r = [185, 185, 185, 1]; while (st.length) r = over(st.pop(), r); return r; };
+  const out = [], w = document.createTreeWalker(document.body, 4); let n; while (n = w.nextNode()) { const e = n.parentElement, r = e.getBoundingClientRect(); if (!n.textContent.trim() || !r.width || e.closest('svg, .lcd, .scope, script, style, .face, #rig, .bcv, .route, .none, .off, :disabled, .tname, .ptiles')) continue;
+    let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; if (o < .7 || getComputedStyle(e).visibility === 'hidden') continue;
+    const b = back(e), a = L(b), d = L(over(P(getComputedStyle(e).color), b)), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); if (k < 3.6) out.push([n.textContent.trim().slice(0, 20), e.className, +k.toFixed(1)]); } return out; }"""
+
+
+def test_the_light_theme():
+    """Options > Look > Theme: dark to start with, light or the Mac's; on every page, kept; its text to be read everywhere; the
+    screens and the drawn controllers as they are; the values in the middle of their boxes"""
+    theme = lambda: PAGE.evaluate("() => document.documentElement.dataset.theme")
+    lum = "q => { const c = getComputedStyle(document.querySelector(q)), m = (c.backgroundImage.match(/rgba?\\([^)]*\\)/g) || [c.backgroundColor]).pop().match(/[\\d.]+/g); return (+m[0] + +m[1] + +m[2]) / 3; }"
+    PAGE.set_viewport_size({"width": 1900, "height": 1300})
+    PAGE.emulate_media(color_scheme="dark")
+    mixer(); open_options(False)
+    assert theme() == "dark"
+    screens = [PAGE.evaluate(lum, q) for q in (".lcd", ".mtr")]
+    PAGE.click("#tabof-look") if PAGE.locator("#tabof-look").count() else PAGE.click('[data-totab="look"]')
+    PAGE.click('[data-theme-pick="light"]')
+    assert theme() == "light" and PAGE.evaluate(lum, ".strip") > 170 and PAGE.evaluate(lum, "#bar") > 190
+    assert [PAGE.evaluate(lum, q) for q in (".lcd", ".mtr")] == screens
+    for t in ("show", "look", "layout", "app"):
+        PAGE.click('[data-totab="%s"]' % t)
+        assert PAGE.evaluate(FAINT) == [], (t, PAGE.evaluate(FAINT)[:8])
+    PAGE.click("#optClose")
+    PAGE.locator(".strip .box.empty").first.click()
+    wait("the browser", lambda: PAGE.locator(".ppkinds button.on").count() == 1)
+    assert PAGE.evaluate(FAINT) == [], PAGE.evaluate(FAINT)[:8]
+    for path in ("mapping.html#keys", "mapping.html#keys/uf1", "mapping.html#plugins", "mapping.html#instruments", "mapping.html#midicc", "index.html"):
+        PAGE.goto("about:blank"); go(path)
+        assert theme() == "light" and PAGE.evaluate(FAINT) == [], (path, PAGE.evaluate(FAINT)[:8])
+    open_options(False)                                        # on the other pages: with the rest of the App's
+    PAGE.click('[data-theme-pick="auto"]')
+    wait("the Mac's, dark", lambda: theme() == "dark")
+    PAGE.emulate_media(color_scheme="light")
+    wait("and light, as it changes", lambda: theme() == "light")
+    go("mixer.html"); open_options()
+    PAGE.locator('.otab:has(#themeAt) .oreset').click(); PAGE.locator('.otab:has(#themeAt) .oreset').click()
+    wait("dark again", lambda: theme() == "dark" and PAGE.locator('[data-theme-pick].on').get_attribute("data-theme-pick") == "dark")
+
+
+def test_the_knob_rings_color():
+    """Options > Look > Knob rings: amber, one of the ready colors or any; on the strips' knobs, dark and light"""
+    ring = "() => getComputedStyle(document.querySelector('#strips .knob')).backgroundImage"
+    mixer(); open_options()
+    assert "rgb(243, 187, 128)" in PAGE.evaluate(ring) and PAGE.locator('[data-color="ringCol"] .on').get_attribute("data-col") == "#f3bb80"
+    PAGE.click('[data-color="ringCol"] [data-col="#00f900"]')
+    wait("green", lambda: "rgb(0, 249, 0)" in PAGE.evaluate(ring))
+    PAGE.evaluate(PICK, ['[data-color="ringCol"] input', "#4aa3ff", False])
+    wait("any", lambda: "rgb(74, 163, 255)" in PAGE.evaluate(ring))
+    go("mixer.html")
+    wait("kept", lambda: "rgb(74, 163, 255)" in PAGE.evaluate(ring))
+
+
+def test_every_part_has_its_button():
+    """whatever Options can take off the strips has a button in the bar: the EQ graph, pan and names too, with their keys"""
+    mixer(name=True)
+    parts = PAGE.evaluate("() => [...document.querySelectorAll('.sico [data-show]')].map(b => b.dataset.show)")
+    assert len(parts) == 15 and set(parts) <= set(PAGE.evaluate("() => [...document.querySelectorAll('#foldBar [data-foldall]')].map(b => b.dataset.foldall)")), parts
+    for w, key, q in (("eqg", "g", ".eqb .scope"), ("pan", "a", ".panrow"), ("name", "n", ".tname")):
+        b = PAGE.locator('#foldBar [data-foldall="%s"]' % w)
+        seen = lambda: PAGE.locator(q + ":visible").count() > 0
+        assert seen(), w
+        b.click()
+        wait(w + " off", lambda: not seen() and b.get_attribute("aria-pressed") == "false")
+        PAGE.keyboard.press(key)
+        wait(w + " on", lambda: seen() and b.get_attribute("aria-pressed") == "true")
 
 
 def test_narrow_strips():
@@ -1784,7 +1893,7 @@ def test_the_fader_area_is_a_plate_of_its_own():
         assert seen[p][1] >= 4.5, (p, seen[p])
     assert seen["dark"][0] < seen["gray"][0] < seen["light"][0], seen
     lines = PAGE.evaluate("() => [...document.querySelectorAll('.otab')].map(t => [...t.querySelectorAll('b')].map(b => parseFloat(getComputedStyle(b).borderTopWidth)))")
-    assert [len(x) for x in lines] == [2, 4, 1, 2] and all(x[0] == 0 and all(x[1:]) for x in lines), lines
+    assert [len(x) for x in lines] == [2, 4, 1, 2] and all(x[0] == (i == 1) and all(x[1:]) for i, x in enumerate(lines)), lines      # (Look starts with the theme, over its first heading)
     PAGE.click('[data-opt="plate"][data-val="gray"]')
 
 
@@ -1887,11 +1996,11 @@ def test_the_mixer_as_it_starts():
     PAGE.set_viewport_size({"width": 1900, "height": 1100})
     go("mixer.html"); open_options()
     on = PAGE.evaluate("""() => { const o = {}; document.querySelectorAll('#optPanel [data-opt].on').forEach(b => { o[b.dataset.opt] = b.dataset.val; }); return o; }""")
-    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
+    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "knobs": "rows", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
     off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
     assert off == ["pre", "cs", "cue", "legend"], off
     assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["bcvu", "leds"]
-    assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol")] == ["#00f900", "#00f900"] and PAGE.input_value("#accentRow input") == "#929292"
+    assert [PAGE.input_value('[data-color="%s"] input' % c) for c in ("meterCol", "drawCol", "ringCol")] == ["#00f900", "#00f900", "#f3bb80"] and PAGE.evaluate("() => document.documentElement.dataset.theme") == "dark" and PAGE.input_value("#accentRow input") == "#929292"
     assert [PAGE.input_value('[data-kind="%s"] input' % k) for k in ("strip", "eq", "comp", "fx", "other")] == ["#3fc9d6", "#f2dc3a", "#6bdc86", "#ff7dbd", "#f2f2f2"]
     assert not PAGE.evaluate("() => [...document.querySelectorAll('.colrow button:not(.colb), .krows button')].some(b => getComputedStyle(b).visibility !== 'hidden' && !b.disabled)")      # nothing to go back from
     r = PAGE.evaluate("() => { const s = document.querySelector('.strip'), y = q => s.querySelector(q).getBoundingClientRect().top; return [y('.sec.ins') < y('.lcdwrap'), y('.lcdwrap') < y('.track'), y('.track') < y('.tname'), Math.abs([...s.children].reduce((n, e) => n + e.offsetHeight, 0) - s.clientHeight) <= 1]; }")
@@ -1988,11 +2097,11 @@ def test_cycle_and_click_in_their_keys_colors():
 
 def test_section_icons():
     """a section off the strips keeps its icon, faint; Cmd-click brings it and takes it away; all stay in a narrow bar"""
-    PAGE.set_viewport_size({"width": 1240, "height": 900})
+    PAGE.set_viewport_size({"width": 1400, "height": 900})
     mixer()
     at = lambda w: PAGE.locator('#bar [data-foldall="%s"]' % w)
-    assert PAGE.locator("#foldBar svg").count() == 13 and PAGE.locator("#bar #foldBar").count() == 1
-    assert not PAGE.evaluate("() => { const b = document.getElementById('bar'); return b.scrollWidth > b.clientWidth + 1; }")
+    assert PAGE.locator("#foldBar svg").count() == 16 and PAGE.locator("#bar #foldBar").count() == 1
+    assert not PAGE.evaluate("() => { const b = document.getElementById('bar'); return b.scrollWidth > b.clientWidth + 1 || document.getElementById('status').getBoundingClientRect().right > innerWidth - 10; }")
     was = PAGE.locator(".preb").count() > 0
     for want in (not was, was):
         at("pre").click(modifiers=["ControlOrMeta"])
