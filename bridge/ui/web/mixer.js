@@ -154,10 +154,11 @@
   // names 'above' or 'below' the fader. A low screen shows the name where 'above' would, so 'above' is then the top of the strip
   // width: 'narrow' strips (selFull: but the selected track's), 'normal', the UF8's square screens, or 'wide', 220 px and up;
   // nameCol: the names under the faders in the tracks' colors, or on a plain plate; texture: 'smooth' or 'textured'; panels: 'off', or one for each function in 'gray', 'muted' colors, 'color' or 'solid'; lines: their edges (finish.css);
+  // values: a knob's under its label, 'always', or in the label's place while it's turned or pointed at ('touch'), which makes the rows lower; a fader's always shows;
   // knobs: DYNAMICS' and EQ's in 'rows', or two columns half a knob apart, as on a 'console';
   // single: 'on', opening a section closes the others (oneOpen, below);
   // and three colors, '#rrggbb' or unset for the built-in one: ringCol, the knobs' rings; meterCol, the meters; drawCol, the EQ and filter graphs and the transport's clock, here only
-  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off', nameCol: 'on', single: 'off', knobs: 'rows' };
+  var CHOICE = { meter: 'seg', screens: 'low', names: 'below', fgraph: 'small', width: 'normal', selFull: 'off', plate: 'gray', texture: 'smooth', panels: 'muted', lines: 'off', nameCol: 'on', single: 'off', knobs: 'rows', values: 'always' };
   if (view.wide !== undefined) { if (view.wide && !view.width) view.width = 'wide'; delete view.wide; }      // before v0.58
   if (view.finish) {                                                                                         // v0.66: one choice of four
     view.texture = view.finish === 'smooth' ? 'smooth' : 'textured'; view.lines = 'on';
@@ -214,6 +215,7 @@
     ['dark', 'gray', 'light'].forEach(function (c) { stripsEl.classList.toggle('plate-' + c, option('plate') === c); });      // the fader area's ground
     var tiles = panel.querySelector('.ptiles'), pan = option('panels');                                      // finish.css
     [stripsEl, tiles].forEach(function (e) { e.classList.toggle('textured', option('texture') === 'textured'); e.classList.toggle('lined', option('lines') === 'on'); });
+    stripsEl.classList.toggle('ontouch', option('values') === 'touch');
     stripsEl.classList.toggle('panels', pan !== 'off'); ['gray', 'muted', 'color', 'solid'].forEach(function (c) { stripsEl.classList.toggle('pan-' + c, pan === c); });
     putColor('ringCol', view.ringCol); putColor('meterCol', view.meterCol); putColor('drawCol', view.drawCol);
     stripsEl.classList.toggle('low', low());
@@ -391,7 +393,7 @@
       var acc = document.querySelector('#accentRow button'); if (acc) acc.click();
       var face = document.querySelector('#letterRow [data-face="console"]'); if (face) face.click();
     },
-    layout: function () { ['width', 'selFull', 'knobs', 'screens', 'names'].forEach(function (o) { delete view[o]; }); }
+    layout: function () { ['width', 'selFull', 'knobs', 'values', 'screens', 'names'].forEach(function (o) { delete view[o]; }); }
   };
   panel.querySelectorAll('.oreset').forEach(function (b) {
     var sure = null, say = b.textContent, t = b.closest('.otab').getAttribute('data-tab');
@@ -456,7 +458,7 @@
   // ---------------------------------------------------------------- pieces
 // side: what sits to the right of the knob (a cell half the strip wide, its name and value below both), or undefined
   function knobHtml(s, k, label, c, colour, useTitle, side) {
-    var duo = side !== undefined, cls = 'cell' + (duo ? ' duo' : '');
+    var duo = side !== undefined, cls = 'cell' + (duo ? ' duo' : '') + (c && turned[curStrip + 'k' + k] ? ' said' : '');
     if (!c) return '<div class="' + cls + ' no" title="' + esc(label) + ': not mapped">' + beside('<div class="hole" aria-hidden="true"></div>', side) + '</div>';
     var v = Math.max(0, Math.min(1, c[0])), a = (v * 270).toFixed(1), lab = useTitle && c[2] ? c[2] : label;
     var vu = valUnit(c[1], curStrip + ':' + k), hot = hotK && hotK.i === curStrip && hotK.k === String(k);
@@ -695,23 +697,32 @@
     return '<div class="kcols" style="height:' + h + 'px">' + svg + (option('panels') === 'off' ? '<path class="kline" d="' + line + '"/>' :
       shapes.map(function (s) { return '<path style="fill:var(--f-' + s[0] + ')" d="' + s[1] + 'Z"/>'; }).join('')) + '</svg>' + html + '</div>';
   }
+  // where everything is, with the values under the knobs, and without: the lines (a step: left, right), the bands' names, the
+  // knobs on the left, those on the right, the switches
+  var EQ_AT = { always: { h: 443, line: [[74, 100], [220, 220], [366, 338]], name: [4, 82, 228, 374], l: [2, 79, 148, 225, 294, 371], r: [27, 122, 260, 344], key: [4, 419] },
+                touch: { h: 336, line: [[57, 83], [167, 167], [277, 249]], name: [4, 65, 175, 285], l: [2, 62, 112, 172, 222, 282], r: [27, 88, 195, 255], key: [4, 311] } },
+      DYN_AT = { always: { h: 347, line: [148, 137], name: [4, 156], l: [5, 75, 154, 224], r: [63, 206, 275], key: [4, 23, 42, 300, 319] },
+                 touch: { h: 292, line: [125, 118], name: [4, 133], l: [5, 65, 131, 184], r: [63, 187, 239], key: [4, 23, 42, 248, 267] } };
   function eqCols(m) {
-    var k = function (side, y, id, label, c) { return placed(side, y, knobHtml(m, id, label, m.controls[id], c, false)); };
-    return kcols(443, 'M4 74H71L87 100H146M4 220H146M4 366H75L91 338H146',
-      [['eq1', 'M3 0H147V98.5H87.8L71.8 72.5H3'], ['eq2', 'M3 75.5H70.2L86.2 101.5H147V218.5H3'], ['eq1', 'M3 221.5H147V336.5H90.1L74.1 364.5H3'], ['eq2', 'M3 367.5H75.9L91.9 339.5H147V442H3']],
-      partName(4, 'HF') + partName(82, 'HMF') + partName(228, 'LMF') + partName(374, 'LF') +
-      k('kl', 2, 2, 'Gain', 'hf') + k('kl', 79, 4, 'Gain', 'hmf') + k('kl', 148, 6, 'Q', 'hmf') + k('kl', 225, 7, 'Gain', 'lmf') + k('kl', 294, 9, 'Q', 'lmf') + k('kl', 371, 11, 'Gain', 'lf') +
-      placed('kr ks', 4, keyHtml('key:8:BELL', m.keys)) + k('kr', 27, 3, 'Freq', 'hf') + k('kr', 122, 5, 'Freq', 'hmf') + k('kr', 260, 8, 'Freq', 'lmf') + k('kr', 344, 10, 'Freq', 'lf') + placed('kr ks', 419, keyHtml('key:11:BELL', m.keys))) +
+    var A = EQ_AT[option('values')] || EQ_AT.always, a = A.line[0], b = A.line[1], c = A.line[2];
+    var k = function (side, y, id, label, col) { return placed(side, y, knobHtml(m, id, label, m.controls[id], col, false)); };
+    return kcols(A.h, 'M4 ' + a[0] + 'H71L87 ' + a[1] + 'H146M4 ' + b[0] + 'H146M4 ' + c[0] + 'H75L91 ' + c[1] + 'H146',
+      [['eq1', 'M3 0H147V' + (a[1] - 1.5) + 'H87.8L71.8 ' + (a[0] - 1.5) + 'H3'], ['eq2', 'M3 ' + (a[0] + 1.5) + 'H70.2L86.2 ' + (a[1] + 1.5) + 'H147V' + (b[0] - 1.5) + 'H3'],
+       ['eq1', 'M3 ' + (b[0] + 1.5) + 'H147V' + (c[1] - 1.5) + 'H90.1L74.1 ' + (c[0] - 1.5) + 'H3'], ['eq2', 'M3 ' + (c[0] + 1.5) + 'H75.9L91.9 ' + (c[1] + 1.5) + 'H147V' + (A.h - 1) + 'H3']],
+      ['HF', 'HMF', 'LMF', 'LF'].map(function (t, n) { return partName(A.name[n], t); }).join('') +
+      [[2, 'Gain', 'hf'], [4, 'Gain', 'hmf'], [6, 'Q', 'hmf'], [7, 'Gain', 'lmf'], [9, 'Q', 'lmf'], [11, 'Gain', 'lf']].map(function (x, n) { return k('kl', A.l[n], x[0], x[1], x[2]); }).join('') +
+      placed('kr ks', A.key[0], keyHtml('key:8:BELL', m.keys)) + [[3, 'hf'], [5, 'hmf'], [8, 'lmf'], [10, 'lf']].map(function (x, n) { return k('kr', A.r[n], x[0], 'Freq', x[1]); }).join('') + placed('kr ks', A.key[1], keyHtml('key:11:BELL', m.keys))) +
       rowsHtml([EQ[4]], m, false);
   }
   function dynCols(m, has) {
-    var k = function (side, y, id, label, c) { return placed(side, y, knobHtml(m, id, label, m.controls[id], c, false)); };
-    return kcols(347, 'M4 148H82V137H146', [['comp', 'M3 0H147V135.5H80.5V146.5H3'], ['gate', 'M3 149.5H83.5V138.5H147V346H3']],
-      partName(4, 'COMP') + partName(156, 'GATE') +
-      k('kl', 5, 29, 'Ratio', 'comp') + k('kl', 75, 27, 'Rel', 'comp') + k('kl', 154, 26, 'Range', 'gate') + k('kl', 224, 23, 'Rel', 'gate') +
-      placed('kr ks', 4, keyHtml('key:20:FAST', m.keys)) + placed('kr ks', 23, keyHtml('key:21:PEAK', m.keys)) + placed('kr ks', 42, keyHtml('key:26:S/C', m.keys)) + k('kr', 63, 28, 'Thresh', 'comp') +
-      (!grOn('leds') ? '' : (has ? grLeds() : ledsBlank())) + k('kr', 206, 25, 'Thresh', 'gate') + k('kr', 275, 24, 'Hold', 'gate') +
-      placed('kl ks', 300, keyHtml('key:23:EXP', m.keys)) + placed('kl ks', 319, keyHtml('key:24:FAST', m.keys)));
+    var A = DYN_AT[option('values')] || DYN_AT.always, a = A.line;
+    var k = function (side, y, id, label, c) { return placed(side, y, knobHtml(m, id, label, m.controls[id], c, false)); }, sw = function (side, n, spec) { return placed(side + ' ks', A.key[n], keyHtml(spec, m.keys)); };
+    return kcols(A.h, 'M4 ' + a[0] + 'H82V' + a[1] + 'H146', [['comp', 'M3 0H147V' + (a[1] - 1.5) + 'H80.5V' + (a[0] - 1.5) + 'H3'], ['gate', 'M3 ' + (a[0] + 1.5) + 'H83.5V' + (a[1] + 1.5) + 'H147V' + (A.h - 1) + 'H3']],
+      partName(A.name[0], 'COMP') + partName(A.name[1], 'GATE') +
+      k('kl', A.l[0], 29, 'Ratio', 'comp') + k('kl', A.l[1], 27, 'Rel', 'comp') + k('kl', A.l[2], 26, 'Range', 'gate') + k('kl', A.l[3], 23, 'Rel', 'gate') +
+      sw('kr', 0, 'key:20:FAST') + sw('kr', 1, 'key:21:PEAK') + sw('kr', 2, 'key:26:S/C') + k('kr', A.r[0], 28, 'Thresh', 'comp') +
+      (!grOn('leds') ? '' : (has ? grLeds() : ledsBlank())) + k('kr', A.r[1], 25, 'Thresh', 'gate') + k('kr', A.r[2], 24, 'Hold', 'gate') +
+      sw('kl', 3, 'key:23:EXP') + sw('kl', 4, 'key:24:FAST'));
   }
   function block(m, i, w, title, rows, top, keys, named) {
     var fd = isFolded(i, w, m), has = anyMapped(rows, m);
@@ -748,7 +759,7 @@
       n++;
       if (thin) { out += thinSend(sd, S, k); return; }
       var v = Math.max(0, Math.min(1, sd[0])), vu = valUnit(sd[1] || '-\u221e', S.f[0] + 's' + k), on = !!sd[3], pre = !!sd[4], to = esc(sd[2]), one = S.one + ' ' + (k + 1);
-      out += '<div class="cell duo send' + (on ? '' : ' off') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="' + one + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (S.f[0] + k) + '" style="--a:' + (v * 270).toFixed(1) +
+      out += '<div class="cell duo send' + (on ? '' : ' off') + (turned[curStrip + 'f' + (S.f[0] + k)] ? ' said' : '') + '">' + beside('<div class="knob" tabindex="0" role="slider" aria-label="' + one + ', ' + to + '" aria-valuetext="' + esc(sd[1]) + '" data-field="' + (S.f[0] + k) + '" style="--a:' + (v * 270).toFixed(1) +
         'deg"><div><div class="capk" style="--cap:' + CAP.add + '"><b><i></i></b></div></div></div>',
         '<div class="sbt"><button type="button" class="byp' + (on ? '' : ' off') + '" data-flip="' + (S.f[1] + k) + '" aria-pressed="' + on + '" aria-label="' + one + ' on" title="' + (on ? 'On: click to switch off' : 'Off: click to switch on') + '">' + POWER + '</button>' +
         '<button type="button" class="prepost' + (pre ? ' on' : '') + '" data-flip="' + (S.f[2] + k) + '" aria-pressed="' + pre + '" aria-label="' + one + ' before the fader" title="' + (pre ? 'Before the fader: click for after' : 'After the fader: click for before') + '">' + (pre ? 'PRE' : 'POST') + '</button></div>') +
@@ -1126,6 +1137,7 @@
         morphKids(built[i], tmpl);
         built[i]._drawn = (built[i]._drawn || 0) + 1;      // its meters are bare again: painted whole (paintMeters)
       }
+      else if (busy[i]) sayLevels(built[i], m);
       meters(built[i], m);
     }
     paintMap(mx);
@@ -1134,17 +1146,43 @@
   }
   // the parameter last turned, from the hardware or here: its value in peach
   var hotK = null, curStrip = 0, lastCtl = [], lastPlug = {};
+  // what is being turned, here or on the hardware, for a moment longer: its cell says its value (Options > Layout > Knob values)
+  var turned = {}, SAID = 1500;
+  function said(i, key, on) {
+    var e = built[i] && built[i].querySelector(key[0] === 'k' ? '.knob[data-knob="' + key.slice(1) + '"]' : '.knob[data-field="' + key.slice(1) + '"]'), c = e && e.closest('.cell');
+    if (c) c.classList.toggle('said', on);
+  }
+  function turning(i, key) {
+    clearTimeout(turned[i + key]);
+    turned[i + key] = setTimeout(function () { delete turned[i + key]; said(i, key, false); }, SAID);
+    said(i, key, true);
+  }
   function noteHot(i, m) {
-    var was = lastCtl[i], now = {};
+    var was = lastCtl[i], now = {}, moved = [];
     [[m.controls, m.shown, '_shown'], [m.bc ? m.bc.controls : {}, m.bc && m.bc.slot, '_bc']].forEach(function (w) {      // each section's own
       for (var k in w[0]) {
         now[k] = w[0][k] ? w[0][k][0] : null;
-        if (was && was[k] !== undefined && was[k] !== now[k] && w[1] === was[w[2]] && m.name === was._name) hotK = { i: i, k: k };
+        if (was && was[k] !== undefined && was[k] !== now[k] && w[1] === was[w[2]] && m.name === was._name) { hotK = { i: i, k: k }; moved.push('k' + k); }
       }
       now[w[2]] = w[1];
     });
+    [['sends', 2], ['cues', 31]].forEach(function (w) {
+      (m[w[0]] || []).forEach(function (sd, n) {
+        var k = '_' + (w[1] + n), t = '_to' + (w[1] + n);
+        now[k] = sd[0]; now[t] = sd[2];
+        if (was && was[k] !== undefined && was[k] !== now[k] && was[t] === now[t] && m.name === was._name) moved.push('f' + (w[1] + n));
+      });
+    });
+    if (moved.length <= 4) moved.forEach(function (k) { turning(i, k); });      // more at once is a preset or an undo, not a hand
     now._name = m.name;
     lastCtl[i] = now;
+  }
+  // a strip under your hand isn't drawn anew, but its sends' levels are still told
+  function sayLevels(el, m) {
+    Array.prototype.forEach.call(el.querySelectorAll('.send .knob[data-field]'), function (k) {
+      var f = +k.getAttribute('data-field'), sd = sendAt(m, f), v = k.closest('.cell').querySelector('.v');
+      if (sd && v) v.textContent = valUnit(sd[1] || '-\u221e', 'live' + f)[0];
+    });
   }
   // no scroll bar: a soft fade at the foot of a knob area says there's more below
   function moreHint(z) { z.classList.toggle('more', z.scrollHeight - z.scrollTop - z.clientHeight > 2); }
@@ -1398,9 +1436,12 @@
       if (p) start = p.getAttribute('data-field') === '1' ? m().pan[0] : sendAt(m(), +p.getAttribute('data-field'))[0];
       var top0 = 0;
       if (f) { start = m().vol[0]; top0 = capTop(m().vol); }
-      hold(i);
+      var key0 = k ? 'k' + k.getAttribute('data-knob') : p ? 'f' + p.getAttribute('data-field') : '';
+      if (key0) turning(i, key0);
+      if (!k) hold(i);                            // (a plug-in's knob goes where Cubase says, as you turn it; the others follow the pointer)
       try { tgt.setPointerCapture(e.pointerId); } catch (x) { }
       function move(ev) {
+        if (key0) turning(i, key0);
         if (k) {
           var steps = Math.trunc((y0 - ev.clientY) / 3);
           if (steps) {
@@ -1423,7 +1464,7 @@
       }
       function up() {
         tgt.removeEventListener('pointermove', move); tgt.removeEventListener('pointerup', up); tgt.removeEventListener('pointercancel', up);
-        release(i);
+        if (!k) release(i);
       }
       tgt.addEventListener('pointermove', move); tgt.addEventListener('pointerup', up); tgt.addEventListener('pointercancel', up);
     });

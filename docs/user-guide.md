@@ -348,10 +348,10 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     **Screen** (compressor amber and red, gate green), the **LEDs** in DYNAMICS, and the bar beside the **Fader**.
 
   **Look**
-  - **Theme** (for the whole app, in every page's Options): **Dark** (to start with), **Light** (light gray with dark text; the
+  - **Theme** (for the whole app, in every page's Options): **Dark** (to start with), **Light** (nearly white with dark text; the
     screens, graphs, meters and the drawn controllers stay as on the hardware), or **Auto**, as your Mac is set.
 
-    ![The Mixer in the light theme, the knobs as on the console](images/mixer-light.png)
+    ![The Mixer in the light theme, the knobs as on the console with their values on touch](images/mixer-light.png)
 
   - **Texture**: **Smooth** (to start with), or **Textured** with a fine grain, softer shadows and ribbed knobs.
   - **Panels**: each function (filters, compressor, gate, every EQ band, sends) on a panel of its own, **gray**, in **muted**
@@ -380,7 +380,10 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
     with the screens in the system's font and clearer figures; or **System**, the Mac's own font.
 
   **Layout**: **strip width** and **selected in full** (above); the **knobs** of DYNAMICS and EQ in **horizontal** rows (to start with), which takes the least
-  height, or as on the **console**, in two columns with its stepped lines between the bands (narrow strips keep their own layout); the **screens** at the bottom of the strips, over the fader (to start with), or at
+  height, or as on the **console**, in two columns with its stepped lines between the bands (narrow strips keep their own layout); the
+  **knob values**, **always** under the knobs (to start with) or **on touch**: a value takes its label's place while you turn the knob, here or on
+  the hardware, and for a moment after, or while you point at it (click it to type one in). The rows are lower, so more fits. A fader's level
+  always shows; the **screens** at the bottom of the strips, over the fader (to start with), or at
   the top; the **names** at the top (over the fader, or at the top of the strip when the screens are at the bottom) or at the
   bottom, under the fader.
 

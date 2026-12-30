@@ -23,10 +23,11 @@ What every page of the app is made of. The parts are drawn once, in `bridge/ui/w
 
 The app is drawn dark. `theme.js`, first in every page's head, puts `data-theme` on `<html>` (Options > Look > Theme), and `light.css`,
 the last style sheet, lays the light colors over the others: the same tokens with light values, then the few surfaces that name a color
-of their own. Its grays have a hint of warmth. Three rules:
+of their own. Its grays are nearly white, with a hint of warmth. Three rules:
 
 - What is a screen, a graph, a meter or a lamp on the hardware stays as it is, and so do the drawn controllers (`.face`, `#rig`),
   which take the accent's dark shades (`--d-pick` and the like).
+- An accent of your own (`data-own` on `<html>`, bar.js) shows on the same parts as in dark; the gray one leaves them light.
 - A value sits in a light box, sunken, its text in the middle.
 - A new part that uses the tokens is light by itself; one with a color of its own needs a line in `light.css`. `test_the_light_theme`
   goes through the pages and names any text too faint for its background.

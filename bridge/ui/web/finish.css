@@ -38,3 +38,7 @@
 .ptiles s { position: absolute; left: 5px; right: 5px; top: 5px; height: 16px; box-sizing: border-box; border-radius: 3px; border: 1px solid transparent; background: var(--grain), var(--f-comp); background-clip: padding-box; } .ptiles s + s { top: 24px; background: var(--grain), var(--f-eq2); background-clip: padding-box; }
 .ptiles.lined s { border-color: rgba(255,255,255,.3); } .ptiles [data-val="off"] s { display: none; }
 .ptiles button.on i { outline: 2px solid #c8ccd3; outline-offset: 1px; }
+/* the console's panels (Options > Layout > Knobs) take the same lines, light and grain */
+.lined .ksteps path:not(.kline) { stroke: var(--edge2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.panels .kcols::before { content: ''; position: absolute; inset: 0 3px; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.05)); } .kcols > .ksteps { z-index: -1; } .kcols { isolation: isolate; }
+.textured.panels .kcols::before { background: var(--grain), linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.05)); }

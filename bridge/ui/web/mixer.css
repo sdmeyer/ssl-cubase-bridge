@@ -654,3 +654,11 @@ button.box.on.off { opacity: 1; background: linear-gradient(rgba(38,40,45,.62), 
 .none .kcols > .ksteps { opacity: .35; } .vca .kcols > .ksteps path:not(.kline) { display: none; }
 .kcols > .grled { left: calc(78% - 25px); top: 143px; width: 50px; height: 58px; }
 .kcols > .cell.no.ks { min-height: 0; } .kcols > .cell.no.ks .hole { width: 14px; height: 14px; margin: 0; } .none .kcols > .grled { opacity: .35; }
+/* Options > Layout > Knob values: On touch. A value takes its label's place while its knob is turned (.said, mixer.js) or pointed at, and
+   every row is lower by it. What has no label (a narrow strip's sends) keeps its value */
+.ontouch .cell:not(.kl):not(.kr):has(> .l) { position: relative; }
+.ontouch .cell:has(> .l) > .vw { position: absolute; left: 50%; bottom: -1px; margin: 0; transform: translateX(-50%); opacity: 0; }
+.ontouch .cell:has(> .vw):is(.said, :hover, :focus-within) > .vw { opacity: 1; } .ontouch .cell:has(> .vw):is(.said, :hover, :focus-within) > .l { visibility: hidden; }
+.ontouch :is(.cell.no, .cell.no.duo) { min-height: 49px; } .ontouch .bcs .ritems.four { min-height: 41px; } .ontouch .kcols > .grled { top: 124px; }
+.ontouch .slim .tk .cell.no, .ontouch .kcols > .cell.no.ks { min-height: 0; }
+.ontouch .slim :is(.dynb, .bcb) .tk .cell.cell { min-height: 35.5px; }

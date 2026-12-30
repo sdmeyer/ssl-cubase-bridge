@@ -111,6 +111,7 @@
   function putAccent(a) {
     var root = document.documentElement.style, own = a !== GRAY, d = Look.shadesOf(a), t = window.SSLTheme && SSLTheme.light() ? Look.shadesOf(a, true) : d;
     for (var k in t) if (own) { root.setProperty('--' + k, t[k]); root.setProperty('--d-' + k, d[k]); } else { root.removeProperty('--' + k); root.removeProperty('--d-' + k); }      // d-: on a drawn controller, dark in both
+    document.documentElement.toggleAttribute('data-own', own);
     if (acc) { acc.set(a); acc.back.disabled = !own; }
   }
   function keepAccent(a) { try { localStorage.setItem('accent', a); } catch (x) { } putAccent(a); }

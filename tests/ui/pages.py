@@ -1603,7 +1603,7 @@ NEAR = """() => { const out = []; document.querySelectorAll('.kcols').forEach(c 
   const E = [...c.querySelectorAll('.vw, .knob, .l, .kname, .sw, .hole, .grled')].map(e => [e, e.getBoundingClientRect()]).filter(a => a[1].width);
   E.forEach(([e, r], i) => { const d = Math.min(...pts.map(([x, y]) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))));
     if (d < (e.className === 'vw' ? 3 : 1.5) && r.bottom < cr.bottom - 1 && r.top > cr.top + 1) out.push([e.className, e.textContent, d]);
-    E.slice(i + 1).forEach(([f, q]) => { if (!e.contains(f) && !f.contains(e) && r.right > q.left + 1 && q.right > r.left + 1 && r.bottom > q.top + 1 && q.bottom > r.top + 1) out.push(['over', e.textContent, f.textContent]); }); }); }); return out; }"""
+    E.slice(i + 1).forEach(([f, q]) => { if (!e.contains(f) && !f.contains(e) && r.right > q.left + 1 && q.right > r.left + 1 && r.bottom > q.top + 1 && q.bottom > r.top + 1) out.push(['over', e.className + ' ' + e.textContent, f.className + ' ' + f.textContent, Math.round(r.top - cr.top), Math.round(q.top - cr.top), cr.width]); }); }); }); return out; }"""
 
 
 def test_the_knobs_as_on_the_console():
@@ -1618,12 +1618,18 @@ def test_the_knobs_as_on_the_console():
         u.on_midi(sx(0x38, 0x52, 0, 1, *T(KNOBS)))
         wait("both sections, on every strip", lambda: PAGE.locator(".kcols").count() == 16 and "490" in PAGE.inner_text(".strip .dynb .kcols"))
         assert PAGE.locator(".strip:first-child .kcols .knob").count() == 17 and PAGE.locator(".strip:first-child .kcols .sw").count() == 7
-        for wide in ("normal", "wide"):
-            PAGE.click('[data-opt="width"][data-val="%s"]' % wide)
+        for wide, says in (("normal", "always"), ("wide", "always"), ("wide", "touch"), ("normal", "touch")):
+            PAGE.click('[data-opt="width"][data-val="%s"]' % wide); PAGE.click('[data-opt="values"][data-val="%s"]' % says)
+            PAGE.mouse.move(5, 5)
+            near = NEAR if says == "always" else NEAR.replace("'.vw, .knob", "'.knob")      # (the values lie on their labels)
             for p in ("off", "gray", "muted", "color", "solid"):
                 PAGE.click('[data-opt="panels"][data-val="%s"]' % p)
                 wait(p, lambda: PAGE.locator(".ksteps .kline").count() == (16 if p == "off" else 0))
-                assert PAGE.evaluate(NEAR) == [], (wide, p, PAGE.evaluate(NEAR)[:6])
+                assert PAGE.evaluate(near) == [], (wide, says, p, PAGE.evaluate(near)[:6])
+        edge = "() => { const p = document.querySelector('.ksteps path'), g = document.querySelector('.kcols'); return [getComputedStyle(p).stroke !== 'none' && getComputedStyle(p).stroke !== 'rgba(0, 0, 0, 0)', getComputedStyle(g, '::before').backgroundImage.includes('grain.png')]; }"
+        off = PAGE.evaluate(edge)
+        PAGE.click('[data-opt="lines"]'); PAGE.click('[data-opt="texture"][data-val="textured"]')
+        assert off != PAGE.evaluate(edge) and PAGE.evaluate(edge)[1] and not off[1]      # the panels' lines and grain here too
         assert all(len(set(PAGE.evaluate("q => [...document.querySelectorAll(q)].map(e => e.offsetHeight)", q))) == 1 for q in (".dynb", ".eqb"))
         to_cubase.clear()
         PAGE.locator('.strip:first-child .kcols .knob[data-knob="28"]').hover()
@@ -1676,6 +1682,64 @@ def test_the_light_theme():
     go("mixer.html"); open_options()
     PAGE.locator('.otab:has(#themeAt) .oreset').click(); PAGE.locator('.otab:has(#themeAt) .oreset').click()
     wait("dark again", lambda: theme() == "dark" and PAGE.locator('[data-theme-pick].on').get_attribute("data-theme-pick") == "dark")
+
+
+def test_values_on_touch():
+    """Options > Layout > Knob values: On touch. A value takes its label's place while its knob is turned, here or on the hardware,
+    or pointed at, then the label is back; the rows are lower; a fader's value stays; a click still types one in"""
+    u = build()["uf8"]
+    say = """k => { const c = document.querySelector('.strip .knob[data-knob="' + k + '"]').closest('.cell'), v = c.querySelector('.vw'); return [getComputedStyle(v).opacity, getComputedStyle(c.querySelector('.l')).visibility, v.innerText.replace(/\\s/g, '')]; }"""
+    tall = "() => ['.fltb', '.dynb', '.eqb'].map(q => document.querySelector(q).offsetHeight)"
+    try:
+        PAGE.set_viewport_size({"width": 1900, "height": 1900})
+        mixer(); u.on_midi(sx(0x38, 0x52, 0, 1, *T(KNOBS)))
+        wait("the knobs", lambda: PAGE.locator(".strip:first-child .dynb .knob").count() >= 7)
+        always = PAGE.evaluate(tall)
+        open_options(); PAGE.click('[data-opt="values"][data-val="touch"]'); PAGE.click("#optClose"); PAGE.mouse.move(5, 5)
+        PAGE.wait_for_timeout(1700)
+        assert all(a - b >= 17 for a, b in zip(always, PAGE.evaluate(tall))), (always, PAGE.evaluate(tall))
+        assert PAGE.evaluate(say, 28)[:2] == ["0", "visible"] and PAGE.locator(".strip:first-child .dbro").is_visible()
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(KNOBS.replace("28~450~-12.0 dB", "28~470~-11.0 dB"))))      # turned on the hardware
+        wait("its value", lambda: PAGE.evaluate(say, 28) == ["1", "hidden", "-11.0dB"])
+        assert PAGE.evaluate(say, 27)[:2] == ["0", "visible"]
+        wait("and its label again", lambda: PAGE.evaluate(say, 28)[:2] == ["0", "visible"])
+        k = PAGE.locator('.strip:first-child .knob[data-knob="27"]')
+        k.hover()
+        assert PAGE.evaluate(say, 27) == ["1", "hidden", "490ms"]
+        b = k.bounding_box(); PAGE.mouse.down(); PAGE.mouse.move(b["x"] + 10, b["y"] - 120, steps=4)      # dragged off it, still held
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(KNOBS.replace("27~300~490 ms", "27~500~700 ms"))))
+        wait("live in the hand", lambda: PAGE.evaluate(say, 27) == ["1", "hidden", "700ms"])
+        PAGE.mouse.up()
+        PAGE.mouse.move(5, 5); PAGE.wait_for_timeout(1700)
+        u.on_midi(sx(0x38, 0x52, 0, 1, *T(re.sub(r"~(\d+)~", lambda m: "~%d~" % (int(m[1]) // 2 + 7), KNOBS))))      # a preset: all of them at once
+        PAGE.wait_for_timeout(500)
+        assert PAGE.locator(".strip:first-child .cell.said").count() == 0
+        k.hover(); PAGE.locator('.strip:first-child .cell:has([data-knob="27"]) .vw').click()
+        assert PAGE.locator(".vtype").count() == 1 and PAGE.locator(".vtype").is_visible()
+        PAGE.keyboard.press("Escape")
+    finally:
+        world()
+
+
+def test_the_accent_on_a_light_page():
+    """an accent of your own shows in light where it does in dark: the page's tab, the selected strip, its insert, the UF8's eight; the
+    fader area's three grounds with their lettering readable"""
+    PAGE.set_viewport_size({"width": 1900, "height": 1200})
+    mixer()
+    PAGE.evaluate("() => { localStorage.setItem('theme', 'light'); localStorage.setItem('accent', '#2f7fe0'); }")
+    go("mixer.html")
+    for n in range(8):
+        build()["uf8"].leds[(n, 2)] = 1 if n == 0 else 0
+    wait("selected", lambda: PAGE.locator(".strip.sel").count() == 1 and PAGE.locator(".boxes .on").count() > 0)
+    got = lambda: PAGE.evaluate("""() => { const g = (q, p) => { const e = document.querySelector(q); return e && getComputedStyle(e)[p]; }; return [g('.sections .on', 'borderTopColor'), g('.strip.sel', 'borderTopColor'), g('.box.on:not(.bc)', 'outlineColor'), g('.slot.on:not(.bc)', 'borderTopColor')]; }""")
+    wait("all in the accent", lambda: set(got()) == {"rgb(47, 127, 224)"})
+    look = """() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const a = getComputedStyle(document.querySelector('.foot')).backgroundImage.match(/rgb\\([^)]*\\)/g).map(lum), t = lum(getComputedStyle(document.querySelector('.lamp span')).color); return [a[0], Math.min(...a.map(g => (Math.max(g, t) + .05) / (Math.min(g, t) + .05)))]; }"""
+    open_options(); seen = []
+    for p in ("dark", "gray", "light"):
+        PAGE.click('[data-opt="plate"][data-val="%s"]' % p); seen.append(PAGE.evaluate(look))
+    assert seen[0][0] < seen[1][0] < seen[2][0] and all(c >= 4.5 for _, c in seen), seen
+    PAGE.click("#accentRow button:not(.colb)") if PAGE.locator("#accentRow button:not(.colb)").count() else None
 
 
 def test_the_knob_rings_color():
@@ -1996,7 +2060,7 @@ def test_the_mixer_as_it_starts():
     PAGE.set_viewport_size({"width": 1900, "height": 1100})
     go("mixer.html"); open_options()
     on = PAGE.evaluate("""() => { const o = {}; document.querySelectorAll('#optPanel [data-opt].on').forEach(b => { o[b.dataset.opt] = b.dataset.val; }); return o; }""")
-    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "knobs": "rows", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
+    assert on == {"texture": "smooth", "panels": "muted", "plate": "gray", "meter": "seg", "fgraph": "small", "width": "normal", "knobs": "rows", "values": "always", "screens": "low", "names": "below", "nameCol": "on"}, on      # (switches that are off: no lines, not the selected in full)
     off = PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-show]:not(.on)')].map(b => b.dataset.show)")
     assert off == ["pre", "cs", "cue", "legend"], off
     assert PAGE.evaluate("() => [...document.querySelectorAll('#optPanel [data-grshow].on')].map(b => b.dataset.grshow)") == ["bcvu", "leds"]

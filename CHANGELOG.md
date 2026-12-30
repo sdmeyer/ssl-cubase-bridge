@@ -3,6 +3,12 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.80.0: **Knob values on touch** (Options > Layout > Knob values): a value shows in its label's place while you turn the knob, here or on
+  the hardware, or point at it, and the label comes back a moment later. Without the line of values under the knobs, far more of a channel strip fits
+  in the window. A fader's level always shows. A plug-in's knob dragged with the mouse now shows its value as it moves.
+  **The light theme is whiter**, its gray panels neutral, and the fader area's Dark and Gray both take white lettering. Your accent color now shows
+  in it, as in the dark one. **Panel lines** and **Texture** reach the knobs laid out as on the console too. The Cubase scripts are unchanged.
+
 - v0.79.0: **A light theme** (Options > Look > Theme: Dark, Light, or Auto, as your Mac is set), on every page. The surfaces are light gray and
   the text dark; the screens, graphs, meters and the drawn controllers stay as on the hardware.
   **The knobs as on the console** (Options > Layout > Knobs): DYNAMICS and EQ in two columns with the console's stepped lines, or the
