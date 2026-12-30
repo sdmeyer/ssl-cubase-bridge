@@ -273,6 +273,7 @@ class UC1Surface:
         elif cmd == 0x01:
             changed = ascii_text(data) != self.cs_name
             self.cs_name = ascii_text(data)
+            mirror.track(self.cs_name)
             if not menu:
                 dev.send(U.track_triple_small("", smart_abbrev(self.cs_name, 12), ""))
             elif changed:

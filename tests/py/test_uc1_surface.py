@@ -89,6 +89,14 @@ def test_from_cubase():
     S = lambda cmd, *data: u.on_midi([0xF0, 0x7D, 0x55, d, cmd] + list(data) + [0xF7])
     S(0x01, *T("Lead Vox"))
     assert u.cs_name == "Lead Vox" and sent
+    from ui import mirror
+    import json
+    assert json.loads(mirror.snapshot()[0])["track"] == "Lead Vox"      # for other programs (Bridge Rack), page or no page
+    u.cmode, was = "browse", u.cmode
+    S(0x01, *T("A longer name, cut at 24"))
+    assert json.loads(mirror.snapshot()[0])["track"] == "A longer name, cut at 24"
+    u.cmode = was
+    S(0x01, *T("Lead Vox"))
     S(0x0A, *T("Mix Bus"))
     assert u.bc_name == "Mix Bus"
     S(0x0C, *T("SSL Native Channel Strip 2"))

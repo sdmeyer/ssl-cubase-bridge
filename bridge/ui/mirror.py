@@ -433,7 +433,7 @@ def _uc1_out(st, f):
 
 # ------------------------------------------------------------------ state
 
-STATE = {"transport": {"clock": "", "lit": []}, "uf8": _uf8_new(), "uf1": _uf1_new(), "uc1": _uc1_new(), "bridge": {"version": "", "started": 0}}
+STATE = {"transport": {"clock": "", "lit": []}, "uf8": _uf8_new(), "uf1": _uf1_new(), "uc1": _uc1_new(), "track": "", "bridge": {"version": "", "started": 0}}
 _DECODE = {"UF8": ("uf8", _uf8_out), "UF1": ("uf1", _uf1_out), "UC1": ("uc1", _uc1_out)}
 _press_until = {}
 
@@ -623,6 +623,18 @@ def uf1_user(names):
         with _lock:
             if STATE["uf1"].get("user") != names:
                 STATE["uf1"]["user"] = list(names)
+                _bump()
+    except Exception:
+        oops.note()
+
+
+def track(name):
+    """the track selected in Cubase, its whole name (24 characters at most), whatever the screens show and whichever page
+    is open. From the UC1's script. Bridge Rack reads it from /state"""
+    try:
+        with _lock:
+            if STATE["track"] != name:
+                STATE["track"] = name
                 _bump()
     except Exception:
         oops.note()
