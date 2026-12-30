@@ -218,7 +218,7 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
 - In a project with more than 48 channels, **Next channels ›** over the strips shows the next ones, **‹ First channels** the first again.
 - **The icons in the menu bar**, from the left: Screens, Routing, Inserts, Pre, Filters, Dynamics, EQ, EQ graph, Cubase CS, Sends, Cues, Bus comp,
-  Pan, Faders, Names, Strip width. Light gray: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
+  Pan, Faders, Names, Strip width. Light gray, or filled with your accent color: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
 - **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
@@ -389,7 +389,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
   **App**
   - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; off to start with, and the first to go in a narrow window), the
-    **shortcut keys**, a small letter on each icon, and its **position**. Each icon's name, key and what a click does show under the pointer.
+    **shortcut keys**, a small letter on each icon, its **position**, and its **order**: drag **Pages**, **Transport**, **Buttons** and **Colors** (or press ← → on one)
+    into the order you like, left to right; **Default** goes back. With an accent color of your own, the page you're on and the buttons of what's open are filled with it. Each icon's name, key and what a click does show under the pointer.
   - **Shortcut keys**: click a key, then press the new one.
   - The **version** and **About**.
 

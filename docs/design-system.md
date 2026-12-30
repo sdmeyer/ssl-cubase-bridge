@@ -9,7 +9,8 @@ What every page of the app is made of. The parts are drawn once, in `bridge/ui/w
 ## Three rules
 
 1. **The accent says where you are and what you picked**: the page in the menu bar, the selected track and its insert, the plug-in
-   in a list, a key on a drawing, the UF8's bank over the Mixer. It is a plain gray until you choose a color. A **setting that's on is gray, light and raised**, never in the
+   in a list, a key on a drawing, the UF8's bank over the Mixer. In the menu bar it fills: the page you're on and, once you've chosen a color,
+   the buttons of what's open. It is a plain gray until you choose a color. A **setting that's on is gray, light and raised**, never in the
    accent. Orange is something you changed; amber a lit key; yellow a controller's screen, green the app's own graphs and clock (or your color).
    A controller's key is drawn by `Look.key` and nothing else: **off** (no job) a dark cap, **dim** (a job, not on) its color backlit
    faintly without a glow, **lit** its color in full with a soft glow. Its sign is a path in `icons.js`, centered on the face above

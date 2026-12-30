@@ -58,7 +58,8 @@
         el.parentNode.replaceChild(mark, el);
         folded.push({ el: el, mark: mark });
         menu.insertBefore(el, menu.firstChild);
-        var s = mark.previousElementSibling;       // the line before it goes too
+        var s = mark.nextElementSibling;           // its line goes too: the one after it on the Mixer, before it elsewhere
+        if (!s || !s.hasAttribute('data-after')) s = mark.previousElementSibling;
         if (s && s.classList.contains('sep')) s.classList.add('away');
       }
       if (!folded.length) more.hidden = true;
@@ -75,6 +76,49 @@
     return t.sort().join('|');
   }
   function soon() { clearTimeout(timer); timer = setTimeout(function () { if (now() !== sig) fit(); }, 30); }
+
+  // ---------------------------------------------------------------- the Mixer's bar: its parts in the order you like, each with its line after it
+  var PARTS = [['sections', 'Pages', 'The pages: Controllers, Mixer and the others'], ['mixTransport', 'Transport', 'Cubase\u2019s transport and time'], ['foldBar', 'Buttons', 'What\u2019s open on the strips'], ['legend', 'Colors', 'The plug-in colors, when they\u2019re on']], ordRow = null;
+  function order() {
+    var own = null; try { own = JSON.parse(localStorage.getItem('barOrder') || 'null'); } catch (e) { }
+    var all = PARTS.map(function (p) { return p[0]; });
+    return Array.isArray(own) && own.slice().sort().join() === all.slice().sort().join() ? own : all;
+  }
+  function putOrder() {
+    if (!document.getElementById('foldBar')) return;
+    if (more) unfold();
+    var now = order(), at = bar.querySelector('.bargap');
+    now.forEach(function (id) { bar.insertBefore(document.getElementById(id), at); bar.insertBefore(bar.querySelector('.sep[data-after="' + id + '"]'), at); });
+    if (ordRow) {
+      var held = document.activeElement && document.activeElement.getAttribute('data-part');
+      now.forEach(function (id) { ordRow.appendChild(ordRow.querySelector('[data-part="' + id + '"]')); });
+      if (held) ordRow.querySelector('[data-part="' + held + '"]').focus();      // (moving it took the focus off)
+      document.getElementById('barOrdBack').disabled = now.join() === PARTS.map(function (p) { return p[0]; }).join();
+    }
+    fit();
+  }
+  function keepOrder(o) { try { if (o) localStorage.setItem('barOrder', JSON.stringify(o)); else localStorage.removeItem('barOrder'); } catch (e) { } putOrder(); }
+  function moveTo(id, to) { var o = order().slice(); o.splice(o.indexOf(id), 1); o.splice(Math.max(0, Math.min(o.length, to)), 0, id); keepOrder(o); }
+  // Options > App: drag one onto another to take its place, or the arrow keys
+  function orderRow() {
+    var box = document.createElement('div'), held = null;
+    box.id = 'barOrd';
+    box.innerHTML = '<div class="line colrow"><span>Order</span><span><button type="button" id="barOrdBack">Default</button></span></div><div class="ordchips" role="group" aria-label="Order of the menu bar\u2019s parts, left to right">' +
+      PARTS.map(function (p) { return '<button type="button" class="chip" draggable="true" data-part="' + p[0] + '" title="' + p[2] + '. Drag it, or press \u2190 \u2192">' + p[1] + '</button>'; }).join('') + '</div>';
+    ordRow = box.lastChild;
+    var part = function (e) { var b = e.target.closest && e.target.closest('[data-part]'); return b && b.getAttribute('data-part'); };
+    ordRow.addEventListener('dragstart', function (e) { held = part(e); if (held) { e.dataTransfer.setData('text/plain', held); e.dataTransfer.effectAllowed = 'move'; } });
+    ordRow.addEventListener('dragover', function (e) { if (held) { e.preventDefault(); var p = part(e); ordRow.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('over', c.getAttribute('data-part') === p && p !== held); }); } });
+    ordRow.addEventListener('drop', function (e) { var p = part(e); if (held) e.preventDefault(); if (held && p && p !== held) moveTo(held, order().indexOf(p)); });
+    ordRow.addEventListener('dragend', function () { held = null; ordRow.querySelectorAll('.over').forEach(function (c) { c.classList.remove('over'); }); });
+    ordRow.addEventListener('keydown', function (e) {
+      var p = part(e), d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (p && d) { e.preventDefault(); e.stopPropagation(); moveTo(p, order().indexOf(p) + d); }
+    });
+    box.querySelector('#barOrdBack').onclick = function () { keepOrder(null); };
+    return box;
+  }
+  window.addEventListener('storage', function (e) { if (e.key === 'barOrder') putOrder(); });
 
   // ---------------------------------------------------------------- at the top or the foot of the window, on every page
   function place() {
@@ -174,7 +218,7 @@
     acc.back = all.querySelector('#accentRow button'); acc.back.onclick = function () { keepAccent(GRAY); };
     acc.back.parentNode.appendChild(acc);
     var tab = panel.querySelector('#barAt');                       // the Mixer's Options are in tabs: each of these in its place there
-    if (tab) { tab.appendChild(all.querySelector('#barPos')); panel.querySelector('#themeAt').appendChild(themeRow); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); panel.querySelector('#accentAt').appendChild(faceRow); } else panel.querySelector('.obody').appendChild(all);
+    if (tab) { tab.appendChild(all.querySelector('#barPos')); tab.appendChild(orderRow()); panel.querySelector('#themeAt').appendChild(themeRow); panel.querySelector('#accentAt').appendChild(all.querySelector('#accentRow')); panel.querySelector('#accentAt').appendChild(faceRow); } else panel.querySelector('.obody').appendChild(all);
     info.className = 'line verline'; info.innerHTML = '<span>Version <span id="version"></span></span>';
     (tab ? tab.parentNode : panel.querySelector('.obody')).appendChild(info);
     opt.onclick = function () { options(panel.hidden); };
@@ -227,6 +271,7 @@
   putBar(place());
   putTheme();
   putLetters(letters());
+  putOrder();
   fit();
   window.addEventListener('resize', soon);
   new MutationObserver(soon).observe(bar, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });

@@ -62,9 +62,9 @@ button:disabled { opacity: .4; cursor: default; }
 .sections { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
 .sections a { color: #d6d8dc; text-decoration: none; padding: 6px 14px; border-radius: 6px; white-space: nowrap; font-weight: 500; }
 .sections a:hover { color: #fff; background: var(--line-soft); }
-/* the page you're on looks as a button that's switched on */
+/* the page you're on: filled with the accent */
 .sections a { border: 1px solid transparent; }
-.sections a.on, .sections a.on:hover { color: var(--text); background: var(--selbg); border-color: var(--sel); }
+.sections a.on, .sections a.on:hover { color: var(--onsel); background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%), var(--sel); border-color: var(--sel); }
 .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px;
   color: #dcdee2; white-space: nowrap; }
 .sep { width: 1px; height: 22px; background: var(--line-strong); }
@@ -282,3 +282,6 @@ body.barlow.barHidden .optpanel { bottom: var(--noteh, 0px); }
 .colrow .kswatch { width: 46px; height: 20px; border-radius: 5px; }
 .obody .colrow { min-height: 25px; } .obody .colrow + .colrow { margin-top: 3px; }
 .obody .colrow button { min-height: 20px; height: 20px; font-size: 11px; } .obody .colrow button:disabled, .krole button:disabled { visibility: hidden; }      /* Default: only once there's something to go back from */
+/* the Mixer's bar: a line after each part, with it or not at all; its order (Options > App) */
+#bar [hidden] + .sep[data-after], body.nolegend #legend + .sep { display: none; }
+.ordchips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .obody .ordchips .chip { min-width: 0; padding: 6px 2px; justify-content: center; font-size: 12px; cursor: grab; } .ordchips .chip.over { outline: 2px solid var(--pick); outline-offset: 1px; }

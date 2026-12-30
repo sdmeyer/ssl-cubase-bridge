@@ -102,3 +102,6 @@ label.follow, .pfilters label, #about .achk { display: inline-flex; align-items:
 #picker .ph { border-bottom-color: #2a2c31; }
 .kjog { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); } .kjog .kjd { min-width: 0; }
 #letterRow .pick2 { grid-auto-columns: auto; } #letterRow .pick2 button { font-size: 11.5px; letter-spacing: -.1px; }      /* (one long name) */
+/* in the bar, what is open is filled with an accent of your own, as the page you're on is (the gray one: raised, as every setting that's on) */
+[data-own][data-own] #bar .foldbar.icons > button.on, [data-own][data-own] #bar .foldbar.icons > button.on:hover, [data-own][data-own] #bar #optBtn.on, [data-own][data-own] #bar #optBtn.on:hover, [data-own][data-own] #moreMenu .foldbar.icons > button.on { color: var(--onsel) !important; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%), var(--sel); border-color: var(--sel); }
+[data-own][data-own] #bar .foldbar.icons > button.on kbd { color: var(--onsel); opacity: .8; }

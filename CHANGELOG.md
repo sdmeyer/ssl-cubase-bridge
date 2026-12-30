@@ -3,6 +3,11 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.81.0: **The menu bar takes your accent color**: the page you're on is filled with it, and with a color of your own so are the buttons of
+  what's open on the strips, and Options while it's open. **The bar's parts in your order** (Options > App > Order, on the Mixer): the pages, the
+  transport, the buttons and the plug-in colors, dragged or moved with the arrow keys. Each has a line after it, the buttons too.
+  The Cubase scripts are unchanged.
+
 - v0.80.0: **Knob values on touch** (Options > Layout > Knob values): a value shows in its label's place while you turn the knob, here or on
   the hardware, or point at it, and the label comes back a moment later. Without the line of values under the knobs, far more of a channel strip fits
   in the window. A fader's level always shows. A plug-in's knob dragged with the mouse now shows its value as it moves.

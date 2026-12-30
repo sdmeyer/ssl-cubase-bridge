@@ -7,11 +7,12 @@
   --sh1: 0 1px 2px rgba(0,0,0,.14); --sh2: 0 6px 18px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.12);
   --well: #dbdad8; --well-line: #c5c4c2; --well-sh: inset 0 1px 3px rgba(0,0,0,.22), 0 1px 0 rgba(255,255,255,.7);
   --up: linear-gradient(180deg, #fefefd, rgba(255,255,255,0) 60%); --up-on: #f3f3f1; --up-rest: #f0efee; --up-line: #949391; --up-sh: inset 0 1px 0 #fefefd, 0 1px 2px rgba(0,0,0,.3);
-  --sel: #797876; --onsel: #fefefd; --selhov: #686765; --selbg: #f7f6f5; --pick: #565552; --link: #33373e; --cando: #1f62b5; --mine: #a85400; }
+  --sel: #706f6d; --onsel: #fff; --selhov: #686765; --selbg: #f7f6f5; --pick: #565552; --link: #33373e; --cando: #1f62b5; --mine: #a85400; }
 [data-theme="light"] #bar { background: linear-gradient(180deg, #f3f3f1, #e7e6e4); border-bottom-color: #9e9d9b; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 [data-theme="light"] :is(.sections, .subnav) { background: var(--well); border-color: var(--well-line); box-shadow: var(--well-sh); }
 [data-theme="light"] :is(.sections a, .subnav a) { color: #2c3036; } [data-theme="light"] :is(.sections a, .subnav a):hover { color: #000; background: rgba(255,255,255,.35); }
-[data-theme="light"] :is(.sections a, .subnav a):is(.on, .sel, [aria-current]) { color: #000; background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); }
+[data-theme="light"] .sections a.on, [data-theme="light"] .sections a.on:hover { color: var(--onsel); background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 50%), var(--sel); border-color: var(--sel); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+[data-theme="light"] .subnav a:is(.on, .sel, [aria-current]) { color: #000; background: var(--up), var(--up-on); border-color: var(--up-line); box-shadow: var(--up-sh); }
 [data-theme="light"] :is(.obody b:not(.x), .psec > h3, .card > h3, #picker .ph h2, #picker .ph h3, .empty > h3, .optpanel h2, .cmdbtn .n, .head h1, .obody .line, .obody .keys2 > div, label.follow, .krows > div) { color: var(--text); }
 [data-theme="light"] :is(.pick2, .seg) button { color: #3c4149; } [data-theme="light"] :is(.pick2, .seg) button:hover:not(.on) { color: #000; background: rgba(255,255,255,.4); }
 [data-theme="light"] :is(.pick2 button.on, .seg button.on, .chips button.on, .cmdcat.on, .sortrow button[aria-pressed=true], .obody .many:not(.ptiles) button.on, .skpills button.on, #bar .foldbar.icons > button.on, #optBtn.on) { color: #0c0d0f !important; }
@@ -118,7 +119,7 @@
 [data-theme="light"] .notice { background: #f7f6f5; border-top-width: 2px; color: #1b1d21; box-shadow: 0 -2px 6px rgba(0,0,0,.18); } [data-theme="light"] .notice .nic { box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 [data-theme="light"] :is(.toast, #offline p) { color: #f2f2f2; }
 /* an accent color of your own (bar.js: data-own) shows where it does on the dark page; the gray one is the light grays above */
-[data-theme="light"][data-own] :is(.sections a, .subnav a):is(.on, .sel, [aria-current]) { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 60%), var(--selbg); border-color: var(--sel); }
+[data-theme="light"][data-own] .subnav a:is(.on, .sel, [aria-current]) { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 60%), var(--selbg); border-color: var(--sel); }
 [data-theme="light"][data-own] #u8bar { background: var(--sel); } [data-theme="light"][data-own] #strips { --ringglow: color-mix(in srgb, var(--sel) 45%, transparent); }
 [data-theme="light"][data-own] #strips .strip.sel { border-color: var(--sel); box-shadow: 0 0 0 2px var(--sel), 0 0 12px var(--ringglow); }
 [data-theme="light"][data-own] #strips button.box.on:not(.bc) { outline-color: var(--sel); box-shadow: 0 0 6px 2px var(--ringglow); }

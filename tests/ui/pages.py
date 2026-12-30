@@ -1314,7 +1314,7 @@ def test_the_accent_is_yours_and_reads_well():
         sel, ink, hov, bg, pick, link = (PAGE.evaluate(var, v) for v in ("--sel", "--onsel", "--selhov", "--selbg", "--pick", "--link"))
         assert sel == n or n in ("#000000", "#3a1010"), (n, sel)
         for a in (".sections a.on",):                                  # the page you're on
-            wait("%s in %s" % (a, n), lambda: PAGE.evaluate("q => { const s = getComputedStyle(document.querySelector(q)); return [s.backgroundColor, s.borderTopColor]; }", a) == [rgb(bg), rgb(sel)])
+            wait("%s in %s" % (a, n), lambda: PAGE.evaluate("q => { const s = getComputedStyle(document.querySelector(q)); return [s.backgroundColor, s.borderTopColor]; }", a) == [rgb(sel), rgb(sel)])      # filled with it
         for a, b in ((ink, sel), (ink, hov), ("#eceef1", bg), ("#bcc0c8", bg), (pick, "#33363b"), (link, "#393c42")):
             assert PAGE.evaluate(RATIO, [a, b]) >= 4.5, (n, a, b, PAGE.evaluate(RATIO, [a, b]))
     PAGE.evaluate(PICK, [q, "#ff8a1a", True])                          # while you choose: shown, not kept
@@ -1322,10 +1322,10 @@ def test_the_accent_is_yours_and_reads_well():
     PAGE.evaluate("() => localStorage.setItem('accent', 'teal')")      # chosen from the seven there were
     for path in ("index.html", "mapping.html#keys", "mixer.html"):
         go(path)
-        assert PAGE.evaluate(var, "--sel") == "#0b7680" and PAGE.evaluate(nav) == rgb(PAGE.evaluate(var, "--selbg")), path
+        assert PAGE.evaluate(var, "--sel") == "#0b7680" and PAGE.evaluate(nav) == rgb("#0b7680"), path
     open_options()
     back.click()
-    assert PAGE.evaluate(nav) == "rgb(60, 61, 62)" and not back.is_visible() and PAGE.input_value(q) == "#929292"
+    assert PAGE.evaluate(nav) == rgb("#929292") and not back.is_visible() and PAGE.input_value(q) == "#929292"
 
 
 def test_no_purple_is_written_into_a_rule():
@@ -1735,11 +1735,42 @@ def test_the_accent_on_a_light_page():
     wait("all in the accent", lambda: set(got()) == {"rgb(47, 127, 224)"})
     look = """() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
       const a = getComputedStyle(document.querySelector('.foot')).backgroundImage.match(/rgb\\([^)]*\\)/g).map(lum), t = lum(getComputedStyle(document.querySelector('.lamp span')).color); return [a[0], Math.min(...a.map(g => (Math.max(g, t) + .05) / (Math.min(g, t) + .05)))]; }"""
+    bar = "() => { const g = q => { const s = getComputedStyle(document.querySelector(q)); return [s.backgroundColor, s.color]; }; return [g('.sections a.on'), g('#foldBar button.on'), g('#optBtn')]; }"
     open_options(); seen = []
+    for t in ("light", "dark"):                                # the page, the open sections and Options while it's open: filled
+        PAGE.evaluate("t => SSLTheme.set(t)", t)
+        wait(t, lambda: {tuple(x) for x in PAGE.evaluate(bar)} == {("rgb(47, 127, 224)", PAGE.evaluate(bar)[0][1])})
+    PAGE.evaluate("() => SSLTheme.set('light')")
     for p in ("dark", "gray", "light"):
         PAGE.click('[data-opt="plate"][data-val="%s"]' % p); seen.append(PAGE.evaluate(look))
     assert seen[0][0] < seen[1][0] < seen[2][0] and all(c >= 4.5 for _, c in seen), seen
     PAGE.click("#accentRow button:not(.colb)") if PAGE.locator("#accentRow button:not(.colb)").count() else None
+
+
+def test_the_order_of_the_bar():
+    """Options > App > Order: the pages, transport, buttons and plug-in colors in any order, each with a line after it, kept; by
+    dragging or the arrow keys; Default goes back; the ends stay put, and what doesn't fit still goes to More"""
+    PAGE.set_viewport_size({"width": 2400, "height": 1000})
+    row = "() => [...document.querySelectorAll('#bar > *')].filter(e => e.offsetWidth).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.id || (e.matches('.sep') ? '|' : '')).filter(Boolean).join(' ')"
+    ends = " optBtn barRun status"
+    mixer(legend=False)
+    assert PAGE.evaluate(row) == "sections | mixTransport | foldBar |" + ends, PAGE.evaluate(row)
+    mixer(legend=True); open_options()
+    chips = lambda: PAGE.evaluate("() => [...document.querySelectorAll('[data-part]')].map(b => b.textContent)")
+    assert chips() == ["Pages", "Transport", "Buttons", "Colors"] and not PAGE.locator("#barOrdBack").is_visible()
+    PAGE.drag_and_drop('[data-part="mixTransport"]', '[data-part="legend"]')
+    wait("to the end", lambda: PAGE.evaluate(row) == "sections | foldBar | legend | mixTransport |" + ends)
+    PAGE.locator('[data-part="sections"]').focus(); PAGE.keyboard.press("ArrowRight"); PAGE.keyboard.press("ArrowRight")
+    want = "foldBar | legend | sections | mixTransport |" + ends
+    wait("by the keys, still in hand", lambda: PAGE.evaluate(row) == want and PAGE.evaluate("() => document.activeElement.dataset.part") == "sections")
+    go("mapping.html#keys"); go("mixer.html")
+    assert PAGE.evaluate(row) == want
+    PAGE.set_viewport_size({"width": 1100, "height": 1000})
+    wait("into More", lambda: PAGE.locator("#moreMenu #foldBar").count() == 1 and PAGE.evaluate(row).startswith("sections | mixTransport |"))
+    PAGE.set_viewport_size({"width": 2400, "height": 1000})
+    wait("and back in its place", lambda: PAGE.evaluate(row) == want)
+    open_options(); PAGE.click("#barOrdBack")
+    wait("as it was", lambda: PAGE.evaluate(row) == "sections | mixTransport | foldBar | legend |" + ends and not PAGE.locator("#barOrdBack").is_visible())
 
 
 def test_the_knob_rings_color():
@@ -2019,7 +2050,7 @@ def test_the_design_system():
             wait("%s on %s" % (q, path), lambda: PAGE.evaluate(css, [q, ps]) is not None)
             PAGE.mouse.move(5, 5); PAGE.wait_for_timeout(200)
             seen[path + " " + q] = str(PAGE.evaluate(css, [q, ps]))
-            sel = sel or PAGE.evaluate("() => getComputedStyle(document.querySelector('.sections .on')).backgroundColor")
+            sel = sel or PAGE.evaluate("() => { const e = document.body.appendChild(document.createElement('i')); e.style.background = 'var(--selbg)'; const c = getComputedStyle(e).backgroundColor; e.remove(); return c; }")
         assert len(set(seen.values())) == 1, (part, seen)
         assert sel not in str(seen), (part, "in the accent")
     css1 = lambda q: PAGE.evaluate(css, [q, ["backgroundColor"]])
