@@ -40,9 +40,9 @@ the settings it has, and the app won't save over the file. Correct the line it n
 the file away to start with the built-in settings.
 
 **"Cubase is open but its bridge scripts haven't said hello"**
-- In Cubase, open **Studio > MIDI Remote Manager**. Community UF8 Bridge, UF1 Bridge and UC1
-  Bridge should be listed. If one isn't, add it on the MIDI Remote tab with **+ (Add MIDI
-  Controller Surface)**: Vendor *Community*, the matching model, and the matching "… Bridge"
+- In Cubase, open **Studio > MIDI Remote Manager**. **SSL Bridge** UF8, UF1 and UC1
+  should be listed. If one isn't, add it on the MIDI Remote tab with **+ (Add MIDI
+  Controller Surface)**: Vendor *SSL Bridge*, the matching model, and the matching "… Bridge"
   ports. If the scripts aren't offered at all, run `./setup.sh` again, then **Reload Scripts**.
 - If one is listed but switched off, switch it on.
 - The bridge must be running before Cubase opens its ports. If you started the bridge after

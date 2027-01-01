@@ -1485,7 +1485,7 @@ var PluginRoles = (function () {
 
 var midiremote_api = require('midiremote_api_v1')
 
-var deviceDriver = midiremote_api.makeDeviceDriver('Community', 'UF1 Bridge', 'PoC')
+var deviceDriver = midiremote_api.makeDeviceDriver('SSL Bridge', 'UF1', 'PoC')
 var midiInput = deviceDriver.mPorts.makeMidiInput('UF1 Bridge')
 var midiOutput = deviceDriver.mPorts.makeMidiOutput('UF1 Bridge')
 deviceDriver.makeDetectionUnit().detectPortPair(midiInput, midiOutput)

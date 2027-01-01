@@ -30,7 +30,7 @@ from services import lights
 from services import maps
 from services import shift
 
-VERSION = "0.82.0"
+VERSION = "0.82.1"
 
 
 def build(names, trace):

@@ -103,5 +103,5 @@ install notes), one issue titled "Beta report: <your setup>" is perfect.
 
 Stop the bridge in the app (and `./agent.sh uninstall` if you installed the background agent),
 then open SSL 360°. The bridge changes nothing on the controllers. To remove it completely,
-delete the bridge's folder, `~/Applications/SSL Bridge.app` and the three `*_Bridge` folders in
-`~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/`.
+delete the bridge's folder, `~/Applications/SSL Bridge.app` and the folder
+`~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/SSL Bridge/`.

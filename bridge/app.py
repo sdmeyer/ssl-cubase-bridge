@@ -154,8 +154,8 @@ def start():
                          "them from then on.")
         except Exception as e:
             if type(e).__name__ == "LinkBroken":
-                notes.append("The Cubase scripts' link to this folder was broken (something replaced Cubase's "
-                             "copy). Run ./setup.sh once in Terminal to link them again.")
+                notes.append("The Cubase scripts aren't linked to this folder (after an update that moved them, or "
+                             "because something replaced Cubase's copy). Run ./setup.sh once in Terminal.")
             else:
                 notes.append("Couldn't update the Cubase scripts: %s" % e)
         busy = ssl360()

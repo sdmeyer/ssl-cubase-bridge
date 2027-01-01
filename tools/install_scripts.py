@@ -3,18 +3,21 @@
 Install the three Cubase MIDI Remote scripts, with your key commands (settings.json
 "surfaces", the app's Key Mapping page) written in.
 
-Cubase reads them from ~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/,
+Cubase reads them from ~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/SSL Bridge/,
 and macOS doesn't let an app opened from Finder (the SSL Bridge app) write in Documents. So
 setup.sh, run in Terminal, gives each script a second name in this folder: a hard link,
 
     <this folder>/cubase/Live/UF8_Bridge/Community_UF8_Bridge.js   (and UF1, UC1)
+
+which in Cubase's folder is SSL Bridge/UF8/SSL Bridge_UF8.js. Up to v0.82.0 it was in
+Community/UF8_Bridge/: --link takes those away, so that Cubase doesn't have every unit twice.
 
 the same file as Cubase's copy (Cubase sees an ordinary file: it doesn't follow symbolic
 links). The app then rewrites the scripts through those names, in place, never touching
 Documents, and Cubase's copies change with them. If a link is broken (another installer
 replaced Cubase's copy), the app says so and ./setup.sh links them again.
 
-    python3 tools/install_scripts.py --link [<Community folder>]   copy into Cubase's folder and
+    python3 tools/install_scripts.py --link [<SSL Bridge folder>]   copy into Cubase's folder and
                                                                    link (setup.sh)
     python3 tools/install_scripts.py                               install: through the links when
                                                                    they hold, else into Cubase's folder
@@ -28,9 +31,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bridge"))
-DEFAULT = os.path.expanduser("~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community")
+DEFAULT = os.path.expanduser("~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/SSL Bridge")
 LIVE = os.path.join(ROOT, "cubase", "Live")
 UNITS = ("UF8", "UC1", "UF1")
+PLACE = "SSL Bridge"                 # the folder in Cubase's Local folder, and the scripts' vendor
 
 
 class LinkBroken(Exception):
@@ -40,6 +44,36 @@ class LinkBroken(Exception):
 def _name(unit):
     d = "%s_Bridge" % unit
     return d, "Community_%s.js" % d
+
+
+def _installed(folder, unit):
+    """where Cubase's copy is, in the folder Cubase reads ours from"""
+    return os.path.join(folder, unit, "%s_%s.js" % (PLACE, unit))
+
+
+def _marker():
+    return os.path.join(LIVE, "place.txt")
+
+
+def _placed():
+    """setup.sh has linked to the folder the scripts are in now (not to Community/, before v0.82.1)"""
+    return _same(PLACE + "\n", _marker())
+
+
+def _remove_old(cubase):
+    """the copies in Community/ (before v0.82.1), and their folders when nothing else is in them"""
+    community = os.path.join(os.path.dirname(cubase), "Community")
+    for unit in UNITS:
+        d, f = _name(unit)
+        for remove, path in ((os.remove, os.path.join(community, d, f)), (os.rmdir, os.path.join(community, d))):
+            try:
+                remove(path)
+            except OSError:
+                pass
+    try:
+        os.rmdir(community)
+    except OSError:
+        pass                                     # someone else's scripts are in it
 
 
 def _rendered(unit):
@@ -89,7 +123,7 @@ def install(dest=None):
     from core import settings
     settings.reload_if_changed()
     if dest is None and any(os.path.exists(_live(u)) for u in UNITS):
-        if not linked():
+        if not linked() or not _placed():
             raise LinkBroken(LIVE)
         changed = []
         for unit in UNITS:
@@ -107,11 +141,8 @@ def install(dest=None):
         text = _rendered(unit)
         if text is None:
             continue
-        d, f = _name(unit)
-        folder = os.path.join(dest, d)
-        if os.path.islink(folder):               # v0.28.3 left a symbolic link here: Cubase can't
-            os.unlink(folder)                    # load scripts through one, so a real folder again
-        dst = os.path.join(folder, f)
+        dst = _installed(dest, unit)
+        folder = os.path.dirname(dst)
         if _same(text, dst):
             continue
         os.makedirs(folder, exist_ok=True)
@@ -126,8 +157,7 @@ def link(cubase=DEFAULT):
     install(cubase)
     done = []
     for unit in UNITS:
-        d, f = _name(unit)
-        theirs, mine = os.path.join(cubase, d, f), _live(unit)
+        theirs, mine = _installed(cubase, unit), _live(unit)
         if not os.path.exists(theirs):
             continue
         if os.path.exists(mine):
@@ -137,6 +167,10 @@ def link(cubase=DEFAULT):
         os.makedirs(os.path.dirname(mine), exist_ok=True)
         os.link(theirs, mine)
         done.append(unit)
+    if all(os.path.exists(_installed(cubase, u)) for u in UNITS):
+        os.makedirs(LIVE, exist_ok=True)
+        _write_in_place(_marker(), PLACE + "\n")
+        _remove_old(cubase)
     return done
 
 

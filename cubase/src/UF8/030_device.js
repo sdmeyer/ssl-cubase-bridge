@@ -1,7 +1,7 @@
 
 var midiremote_api = require('midiremote_api_v1')
 
-var deviceDriver = midiremote_api.makeDeviceDriver('Community', 'UF8 Bridge', 'PoC')
+var deviceDriver = midiremote_api.makeDeviceDriver('SSL Bridge', 'UF8', 'PoC')
 var midiInput = deviceDriver.mPorts.makeMidiInput('UF8 Bridge')
 var midiOutput = deviceDriver.mPorts.makeMidiOutput('UF8 Bridge')
 deviceDriver.makeDetectionUnit().detectPortPair(midiInput, midiOutput)

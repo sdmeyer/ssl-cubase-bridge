@@ -58,7 +58,7 @@ rm -f tools/inline_shared.py         # replaced by tools/build_scripts.py (v0.14
 rm -f bridge/ui/web/instruments.html bridge/ui/web/instruments.css bridge/ui/web/instruments.js   # now mapping.* (v0.16)
 rm -f tools/synth_pages.js tools/plugin_defaults.js   # now tools/auto_defaults.js + run_engine.js (v0.17.1)
 
-BASE="$HOME/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community"
+BASE="$HOME/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/SSL Bridge"
 # copies in Cubase's folder, each also named in cubase/Live/ here (a hard link: the same file), so
 # the SSL Bridge app can update them without writing in Documents, which macOS doesn't allow
 ./.venv/bin/python tools/install_scripts.py --link "$BASE"   # with your key commands (settings.json) written in

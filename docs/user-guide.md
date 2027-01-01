@@ -46,9 +46,9 @@ from `./run.sh --test --only <that one> --trace`.**
 ## Step 2: with Cubase
 
 1. Quit Cubase. Run `./run.sh` and leave it running.
-2. Start Cubase. MIDI Remote should detect **Community – UF8 Bridge**,
-   **UC1 Bridge** and **UF1 Bridge**. If one isn't detected, add it with
-   **+ (Add MIDI Controller Surface)**, choosing Vendor *Community* and the
+2. Start Cubase. MIDI Remote should detect **SSL Bridge – UF8**,
+   **UC1** and **UF1**. If one isn't detected, add it with
+   **+ (Add MIDI Controller Surface)**, choosing Vendor *SSL Bridge* and the
    matching model and ports.
 3. Recommended: in **Studio › Studio Setup › MIDI Port Setup**, untick
    *In 'All MIDI Inputs'* for all three Bridge ports.
@@ -81,7 +81,7 @@ Keep the bridge folder outside Downloads, Documents and Desktop (for example
 `~/ssl-cubase-bridge`): macOS doesn't let apps opened from Finder read those.
 
 **The Cubase scripts and macOS.** Cubase reads its scripts from
-`~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/Community/`, inside Documents,
+`~/Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/SSL Bridge/`, inside Documents,
 where macOS doesn't let the app write. So `./setup.sh` (in Terminal, which may) copies them
 there and gives each a second name in the bridge folder, `cubase/Live/<unit>_Bridge/`: a hard
 link, the same file, so Cubase still sees an ordinary file (it doesn't load scripts through a
