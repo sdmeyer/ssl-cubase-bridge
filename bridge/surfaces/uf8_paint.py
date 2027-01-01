@@ -91,7 +91,7 @@ class PaintMixin:
         rgb = self.gcolour.get(bid, (127, 127, 127))
         try:
             from ui import mirror
-            mirror.uf8_lamp(bid, rgb, bid in (0x5B, 0x5C, 0x5D) and bid in self.automation_lamps())      # the Controllers page draws it in this colour
+            mirror.uf8_lamp(bid, rgb, bid in (0x5B, 0x5C, 0x5D) and not SC.view_key(bid, False) and bid in self.automation_lamps())      # the Controllers page draws it in this colour
         except Exception:
             oops.note()
         for fr in lamp_frames(bid, st, rgb):

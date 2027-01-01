@@ -343,15 +343,6 @@ class SslCore(threading.Thread):
             p = self._find(track, BUS_COMPS)
             return _gr(p, BUS_GR) if p else None
 
-    def bus_comps(self):
-        """every SSL bus compressor in the project: [(track index, track name)], by index"""
-        with self.lock:
-            seen = {}
-            for p in self.plugins:
-                if p.greeted and p.ptype in BUS_COMPS and p.track and _norm(p.track) not in seen:
-                    seen[_norm(p.track)] = (p.index, p.track)
-            return sorted(seen.values())
-
     def plugin(self, track, kind):
         """the SSL plug-in on `track`: kind "cs" (channel strip, or any non-meter,
         non-bus-comp SSL plug-in) or "bc" (bus compressor). Connected is enough,

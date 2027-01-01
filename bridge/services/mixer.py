@@ -44,7 +44,7 @@ import time
 
 from core import oops, settings
 from core.common import log
-from services import cubase_window, eq_curve, plugin_names, solo_mute, surface_config
+from services import cubase_window, eq_curve, plugin_names, solo_mute, surface_config, views
 from ui import mirror
 from core import paths as _paths
 
@@ -514,6 +514,10 @@ def _act(act, a):
             tick(force=True)
         elif moved:
             _send(0x1C, 0, 1, 0, *_view)
+    elif act == "view":                 # which parts the page has open: the UF8's keys for them are lit
+        views.heard(a.get("open"))
+    elif act == "window":               # the app: its window was hidden or quit
+        views.closed()
     elif act == "spill":                # strip: that one, or back if it is the spilled one; none: back
         spill(_to(_b(a["strip"], 0, n - 1)) if "strip" in a else 126)
     elif act == "unpaste":

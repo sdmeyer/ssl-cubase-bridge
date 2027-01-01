@@ -1,0 +1,10 @@
+/* The Meter Bridge (bridge.html, bridge.js), and what its canvases take their colors from */
+#btabs { flex: none; }
+#bridge { position: absolute; top: var(--barh); left: 0; right: 0; bottom: var(--noteh, 0px); overflow: hidden; background: var(--mb-ground); --mb-ground: #202226; --mb-card: #33363b; --mb-mark: #a9adb5; --mb-line: rgba(255,255,255,.07);
+  --mb-over: #ff7a66; --mb-loud: #ffd27a; --mb-quiet: #c3c7ce; --mb-sel: #fff; }
+[data-theme="light"] #bridge { --mb-ground: #b4b4b5; --mb-card: #cdcdce; --mb-mark: #33363c; --mb-line: rgba(0,0,0,.14); --mb-over: #a51c0c; --mb-loud: #6b4300; --mb-quiet: #23262b; --mb-sel: #fff; }
+body.barlow #bridge { top: var(--noteh, 0px); bottom: var(--barh); }
+#bridge canvas { position: absolute; left: 0; top: 0; display: block; }
+#bridgeNone, #bridge #offline { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: var(--muted); }
+#bridge p[hidden] { display: none; }
+@media (min-width: 1550px) { body.optsopen #bridge { right: 320px; } }

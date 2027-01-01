@@ -160,8 +160,10 @@ label { color: var(--text); }
 #optBtn, #barRun { min-width: 78px; justify-content: center; }
 body.tight2 #optBtn, body.tight2 #barRun { min-width: 0; }
 body.tight2 .pill > :not(#dot) { display: none; } body.tight2 #status { min-width: 0; }
+body.shortnav .navlong { display: none; } body.shortnav #bar .sections a { padding-left: 6px; padding-right: 6px; }
 body.tight3 .sections a, body.tight3 .subnav a { padding: 8px 7px; font-size: 13px; }
 body.tight3 #mixTransport .tk { display: none; }
+body.tight3 #bar .sections { gap: 1px; } body.tight3 #bar .sections a { padding-left: 3px; padding-right: 3px; }
 body:not(.mapping) #moreMenu { margin-left: 0; }
 #moreMenu .menu { left: auto; right: 0; align-items: flex-start; }
 #moreMenu .menu .barmenu { width: 100%; }

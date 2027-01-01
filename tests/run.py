@@ -46,6 +46,12 @@ def script_for(case):
     return os.path.join(SCRIPTS, "%s_Bridge" % unit, "Community_%s_Bridge.js" % unit)
 
 
+# the tests' own key (core/key.py), never the real one
+if "SSL_BRIDGE_KEY" not in os.environ:
+    import tempfile
+    os.environ["SSL_BRIDGE_KEY"] = os.path.join(tempfile.mkdtemp(), "key")
+
+
 def check_built():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_scripts.py"), "--check"],
                        capture_output=True, text=True)

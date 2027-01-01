@@ -269,10 +269,11 @@
     var cmd = k.command, mine = cmd.mine[st], box = el('div', 'kcmd');
     var dflt = st === 'press' ? cmd.default : cmd.defaultShift;
     var own = dflt[0] === 'builtin' ? dflt[1] : dflt[1] + ' / ' + dflt[2];
-    var kind = !mine || mine.builtin ? 'default' : mine.cubase ? 'cubase' : 'keys';
+    var kind = !mine || mine.builtin ? 'default' : mine.cubase ? 'cubase' : mine.view ? 'view' : 'keys';
     var sel = el('select');
     var first = st === 'shift' && !cmd.ownShift ? 'Same as the press' : 'As built: ' + own;
     var opts2 = [['default', first], ['cubase', 'A Cubase command'], ['keys', 'A keyboard shortcut']];
+    if (surface === 'uf8' && data.views) opts2.splice(2, 0, ['view', 'Something in ' + CmdPicker.IN_APP]);
     opts2.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if (o[0] === kind) op.selected = true; sel.appendChild(op); });
     sel.onchange = function () {
       if (sel.value === 'default') delete cmd.mine[st];
@@ -282,6 +283,7 @@
                          onPick: function (v) { cmd.mine[st] = { cubase: v }; save(); drawPicker(); } });
         return;
       }
+      else if (sel.value === 'view') cmd.mine[st] = { view: 'app' };
       else { cmd.mine[st] = { keys: '' }; drawPicker(); return; }
       save(); draw();
     };
@@ -291,6 +293,8 @@
         title: browserTitle(k, st), api: opts.api,
         onPick: function (v) { cmd.mine[st] = { cubase: v }; save(); drawPicker(); }
       }));
+    } else if (kind === 'view') {
+      box.appendChild(CmdPicker.views(data.views, mine.view, function (v) { cmd.mine[st] = { view: v }; save(); draw(); }));
     } else if (kind === 'keys') {
       var t = el('input'); t.placeholder = 'e.g. cmd+shift+s, or cmd+k, wait 200, enter'; t.value = mine.keys || '';
       t.onchange = function () { if (t.value.trim()) { cmd.mine[st] = { keys: t.value.trim() }; save(); } };

@@ -18,7 +18,8 @@ settings.json:
             "jog": {}},
     "uf1": {"colours": {}, "keys": {}, "jog": {"Cursor": {"ccw": ["Transport", "Nudge Cursor Left"], ...}}}
   }
-A command is {"cubase": [category, name]}, {"keys": "<shortcut>"} or {"builtin": true}; a key
+A command is {"cubase": [category, name]}, {"keys": "<shortcut>"}, {"view": "<what>"} (the app: VIEW_GROUPS; UF8 only) or
+{"builtin": true}; a key
 or a SHIFT press not set does what it does without you.
 """
 import json
@@ -72,6 +73,9 @@ UF1_KEYS = [
 # --------------------------------------------------------------------------- the colours
 # id, what it is, key names, script colour (0-127), "on" (lit) / "off" (the UF1's dim colour) /
 # "any", bridge (True: a colour the bridge draws itself, not matched in a script's lamp)
+OWN_WHITE = ("Quick 1", "Quick 2", "Quick 3", "360")      # white ones with a color of their own; not set, they go with the UF8's White
+
+
 def _roles_uf8():
     R = []
 
@@ -81,11 +85,13 @@ def _roles_uf8():
     role("DAW Control layer", "the LAYER key of DAW Control, while on", L, (85, 115, 127), True)
     role("Instruments layer", "the LAYER key of Instruments, while on", L, (55, 90, 127), True)
     role("MIDI CC layer", "the LAYER key of MIDI CC, while on", L, (30, 65, 127), True)
-    role("Trim", "TRIM (open / close the instrument)", ["Trim"], (0, 56, 127))
+    role("Trim", "TRIM (open / close the app)", ["Trim"], (0, 56, 127))
     role("Touch", "TOUCH (MixConsole)", ["Touch"], (0, 56, 127))
     role("Latch", "LATCH (disable / enable the track)", ["Latch"], (64, 0, 127))
     role("Read", "READ, lit while the track reads automation", ["Read"], (0, 127, 0))
     role("Write", "WRITE, lit while the track writes automation", ["Write"], (127, 0, 0))
+    for n, what in (("Quick 1", "QUICK 1"), ("Quick 2", "QUICK 2"), ("Quick 3", "QUICK 3"), ("360", "360\u00b0")):
+        role(n, what + ": dim, and lit when on", [n], WHITE)
     role("Quick 1: learning", "QUICK 1 while learn mode is on", ["Quick 1"], (127, 0, 0))
     role("Plugin: on", "PLUGIN while the SEND keys are insert slots", ["Plugin"], (0, 127, 0))
     role("Channel: on", "CHANNEL while the SEND keys are 9-16", ["Channel"], (64, 0, 127))
@@ -101,7 +107,7 @@ def _roles_uf8():
          WHITE, True)
     role("Synth page", "SOFT 1-5 on LAYER 2: the page shown", ["Soft %d" % n for n in range(1, 6)], (127, 0, 127))
     role("Synth switch: on", "LAYER 2: a switch on the top soft keys that is on", [], (127, 64, 0))
-    whites = [k[0] for k in UF8_KEYS if k[0] not in ("Layer 1", "Layer 2", "Layer 3", "Trim", "Touch", "Latch",
+    whites = [k[0] for k in UF8_KEYS if k[0] not in OWN_WHITE + ("Layer 1", "Layer 2", "Layer 3", "Trim", "Touch", "Latch",
                                                       "Read", "Write", "Foot 1", "Foot 2")]
     role("White", "every other key that has a job: dim, and lit when on", whites, WHITE)
     return R
@@ -140,7 +146,7 @@ COMMANDS = {
         "Touch": (["cmd", "Devices", "Mixer"], None, ""),
         "Latch": (["builtin", "Disable / enable the selected track (it stays selected)"], None,
                   "Your command replaces LATCH's own job, which keeps the track selected."),
-        "Trim": (["builtin", "Open / close the selected track's instrument"], None, ""),
+        "Trim": (["builtin", "Open SSL Bridge on the Mixer / close it"], ["builtin", "Open / close the selected track's instrument"], ""),
         "Quick 2": (["cmd", "Edit", "Undo"], ["cmd", "Edit", "Redo"], ""),
         "Quick 3": (["cmd", "File", "Save"], ["cmd", "File", "Save New Version"], ""),
         "Foot 1": (["builtin", "Play / stop"], None, ""),
@@ -337,6 +343,25 @@ def script_banks(surface, src=None):
     return out
 
 
+# ------------------------------------------------------- what a UF8 key can do in the app (services/views.py)
+VIEW_GROUPS = [
+    ("Pages: open or close the app on one", [("go:mixer", "Mixer", "Mixer"), ("go:daw", "DAW Control", "DAW Ctrl"), ("go:bridge", "Meter Bridge", "Meters"),
+                                             ("go:instruments", "Instruments", "Instrmts"), ("go:midicc", "MIDI CC", ""), ("go:controllers", "Controllers", "Contrlrs")]),
+    ("Mixer layouts", [("lay%d" % n, "Layout %d" % n, "Layout %d" % n) for n in range(1, 6)] + [("wide", "Strip width", "Width")]),
+    ("Mixer sections, open or closed", [("scr", "Screens", ""), ("rt", "Routing", ""), ("ins", "Inserts", ""), ("pre", "Pre", ""), ("flt", "Filters", ""),
+                                        ("dyn", "Dynamics", ""), ("eq", "EQ", ""), ("eqg", "EQ graph", ""), ("cs", "Cubase CS", "CubaseCS"), ("bc", "Bus Comp", ""),
+                                        ("bcvu", "Bus Comp's VU meter", "BC VU"), ("snd", "Sends", ""), ("cue", "Cue sends", "Cues"), ("pan", "Pan", ""),
+                                        ("fader", "Faders", ""), ("name", "Names", "")]),
+    ("The app", [("app", "Open or close it: where it was", "SSL App")]),
+]
+VIEWS = {v: label for _, L in VIEW_GROUPS for v, label, _ in L}
+
+
+def view_list():
+    """for the pages: [[what, its name, on a key's screen, group]]"""
+    return [[v, name, short or name, group] for group, L in VIEW_GROUPS for v, name, short in L]
+
+
 # ------------------------------------------------------------------------------- reading
 def _section(surface):
     s = (settings.SETTINGS.get("surfaces") or {}).get(surface) or {}
@@ -357,6 +382,8 @@ def _cmd(v):
         return None
     if v.get("builtin"):
         return ("builtin",)
+    if v.get("view") in VIEWS:
+        return ("view", v["view"])
     c = v.get("cubase")
     if isinstance(c, (list, tuple)) and len(c) == 2 and all(isinstance(x, str) and x.strip() for x in c):
         return ("cmd", c[0].strip(), c[1].strip())
@@ -380,6 +407,8 @@ def _tables(surface):
     swaps, own = {}, {}
     for r in ROLES[surface]:
         rgb = _rgb127(cols.get(r["id"]))
+        if rgb is None and surface == "uf8" and r["id"] in OWN_WHITE:
+            rgb = _rgb127(cols.get("White"))      # (no color of its own: with the other white ones)
         if rgb is None:
             continue
         if r["bridge"]:
@@ -430,6 +459,17 @@ def key_command(surface, name):
     return _cmd(k.get("press")), _cmd(k.get("shift"))
 
 
+def view_key(key_id, shift):
+    """what this UF8 key shows in the app, or None: yours, else TRIM's own"""
+    name = next((n for n, i, _, _ in UF8_KEYS if i == key_id), None)
+    if name not in COMMANDS["uf8"]:
+        return None
+    c = key_command("uf8", name)[1 if shift else 0]
+    if c and c[0] != "builtin":
+        return c[1] if c[0] == "view" else None
+    return "go:mixer" if name == "Trim" and not shift else None
+
+
 def shortcut(surface, key_id, shift):
     """the keyboard shortcut you gave this key (in this SHIFT state), or None"""
     for n, i, _, _ in (UF8_KEYS if surface == "uf8" else UF1_KEYS):
@@ -459,7 +499,7 @@ def script_keys(surface):
         else:                                    # no SHIFT job of its own: as the press
             sh = p
         for st, c in (("plain", p), ("shift", sh)):
-            res[st] = ["keys"] if c[0] == "keys" else list(c)
+            res[st] = ["keys"] if c[0] in ("keys", "view") else list(c)      # the bridge's own: nothing for the script
         out[name] = res
     return out
 
@@ -519,7 +559,7 @@ def render(surface, text):
 # ------------------------------------------------------------------------------ the app
 def catalogue():
     """everything the Keys page needs: keys, colours (built-in and yours) and commands"""
-    out = {"common": [list(c) for c in COMMON], "surfaces": {}}
+    out = {"common": [list(c) for c in COMMON], "views": view_list(), "surfaces": {}}
     for surface, keys in (("uf8", UF8_KEYS), ("uf1", UF1_KEYS)):
         sec = _section(surface)
         cols = sec.get("colours") or {}
@@ -557,7 +597,7 @@ def save(surface, colours=None, keys=None, jog=None):
         for name, v in keys.items():
             if name not in COMMANDS[surface] or not isinstance(v, dict):
                 continue
-            e = {st: v[st] for st in ("press", "shift") if _cmd(v.get(st))}
+            e = {st: v[st] for st in ("press", "shift") if _cmd(v.get(st)) and (surface == "uf8" or _cmd(v[st])[0] != "view")}
             if e:
                 clean[name] = e
         sec["keys"] = clean
@@ -600,7 +640,7 @@ LAYER_ROLES = ("DAW Control layer", "Instruments layer", "MIDI CC layer")
 # ------------------------------------------------------- the Soft keys tab (DAW Control)
 def _clean_cmd(v):
     c = _cmd(v)
-    return None if not c or c[0] == "builtin" else {"cubase": list(c[1:])} if c[0] == "cmd" else {"keys": c[1]}
+    return None if not c or c[0] == "builtin" else {"cubase": list(c[1:])} if c[0] == "cmd" else {"view": c[1]} if c[0] == "view" else {"keys": c[1]}
 
 
 def _clean_colour(v):
@@ -630,7 +670,7 @@ def softkeys():
                     user[b][i]["colour"] = row[i].get("colour")
         users.append(user)
     return {"banks": [raw(b) for b in banks()], "starting": [raw(b) for b in banks(DEFAULT_BANKS)],
-            "mine": bool(my_banks()), "user": users[0], "users": users,
+            "mine": bool(my_banks()), "user": users[0], "users": users, "views": view_list(),
             "vpots": [settings.user_vpots(u) for u in range(3)], "common": [list(c) for c in COMMON], "label_max": BANK_LABEL}
 
 
@@ -687,10 +727,10 @@ def _save_user(user, u):
             if _clean_colour(k.get("colour")):
                 e["colour"] = k["colour"]
             c = _clean_cmd(k.get("press"))
-            if c:
+            if c and "view" not in c:
                 e.update(c)                  # {"keys": ...} or {"cubase": [...]}
             sh = _clean_cmd(k.get("shift"))
-            if sh:
+            if sh and "view" not in sh:
                 e["shift"] = sh
             keys.append(e)
         settings.put_section("user_keys", settings.user_bank_key(u, b), keys)

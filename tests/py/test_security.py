@@ -60,7 +60,10 @@ def _serve(handler):
 
 def _req(srv, method, path, body=None, **headers):
     c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
-    hdr = {k.replace("_", "-"): v for k, v in headers.items()}
+    from core import key
+    hdr = {"X-Key": key.current()}                 # as the pages send it; X_Key=None: without
+    hdr.update({k.replace("_", "-"): v for k, v in headers.items()})
+    hdr = {k: v for k, v in hdr.items() if v is not None}
     c.request(method, path, body=body, headers=hdr)
     r = c.getresponse()
     data = r.read()
@@ -133,6 +136,33 @@ def test_app_server():
         assert st == 404
     finally:
         srv.shutdown()
+
+
+def test_nothing_without_the_key():
+    """a program on this Mac that isn't one of the pages: the key is in a file only you can read"""
+    import stat
+
+    import app
+    from core import key
+    from ui import mirror
+    assert stat.S_IMODE(os.stat(key.path()).st_mode) == 0o600 and open(key.path()).read().strip() == key.current() and len(key.current()) == 64
+    assert key.address(8760).endswith("/#key=" + key.current())
+    for handler, reads, changes in (
+            (app.Handler, ("/api/keys", "/api/softkeys", "/api/status", "/api/about", "/api/diagnostics", "/api/commands", "/sessions", "/export", "/record"),
+             ("/api/keys", "/api/softkeys", "/api/stop", "/api/start", "/api/prefs", "/api/layers", "/record/start", "/export")),
+            (mirror._Handler, ("/state", "/diag", "/events", "/mixer/plugins", "/record", "/sessions", "/export"),
+             ("/mixer/remove", "/mixer/turn", "/mixer/bank", "/record/start", "/export"))):
+        srv = _serve(handler)
+        try:
+            for wrong in (None, "", "0" * 64, key.current()[:-1], "\xe9"):
+                assert [_req(srv, "GET", p, X_Key=wrong)[0] for p in reads] == [401] * len(reads), (wrong, reads)
+                assert [_req(srv, "POST", p, body=b"{}", X_Key=wrong)[0] for p in changes] == [401] * len(changes), wrong
+            assert _req(srv, "GET", "/", X_Key=None)[0] == 200 and _req(srv, "GET", "/key.js", X_Key=None)[0] == 200     # the pages are no secret
+            assert _req(srv, "GET", reads[0] + "?key=" + key.current(), X_Key=None)[0] == 200       # in the address, as an EventSource must
+            assert _req(srv, "GET", reads[0] + "?key=" + "0" * 64, X_Key=None)[0] == 401
+            assert _req(srv, "POST", changes[0], body=b"{}", Origin="https://evil.example")[0] == 403   # and another site can't, even with it
+        finally:
+            srv.shutdown()
 
 
 def test_shortcut_limits():

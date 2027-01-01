@@ -88,6 +88,5 @@ function findPlugins(am) {
     }
     if (focused.cs) found.cs = focused.cs
     if (focused.bc) found.bc = focused.bc
-    if (bcLock) found.bc = bcLock.here ? bcFind(am) : null    // the BUS COMP encoder's choice
 }
 

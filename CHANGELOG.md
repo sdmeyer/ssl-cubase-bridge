@@ -3,6 +3,14 @@
 The SSL Cubase bridge, newest first. Versions before 0.20 were experimental builds
 tested on one setup (UF8, UF1 and UC1 with Cubase 16 Pro on macOS).
 
+- v0.82.0: **Meter Bridge**, a new page: every track's meter at once, as tall meters (**Rising**) or VU meters (**Needles**), with the
+  mix or the selected track large. **Keys that show things in the app**: a UF8 key can open a page, open or close a part of the
+  Mixer, recall a layout or change the strip width. **Five mixer layouts**, 1–5 in the bar. **SHIFT + LAYER 1–3** open pages.
+  **TRIM** now opens the app on the Mixer and closes it (SHIFT + TRIM: the track's instrument). QUICK 1–3 and 360° have colors
+  of their own. **BUS COMP stays on the selected track**: its encoder no longer goes to other tracks' bus compressors.
+  **A key on the app's two local ports**: other programs need it, and a browser tab needs the link from
+  `python3 bridge/core/key.py`. The Mixer's meters and faders draw faster. Reload the scripts in Cubase.
+
 - v0.81.1: **The selected track's name for other programs on this Mac**: `http://127.0.0.1:8760/state` has it as `track`, whichever page the
   app shows and also while its window is behind Cubase. Bridge Rack follows Cubase's selection with it. The Cubase scripts are unchanged.
 

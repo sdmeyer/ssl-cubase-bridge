@@ -16,7 +16,8 @@
     cyan: [0, 220, 255], blue: [0, 80, 255], purple: [128, 0, 255], magenta: [255, 0, 255], pink: [255, 100, 180] };
   function rgb(c) { return Array.isArray(c) ? c : NAMED[String(c || '').toLowerCase()] || null; }
   function softName(b) { return (b > 4 ? 'SHIFT + ' : '') + 'SOFT ' + (b % 5 + 1); }     // the key that picks bank b (0-9)
-  function cmdText(c) { return !c ? '' : c.cubase ? c.cubase[1] : c.keys ? c.keys : ''; }
+  function viewText(v) { var o = (data && data.views || []).filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : v; }
+  function cmdText(c) { return !c ? '' : c.cubase ? c.cubase[1] : c.view ? viewText(c.view) : c.keys ? c.keys : ''; }
 
   // ---------------------------------------------------------------- saving
   var timer = null;
@@ -166,14 +167,15 @@
   }
   function commandEditor(k, st, where) {
     var cur = k[st], box = el('div', 'kcmd');
-    var kind = !cur ? 'none' : cur.cubase ? 'cubase' : 'keys';
+    var kind = !cur ? 'none' : cur.cubase ? 'cubase' : cur.view ? 'view' : 'keys';
     var s = el('select');
-    [['none', st === 'shift' ? 'Same as the press' : 'Nothing'], ['cubase', 'A Cubase command'], ['keys', 'A keyboard shortcut']].forEach(function (o) {
+    [['none', st === 'shift' ? 'Same as the press' : 'Nothing'], ['cubase', 'A Cubase command']].concat(sel.where === 'uf8' && data.views ? [['view', 'Something in ' + CmdPicker.IN_APP]] : [], [['keys', 'A keyboard shortcut']]).forEach(function (o) {
       var op = el('option', '', o[1]); op.value = o[0]; if (o[0] === kind) op.selected = true; s.appendChild(op);
     });
     s.onchange = function () {
       if (s.value === 'none') { k[st] = null; save(where); return; }
-      k[st] = s.value === 'cubase' ? { cubase: ['', ''] } : { keys: '' };
+      k[st] = s.value === 'cubase' ? { cubase: ['', ''] } : s.value === 'view' ? { view: data.views[0][0] } : { keys: '' };
+      if (s.value === 'view') { autoLabel(k, ['', data.views[0][2]]); save(where); return; }
       changed();
       if (s.value === 'cubase') CmdPicker.open({ title: keyTitle(st), current: null, api: opts.api,
                                                   onPick: function (v) { k[st] = { cubase: v }; autoLabel(k, v); save(where); } });
@@ -183,6 +185,12 @@
       box.appendChild(CmdPicker.button(cur.cubase[0] ? cur.cubase : null, {
         title: keyTitle(st), api: opts.api,
         onPick: function (v) { k[st] = { cubase: v }; autoLabel(k, v); save(where); }
+      }));
+    } else if (kind === 'view') {
+      box.appendChild(CmdPicker.views(data.views, cur.view, function (v, o) {
+        var was = data.views.filter(function (x) { return x[0] === cur.view; })[0];
+        if (was && k.label === was[2].slice(0, k.label.length)) k.label = '';       // (a label we gave it)
+        k[st] = { view: v }; autoLabel(k, ['', o[2]]); save(where);
       }));
     } else if (kind === 'keys') {
       var t = el('input'); t.placeholder = 'e.g. cmd+shift+s, or cmd+k, wait 200, enter'; t.value = cur.keys || '';

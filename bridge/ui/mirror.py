@@ -23,6 +23,8 @@ from http.server import ThreadingHTTPServer
 
 from core import oops
 from core import httpsec
+from core import key
+from ui import session
 
 PORT = int(os.environ.get("SSL_BRIDGE_MIRROR_PORT", "8760"))
 UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
@@ -712,6 +714,9 @@ class _Handler(httpsec.Handler):
         if not httpsec.may_change(self.headers):      # another web site, or a DNS name for us
             self._send(403, "text/plain", b"forbidden")
             return
+        if not key.ok(self.headers, self.path):       # a program on this Mac without the key (core/key.py)
+            self._send(401, "text/plain", b"key")
+            return
         if self.path.startswith("/mixer/"):          # the app's Mixer view (services/mixer.py)
             try:
                 from services import mixer
@@ -730,6 +735,9 @@ class _Handler(httpsec.Handler):
         path = self.path.split("?")[0]
         if not httpsec.may_read(self.headers):
             self._send(403, "text/plain", b"forbidden")
+            return
+        if (path in ("/state", "/diag", "/events") or path.startswith("/mixer/") or session.owns(path)) and not key.ok(self.headers, self.path):
+            self._send(401, "text/plain", b"key")
             return
         if self._session("GET"):
             return

@@ -8,6 +8,7 @@ from protocol import uf8_protocol as P
 from core.common import log
 from protocol.uf8_global_leds import lamp_frames, top_soft_frames
 from services import surface_config as SC
+from services import views
 from surfaces.uf8_common import (BANK_KEYS, WHITE_127, DEV_BYTE, CH_BUTTON)
 
 
@@ -65,7 +66,9 @@ class BanksMixin:
     def paint_top_key(self, i):
         if self.bank_keys():
             k = SC.bank_key(self.bank, i)
-            st = 0 if not (k["label"] or k["press"]) else 2 if i in self.bank_down else 1
+            c = k["shift"] if SC.SHIFT[0] else k["press"]
+            lit = i in self.bank_down or c is not None and c[0] == "view" and views.is_open(c[1])
+            st = 0 if not (k["label"] or k["press"]) else 2 if lit else 1
             self.dev.send_many(top_soft_frames(i, st, k["rgb"]))
             self.dev.send(P.plugin_slot_name(i, k["label"].ljust(8)))
         else:
@@ -90,6 +93,9 @@ class BanksMixin:
         if pressed and c and c[0] == "keys":
             from services import keys
             keys.send(c[1], "UF8 bank %d key %d" % (self.bank, i + 1))
+        elif c and c[0] == "view":
+            if pressed:
+                views.press(c[1])
         elif c and c[0] == "cmd":
             if pressed:
                 self.automation_press(c)

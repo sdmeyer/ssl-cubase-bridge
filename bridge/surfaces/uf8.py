@@ -57,6 +57,7 @@ from protocol import uf8_fader
 from core.common import MidiPort, ascii_text, log, smart_abbrev
 from protocol.uf8_global_leds import GLOBAL_LEDS, top_soft_frames
 from services import scroll
+from services import views
 from services import lights
 from services import maps
 from services import instrument_maps
@@ -148,6 +149,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
         self.imap_check = 0.0
         self.callbacks = []                  # (when, token): SysEx 37 call-backs for the script
         self.track_names = [""] * 8          # each strip's track (SysEx 39), for the SSL plug-in meters
+        views.changed[:] = [self.view_lamps]
         self.comp_hold = [0] * 8
         self.sel_mask = -1
         self.slot_poll = 0.0
@@ -274,6 +276,13 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                     return
             elif pressed:
                 shift.use()
+            if bid in (0x40, 0x41, 0x42) and (SC.SHIFT[0] if pressed else bid in self.held_shortcut):      # with SHIFT: a page of the app
+                if pressed:
+                    self.held_shortcut.add(bid)
+                    views.press("go:" + settings.layer_pages()[bid - 0x40])
+                else:
+                    self.held_shortcut.discard(bid)
+                return
             if bid in (0x40, 0x41, 0x42):         # a LAYER key: the function it holds; the script
                 f = settings.layers()[bid - 0x40]   # sees that function's key (1 DAW, 2 instr., 3 CC)
                 if pressed:
@@ -324,6 +333,11 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             if bid in self.held_shortcut and not pressed:
                 self.held_shortcut.discard(bid)   # the release of a key that fired your shortcut
                 return
+            vk = SC.view_key(bid, SC.SHIFT[0]) if pressed else None
+            if vk:                               # something of the app's: opened, closed, laid out (services/views.py)
+                self.held_shortcut.add(bid)
+                views.press(vk)
+                return
             sc = SC.shortcut("uf8", bid, SC.SHIFT[0]) if pressed else None
             if sc:                               # your keyboard shortcut on this key: not Cubase's
                 from services import keys
@@ -360,7 +374,23 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
             cmd = bindings.get(name, {}).get("plain")
             if cmd and cmd[:2] == ["cmd", "Automation"] and cmd[2].startswith("Automation Mode - "):
                 lamps[bid] = self.automation_trim if cmd[2] == "Automation Mode - Trim" else self.automation_mode == cmd[2]
+        for bid in (0x5B, 0x5C, 0x5D):
+            v = SC.view_key(bid, False)
+            if v:
+                lamps[bid] = views.is_open(v)
         return lamps
+
+    def view_lamps(self):
+        """the app's window or its Mixer's parts changed: TRIM, LATCH, TOUCH and the soft keys that show them"""
+        with self.lock:
+            lamps = self.automation_lamps()
+            for bid in (0x5B, 0x5C, 0x5D):
+                if SC.view_key(bid, False):
+                    self.gfollow.discard(bid)
+                    self.gleds[bid] = 2 if lamps[bid] else 1
+                    self.paint_gled(bid)
+            if self.bank_keys():
+                self.paint_top_keys()
 
     def solo_mute(self, s, kind):
         """SHIFT + SOLO or CUT on strip s (also Shift-click in the app's Mixer)"""
@@ -548,7 +578,7 @@ class UF8Surface(PaintMixin, BanksMixin, Layer3Mixin):
                 if s == FLIP_KEY and data[0] and self.synth_layer():
                     data = [0]                       # LAYER 2: no FLIP
                 st = data[0]
-                if s in (0x5B, 0x5C, 0x5D) and st:
+                if s in (0x5B, 0x5C, 0x5D) and (st or SC.view_key(s, False)):      # (a key that shows something is ours to light)
                     lit = self.automation_lamps().get(s)
                     if lit is not None:
                         st = 2 if lit else 1

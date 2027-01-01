@@ -141,12 +141,6 @@ class UC1Surface:
         self.enc = {0x0D: Detents(3), 0x15: Detents(3)}
         self.gr_cache = ([0xFE] * 5, [0] * 5, [0xFE] * 5, [0] * 5)   # comp bri/sel, gate bri/sel
         self.script_gr = 0.0                 # bus-comp GR from the script (plug-ins with a GR parameter)
-        # BUS COMP encoder: the bus compressor section can stay on another track's SSL bus
-        # compressor (SSL 360's behaviour). None = the selected track's.
-        self.bc_target = None                # (track index, track name)
-        self.bc_send_at = 0.0                # tell the script after the turning stops
-        self.bc_browse_until = 0.0           # prev / current / next shown on the LCD until then
-        self.bc_poll = 0.0
         self.ssl_in = None                   # [L, R] dB from the SSL strip, when there is one
         self.peers = {}
         # central panel: SSL 360's menus (BACK, ROUTING, PRESETS, encoder push)
@@ -189,11 +183,7 @@ class UC1Surface:
                     self.central_key(ident)
             return
         if kind == "k" and ident == 0x15 and self.cmode == "main":
-            steps = self.enc[ident].step(value)
-            if steps:
-                with self.lock:
-                    self.bc_browse(steps)
-            return
+            return      # (the BUS COMP encoder: menus only. The bus compressor is the selected track's, always)
         if kind == "k" and ident == 0x15 and self.cmode != "main":
             steps = self.enc[ident].step(value)
             if steps:
@@ -280,7 +270,7 @@ class UC1Surface:
                 self.menu_track_changed()
         elif cmd == 0x0A:
             self.bc_name = ascii_text(data)
-            if not menu and not self.bc_browse_until:
+            if not menu:
                 dev.send(U.track_triple_large("", smart_abbrev(self.bc_name, 12), ""))
         elif cmd in (0x0C, 0x0D):
             name = ascii_text(data)
@@ -691,55 +681,11 @@ class UC1Surface:
             dev.send_many(U.menu_dot(U.CELL_ROUTING_DOT, False))
             dev.send_many(U.menu_dot(U.CELL_PRESETS_DOT, False))
 
-    # ---------------------------------------------------------- BUS COMP encoder
-
-    def bc_entries(self):
-        from services import sslcore
-        core = sslcore.get()
-        return [None] + (core.bus_comps() if core else [])
-
-    def bc_browse(self, steps):
-        """turn the BUS COMP encoder: the selected track's bus compressor, then every SSL
-        bus compressor in the project. The LCD lists previous / this / next."""
-        entries = self.bc_entries()
-        names = [e[1] if e else None for e in entries]
-        pos = names.index(self.bc_target[1]) if self.bc_target and self.bc_target[1] in names else 0
-        pos = max(0, min(len(entries) - 1, pos + steps))
-        self.bc_target = entries[pos]
-        now = time.monotonic()
-        self.bc_send_at = now + 0.3
-        self.bc_browse_until = now + 2.0
-
-        def label(i):
-            if i < 0 or i >= len(entries):
-                return ""
-            return smart_abbrev(entries[i][1], 14) if entries[i] else "SELECTED"
-        if self.cmode == "main":
-            self.dev.send(U.track_triple_large(label(pos - 1), label(pos), label(pos + 1)))
-        log("UC1: bus comp %s" % ("follows the selected track" if not self.bc_target
-                                  else "stays on %r" % self.bc_target[1]))
-
-    def bc_tick(self, now):
-        if self.bc_send_at and now >= self.bc_send_at:
-            self.bc_send_at = 0.0
-            t = self.bc_target
-            ix = (t[0] + 1) if t and t[0] >= 0 else 0
-            name = [ord(c) & 0x7F for c in (t[1] if t else "")][:40]
-            self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x26, 1 if t else 0, (ix >> 7) & 0x7F, ix & 0x7F] + name + [0xF7])
-        if self.bc_browse_until and now >= self.bc_browse_until:
-            self.bc_browse_until = 0.0
-            if self.cmode == "main":
-                self.dev.send(U.track_triple_large("", smart_abbrev(self.bc_name, 12), ""))
-        if self.bc_target and now - self.bc_poll >= 0.25:   # the script steps its bank toward it
-            self.bc_poll = now
-            self.midi([0xF0, 0x7D, 0x55, DEV_BYTE, 0x27, 0xF7])
-
     def tick(self):
         if not self.dev.ready.is_set():
             return
         now = time.monotonic()
         with self.lock:
-            self.bc_tick(now)
             for sec in (0, 1):
                 if self.readout_shown[sec] and now - self.readout_t[sec] > READOUT_HOLD:
                     self.readout_shown[sec] = False

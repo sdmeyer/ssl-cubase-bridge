@@ -368,6 +368,14 @@ def put_section(section, key, value):
 
 
 LAYER_FUNCS = ("daw", "instruments", "midicc")
+PAGES = ("mixer", "daw", "bridge", "instruments", "midicc", "controllers")      # the app's pages (services/views.py)
+
+
+def layer_pages():
+    """the page that SHIFT + LAYER 1, 2 and 3 open"""
+    was = ("mixer", "bridge", "controllers")
+    k = (SETTINGS.get("layers") or {}).get("pages")
+    return tuple(x if x in PAGES else was[n] for n, x in enumerate(k)) if isinstance(k, list) and len(k) == 3 else was
 
 
 def layers():

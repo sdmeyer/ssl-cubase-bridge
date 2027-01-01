@@ -14,8 +14,8 @@ each later line is [seconds since the start, <the state as JSON>]. A sidecar
 It runs inside the bridge, so the SSL Bridge app can be closed while you record.
 Start and stop it from the Controllers page, or from a terminal:
 
-    curl -X POST http://127.0.0.1:8760/record/start
-    curl -X POST http://127.0.0.1:8760/record/stop
+    curl -X POST -H "X-Key: $(cat ~/Library/Application\ Support/SSL\ Cubase\ Bridge/key)" http://127.0.0.1:8760/record/start
+    curl -X POST -H "X-Key: $(cat ~/Library/Application\ Support/SSL\ Cubase\ Bridge/key)" http://127.0.0.1:8760/record/stop
 
 tools/session_video.py turns a session into a video; tools/demo_compose.py puts it
 over a Cubase screen recording.
@@ -258,6 +258,11 @@ def export(name, width=1920, height=620):
             _proc[0] = None
     threading.Thread(target=run, name="session-export", daemon=True).start()
     return {"ok": True}
+
+
+def owns(path):
+    """whether handle() answers this path: what the servers want the key for"""
+    return path in ("/record", "/sessions", "/export") or path.startswith(("/record/", "/sessions/", "/export/"))
 
 
 def handle(method, path, query=None):

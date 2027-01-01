@@ -1027,6 +1027,7 @@
     api('/api/prefs').then(function (pf) { if (valid(pf.order)) { order = pf.order; layout(); } }).catch(function () { });
     // UF8 LAYER 1-3: which function each holds (one key each; a choice swaps with the key that had it)
     var LF = [['daw', 'DAW'], ['instruments', 'Instruments'], ['midicc', 'MIDI CC']];
+    var PAGES = [['mixer', 'Mixer'], ['daw', 'DAW Control'], ['bridge', 'Meter Bridge'], ['instruments', 'Instruments'], ['midicc', 'MIDI CC'], ['controllers', 'Controllers']];
     var lbox = document.getElementById('layers');
     function drawLayers(d) {
       lbox.innerHTML = '';
@@ -1045,6 +1046,19 @@
             .then(function (r) { return r.json(); }).then(drawLayers);
         };
         lab.appendChild(sel);
+        var page = document.createElement('select');
+        page.className = 'lyrpage';
+        page.title = 'SHIFT + LAYER ' + (i + 1) + ': the app\u2019s page it opens (again: closed)';
+        page.setAttribute('aria-label', page.title);
+        PAGES.forEach(function (o) {
+          var op = document.createElement('option'); op.value = o[0]; op.textContent = '\u21e7 ' + o[1];
+          if (o[0] === d.pages[i]) op.selected = true; page.appendChild(op);
+        });
+        page.onchange = function () {
+          fetch('/api/layers', { method: 'POST', body: JSON.stringify({ key: i, page: page.value }) })
+            .then(function (r) { return r.json(); }).then(drawLayers);
+        };
+        lab.appendChild(page);
         lbox.appendChild(lab);
       });
       lbox.hidden = false;

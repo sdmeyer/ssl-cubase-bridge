@@ -39,16 +39,23 @@
     }
     bar.querySelectorAll('.sep.away').forEach(function (s) { s.classList.remove('away'); });
     more.hidden = true;
-    document.body.classList.remove('nolegend');
+    document.body.classList.remove('nolegend', 'nolays', 'slimlays', 'shortnav');
     TIGHT.forEach(function (c) { document.body.classList.remove(c); });
   }
   function fit() {
     if (more.open) return;
     unfold();
-    if (over()) document.body.classList.add('nolegend');     // what the plug-in colors mean goes first
+    if (over()) document.body.classList.add('shortnav');    // "Meter Bridge" is "Meter", first
+    if (over()) document.body.classList.add('nolegend');     // then what the plug-in colors mean goes
+    if (over()) document.body.classList.add('slimlays');    // then the layouts' numbers get narrow
     // then the Mixer's icons are worth more than words: the bar's other parts get closer together before they'd go
     if (document.getElementById('foldBar')) TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
     if (over()) TIGHT.forEach(function (c) { document.body.classList.remove(c); });
+    if (over() && document.getElementById('lays')) {      // the layouts' numbers are in Options > Show too: they go before anything moves to More
+      document.body.classList.add('nolays');
+      TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
+      if (over()) TIGHT.forEach(function (c) { document.body.classList.remove(c); });
+    }
     if (over()) {
       var items = Array.prototype.filter.call(bar.querySelectorAll('[data-fold]'), function (e) { return !e.hidden && e.getClientRects().length; });
       items.sort(function (a, b) { return b.dataset.fold - a.dataset.fold; });
@@ -61,6 +68,10 @@
         var s = mark.nextElementSibling;           // its line goes too: the one after it on the Mixer, before it elsewhere
         if (!s || !s.hasAttribute('data-after')) s = mark.previousElementSibling;
         if (s && s.classList.contains('sep')) s.classList.add('away');
+        if (over()) {                              // closer together may be enough, before the next one goes too
+          TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
+          if (over()) TIGHT.forEach(function (c) { document.body.classList.remove(c); });
+        }
       }
       if (!folded.length) more.hidden = true;
       TIGHT.forEach(function (c) { if (over()) document.body.classList.add(c); });
@@ -78,7 +89,7 @@
   function soon() { clearTimeout(timer); timer = setTimeout(function () { if (now() !== sig) fit(); }, 30); }
 
   // ---------------------------------------------------------------- the Mixer's bar: its parts in the order you like, each with its line after it
-  var PARTS = [['sections', 'Pages', 'The pages: Controllers, Mixer and the others'], ['mixTransport', 'Transport', 'Cubase\u2019s transport and time'], ['foldBar', 'Buttons', 'What\u2019s open on the strips'], ['legend', 'Colors', 'The plug-in colors, when they\u2019re on']], ordRow = null;
+  var PARTS = [['sections', 'Pages', 'The pages: Controllers, Mixer and the others'], ['mixTransport', 'Transport', 'Cubase\u2019s transport and time'], ['foldBar', 'Buttons', 'What\u2019s open on the strips'], ['lays', 'Layouts', 'The five saved mixer layouts'], ['legend', 'Colors', 'The plug-in colors, when they\u2019re on']], ordRow = null;
   function order() {
     var own = null; try { own = JSON.parse(localStorage.getItem('barOrder') || 'null'); } catch (e) { }
     var all = PARTS.map(function (p) { return p[0]; });

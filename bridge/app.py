@@ -21,7 +21,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from http.server import ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))           # .../bridge
 ROOT = os.path.dirname(HERE)
@@ -30,6 +32,8 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from core import oops
 from core import httpsec  # noqa: E402  (the Host / Origin checks for both servers)
+from core import key  # noqa: E402  (and the key they want)
+from ui import session  # noqa: E402
 from core import paths as _paths  # noqa: E402
 
 PORT = 8759
@@ -79,11 +83,16 @@ def other_bridge():
     return pid if "ssl_bridge.py" in cmd else None
 
 
+def ask_mirror(path, timeout):
+    """the running bridge's answer on its mirror port, with the key (core/key.py)"""
+    import urllib.request
+    return urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8760" + path, headers={"X-Key": key.current()}), timeout=timeout)
+
+
 def mirror_answers():
     """any bridge running answers on its mirror port"""
-    import urllib.request
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8760/state", timeout=0.4) as r:
+        with ask_mirror("/state", 0.4) as r:
             return r.status == 200
     except Exception:
         return False
@@ -202,9 +211,8 @@ def version():
 
 def mirror_state():
     """the running bridge's state (its mirror port), or {}"""
-    import urllib.request
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8760/state", timeout=0.6) as r:
+        with ask_mirror("/state", 0.6) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception:
         return {}
@@ -212,9 +220,8 @@ def mirror_state():
 
 def bridge_diag():
     """the running bridge's error counts and USB queues (its /diag), or {}"""
-    import urllib.request
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8760/diag", timeout=3) as r:
+        with ask_mirror("/diag", 3) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception:
         return {}
@@ -514,7 +521,7 @@ def layers_get():
     for f in S.layers():                 # each key in its function's colour, as the bridge lights it
         c = sc.own_colour("uf8", sc.LAYER_ROLES[f - 1], LAYER_COLOURS[f - 1])
         cols.append([min(255, int(x) * 2 + (int(x) >> 6)) for x in c])
-    return {"keys": [S.LAYER_FUNCS[f - 1] for f in S.layers()], "colours": cols}
+    return {"keys": [S.LAYER_FUNCS[f - 1] for f in S.layers()], "colours": cols, "pages": list(S.layer_pages())}
 
 
 def layers_set(body):
@@ -523,6 +530,13 @@ def layers_set(body):
     _sc()
     from core import settings as S
     k, f = int(body.get("key", -1)), body.get("function")
+    if "page" in body:                   # SHIFT + the key: the app's page it opens
+        if not 0 <= k <= 2 or body["page"] not in S.PAGES:
+            raise ValueError("unknown layer or page")
+        pages = list(S.layer_pages())
+        pages[k] = body["page"]
+        S.put_section("layers", "pages", pages)
+        return layers_get()
     if not 0 <= k <= 2 or f not in S.LAYER_FUNCS:
         raise ValueError("unknown layer or function")
     cur = [S.LAYER_FUNCS[x - 1] for x in S.layers()]
@@ -637,6 +651,9 @@ class Handler(httpsec.Handler):
         if not httpsec.may_read(self.headers):         # another web site, or a DNS name for us (core/httpsec.py)
             self.send_error(403)
             return
+        if (path.startswith("/api/") or session.owns(path)) and not key.ok(self.headers, self.path):
+            self._json({"error": "key"}, 401)      # not one of the app's own pages (core/key.py)
+            return
         if self._session("GET"):
             return
         if path == "/api/status":
@@ -703,6 +720,9 @@ class Handler(httpsec.Handler):
         if not httpsec.may_change(self.headers):       # another web site: refused (core/httpsec.py)
             self._json({"error": "forbidden"}, 403)
             return
+        if not key.ok(self.headers, self.path):        # nor a program on this Mac without the key (core/key.py)
+            self._json({"error": "key"}, 401)
+            return
         if self._session("POST"):
             return
         path = self.path.split("?")[0]
@@ -723,6 +743,12 @@ class Handler(httpsec.Handler):
     def _post(self, path, data):
         if path == "/api/start":
             self._json({"message": start(), "running": running()})
+        elif path == "/api/window":                  # a UF8 key (the bridge asks)
+            try:
+                a = json.loads(data or b"{}")
+                self._json({"page": show_window(str(a.get("go", "app")), bool(a.get("toggle", True)))})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
         elif path == "/api/layers":
             try:
                 self._json(layers_set(json.loads(data or b"{}")))
@@ -833,6 +859,76 @@ def _window_size(webview):
         return 1440, 820
 
 
+# ------------------------------------------------------------- the window, for a key on the UF8 (services/views.py)
+PAGE_FILES = {"mixer": "mixer.html", "daw": "mapping.html#keys", "bridge": "bridge.html", "instruments": "mapping.html#instruments",
+              "midicc": "mapping.html#midicc", "controllers": "index.html"}
+_win = None
+
+
+def page_of(url):
+    """which of PAGE_FILES an address of the app's is"""
+    u = urlsplit(url or "")
+    name, frag = u.path.rsplit("/", 1)[-1] or "index.html", u.fragment.split("#")[0].split("/")[0]
+    if name == "mapping.html":
+        return {"keys": "daw", "softkeys": "daw", "plugins": "daw", "midicc": "midicc"}.get(frag, "instruments")
+    return next((p for p, f in PAGE_FILES.items() if f == name), "controllers")
+
+
+def _in_front():
+    """the window is on the screen and the app is the one in front (without AppKit: taken to be)"""
+    try:
+        from AppKit import NSApplication
+        a = NSApplication.sharedApplication()
+        return bool(a.isActive()) and not a.isHidden()
+    except Exception:
+        return True
+
+
+def _front(up):
+    """bring the app to the front, or hide it: Cubase is in front again"""
+    try:
+        from AppKit import NSApplication
+        from PyObjCTools import AppHelper
+
+        def do():
+            a = NSApplication.sharedApplication()
+            if up:
+                a.unhide_(None)
+                a.activateIgnoringOtherApps_(True)
+            else:
+                a.hide_(None)
+        AppHelper.callAfter(do)
+    except Exception as e:
+        print("couldn't %s the window: %s" % ("show" if up else "hide", e), flush=True)
+
+
+_shown = True
+
+
+def show_window(go, toggle):
+    """the window on page `go` ("app": as it was). toggle, and it is there in front already: hidden. The page it then
+    shows, or None: hidden (or there is no window: a browser was opened, which nothing here can close)"""
+    global _shown
+    if _win is None:
+        import webbrowser
+        webbrowser.open(key.address(PORT, PAGE_FILES.get(go, "")))
+        return go if go in PAGE_FILES else "controllers"
+    now = page_of(_win.get_current_url())
+    if toggle and _shown and _in_front() and go in ("app", now):
+        _shown = False
+        _front(False)
+        return None
+    if go in PAGE_FILES and go != now:
+        _win.evaluate_js("location.href = %s" % json.dumps(PAGE_FILES[go]))
+        now = go
+    if not _shown:
+        _win.show()
+    _shown = True
+    _win.restore()
+    _front(True)
+    return now
+
+
 def _maximize(win):
     """fill the screen the window is on, between the menu bar and the Dock (pywebview's own
     maximize takes the whole screen, so the bottom of the page would be behind the Dock)"""
@@ -864,21 +960,30 @@ def _dock_icon():
         print("couldn't set the Dock icon: %s" % e, flush=True)
 
 
+def tell_bridge_closed():
+    try:
+        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8760/mixer/window", data=b"{}",
+                                                      headers={"X-Key": key.current()}), timeout=1).close()
+    except Exception:
+        pass                                     # no bridge: nothing to tell
+
+
 def main():
+    page = sys.argv[sys.argv.index("--page") + 1] if "--page" in sys.argv[1:-1] else ""      # (a UF8 key started us)
     print("SSL Bridge app: Python %s, folder %s" % (sys.version.split()[0], ROOT), flush=True)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError as e:
         print("Port %d is busy (%s): is SSL Bridge already open? Showing that one." % (PORT, e), flush=True)
         import webbrowser
-        webbrowser.open("http://127.0.0.1:%d/" % PORT)
+        webbrowser.open(key.address(PORT, PAGE_FILES.get(page, "")))
         return
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     from ui import appinfo
     threading.Thread(target=at_launch, daemon=True).start()     # the bridge, and any new Cubase scripts
     appinfo.start_update_thread(update_check_on)       # once a day, if you leave it on (About)
-    url = "http://127.0.0.1:%d/" % PORT
+    url = key.address(PORT, PAGE_FILES.get(page, ""))      # with the key the pages ask with (ui/web/key.js)
     try:
         import webview
     except ImportError:
@@ -894,9 +999,13 @@ def main():
         w, h = _window_size(webview)
         win = webview.create_window("SSL Bridge", url, width=w, height=h, min_size=(900, 420),
                                     background_color="#101113")
+        global _win
+        _win = win
         win.events.shown += lambda: _maximize(win)
         win.events.shown += _dock_icon
         webview.start(private_mode=False)            # keeps the page's settings between runs
+        _win = None
+        tell_bridge_closed()
     if _child and _child.poll() is None:             # a bridge this app started stops with it
         stop()
 

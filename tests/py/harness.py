@@ -7,6 +7,9 @@ import types
 
 BRIDGE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "bridge")
 sys.path.insert(0, BRIDGE)
+if "SSL_BRIDGE_KEY" not in os.environ:              # never the real one
+    import tempfile
+    os.environ["SSL_BRIDGE_KEY"] = os.path.join(tempfile.mkdtemp(), "key")
 
 rt = types.ModuleType("rtmidi")
 

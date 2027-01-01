@@ -9,8 +9,10 @@
   rebinding). Other sites can't read the state (track names, plug-ins) either: the servers
   only allow their own pages to read their answers (another program's page on this Mac counts as
   another site), and they refuse requests a site makes in the background or from a frame around
-  the app's pages. Scripts run only from the app's own files. A program running on the Mac can still use
-  them, as it could the rest of your account. See `bridge/core/httpsec.py`.
+  the app's pages. Scripts run only from the app's own files. Both also ask for a key that is kept in a file
+  only your account can read (`~/Library/Application Support/SSL Cubase Bridge/key`), so another account or a program that can't
+  read your files gets nothing. A program that runs as you can read it, as it could the rest of your account. See
+  `bridge/core/httpsec.py` and `bridge/core/key.py`.
 - **Keyboard shortcuts** fire only when you press a key on the controllers, at most 64
   steps a key, waits of at most 5 seconds each.
 - **Cubase's windows**: to end a spill the bridge reads the titles of Cubase's windows and brings the MixConsole to the

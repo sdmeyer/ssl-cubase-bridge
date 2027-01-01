@@ -264,5 +264,15 @@
     return w;
   }
 
-  window.CmdPicker = { open: open, button: button };
+  // something the app shows: list as services/surface_config.py view_list ([what, name, on a key's screen, group])
+  function views(list, now, pick) {
+    var s = el('select'), group = null;
+    list.forEach(function (o) {
+      if (!group || group.label !== o[3]) { group = el('optgroup'); group.label = o[3]; s.appendChild(group); }
+      var op = el('option', '', o[1]); op.value = o[0]; if (o[0] === now) op.selected = true; group.appendChild(op);
+    });
+    s.onchange = function () { pick(s.value, list.filter(function (o) { return o[0] === s.value; })[0]); };
+    return s;
+  }
+  window.CmdPicker = { views: views, IN_APP: 'SSL Bridge\u2019s app', open: open, button: button };
 })();

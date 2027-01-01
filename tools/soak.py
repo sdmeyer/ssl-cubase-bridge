@@ -24,6 +24,9 @@ import sys
 import time
 import urllib.request
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bridge"))
+from core import key  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNITS = ("uf8", "uf1", "uc1")
 
@@ -48,7 +51,7 @@ def usage(pid):
 
 def state():
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8760/state", timeout=2) as r:
+        with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8760/state", headers={"X-Key": key.current()}), timeout=2) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception:
         return None

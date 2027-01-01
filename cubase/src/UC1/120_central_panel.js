@@ -147,18 +147,6 @@ midiInput.mOnSysex = function (activeDevice, message) {
         midiOutput.sendMidi(activeDevice, sysex(0x46, []))
     } else if (cmd === 0x7D) {                           // diagnostics: the errors caught so far
         for (var oi = 0, or = oopsRows(); oi < or.length; oi++) midiOutput.sendMidi(activeDevice, sysex(0x7D, ascii(or[oi], 90)))
-    } else if (cmd === 0x26 && message.length >= 8) {   // BUS COMP encoder: stay on this track's bus comp
-        if (!message[5]) { bcLock = null; bcLog('follows the selected track') }
-        else {
-            var nm = ''
-            for (var ci = 8; ci < message.length - 1; ci++) nm += String.fromCharCode(message[ci])
-            bcLock = { name: nm, hint: ((message[6] << 7) | message[7]) - 1, here: false, tries: 0, dir: 1, lastIdx: -2 }
-            bcLog('looking for ' + nm)
-            if (gMapping) bcSeek(activeDevice)
-        }
-        if (gMapping) refresh(activeDevice, gMapping)
-    } else if (cmd === 0x27) {                           // the bridge's poll while one is chosen
-        if (bcLock && gMapping) bcSeek(activeDevice)
     } else if (cmd === 0x10 && message.length >= 8) {
         turn(activeDevice, message[5], message[6] - 64)
     } else if (cmd === 0x11 && message.length >= 8 && message[6] === 1) {

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Bridge · Meter Bridge</title>
+<script src="key.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="lettering.css">
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="mapping.css">
+<link rel="stylesheet" href="system.css">
+<link rel="stylesheet" href="light.css">
+<link rel="stylesheet" href="bridge.css">
+<link rel="icon" href="data:,">
+</head>
+<body class="meterbridge">
+<header id="bar">
+  <nav class="sections" id="sections" aria-label="Sections">
+    <a href="index.html">Controllers</a><a href="mixer.html">Mixer</a><a href="mapping.html#keys">DAW Control</a><a class="on" aria-current="page" href="bridge.html">Meter<span class="navlong"> Bridge</span></a><a href="mapping.html#instruments">Instruments</a><a href="mapping.html#midicc">MIDI CC</a>
+  </nav>
+  <nav class="subnav" id="btabs" role="tablist" aria-label="Meters"></nav>
+  <span id="status" class="pill"><i id="dot"></i><b id="statusText"></b></span>
+</header>
+<div id="bridge"><canvas id="bridgeBase"></canvas><canvas id="bridgeLive" aria-label="Every track's meter"></canvas><p id="bridgeNone">No tracks from Cubase yet.</p><p id="offline" hidden></p></div>
+<aside id="optPanel" class="optpanel" aria-label="Options" hidden>
+  <div class="obody">
+    <b>Meter Bridge</b>
+    <div class="line" role="group" aria-label="Meters"><span>Meters</span><span class="pick2"><button type="button" data-set="kind" data-to="seg">LED</button><button type="button" data-set="kind" data-to="plasma">Plasma</button></span></div>
+    <div class="line" role="group" aria-label="VU faces"><span>VU faces</span><span class="pick2"><button type="button" data-set="face" data-to="warm">Lit</button><button type="button" data-set="face" data-to="dark">Black</button></span></div>
+    <div class="line" role="group" aria-label="Large meter"><span>Large meter</span><span class="pick2"><button type="button" data-set="big" data-to="mix">Mix</button><button type="button" data-set="big" data-to="sel">Selected</button></span></div>
+    <div class="line" role="group" aria-label="0 VU at"><span>0 VU at</span><span class="pick2"><button type="button" data-set="ref" data-to="18">&#8722;18</button><button type="button" data-set="ref" data-to="12">&#8722;12</button><button type="button" data-set="ref" data-to="6">&#8722;6</button></span></div>
+  </div>
+</aside>
+<script src="look.js"></script>
+<script src="bar.js"></script>
+<script src="notices.js"></script>
+<script src="bridge.js"></script>
+</body>
+</html>

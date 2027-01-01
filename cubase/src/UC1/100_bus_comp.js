@@ -1,69 +1,4 @@
-// ---- the bus compressor section on another track (BUS COMP encoder, chosen on the bridge)
-// A one-channel bank over the whole MixConsole is stepped to that track (the bridge polls,
-// SysEx 27, while it looks); its own Direct Access then reaches the bus compressor there.
-var bcZone = host.mMixConsole.makeMixerBankZone('UC1 Bus Comp')
-var bcCh = bcZone.makeMixerBankChannel()
-var bcLeftVar = surface.makeCustomValueVariable('uc1BcLeft')
-var bcRightVar = surface.makeCustomValueVariable('uc1BcRight')
-page.makeActionBinding(bcLeftVar, bcZone.mAction.mShiftLeft)
-page.makeActionBinding(bcRightVar, bcZone.mAction.mShiftRight)
-var bcLock = null           // { name, hint, here, tries, dir, lastIdx }
-var bcTitle = '', bcda = null
-function bcLog(t) { try { console.log('UC1 bus comp: ' + t) } catch (e) { } }
-function pressVar(activeDevice, v) { v.setProcessValue(activeDevice, 1); v.setProcessValue(activeDevice, 0) }
-function normName(s) { return String(s || '').replace(/[^\x20-\x7e]/g, '').trim().toLowerCase() }
-function sameName(a, b) {
-    a = normName(a); b = normName(b)
-    return !!a && (a === b || (b.length >= 24 && a.indexOf(b) === 0) || (a.length >= 24 && b.indexOf(a) === 0))
-}
-function bcAccess(am) {
-    if (bcda === null) {
-        try { bcda = host.makeDirectAccess(bcCh) } catch (e) { bcda = false }
-        try { if (bcda && bcda.activate) bcda.activate(am) } catch (e) { oops('bus_comp.bcAccess', e) }
-        if (bcda) bcda.mOnParameterChange = function (activeDevice, am2, objID, tag) {
-            var e = found.bc
-            if (!bcLock || !e || e.da !== bcda || (mode !== 'SSL' && !cubeHeld)) return
-            if (e.obj === objID || e.byObj === objID) { if (mode === 'SSL') paintSSL(activeDevice, am2); else paintCubase(activeDevice) }
-        }
-    }
-    return bcda || null
-}
-function bcFind(am) {
-    var d = bcAccess(am), list
-    if (!d) return null
-    try { list = PluginRoles.inserts(d, am) } catch (e) { return null }
-    for (var i = 0; i < list.length; i++) {
-        var c
-        try { c = classifyInsert(am, list[i], d) } catch (e2) { continue }
-        if (learnedKind(list[i], c.kind) === 'bc') return entryFor(list[i], c, d)
-    }
-    return null
-}
-function bcSeek(activeDevice) {
-    var L = bcLock, am = gMapping
-    if (!L || !am || !bcAccess(am)) return
-    if (sameName(bcTitle, L.name)) {
-        if (!L.here) { L.here = true; L.tries = 0; bcLog('on ' + L.name); refresh(activeDevice, am) }
-        return
-    }
-    if (L.here) { L.here = false; refresh(activeDevice, am) }          // channels moved: look again
-    if (++L.tries > 300) { bcLog('could not reach ' + L.name); bcLock = null; refresh(activeDevice, am); return }
-    var idx = -1
-    try { idx = bcda.getMixerChannelIndex(am, bcda.getBaseObjectID(am)) } catch (e) { oops('bus_comp.bcSeek', e) }
-    if (L.hint >= 0 && L.tries <= 3 && idx >= 0 && idx !== L.hint) {   // jump near SSL's track index
-        for (var n = Math.min(64, Math.abs(L.hint - idx)); n > 0; n--) pressVar(activeDevice, L.hint > idx ? bcRightVar : bcLeftVar)
-        return
-    }
-    if (idx === L.lastIdx) L.dir = -L.dir                               // an end: turn round
-    L.lastIdx = idx
-    pressVar(activeDevice, L.dir > 0 ? bcRightVar : bcLeftVar)
-}
-bcCh.mOnTitleChange = function (activeDevice, am, title) {
-    bcTitle = String(title || '')
-    gMapping = am
-    if (bcLock) bcSeek(activeDevice)
-}
-
+// ---- the bus compressor's section: the selected track's
 function bypassed(entry, am) {
     if (!da || !entry) return false
     try { return (entry.da || da).getParameterProcessValue(am, entry.byObj, entry.byTag) > 0.5 } catch (e) { return false }
@@ -116,7 +51,7 @@ var trackName = ''
 function refresh(activeDevice, am) {
     gMapping = am
     findPlugins(am)
-    send(activeDevice, 'bcname', sysex(0x0A, found.bc ? ascii(bcLock ? bcTitle : trackName, 24) : []))
+    send(activeDevice, 'bcname', sysex(0x0A, found.bc ? ascii(trackName, 24) : []))
     send(activeDevice, 'csplug', sysex(0x0C, found.cs && !cubeHeld ? ascii(found.cs.name, 48) : []))
     send(activeDevice, 'bcplug', sysex(0x0D, found.bc ? ascii(found.bc.name, 48) : []))
     if (da) try {

@@ -202,8 +202,6 @@ COMMANDS = [
     ("UC1", TO_SCRIPT, 0x23, "ext_value_please", "idx", "EXT FUNCS: value of item idx (-> 31)"),
     ("UC1", TO_SCRIPT, 0x24, "routing_step", "d+64", "ROUTING: step d orders, 64 = report (-> 32)"),
     ("UC1", TO_SCRIPT, 0x25, "window", "0 cs|1 bc", "open / close that plug-in's window"),
-    ("UC1", TO_SCRIPT, 0x26, "bc_lock", "on hi lo <name>", "BUS COMP encoder: stay on this bus compressor"),
-    ("UC1", TO_SCRIPT, 0x27, "bc_poll", "", "poll while a bus compressor is chosen: step toward it"),
     ("UC1", TO_SCRIPT, 0x28, "hold_cubase", "0|1", "the app's Mixer has the selected track's Cubase CS open: knobs on Cubase's own channel, whatever plug-ins it has"),
     ("UC1", TO_SCRIPT, 0x41, "map", "cid surface control tag title", "a learned map entry"),
     ("UC1", TO_SCRIPT, 0x43, "maps_begin", "", "learned maps follow"),

@@ -24,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tests", "py"))
 from harness import build, sx  # noqa: E402
 import app  # noqa: E402
+from services import views  # noqa: E402
 from ui import appinfo, mirror  # noqa: E402
 
 SETTINGS = os.path.join(ROOT, "settings.json")
@@ -526,11 +527,16 @@ def test_gain_reduction_leds_light_from_the_left():
         sslcore.get = keep
 
 
+# how many of the 24 LEDs are lit in a strip's first fader meter: they are on one canvas over the strips, so read from there
+LEDS = """s => { const c = document.getElementById('bars'), r = c.getBoundingClientRect(), m = s.querySelector('.mtr .col').getBoundingClientRect(), d = c.width / r.width, g = c.getContext('2d'); let n = 0;
+  for (let k = 0; k < 24; k++) { const p = g.getImageData(Math.round((m.left - r.left + m.width / 2) * d), Math.round((m.bottom - r.top - (k + 0.5) * m.height / 24) * d), 1, 1).data; if (p[3] && !(Math.abs(p[0] - 22) < 3 && Math.abs(p[1] - 23) < 3)) n++; } return n; }"""
+
+
 def test_meters_glide():
     """level and gain reduction move on every frame between the bridge's updates, up fast and down slower, get there, and
     stay when the strip is drawn again"""
     u = build()["uf8"]
-    look = """() => { const s = document.querySelector('.strip'), t = getComputedStyle(s.querySelector('.grm i')).transform; return [[...s.querySelectorAll('.mtr .col')[0].children].reduce((n, e) => { const c = getComputedStyle(e).backgroundColor; return n + (c === 'rgb(22, 23, 24)' ? 0 : 1); }, 0), t === 'none' ? 1 : +t.split(',')[3]]; }"""
+    look = """() => { const s = document.querySelector('.strip'), t = getComputedStyle(s.querySelector('.grm i')).transform; return [(""" + LEDS + """)(s), t === 'none' ? 1 : +t.split(',')[3]]; }"""
     watch = "async n => { const look = " + look + ", out = []; for (let i = 0; i < n; i++) { await new Promise(requestAnimationFrame); out.push(look()); } return out; }"
     # (the page's own stream is kept, its levels are set here)
     PAGE.add_init_script("""(() => { const E = window.EventSource; window.EventSource = function (u) { const e = new E(u), me = this; this.close = () => e.close();
@@ -576,12 +582,12 @@ def test_gain_reduction_in_any_mix_of_places():
         PAGE.set_viewport_size({"width": 2400, "height": 1100})
         go("mixer.html")
         wait("live", lambda: PAGE.evaluate(look)["comp"] == 3)
-        # the screen: a level meter of 16 bars, one over the other, and dots in the colors of the LEDs
+        # the screen: a level meter of 16 LEDs (one element, ruled by its background and clipped to the level) and dots in the colors of the LEDs
         uf8 = PAGE.evaluate("""() => { const z = document.querySelector('.strip'), c = q => { const e = z.querySelector(q); return e && getComputedStyle(e).backgroundColor; };
-          const bars = [...z.querySelector('.meters > div').children].map(e => e.getBoundingClientRect()); z.querySelector('.meters i').className = 'on';
-          return { n: bars.length, up: bars.every((b, i) => !i || b.bottom <= bars[i - 1].top), wide: bars.every(b => b.width >= 5 && b.height >= 1.5),
-                   lit: c('.meters i.on'), comp: c('[data-dots=comp] i.on'), gate: c('[data-dots=gate] i.on') }; }""")
-        assert uf8 == {"n": 16, "up": True, "wide": True, "lit": "rgb(240, 138, 28)", "comp": "rgb(255, 154, 46)", "gate": "rgb(61, 220, 95)"}, uf8
+          const l = z.querySelector('.meters i'), st = getComputedStyle(l);
+          return { ruled: /linear-gradient/.test(st.backgroundImage) && st.backgroundImage.includes('rgb(240, 138, 28)'), clipped: st.clipPath.startsWith('inset('),
+                   comp: c('[data-dots=comp] i.on'), gate: c('[data-dots=gate] i.on') }; }""")
+        assert uf8 == {"ruled": True, "clipped": True, "comp": "rgb(255, 154, 46)", "gate": "rgb(61, 220, 95)"}, uf8
         open_options()
         now = set(places)
         for n in range(8):
@@ -1754,14 +1760,14 @@ def test_the_order_of_the_bar():
     row = "() => [...document.querySelectorAll('#bar > *')].filter(e => e.offsetWidth).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.id || (e.matches('.sep') ? '|' : '')).filter(Boolean).join(' ')"
     ends = " optBtn barRun status"
     mixer(legend=False)
-    assert PAGE.evaluate(row) == "sections | mixTransport | foldBar |" + ends, PAGE.evaluate(row)
+    assert PAGE.evaluate(row) == "sections | mixTransport | foldBar | lays |" + ends, PAGE.evaluate(row)
     mixer(legend=True); open_options()
     chips = lambda: PAGE.evaluate("() => [...document.querySelectorAll('[data-part]')].map(b => b.textContent)")
-    assert chips() == ["Pages", "Transport", "Buttons", "Colors"] and not PAGE.locator("#barOrdBack").is_visible()
+    assert chips() == ["Pages", "Transport", "Buttons", "Layouts", "Colors"] and not PAGE.locator("#barOrdBack").is_visible()
     PAGE.drag_and_drop('[data-part="mixTransport"]', '[data-part="legend"]')
-    wait("to the end", lambda: PAGE.evaluate(row) == "sections | foldBar | legend | mixTransport |" + ends)
-    PAGE.locator('[data-part="sections"]').focus(); PAGE.keyboard.press("ArrowRight"); PAGE.keyboard.press("ArrowRight")
-    want = "foldBar | legend | sections | mixTransport |" + ends
+    wait("to the end", lambda: PAGE.evaluate(row) == "sections | foldBar | lays | legend | mixTransport |" + ends)
+    PAGE.locator('[data-part="sections"]').focus(); PAGE.keyboard.press("ArrowRight"); PAGE.keyboard.press("ArrowRight"); PAGE.keyboard.press("ArrowRight")
+    want = "foldBar | lays | legend | sections | mixTransport |" + ends
     wait("by the keys, still in hand", lambda: PAGE.evaluate(row) == want and PAGE.evaluate("() => document.activeElement.dataset.part") == "sections")
     go("mapping.html#keys"); go("mixer.html")
     assert PAGE.evaluate(row) == want
@@ -1770,7 +1776,7 @@ def test_the_order_of_the_bar():
     PAGE.set_viewport_size({"width": 2400, "height": 1000})
     wait("and back in its place", lambda: PAGE.evaluate(row) == want)
     open_options(); PAGE.click("#barOrdBack")
-    wait("as it was", lambda: PAGE.evaluate(row) == "sections | mixTransport | foldBar | legend |" + ends and not PAGE.locator("#barOrdBack").is_visible())
+    wait("as it was", lambda: PAGE.evaluate(row) == "sections | mixTransport | foldBar | lays | legend |" + ends and not PAGE.locator("#barOrdBack").is_visible())
 
 
 def test_the_knob_rings_color():
@@ -1988,7 +1994,7 @@ def test_the_fader_area_is_a_plate_of_its_own():
         assert seen[p][1] >= 4.5, (p, seen[p])
     assert seen["dark"][0] < seen["gray"][0] < seen["light"][0], seen
     lines = PAGE.evaluate("() => [...document.querySelectorAll('.otab')].map(t => [...t.querySelectorAll('b')].map(b => parseFloat(getComputedStyle(b).borderTopWidth)))")
-    assert [len(x) for x in lines] == [2, 4, 1, 2] and all(x[0] == (i == 1) and all(x[1:]) for i, x in enumerate(lines)), lines      # (Look starts with the theme, over its first heading)
+    assert [len(x) for x in lines] == [3, 4, 1, 2] and all(x[0] == (i == 1) and all(x[1:]) for i, x in enumerate(lines)), lines      # (Look starts with the theme, over its first heading)
     PAGE.click('[data-opt="plate"][data-val="gray"]')
 
 
@@ -2341,12 +2347,12 @@ def test_the_controllers_options():
     assert PAGE.evaluate(rig) == 1920
     # recording: a red button with the time in the bar, which stops it
     on = [True]
-    PAGE.route("**/record", lambda r: r.fulfill(json={"recording": on[0], "elapsed": 12.3}))
-    PAGE.route("**/record/stop", lambda r: (on.__setitem__(0, False), r.fulfill(json={"recording": False})))
+    PAGE.route(re.compile(r"/record(\?.*)?$"), lambda r: r.fulfill(json={"recording": on[0], "elapsed": 12.3}))
+    PAGE.route(re.compile(r"/record/stop(\?.*)?$"), lambda r: (on.__setitem__(0, False), r.fulfill(json={"recording": False})))
     wait("recording", lambda: PAGE.locator("#recNow").is_visible() and "0:12" in PAGE.inner_text("#recNow"))
     PAGE.click("#recNow")
     wait("stopped", lambda: not PAGE.locator("#recNow").is_visible())
-    PAGE.unroute("**/record")
+    PAGE.unroute(re.compile(r"/record(\?.*)?$"))
     for path in ("mapping.html#keys", "mapping.html#instruments", "mixer.html"):
         go(path)
         open_options()
@@ -2402,7 +2408,7 @@ def test_mixer_options():
     """Options: the meters' type and colour, the name plate and the keys, all remembered"""
     def state():
         return PAGE.evaluate("""() => { const s = document.querySelector('.strip'), c = document.getElementById('strips').classList, t = s.querySelector('.tname'), z = s.querySelector('.track').getBoundingClientRect();
-          return { plasma: c.contains('plasma'), amber: getComputedStyle(document.getElementById('strips')).getPropertyValue('--gas').trim() === '#f09a34', bars: s.querySelectorAll('.mtr .col > i').length, gas: s.querySelectorAll('.mtr .col > b').length,
+          return { plasma: c.contains('plasma'), amber: getComputedStyle(document.getElementById('strips')).getPropertyValue('--gas').trim() === '#f09a34', bars: document.getElementById('bars').hidden ? 0 : 1, gas: s.querySelectorAll('.mtr .col > b').length,
                    name: t && t.getBoundingClientRect().height > 0 ? t.textContent : null, fader: Math.round(z.height), below: t ? t.getBoundingClientRect().top - z.bottom : 0 }; }""")
     def pick(o, v):
         PAGE.locator('[data-opt="%s"][data-val="%s"]' % (o, v)).click()
@@ -2410,7 +2416,7 @@ def test_mixer_options():
     PAGE.route("**/api/notices", lambda r: r.fulfill(json={"notices": []}))        # a note at the foot would make the faders shorter
     mixer(name=True)
     a = state()
-    assert not a["plasma"] and not a["amber"] and a["bars"] == 48 and a["name"] == PAGE.inner_text(".strip .lcd .name") and a["below"] > 0, a
+    assert not a["plasma"] and not a["amber"] and a["bars"] == 1 and a["name"] == PAGE.inner_text(".strip .lcd .name") and a["below"] > 0, a
     open_options()
     pick("meter", "plasma"); PAGE.evaluate(PICK, ['[data-color="meterCol"] input', "#f09a34", False]); PAGE.click('[data-show="name"]')
     PAGE.click('[data-setkey="wide"]'); PAGE.keyboard.press("g")
@@ -2542,6 +2548,65 @@ def skip(why):
     return 0
 
 
+
+def test_mixer_layouts_and_a_soft_keys_commands():
+    """1-5 keep the mixer as it is; a UF8 key's command (state.view_cmd) opens, closes and recalls; the page says what is open"""
+    PAGE.set_viewport_size({"width": 2400, "height": 1100})
+    mixer()
+    lay = PAGE.locator("#lays button")
+    assert lay.count() == 5 and "off" in lay.nth(4).get_attribute("class")
+    lay.nth(4).click()                                          # empty: keeps this
+    assert "on" in lay.nth(4).get_attribute("class")
+    open_now = lambda: views.open_
+    wait("the page said", lambda: "eq" in open_now() and "lay5" in open_now())
+    keep, views._background = views._background, lambda f, *a: None
+    send = lambda what, on: views.press(what)                   # (on: what the press should do)
+    send("eq", False)
+    wait("eq closed", lambda: "eq" not in open_now())
+    assert "on" not in (lay.nth(4).get_attribute("class") or "").split()
+    send("lay5", True)
+    wait("back", lambda: "eq" in open_now() and "lay5" in open_now())
+    send("pan", False)
+    wait("pan gone", lambda: "pan" not in open_now())
+    send("pan", True)
+    wait("pan back", lambda: "pan" in open_now())
+    send("lay1", True)
+    wait("layout 1", lambda: PAGE.locator("#strips.narrow").count() == 1)
+    send("lay2", True)
+    wait("layout 2", lambda: "eq" in open_now() and "dyn" not in open_now() and PAGE.locator("#strips.narrow").count() == 0)
+    views._background = keep
+    PAGE.evaluate("() => localStorage.removeItem('mixer.layouts')")
+
+
+def test_the_meter_bridge():
+    """every track's meter, on two tabs; a click selects the track"""
+    PAGE.set_viewport_size({"width": 1500, "height": 850})
+    mixer()
+    errs = []
+    PAGE.on("pageerror", lambda e: errs.append(str(e)))
+    go("bridge.html")
+    with mirror._lock:
+        for i, m in enumerate(mirror.STATE["mixer"]["strips"]):
+            m["level"], m["sel"] = -6 - 3 * i, i == 2
+            if i < 7:
+                m["output"] = "Mix Bus"
+        mirror._bump()
+    PAGE.wait_for_timeout(600)
+    wait("tracks", lambda: not PAGE.locator("#bridgeNone").is_visible())
+    PAGE.click('[data-tab="vu"]')
+    with mirror._lock:
+        for i, m in enumerate(mirror.STATE["mixer"]["strips"]):
+            m["level"] = -8 - 2 * i
+        mirror._bump()
+    PAGE.wait_for_timeout(700)
+    del to_cubase[:]
+    PAGE.locator("#bridge").click(position={"x": 60, "y": 60})
+    wait("selected in Cubase", lambda: sent(0x13) or [m for m in to_cubase if m[0] == 0xF0])
+    PAGE.click('[data-tab="rise"]')
+    assert not errs, errs
+    PAGE.evaluate("() => localStorage.removeItem('bridge.view')")
+
+
 def main():
     global PAGE, BASE
     try:
@@ -2585,6 +2650,8 @@ def main():
             return skip("no Chrome or Chromium found")
         for name, fn in [(n, f) for n, f in globals().items() if n.startswith("test_")]:
             ctx = br.new_context(viewport={"width": 1920, "height": 1000})
+            from core import key                   # as if the app had opened the window (ui/web/key.js)
+            ctx.add_init_script("try { sessionStorage.setItem('ssl.key', '%s'); } catch (e) { }" % key.current())
             if name != "test_the_mixer_as_it_starts":
                 ctx.add_init_script(ARRANGED)
             PAGE = ctx.new_page()

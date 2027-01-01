@@ -130,6 +130,11 @@ The bridge serves the mirror on this Mac only, at `http://127.0.0.1:8760`, so a
 browser tab works too (no Start / Stop there). Without the `pywebview` package
 the app opens that page in your browser.
 
+**The key.** The app and the bridge answer only requests that carry a key, made on first use and kept in
+`~/Library/Application Support/SSL Cubase Bridge/key` (only your account can read it), so other programs and other
+accounts on the Mac can't read your track names or change anything. The app's own window has it. For a browser tab,
+open the link that `python3 bridge/core/key.py` prints (an old bookmark without the key shows nothing).
+
 ## Recording demos: sessions, playback, video, and Cubase side by side
 
 The Controllers page can record what the controllers do while you work, so a demo
@@ -141,7 +146,8 @@ lined up to the moment.
    (Cmd-Shift-5). Play your demo, stop the screen recording, click **Stop**. Start
    the session first and stop it last, so it covers the whole screen recording.
    The window can be closed while it records: recording runs in the bridge. From
-   a script: `curl -X POST http://127.0.0.1:8760/record/start` and `/record/stop`.
+   a script: `curl -X POST -H "X-Key: $(cat ~/Library/Application\ Support/SSL\ Cubase\ Bridge/key)" http://127.0.0.1:8760/record/start`
+   and `/record/stop`.
 2. **Play it back.** **Sessions**, in Options, lists the recordings (saved in `sessions/`, a
    few KB a minute). **Play** shows it in the mirror with a transport bar: play /
    pause (space), drag to any moment, 0.5x / 1x / 2x, **Back to live**.
@@ -220,6 +226,10 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 - **The icons in the menu bar**, from the left: Screens, Routing, Inserts, Pre, Filters, Dynamics, EQ, EQ graph, Cubase CS, Sends, Cues, Bus comp,
   Pan, Faders, Names, Strip width. Light gray, or filled with your accent color: open on the strips; dark: closed; faint and dashed: not on the strips (as in Options). A click
   opens and closes; **Cmd-click** puts a section on the strips or takes it off.
+- **Layouts 1–5**, beside the icons: each keeps which sections there are and which are open, the strip width, the knobs' layout and
+  the faders' height (not colors). Click a number to have the mixer that way, **Cmd-click** to keep it as it is now; an empty one
+  (dashed) is saved by a click. 1–3 come filled: faders only and narrow, the strips as they start, and everything wide. In a window
+  too narrow for them in the bar, they are in **Options > Show**. A UF8 soft key can recall one (below).
 - **The UF8's eight** have a bar in your accent color over them. When you bank the UF8 or select a track,
   it comes into view. Click a strip's **screen** to bring the UF8 to it.
 - The knobs of the strips in view are read first, the others in the background, so turning something in Cubase on a strip
@@ -389,8 +399,8 @@ the rest (trackpad, or Shift and the wheel). Hide channels in Cubase and they go
 
   **App**
   - **Menu bar**: the **plug-in colors** (the key to the insert boxes' colors; off to start with, and the first to go in a narrow window), the
-    **shortcut keys**, a small letter on each icon, its **position**, and its **order**: drag **Pages**, **Transport**, **Buttons** and **Colors** (or press ← → on one)
-    into the order you like, left to right; **Default** goes back. With an accent color of your own, the page you're on and the buttons of what's open are filled with it. Each icon's name, key and what a click does show under the pointer.
+    **shortcut keys**, a small letter on each icon, its **position**, and its **order**: drag **Pages**, **Transport**, **Buttons**, **Layouts** and **Colors** (or press ← → on one)
+    into the order you like, left to right (**Layouts** too); **Default** goes back. With an accent color of your own, the page you're on and the buttons of what's open are filled with it. Each icon's name, key and what a click does show under the pointer.
   - **Shortcut keys**: click a key, then press the new one.
   - The **version** and **About**.
 
@@ -455,6 +465,13 @@ Cubase), its track's strip on the Mixer page shows that insert too.
 The page works while the bridge and Cubase run; Cubase is only asked for this while the page is
 open. Gain reduction comes from SSL's own meter stream (`sslcore`), so it shows only for SSL's
 channel strips and bus compressors: Cubase gives scripts no gain reduction for other plug-ins.
+
+### Meter Bridge (every track's meter at once)
+
+**Meter Bridge** shows every channel's meter together, on two tabs: **Rising**, a tall meter for each track, and **Needles**, a
+VU meter for each. The mix (the channel most others go out to) is large at the right, or the selected track (Options). Click a
+track to select it in Cubase. Cubase gives scripts one level a track, not a left and a right, so each has one meter. Options:
+LED or plasma meters, lit or black VU faces, and the level that reads 0 VU (−18, −12 or −6; −12 to start with).
 
 ### Instruments (UF8 LAYER 2)
 
@@ -622,6 +639,14 @@ back and Cubase plays from there, for another try at a fader move.
 A command name Cubase doesn't know does nothing; check it against Cubase's Key Commands
 (Studio > Key Commands). On the Instruments layer SOFT 1–5 stay the synth pages.
 
+**A key can show something in SSL Bridge's app** (UF8: any soft key, and the keys with Press / SHIFT + press below): choose
+**Something in SSL Bridge's app** as its command. It can open a page (Mixer, DAW Control, Meter Bridge, Instruments, MIDI CC,
+Controllers), open or close a part of the Mixer's strips, recall a mixer layout 1–5, change the strip width, or just bring the
+app's window and put it away. The app starts if it isn't running, and the key is lit while what it shows is open.
+
+**SHIFT + LAYER 1–3** open a page of the app: Mixer, Meter Bridge and Controllers to start with; choose others in the
+Controllers page's **Options**, beside each LAYER key's function.
+
 **Channel strip across the strips** (a bank of that kind, SOFT 4 to start with): each
 V-Pot works one control of its own track's channel strip, or bus compressor, found as the
 UC1 finds it (SSL's exact maps, the plug-in's parameter names, what you taught it or set
@@ -657,7 +682,8 @@ shows. Click a key:
   **Default** to go back. A color can belong to one key (TOUCH's blue) or to a group
   (the four insert-slot colors on SEND 1–8, the UF1's EQ-slot green on the keys above
   the screen, the white of every key with a job). The **Colors** tab lists
-  them all, including the LAYER keys, the UF1's MODE menu and its USER bank colors.
+  them all, including the LAYER keys, the UF1's MODE menu and its USER bank colors. QUICK 1, 2, 3 and 360° each have a color
+  of their own; one you haven't set follows the white keys.
   Track colors (SEL, the UF8's top soft keys) stay the track's. Colors reach the
   controllers within a couple of seconds, with no restart.
 - **Press** and **SHIFT + press** (blue dot on the key): for the keys that fire a fixed
@@ -670,6 +696,8 @@ shows. Click a key:
   change only while their center key is lit (zoom); unlit they still select tracks and
   scroll. The drawing shows each key as the controller has it now; a key whose lamp is off
   shows its own color, dimmed. An orange dot marks a key you changed; **Back to as built** undoes it.
+- **TRIM** opens SSL Bridge's app on the Mixer, and closes it (SHIFT + TRIM: the selected track's instrument, as TRIM did before).
+  Give it another command and it does that instead.
 - **Automation modes on TRIM, LATCH and TOUCH**: give one of them an *Automation Mode* command (category Automation) and its lamp
   shows it: lit while it's the mode you picked on the UF8, else dim. A mode picked in Cubase's window doesn't reach the UF8.
 - **Jog wheel modes** (UF1): the commands for turning left and right in each mode SCRUB
@@ -725,7 +753,7 @@ does that. Plug a UF1 in and FINE is an ordinary key again.
 | **PLUG-IN** | Plug-in mode (key lit, **on at start**): the SEND keys become insert slots 1–8 (9–16 with **CHANNEL** lit), see below |
 | Touch | Opens / closes the MixConsole (medium blue) |
 | **LATCH** | Disables / enables the selected track(s) (Cubase's Audio › Disable/Enable Track) and keeps it selected (Cubase moves the selection off a track it disables). Enabling a track with an instrument opens its instrument window once the plug-in has loaded. Purple, like the UF1's CYCLE. |
-| **TRIM** | Opens / closes the selected track's instrument window (medium blue, like TOUCH). |
+| **TRIM** | Opens SSL Bridge's app on the Mixer, and closes it. With SHIFT: opens / closes the selected track's instrument window (medium blue, like TOUCH). |
 | **CHANNEL** | The SEND / PLUGIN keys are **9–16** while it is lit (**off at start**): insert slots 9–16 with PLUG-IN on, sends 9–16 with it off, see below |
 | **FLIP** | The faders take what the V-Pots had (pan, or the send level in SEND mode) and the V-Pots take the volume. Lit while on. Not with effects on the V-Pots, and off (dark) on LAYER 2 and 3. |
 | Top soft keys 1–8 (above the strips) | Open / close **that track's instrument** (nothing on tracks without one). SHIFT (UF1) + key: **Channel Settings**, any track. Dim in the track's color, lit while its window is open, dark over empty strips. With a soft-key bank on (SOFT 1–5): the bank's commands; with a plug-in's pages on the V-Pots: the pages. |
@@ -975,13 +1003,8 @@ the UF8 slot keys switches its section to that plug-in.
   CHANNEL encoder selects the previous / next track, and the 7-segment display
   shows the track number. The output meter shows the track level.
 
-**BUS COMP encoder** (the small knob beside the screen): turn it to put the bus
-compressor section on another track's SSL bus compressor, as SSL 360 does. The screen
-lists the previous / chosen / next one while you turn; SELECTED (the first entry)
-goes back to following the selected track. While one is chosen, the bus comp knobs,
-BUS COMP IN and the GR meter stay on it, and the channel strip still follows the
-selected track. The UC1 finds that track in the MixConsole by stepping a hidden
-one-channel bank, which can take a moment on big projects.
+**BUS COMP encoder** (the small knob beside the screen): it turns the UC1's menus. The bus compressor
+section is always the selected track's.
 
 - **SSL plug-in meters** (no setup; SSL 360 must be quit): the COMP / GATE
   LEDs show an SSL channel strip's own gain reduction, the input meter its
